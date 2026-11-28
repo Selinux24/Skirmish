@@ -245,7 +245,7 @@ namespace Engine.MathematicsTests
             var matrix = Matrix3x3.Scaling(2f, 3f, 4f);
             matrix.Invert();
             var expected = Matrix3x3.Scaling(0.5f, 1f / 3f, 0.25f);
-            Assert.IsTrue(Matrix3x3.NearEqual(matrix, expected));
+            Assert.IsTrue(Matrix3x3.NearEqual(ref matrix, ref expected));
         }
 
         [TestMethod]

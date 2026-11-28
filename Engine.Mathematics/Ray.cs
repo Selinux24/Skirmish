@@ -275,15 +275,19 @@ namespace Engine.Mathematics
         /// <returns>Resulting <see cref="Ray"/>.</returns>
         public static Ray GetPickRay(int x, int y, Viewport viewport, Matrix4x4 worldViewProjection)
         {
-            var nearPoint = Vector3.Unproject(
-                new(x, y, 0), viewport.X, viewport.Y,
-                viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
-                worldViewProjection);
+            var v0 = new Vector3(x, y, 0);
+            Vector3.Unproject(
+                ref v0,
+                viewport.X, viewport.Y, viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
+                ref worldViewProjection,
+                out var nearPoint);
 
-            var farPoint = Vector3.Unproject(
-                new(x, y, 1), viewport.X, viewport.Y,
-                viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
-                worldViewProjection);
+            var v2 = new Vector3(x, y, 1);
+            Vector3.Unproject(
+                ref v2,
+                viewport.X, viewport.Y, viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
+                ref worldViewProjection,
+                out var farPoint);
 
             var direction = Vector3.Normalize(farPoint - nearPoint);
 
@@ -312,8 +316,13 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
+            return ToString(CultureInfo.CurrentCulture);
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(IFormatProvider formatProvider)
+        {
             return string.Format(
-                CultureInfo.CurrentCulture,
+                formatProvider ?? CultureInfo.CurrentCulture,
                 RayStr,
                 Position.ToString(),
                 Direction.ToString());
@@ -321,31 +330,28 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public readonly string ToString(string format)
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                RayStr,
-                Position.ToString(format, CultureInfo.CurrentCulture),
-                Direction.ToString(format, CultureInfo.CurrentCulture));
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(IFormatProvider formatProvider)
-        {
-            return string.Format(
-                formatProvider,
-                RayStr,
-                Position.ToString(),
-                Direction.ToString());
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
         {
+            if (format == null) return ToString(formatProvider);
+
             return string.Format(
-                formatProvider,
+                formatProvider ?? CultureInfo.CurrentCulture,
                 RayStr,
                 Position.ToString(format, formatProvider),
                 Direction.ToString(format, formatProvider));
         }
 
+        /// <inheritdoc/>
+        public override readonly bool Equals(object obj)
+        {
+            if (obj is not Ray) return false;
+
+            var strongValue = (Ray)obj;
+            return Equals(ref strongValue);
+        }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(ref Ray value)
@@ -357,14 +363,6 @@ namespace Engine.Mathematics
         public readonly bool Equals(Ray value)
         {
             return Equals(ref value);
-        }
-        /// <inheritdoc/>
-        public override readonly bool Equals(object obj)
-        {
-            if (obj is not Ray) return false;
-
-            var strongValue = (Ray)obj;
-            return Equals(ref strongValue);
         }
 
         /// <summary>

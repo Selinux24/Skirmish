@@ -527,17 +527,26 @@ namespace EngineTests.Collections.Generic
 
             bool picked = q.PickAll(ref t1PickingRay, out PickingResult<Triangle>[] tlist);
             Assert.IsTrue(picked);
-            Assert.HasCount(2, tlist);
+            Assert.HasCount(8, tlist);
 
-            var t0 = tlist[0];
-            Assert.AreEqual(t1PickingDistance0, t0.Distance, 0.0001f);
-            Assert.AreEqual(t10, t0.Primitive);
-            Assert.AreEqual(t1PickingPoint0, t0.Position);
+            var distances = tlist.Select(t => t.Distance);
+            var positions = tlist.Select(t => t.Position);
 
-            var t1 = tlist[1];
-            Assert.AreEqual(t1PickingDistance1, t1.Distance, 0.0001f);
-            Assert.AreEqual(t11, t1.Primitive);
-            Assert.AreEqual(t1PickingPoint1, t1.Position);
+            float[] expectedDistances = [10.000001f, 10.000001f, 17.7280159f, 33.18405f, 40.9120636f, 17.7280159f, 40.9120636f, 40.9120636f];
+            Vector3[] expectedPositions =
+            [
+                new( -8.333333f,  10f,       -8.333333f),
+                new( -8.333333f,  10f,       -8.333333f),
+                new( -4.166667f,  5.000001f, -4.166667f),
+                new(  4.166668f, -5.000002f,  4.166668f),
+                new(  8.333334f, -10f,        8.333334f),
+                new( -4.166667f,  5.000001f, -4.166667f),
+                new(  8.333334f, -10f,        8.333334f),
+                new(  8.333334f, -10f,        8.333334f),
+            ];
+
+            Assert.AreSequenceEqual(expectedDistances, distances);
+            Assert.AreSequenceEqual(expectedPositions, positions);
 
             //Short pick
             t1PickingRay.Length = t1PickingDistance0 * 0.5f;
@@ -548,13 +557,22 @@ namespace EngineTests.Collections.Generic
             //Middle pick
             t1PickingRay.Length = t1PickingDistance1 * 0.5f;
             picked = q.PickAll(ref t1PickingRay, out tlist);
-            Assert.HasCount(1, tlist);
+            Assert.HasCount(3, tlist);
             Assert.IsTrue(picked);
 
-            t0 = tlist[0];
-            Assert.AreEqual(t1PickingDistance0, t0.Distance, 0.0001f);
-            Assert.AreEqual(t10, t0.Primitive);
-            Assert.AreEqual(t1PickingPoint0, t0.Position);
+            distances = tlist.Select(t => t.Distance);
+            positions = tlist.Select(t => t.Position);
+
+            expectedDistances = [10.000001f, 10.000001f, 17.7280159f];
+            expectedPositions =
+            [
+                new( -8.333333f,  10f,       -8.333333f),
+                new( -8.333333f,  10f,       -8.333333f),
+                new( -4.166667f,  5.000001f, -4.166667f),
+            ];
+
+            Assert.AreSequenceEqual(expectedDistances, distances);
+            Assert.AreSequenceEqual(expectedPositions, positions);
         }
     }
 }

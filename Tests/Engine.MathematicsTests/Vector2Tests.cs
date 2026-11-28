@@ -265,5 +265,26 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(vector.ToString("F2"), vector.ToString("F2", CultureInfo.CurrentCulture));
             Assert.AreEqual(string.Format(CultureInfo.CurrentCulture, "X:{0:0.000}; Y:{1:0.000}", 1.25f, -2.5f), vector.GetDescription());
         }
+
+        [TestMethod]
+        public void NearEquals_ExpectedBehavior()
+        {
+            float epsilon = 0.0001f;
+
+            Vector2 a = new(1f, 2f);
+            Vector2 b = a + 0.00001f;
+
+            Vector2 delta0 = new(epsilon);
+            Vector2 delta1 = new(epsilon, 0f);
+            Vector2 delta2 = new(0f, epsilon);
+
+            Assert.IsTrue(Vector2.NearEqual(a, b, delta0));
+            Assert.IsFalse(Vector2.NearEqual(a, b, delta1));
+            Assert.IsFalse(Vector2.NearEqual(a, b, delta2));
+
+            Assert.IsTrue(Vector2.NearEqual(ref a, ref b, ref delta0));
+            Assert.IsFalse(Vector2.NearEqual(ref a, ref b, ref delta1));
+            Assert.IsFalse(Vector2.NearEqual(ref a, ref b, ref delta2));
+        }
     }
 }

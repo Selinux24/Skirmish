@@ -1476,13 +1476,24 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">Toleranze epsilon</param>
         /// <returns><c>true</c> if left and right are near another, <c>false</c> otherwise</returns>
-        public static bool NearEqual(Quaternion left, Quaternion right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Quaternion left, ref Quaternion right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon) &&
                 MathUtils.WithinEpsilon(left.Y, right.Y, epsilon) &&
                 MathUtils.WithinEpsilon(left.Z, right.Z, epsilon) &&
                 MathUtils.WithinEpsilon(left.W, right.W, epsilon);
+        }
+        /// <summary>
+        /// Tests whether one Quaternion is near another Quaternion.
+        /// </summary>
+        /// <param name="left">The left vector.</param>
+        /// <param name="right">The right vector.</param>
+        /// <param name="epsilon">Toleranze epsilon</param>
+        /// <returns><c>true</c> if left and right are near another, <c>false</c> otherwise</returns>
+        public static bool NearEqual(Quaternion left, Quaternion right, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref left, ref right, epsilon);
         }
 
         /// <summary>

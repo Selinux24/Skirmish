@@ -801,13 +801,33 @@ namespace Engine.Mathematics
             float denominator = cross.Length();
 
             //Lines are parallel and on top of each other.
-            if (MathUtils.IsZero(denominator) &&
-                MathUtils.NearEqual(rPos2.X, rPos1.X) &&
-                MathUtils.NearEqual(rPos2.Y, rPos1.Y) &&
-                MathUtils.NearEqual(rPos2.Z, rPos1.Z))
+            if (MathUtils.IsZero(denominator) && Vector3.NearEqual(ref rPos2, ref rPos1))
             {
                 point = Vector3.Zero;
                 return true;
+            }
+
+            // If rays are parallel but not on top of each other, check if they're collinear.
+            if (MathUtils.IsZero(denominator))
+            {
+                // Check if the rays lie on the same infinite line by checking if
+                // (rPos2 - rPos1) is parallel to rDir1. We create a temporary vector for this check.
+                Vector3.Subtract(ref rPos2, ref rPos1, out var posDiff);
+                Vector3.Cross(ref rDir1, ref posDiff, out cross);
+
+                if (MathUtils.IsZero(cross.Length()))
+                {
+                    // Rays are collinear. For parallel rays on the same line,
+                    // we return true with one of their positions as the intersection point.
+                    // The choice depends on which ray is being checked against another:
+                    // - If checking ray1 vs ray2, return rPos1
+                    // - If checking ray2 vs ray1, return rPos2
+                    point = rPos1;
+                    return true;
+                }
+
+                point = Vector3.Zero;
+                return false;
             }
 
             denominator *= denominator;
@@ -1072,33 +1092,30 @@ namespace Engine.Mathematics
             Vector3.Normalize(ref rDir, out var dir);
 
             //Edge 1
-            Vector3.Subtract(ref vertex2, ref vertex1, out Vector3 edge1);
+            Vector3.Subtract(ref vertex2, ref vertex1, out var edge1);
 
             //Edge2
-            Vector3.Subtract(ref vertex3, ref vertex1, out Vector3 edge2);
+            Vector3.Subtract(ref vertex3, ref vertex1, out var edge2);
 
             //Cross product of ray direction and edge2 - first part of determinant.
-            Vector3.Cross(ref dir, ref edge2, out Vector3 directioncrossedge2);
+            Vector3.Cross(ref dir, ref edge2, out var dirCrossEdge2);
 
             //Compute the determinant.
-            //Dot product of edge1 and the first part of determinant.
-            float determinant = (edge1.X * directioncrossedge2.X) + (edge1.Y * directioncrossedge2.Y) + (edge1.Z * directioncrossedge2.Z);
-
-            //If the ray is parallel to the triangle plane, there is no collision.
-            //This also means that we are not culling, the ray may hit both the
-            //back and the front of the triangle.
+            Vector3.Dot(ref edge1, ref dirCrossEdge2, out float determinant);
             if (MathUtils.IsZero(determinant))
             {
+                //If the ray is parallel to the triangle plane, there is no collision.
+                //This also means that we are not culling, the ray may hit both the
+                //back and the front of the triangle.
                 distance = float.MaxValue;
                 return false;
             }
 
-            float inversedeterminant = 1.0f / determinant;
+            float inversedeterminant = 1f / determinant;
 
             //Calculate the U parameter of the intersection point.
-            Vector3.Subtract(ref rPos, ref vertex1, out Vector3 distanceVector);
-
-            float triangleU = (distanceVector.X * directioncrossedge2.X) + (distanceVector.Y * directioncrossedge2.Y) + (distanceVector.Z * directioncrossedge2.Z);
+            Vector3.Subtract(ref rPos, ref vertex1, out Vector3 dist);
+            Vector3.Dot(ref dist, ref dirCrossEdge2, out float triangleU);
             triangleU *= inversedeterminant;
 
             //Make sure it is inside the triangle.
@@ -1109,9 +1126,8 @@ namespace Engine.Mathematics
             }
 
             //Calculate the V parameter of the intersection point.
-            Vector3.Cross(ref distanceVector, ref edge1, out Vector3 distancecrossedge1);
-
-            float triangleV = (dir.X * distancecrossedge1.X) + (dir.Y * distancecrossedge1.Y) + (dir.Z * distancecrossedge1.Z);
+            Vector3.Cross(ref dist, ref edge1, out Vector3 distCrossEdge1);
+            Vector3.Dot(ref dist, ref distCrossEdge1, out float triangleV);
             triangleV *= inversedeterminant;
 
             //Make sure it is inside the triangle.
@@ -1121,8 +1137,10 @@ namespace Engine.Mathematics
                 return false;
             }
 
-            //Compute the distance along the ray to the triangle.
-            float raydistance = (edge2.X * distancecrossedge1.X) + (edge2.Y * distancecrossedge1.Y) + (edge2.Z * distancecrossedge1.Z);
+            //Compute the distance along the ray to the intersection point.
+            //Using the formula: t = (edge2 · distancecrossedge1) / determinant
+            //This is equivalent to projecting onto the triangle plane and scaling by inverse determinant
+            Vector3.Dot(ref edge2, ref distCrossEdge1, out float raydistance);
             raydistance *= inversedeterminant;
 
             //Is the triangle behind the ray origin?

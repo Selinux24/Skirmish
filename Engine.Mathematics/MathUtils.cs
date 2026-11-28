@@ -47,7 +47,7 @@ namespace Engine.Mathematics
         public static bool WithinEpsilon(float a, float b, float epsilon)
         {
             float num = a - b;
-            return ((-epsilon <= num) && (num <= epsilon));
+            return (-epsilon <= num) && (num <= epsilon);
         }
         /// <summary>
         /// Gets whether the specified value is almost zero, within a float epsilon.

@@ -3195,7 +3195,7 @@ namespace Engine.Mathematics
         /// <param name="b">The second Matrix4x4 structure to compare.</param>
         /// <param name="epsilon">The tolerance for equality.</param>
         /// <returns>true if the two structures are equal; otherwise, false.</returns>
-        public static bool NearEqual(Matrix4x4 a, Matrix4x4 b, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Matrix4x4 a, ref Matrix4x4 b, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(a.M11, b.M11, epsilon) &&
@@ -3214,6 +3214,17 @@ namespace Engine.Mathematics
                 MathUtils.WithinEpsilon(a.M42, b.M42, epsilon) &&
                 MathUtils.WithinEpsilon(a.M43, b.M43, epsilon) &&
                 MathUtils.WithinEpsilon(a.M44, b.M44, epsilon);
+        }
+        /// <summary>
+        /// Gets whether the two Matrix4x4 structures are equal.
+        /// </summary>
+        /// <param name="a">The first Matrix4x4 structure to compare.</param>
+        /// <param name="b">The second Matrix4x4 structure to compare.</param>
+        /// <param name="epsilon">The tolerance for equality.</param>
+        /// <returns>true if the two structures are equal; otherwise, false.</returns>
+        public static bool NearEqual(Matrix4x4 a, Matrix4x4 b, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref a, ref b, epsilon);
         }
 
         /// <summary>

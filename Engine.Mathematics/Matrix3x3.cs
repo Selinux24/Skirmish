@@ -2086,7 +2086,7 @@ namespace Engine.Mathematics
         /// <param name="b">The second Matrix3x3 structure to compare.</param>
         /// <param name="epsilon">The tolerance for equality.</param>
         /// <returns>true if the two structures are equal; otherwise, false.</returns>
-        public static bool NearEqual(Matrix3x3 a, Matrix3x3 b, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Matrix3x3 a, ref Matrix3x3 b, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(a.M11, b.M11, epsilon) &&
@@ -2098,6 +2098,17 @@ namespace Engine.Mathematics
                 MathUtils.WithinEpsilon(a.M31, b.M31, epsilon) &&
                 MathUtils.WithinEpsilon(a.M32, b.M32, epsilon) &&
                 MathUtils.WithinEpsilon(a.M33, b.M33, epsilon);
+        }
+        /// <summary>
+        /// Gets whether the two Matrix3x3 structures are equal.
+        /// </summary>
+        /// <param name="a">The first Matrix3x3 structure to compare.</param>
+        /// <param name="b">The second Matrix3x3 structure to compare.</param>
+        /// <param name="epsilon">The tolerance for equality.</param>
+        /// <returns>true if the two structures are equal; otherwise, false.</returns>
+        public static bool NearEqual(Matrix3x3 a, Matrix3x3 b, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref a, ref b, epsilon);
         }
 
         /// <summary>

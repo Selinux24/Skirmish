@@ -419,7 +419,7 @@ namespace Engine.MathematicsTests
             Assert.IsTrue(vector.Equals(ref equal)); Assert.IsTrue(vector.Equals(equal)); Assert.IsTrue(vector.Equals((object)equal));
             Assert.IsFalse(vector.Equals((object)"vector"));
             Assert.IsTrue(Vector3.NearEqual(vector, equal));
-            Assert.IsTrue(Vector3.NearEqual(vector, equal, new Vector3(0.001f, 0.001f, 0.001f)));
+            Assert.IsTrue(Vector3.NearEqual(vector, equal, 0.001f));
         }
 
         [TestMethod]
@@ -492,7 +492,7 @@ namespace Engine.MathematicsTests
             var expected = new Vector3(1, -1, 1);
             expected.Normalize();
 
-            Assert.IsTrue(Vector3.NearEqual(normal, expected), $"Expected ({expected}), got ({normal})");
+            Assert.IsTrue(Vector3.NearEqual(ref normal, ref expected), $"Expected ({expected}), got ({normal})");
         }
 
         [TestMethod]
@@ -518,7 +518,7 @@ namespace Engine.MathematicsTests
             var expected = new Vector3(-1, 1, -1);
             expected.Normalize();
 
-            Assert.IsTrue(Vector3.NearEqual(normal, expected), $"Expected ({expected}), got ({normal})");
+            Assert.IsTrue(Vector3.NearEqual(ref normal, ref expected), $"Expected ({expected}), got ({normal})");
         }
 
         [TestMethod]
@@ -547,6 +547,30 @@ namespace Engine.MathematicsTests
 
             Assert.IsTrue(float.IsNaN(normal.X) && float.IsNaN(normal.Y) && float.IsNaN(normal.Z),
                 "NaN was expected for collinear points due to division by zero during normalization.");
+        }
+
+        [TestMethod]
+        public void NearEquals_ExpectedBehavior()
+        {
+            float epsilon = 0.0001f;
+
+            Vector3 a = new(1f, 2f, 3f);
+            Vector3 b = a + 0.00001f;
+
+            Vector3 delta0 = new(epsilon);
+            Vector3 delta1 = new(epsilon, 0f, 0f);
+            Vector3 delta2 = new(0f, epsilon, 0f);
+            Vector3 delta3 = new(0f, 0f, epsilon);
+
+            Assert.IsTrue(Vector3.NearEqual(a, b, delta0));
+            Assert.IsFalse(Vector3.NearEqual(a, b, delta1));
+            Assert.IsFalse(Vector3.NearEqual(a, b, delta2));
+            Assert.IsFalse(Vector3.NearEqual(a, b, delta3));
+
+            Assert.IsTrue(Vector3.NearEqual(ref a, ref b, ref delta0));
+            Assert.IsFalse(Vector3.NearEqual(ref a, ref b, ref delta1));
+            Assert.IsFalse(Vector3.NearEqual(ref a, ref b, ref delta2));
+            Assert.IsFalse(Vector3.NearEqual(ref a, ref b, ref delta3));
         }
     }
 }

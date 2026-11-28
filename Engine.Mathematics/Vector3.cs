@@ -1204,8 +1204,8 @@ namespace Engine.Mathematics
 
             Vector3 v = new()
             {
-                X = (((vector.X - x) / width) * 2.0f) - 1.0f,
-                Y = -((((vector.Y - y) / height) * 2.0f) - 1.0f),
+                X = ((vector.X - x) / width * 2f) - 1f,
+                Y = -(((vector.Y - y) / height * 2f) - 1f),
                 Z = (vector.Z - minZ) / (maxZ - minZ)
             };
 
@@ -2111,7 +2111,7 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">The epsilon.</param>
         /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
-        public static bool NearEqual(Vector3 left, Vector3 right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Vector3 left, ref Vector3 right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon) &&
@@ -2125,12 +2125,34 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">The epsilon.</param>
         /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
-        public static bool NearEqual(Vector3 left, Vector3 right, Vector3 epsilon)
+        public static bool NearEqual(Vector3 left, Vector3 right, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref left, ref right, epsilon);
+        }
+        /// <summary>
+        /// Tests whether one 3D vector is near another 3D vector.
+        /// </summary>
+        /// <param name="left">The left vector.</param>
+        /// <param name="right">The right vector.</param>
+        /// <param name="epsilon">The epsilon.</param>
+        /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
+        public static bool NearEqual(ref Vector3 left, ref Vector3 right, ref Vector3 epsilon)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon.X) &&
                 MathUtils.WithinEpsilon(left.Y, right.Y, epsilon.Y) &&
                 MathUtils.WithinEpsilon(left.Z, right.Z, epsilon.Z);
+        }
+        /// <summary>
+        /// Tests whether one 3D vector is near another 3D vector.
+        /// </summary>
+        /// <param name="left">The left vector.</param>
+        /// <param name="right">The right vector.</param>
+        /// <param name="epsilon">The epsilon.</param>
+        /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
+        public static bool NearEqual(Vector3 left, Vector3 right, Vector3 epsilon)
+        {
+            return NearEqual(ref left, ref right, ref epsilon);
         }
 
         /// <summary>

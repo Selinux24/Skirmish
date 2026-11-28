@@ -1559,11 +1559,46 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">Toleranze epsilon</param>
         /// <returns><c>true</c> if left and right are near another 2D, <c>false</c> otherwise</returns>
-        public static bool NearEqual(Vector2 left, Vector2 right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Vector2 left, ref Vector2 right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon) &&
                 MathUtils.WithinEpsilon(left.Y, right.Y, epsilon);
+        }
+        /// <summary>
+        /// Tests whether one 2D vector is near another 2D vector.
+        /// </summary>
+        /// <param name="left">The left vector.</param>
+        /// <param name="right">The right vector.</param>
+        /// <param name="epsilon">Toleranze epsilon</param>
+        /// <returns><c>true</c> if left and right are near another 2D, <c>false</c> otherwise</returns>
+        public static bool NearEqual(Vector2 left, Vector2 right, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref left, ref right, epsilon);
+        }
+        /// <summary>
+        /// Tests whether one 2D vector is near another 2D vector.
+        /// </summary>
+        /// <param name="left">The left vector.</param>
+        /// <param name="right">The right vector.</param>
+        /// <param name="epsilon">The epsilon.</param>
+        /// <returns><c>true</c> if left and right are near another 2D, <c>false</c> otherwise</returns>
+        public static bool NearEqual(ref Vector2 left, ref Vector2 right, ref Vector2 epsilon)
+        {
+            return
+                MathUtils.WithinEpsilon(left.X, right.X, epsilon.X) &&
+                MathUtils.WithinEpsilon(left.Y, right.Y, epsilon.Y);
+        }
+        /// <summary>
+        /// Tests whether one 2D vector is near another 2D vector.
+        /// </summary>
+        /// <param name="left">The left vector.</param>
+        /// <param name="right">The right vector.</param>
+        /// <param name="epsilon">The epsilon.</param>
+        /// <returns><c>true</c> if left and right are near another 2D, <c>false</c> otherwise</returns>
+        public static bool NearEqual(Vector2 left, Vector2 right, Vector2 epsilon)
+        {
+            return NearEqual(ref left, ref right, ref epsilon);
         }
 
         /// <summary>

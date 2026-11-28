@@ -374,10 +374,10 @@ namespace Engine.MathematicsTests
             var identity = Quaternion.Identity;
             var q = new Quaternion(1f, 2f, 3f, 4f);
             var result = Quaternion.Multiply(identity, q);
-            Assert.IsTrue(Quaternion.NearEqual(result, q, 0.001f));
+            Assert.IsTrue(Quaternion.NearEqual(ref result, ref q, 0.001f));
 
             result = Quaternion.Multiply(q, identity);
-            Assert.IsTrue(Quaternion.NearEqual(result, q, 0.001f));
+            Assert.IsTrue(Quaternion.NearEqual(ref result, ref q, 0.001f));
         }
 
         [TestMethod]
