@@ -1184,28 +1184,37 @@ namespace Engine.Mathematics
         /// <param name="result">When the method completes, contains the spherical linear interpolation of the two quaternions.</param>
         public static void Slerp(ref Quaternion start, ref Quaternion end, float amount, out Quaternion result)
         {
+            Dot(ref start, ref end, out float dot);
+            bool needFlip = dot < -MathUtils.ZeroTolerance;
+            if (needFlip)
+            {
+                dot = -dot;
+            }
+
             float opposite;
             float inverse;
-            float dot = Dot(start, end);
-
-            if (Math.Abs(dot) > 1.0f - MathUtils.ZeroTolerance)
+            if (dot > 1f - MathUtils.ZeroTolerance)
             {
                 inverse = 1.0f - amount;
-                opposite = amount * Math.Sign(dot);
+                opposite = amount;
             }
             else
             {
-                float acos = MathF.Acos(Math.Abs(dot));
-                float invSin = 1.0f / MathF.Sin(acos);
+                float acos = MathF.Acos(Math.Clamp(dot, -1f, 1f));
+                float invSin = 1f / MathF.Sin(acos);
 
-                inverse = MathF.Sin((1.0f - amount) * acos) * invSin;
-                opposite = MathF.Sin(amount * acos) * invSin * Math.Sign(dot);
+                inverse = MathF.Sin((1f - amount) * acos) * invSin;
+                opposite = MathF.Sin(amount * acos) * invSin;
             }
 
-            result.X = (inverse * start.X) + (opposite * end.X);
-            result.Y = (inverse * start.Y) + (opposite * end.Y);
-            result.Z = (inverse * start.Z) + (opposite * end.Z);
-            result.W = (inverse * start.W) + (opposite * end.W);
+            if (needFlip)
+            {
+                result = (inverse * start) + (opposite * -end);
+            }
+            else
+            {
+                result = (inverse * start) + (opposite * end);
+            }
         }
         /// <summary>
         /// Interpolates between two quaternions, using spherical linear interpolation.
