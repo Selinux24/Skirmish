@@ -67,7 +67,7 @@ namespace EngineTests.Collections.Generic
             t0PickingPoint = t0.GetCenter();
             t0PickingDistance = 10f;
             var r0Start = t0PickingPoint + new Vector3(0, t0PickingDistance, 0);
-            t0PickingRay = new Ray(r0Start, Vector3.Down);
+            t0PickingRay = new PickingRay(r0Start, Vector3.Down);
 
             t10 = mesh[0];
             t11 = mesh[31];
@@ -77,7 +77,7 @@ namespace EngineTests.Collections.Generic
             t1PickingDistance1 = t1PickingDistance0 + Vector3.Distance(t1PickingPoint0, t1PickingPoint1);
             var r1Dir = Vector3.Normalize(t1PickingPoint1 - t1PickingPoint0);
             var r1Start = t1PickingPoint0 - (r1Dir * t1PickingDistance0);
-            t1PickingRay = new Ray(r1Start, r1Dir);
+            t1PickingRay = new PickingRay(r1Start, r1Dir);
         }
 
         [TestMethod]
@@ -493,8 +493,8 @@ namespace EngineTests.Collections.Generic
             Assert.AreEqual(t0PickingPoint, t.Position);
 
             //Short pick
-            var t0Short = new PickingRay(t0PickingRay, t0PickingRay.PickingParams, t0PickingDistance * 0.5f);
-            picked = q.PickNearest(ref t0Short, out t);
+            t0PickingRay.Length = t0PickingDistance * 0.5f;
+            picked = q.PickNearest(ref t0PickingRay, out t);
             Assert.IsFalse(picked);
             Assert.AreEqual(float.MaxValue, t.Distance);
         }
@@ -513,8 +513,8 @@ namespace EngineTests.Collections.Generic
             Assert.AreEqual(t1PickingPoint0, t.Position);
 
             //Short pick
-            var t1Short = new PickingRay(t1PickingRay, t1PickingRay.PickingParams, t1PickingDistance0 * 0.5f);
-            picked = q.PickFirst(ref t1Short, out t);
+            t1PickingRay.Length = t1PickingDistance0 * 0.5f;
+            picked = q.PickFirst(ref t1PickingRay, out t);
             Assert.IsFalse(picked);
             Assert.AreEqual(float.MaxValue, t.Distance);
         }
@@ -540,14 +540,14 @@ namespace EngineTests.Collections.Generic
             Assert.AreEqual(t1PickingPoint1, t1.Position);
 
             //Short pick
-            var t1Short = new PickingRay(t1PickingRay, t1PickingRay.PickingParams, t1PickingDistance0 * 0.5f);
-            picked = q.PickAll(ref t1Short, out tlist);
+            t1PickingRay.Length = t1PickingDistance0 * 0.5f;
+            picked = q.PickAll(ref t1PickingRay, out tlist);
             Assert.IsFalse(picked);
             Assert.AreSequenceEqual([], tlist.ToArray(), SequenceOrder.InAnyOrder);
 
             //Middle pick
-            t1Short = new PickingRay(t1PickingRay, t1PickingRay.PickingParams, t1PickingDistance1 * 0.5f);
-            picked = q.PickAll(ref t1Short, out tlist);
+            t1PickingRay.Length = t1PickingDistance1 * 0.5f;
+            picked = q.PickAll(ref t1PickingRay, out tlist);
             Assert.HasCount(1, tlist);
             Assert.IsTrue(picked);
 

@@ -1321,8 +1321,7 @@ namespace TerrainSamples.SceneNavMeshTest
         }
         private void UpdateObstacleRemove()
         {
-            var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            var ray = (Ray)pRay;
+            Ray ray = GetPickingRay(PickingHullTypes.Perfect);
 
             foreach (var obs in obstacles)
             {
@@ -1392,10 +1391,9 @@ namespace TerrainSamples.SceneNavMeshTest
         }
         private void UpdateAreaRemove()
         {
-            var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            var ray = (Ray)pRay;
+            Ray ray = GetPickingRay(PickingHullTypes.Perfect);
 
-            var area = areas.Find(a => a.IntersectsRay(ray));
+            var area = areas.Find(a => a.IntersectsRay(ref ray));
             if (area == null)
             {
                 return;
@@ -1465,12 +1463,11 @@ namespace TerrainSamples.SceneNavMeshTest
         }
         private void UpdateConnectionRemove()
         {
-            var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            var ray = (Ray)pRay;
+            Ray ray = GetPickingRay(PickingHullTypes.Perfect);
 
             foreach (var con in connections)
             {
-                if (!con.IntersectsRay(ray))
+                if (!con.IntersectsRay(ref ray))
                 {
                     continue;
                 }

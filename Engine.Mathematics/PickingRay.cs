@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System;
 using System.Runtime.InteropServices;
 
@@ -145,8 +145,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
         {
-            PickingRay? objV = obj as PickingRay?;
-            if (objV != null)
+            if (obj is PickingRay objV)
             {
                 return Equals(objV);
             }

@@ -1,14 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using Engine.Mathematics;
+using System.Collections.Generic;
 
 namespace TerrainSamples.SceneNavMeshTest
 {
-    using Engine.Mathematics;
-
     interface IAreaMarker
     {
         int Id { get; set; }
 
-        bool IntersectsRay(Ray ray);
+        bool IntersectsRay(ref Ray ray);
     }
 
     struct CylinderAreaMarker : IAreaMarker
@@ -19,7 +18,7 @@ namespace TerrainSamples.SceneNavMeshTest
         public float MinH { get; set; }
         public float MaxH { get; set; }
 
-        public readonly bool IntersectsRay(Ray ray)
+        public readonly bool IntersectsRay(ref Ray ray)
         {
             var center = Center;
             var up = Vector3.Up;
@@ -39,7 +38,7 @@ namespace TerrainSamples.SceneNavMeshTest
             return BoundingBox.FromPoints(Vertices);
         }
 
-        public readonly bool IntersectsRay(Ray ray)
+        public readonly bool IntersectsRay(ref Ray ray)
         {
             var cvBox = GetBounds();
 
