@@ -326,7 +326,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-3, result.Z);
             Assert.AreEqual(-4, result.W);
 
-            Vector4I.Negate(ref vector, out result);
+            Vector4I.Negate(in vector, out result);
             Assert.AreEqual(-1, result.X);
             Assert.AreEqual(-2, result.Y);
             Assert.AreEqual(-3, result.Z);
@@ -346,7 +346,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(0, result.Z);
             Assert.AreEqual(0, result.W);
 
-            Vector4I.Negate(ref vector, out result);
+            Vector4I.Negate(in vector, out result);
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
             Assert.AreEqual(0, result.Z);
@@ -367,7 +367,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(10, result.Z);
             Assert.AreEqual(12, result.W);
 
-            Vector4I.Add(ref left, ref right, out result);
+            Vector4I.Add(in left, in right, out result);
             Assert.AreEqual(6, result.X);
             Assert.AreEqual(8, result.Y);
             Assert.AreEqual(10, result.Z);
@@ -387,7 +387,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(8, result.Z);
             Assert.AreEqual(9, result.W);
 
-            Vector4I.Add(ref vector, 5, out result);
+            Vector4I.Add(in vector, 5, out result);
             Assert.AreEqual(6, result.X);
             Assert.AreEqual(7, result.Y);
             Assert.AreEqual(8, result.Z);
@@ -408,7 +408,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(25, result.Z);
             Assert.AreEqual(35, result.W);
 
-            Vector4I.Subtract(ref left, ref right, out result);
+            Vector4I.Subtract(in left, in right, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(15, result.Y);
             Assert.AreEqual(25, result.Z);
@@ -428,7 +428,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(25, result.Z);
             Assert.AreEqual(35, result.W);
 
-            Vector4I.Subtract(ref vector, 5, out result);
+            Vector4I.Subtract(in vector, 5, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(15, result.Y);
             Assert.AreEqual(25, result.Z);
@@ -448,7 +448,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-25, result.Z);
             Assert.AreEqual(-35, result.W);
 
-            Vector4I.Subtract(5, ref vector, out result);
+            Vector4I.Subtract(5, in vector, out result);
             Assert.AreEqual(-5, result.X);
             Assert.AreEqual(-15, result.Y);
             Assert.AreEqual(-25, result.Z);
@@ -469,7 +469,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(7, result.Z);  // max(7, 5)
             Assert.AreEqual(6, result.W);  // max(2, 6)
 
-            Vector4I.Max(ref left, ref right, out result);
+            Vector4I.Max(in left, in right, out result);
             Assert.AreEqual(8, result.X);  // max(1, 8)
             Assert.AreEqual(9, result.Y);  // max(9, 3)
             Assert.AreEqual(7, result.Z);  // max(7, 5)
@@ -490,7 +490,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(5, result.Z);  // min(7, 5)
             Assert.AreEqual(2, result.W);  // min(2, 6)
 
-            Vector4I.Min(ref left, ref right, out result);
+            Vector4I.Min(in left, in right, out result);
             Assert.AreEqual(1, result.X);  // min(1, 8)
             Assert.AreEqual(3, result.Y);  // min(9, 3)
             Assert.AreEqual(5, result.Z);  // min(7, 5)
@@ -700,7 +700,7 @@ namespace Engine.MathematicsTests
             var vector1 = new Vector4I(5, 10, 15, 20);
             var vector2 = new Vector4I(5, 10, 15, 20);
 
-            bool result = vector1.Equals(ref vector2);
+            bool result = vector1.Equals(in vector2);
 
             // Assert
             Assert.IsTrue(result);
@@ -713,7 +713,7 @@ namespace Engine.MathematicsTests
             var vector1 = new Vector4I(5, 10, 15, 20);
             var vector2 = new Vector4I(7, 8, 9, 10);
 
-            bool result = vector1.Equals(ref vector2);
+            bool result = vector1.Equals(in vector2);
 
             // Assert
             Assert.IsFalse(result);

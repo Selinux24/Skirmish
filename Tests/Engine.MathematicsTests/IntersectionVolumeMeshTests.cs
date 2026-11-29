@@ -145,7 +145,7 @@ namespace Engine.MathematicsTests
             var volume = new IntersectionVolumeMesh(triangles);
             var box = new BoundingBox(new Vector3(-1, -1, -1), new Vector3(1, 0, -1));
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref box));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in box));
         }
 
         [TestMethod]
@@ -170,7 +170,7 @@ namespace Engine.MathematicsTests
             var volume = new IntersectionVolumeMesh(triangles);
             var box = new BoundingBox(new Vector3(10, 10, 10), new Vector3(20, 20, 20));
 
-            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(ref box));
+            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(in box));
         }
 
         #endregion
@@ -199,7 +199,7 @@ namespace Engine.MathematicsTests
             var volume = new IntersectionVolumeMesh(triangles);
             var sphere = new BoundingSphere(new Vector3(0, -2.5f, 0), 2f);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref sphere));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in sphere));
         }
 
         [TestMethod]
@@ -224,7 +224,7 @@ namespace Engine.MathematicsTests
             var volume = new IntersectionVolumeMesh(triangles);
             var sphere = new BoundingSphere(new Vector3(10, 10, 10), 1);
 
-            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(ref sphere));
+            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(in sphere));
         }
 
         #endregion
@@ -261,7 +261,7 @@ namespace Engine.MathematicsTests
             var viewProj = view * proj;
             var frustum = new BoundingFrustum(viewProj);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref frustum));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in frustum));
         }
 
         [TestMethod]
@@ -294,7 +294,7 @@ namespace Engine.MathematicsTests
             var viewProj = view * proj;
             var frustum = new BoundingFrustum(viewProj);
 
-            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(ref frustum));
+            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(in frustum));
         }
 
         #endregion
@@ -360,7 +360,7 @@ namespace Engine.MathematicsTests
             var volume = new IntersectionVolumeMesh(triangles);
             var other = new IntersectionVolumeAxisAlignedBox(new Vector3(-1, -1, -1), new Vector3(1, 0, -1));
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref other));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in other));
         }
 
         [TestMethod]
@@ -403,7 +403,7 @@ namespace Engine.MathematicsTests
             var volume = new IntersectionVolumeMesh(triangles);
             var other = new IntersectionVolumeSphere(new Vector3(0, -2, 0), 2);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref other));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in other));
         }
 
         [TestMethod]
@@ -454,7 +454,7 @@ namespace Engine.MathematicsTests
             var viewProj = view * proj;
             var innerFrustum = new IntersectionVolumeFrustum(new BoundingFrustum(viewProj));
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref innerFrustum));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in innerFrustum));
         }
 
         [TestMethod]
@@ -507,7 +507,7 @@ namespace Engine.MathematicsTests
                 new Triangle(new Vector3(-1, -1, -1), new Vector3(1, -1, -1), new Vector3(0, 0, 1))
             ]);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref mesh));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in mesh));
         }
 
         [TestMethod]

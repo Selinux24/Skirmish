@@ -338,14 +338,14 @@ namespace Engine.Mathematics
         /// </summary>
         public void Invert()
         {
-            Invert(ref this, out this);
+            Invert(in this, out this);
         }
         /// <summary>
         /// Transposes the Matrix3x3.
         /// </summary>
         public void Transpose()
         {
-            Transpose(ref this, out this);
+            Transpose(in this, out this);
         }
 
         /// <summary>
@@ -364,7 +364,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public void Orthogonalize()
         {
-            Orthogonalize(ref this, out this);
+            Orthogonalize(in this, out this);
         }
         /// <summary>
         /// Orthonormalizes the specified Matrix3x3.
@@ -384,7 +384,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public void Orthonormalize()
         {
-            Orthonormalize(ref this, out this);
+            Orthonormalize(in this, out this);
         }
 
         /// <summary>
@@ -395,7 +395,7 @@ namespace Engine.Mathematics
         public readonly void DecomposeQR(out Matrix3x3 Q, out Matrix3x3 R)
         {
             var temp = Transpose(this);
-            Orthonormalize(ref temp, out Q);
+            Orthonormalize(in temp, out Q);
             Q.Transpose();
 
             R = new()
@@ -417,7 +417,7 @@ namespace Engine.Mathematics
         /// <param name="Q">When the method completes, contains the orthonormalized Matrix3x3 of the decomposition.</param>
         public void DecomposeLQ(out Matrix3x3 L, out Matrix3x3 Q)
         {
-            Orthonormalize(ref this, out Q);
+            Orthonormalize(in this, out Q);
 
             L = new()
             {
@@ -474,7 +474,7 @@ namespace Engine.Mathematics
                 M33 = M33 / scale.Z
             };
 
-            Quaternion.RotationMatrix(ref rotationMatrix3x3, out rotation);
+            Quaternion.RotationMatrix(in rotationMatrix3x3, out rotation);
             return true;
         }
         /// <summary>
@@ -515,7 +515,7 @@ namespace Engine.Mathematics
                 M33 = M33 * inv_scale
             };
 
-            Quaternion.RotationMatrix(ref rotationmatrix, out rotation);
+            Quaternion.RotationMatrix(in rotationmatrix, out rotation);
             return true;
         }
 
@@ -578,7 +578,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The Matrix3x3 whose inverse is to be calculated.</param>
         /// <param name="result">When the method completes, contains the inverse of the specified Matrix3x3.</param>
-        public static void Invert(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void Invert(in Matrix3x3 value, out Matrix3x3 result)
         {
             float d11 = value.M22 * value.M33 + value.M23 * -value.M32;
             float d12 = value.M21 * value.M33 + value.M23 * -value.M31;
@@ -612,7 +612,7 @@ namespace Engine.Mathematics
         /// <returns>The inverse of the specified Matrix3x3.</returns>
         public static Matrix3x3 Invert(Matrix3x3 value)
         {
-            Invert(ref value, out var result);
+            Invert(in value, out var result);
             return result;
         }
 
@@ -621,7 +621,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The Matrix3x3 whose transpose is to be calculated.</param>
         /// <param name="result">When the method completes, contains the transpose of the specified Matrix3x3.</param>
-        public static void Transpose(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void Transpose(in Matrix3x3 value, out Matrix3x3 result)
         {
             result = new()
             {
@@ -643,7 +643,7 @@ namespace Engine.Mathematics
         /// <returns>The transpose of the specified Matrix3x3.</returns>
         public static Matrix3x3 Transpose(Matrix3x3 value)
         {
-            Transpose(ref value, out var result);
+            Transpose(in value, out var result);
             return result;
         }
 
@@ -663,7 +663,7 @@ namespace Engine.Mathematics
         /// If you wish for this operation to be performed on the columns, first transpose the
         /// input and than transpose the output.</para>
         /// </remarks>
-        public static void Orthogonalize(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void Orthogonalize(in Matrix3x3 value, out Matrix3x3 result)
         {
             //Uses the modified Gram-Schmidt process.
             //q1 = m1
@@ -696,7 +696,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Matrix3x3 Orthogonalize(Matrix3x3 value)
         {
-            Orthogonalize(ref value, out var result);
+            Orthogonalize(in value, out var result);
             return result;
         }
 
@@ -718,7 +718,7 @@ namespace Engine.Mathematics
         /// If you wish for this operation to be performed on the columns, first transpose the
         /// input and than transpose the output.</para>
         /// </remarks>
-        public static void Orthonormalize(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void Orthonormalize(in Matrix3x3 value, out Matrix3x3 result)
         {
             //Uses the modified Gram-Schmidt process.
             //Because we are making unit vectors, we can optimize the math for orthonormalization
@@ -759,7 +759,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Matrix3x3 Orthonormalize(Matrix3x3 value)
         {
-            Orthonormalize(ref value, out var result);
+            Orthonormalize(in value, out var result);
             return result;
         }
 
@@ -769,7 +769,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first Matrix3x3 to add.</param>
         /// <param name="right">The second Matrix3x3 to add.</param>
         /// <param name="result">When the method completes, contains the sum of the two matrices.</param>
-        public static void Add(ref Matrix3x3 left, ref Matrix3x3 right, out Matrix3x3 result)
+        public static void Add(in Matrix3x3 left, in Matrix3x3 right, out Matrix3x3 result)
         {
             result.M11 = left.M11 + right.M11;
             result.M12 = left.M12 + right.M12;
@@ -789,7 +789,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two matrices.</returns>
         public static Matrix3x3 Add(Matrix3x3 left, Matrix3x3 right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
 
@@ -799,7 +799,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first Matrix3x3 to subtract.</param>
         /// <param name="right">The second Matrix3x3 to subtract.</param>
         /// <param name="result">When the method completes, contains the difference between the two matrices.</param>
-        public static void Subtract(ref Matrix3x3 left, ref Matrix3x3 right, out Matrix3x3 result)
+        public static void Subtract(in Matrix3x3 left, in Matrix3x3 right, out Matrix3x3 result)
         {
             result.M11 = left.M11 - right.M11;
             result.M12 = left.M12 - right.M12;
@@ -819,7 +819,7 @@ namespace Engine.Mathematics
         /// <returns>The difference between the two matrices.</returns>
         public static Matrix3x3 Subtract(Matrix3x3 left, Matrix3x3 right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
 
@@ -829,7 +829,7 @@ namespace Engine.Mathematics
         /// <param name="left">The Matrix3x3 to scale.</param>
         /// <param name="right">The amount by which to scale.</param>
         /// <param name="result">When the method completes, contains the scaled Matrix3x3.</param>
-        public static void Multiply(ref Matrix3x3 left, float right, out Matrix3x3 result)
+        public static void Multiply(in Matrix3x3 left, float right, out Matrix3x3 result)
         {
             result.M11 = left.M11 * right;
             result.M12 = left.M12 * right;
@@ -849,7 +849,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled Matrix3x3.</returns>
         public static Matrix3x3 Multiply(Matrix3x3 left, float right)
         {
-            Multiply(ref left, right, out var result);
+            Multiply(in left, right, out var result);
             return result;
         }
 
@@ -859,7 +859,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first Matrix3x3 to multiply.</param>
         /// <param name="right">The second Matrix3x3 to multiply.</param>
         /// <param name="result">The product of the two matrices.</param>
-        public static void Multiply(ref Matrix3x3 left, ref Matrix3x3 right, out Matrix3x3 result)
+        public static void Multiply(in Matrix3x3 left, in Matrix3x3 right, out Matrix3x3 result)
         {
             result = new()
             {
@@ -882,7 +882,7 @@ namespace Engine.Mathematics
         /// <returns>The product of the two matrices.</returns>
         public static Matrix3x3 Multiply(Matrix3x3 left, Matrix3x3 right)
         {
-            Multiply(ref left, ref right, out var result);
+            Multiply(in left, in right, out var result);
             return result;
         }
 
@@ -892,7 +892,7 @@ namespace Engine.Mathematics
         /// <param name="left">The Matrix3x3 to scale.</param>
         /// <param name="right">The amount by which to scale.</param>
         /// <param name="result">When the method completes, contains the scaled Matrix3x3.</param>
-        public static void Divide(ref Matrix3x3 left, float right, out Matrix3x3 result)
+        public static void Divide(in Matrix3x3 left, float right, out Matrix3x3 result)
         {
             float inv = 1.0f / right;
 
@@ -914,7 +914,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled Matrix3x3.</returns>
         public static Matrix3x3 Divide(Matrix3x3 left, float right)
         {
-            Divide(ref left, right, out var result);
+            Divide(in left, right, out var result);
             return result;
         }
 
@@ -924,7 +924,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first Matrix3x3 to divide.</param>
         /// <param name="right">The second Matrix3x3 to divide.</param>
         /// <param name="result">When the method completes, contains the quotient of the two matrices.</param>
-        public static void Divide(ref Matrix3x3 left, ref Matrix3x3 right, out Matrix3x3 result)
+        public static void Divide(in Matrix3x3 left, in Matrix3x3 right, out Matrix3x3 result)
         {
             result.M11 = left.M11 / right.M11;
             result.M12 = left.M12 / right.M12;
@@ -944,7 +944,7 @@ namespace Engine.Mathematics
         /// <returns>The quotient of the two matrices.</returns>
         public static Matrix3x3 Divide(Matrix3x3 left, Matrix3x3 right)
         {
-            Divide(ref left, ref right, out var result);
+            Divide(in left, in right, out var result);
             return result;
         }
 
@@ -955,7 +955,7 @@ namespace Engine.Mathematics
         /// <param name="exponent">The exponent to raise the Matrix3x3 to.</param>
         /// <param name="result">When the method completes, contains the exponential Matrix3x3.</param>
         /// <exception cref="System.ArgumentOutOfRangeException">Thrown when the <paramref name="exponent"/> is negative.</exception>
-        public static void Exponent(ref Matrix3x3 value, int exponent, out Matrix3x3 result)
+        public static void Exponent(in Matrix3x3 value, int exponent, out Matrix3x3 result)
         {
             //Source: http://rosettacode.org
             //Reference: http://rosettacode.org/wiki/Matrix3x3-exponentiation_operator
@@ -1007,7 +1007,7 @@ namespace Engine.Mathematics
         /// <exception cref="System.ArgumentOutOfRangeException">Thrown when the <paramref name="exponent"/> is negative.</exception>
         public static Matrix3x3 Exponent(Matrix3x3 value, int exponent)
         {
-            Exponent(ref value, exponent, out var result);
+            Exponent(in value, exponent, out var result);
             return result;
         }
 
@@ -1016,7 +1016,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The Matrix3x3 to be negated.</param>
         /// <param name="result">When the method completes, contains the negated Matrix3x3.</param>
-        public static void Negate(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void Negate(in Matrix3x3 value, out Matrix3x3 result)
         {
             result.M11 = -value.M11;
             result.M12 = -value.M12;
@@ -1035,7 +1035,7 @@ namespace Engine.Mathematics
         /// <returns>The negated Matrix3x3.</returns>
         public static Matrix3x3 Negate(Matrix3x3 value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -1049,7 +1049,7 @@ namespace Engine.Mathematics
         /// <remarks>
         /// Passing <paramref name="amount"/> a value of 0 will cause <paramref name="start"/> to be returned; a value of 1 will cause <paramref name="end"/> to be returned. 
         /// </remarks>
-        public static void Lerp(ref Matrix3x3 start, ref Matrix3x3 end, float amount, out Matrix3x3 result)
+        public static void Lerp(in Matrix3x3 start, in Matrix3x3 end, float amount, out Matrix3x3 result)
         {
             result.M11 = float.Lerp(start.M11, end.M11, amount);
             result.M12 = float.Lerp(start.M12, end.M12, amount);
@@ -1073,7 +1073,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Matrix3x3 Lerp(Matrix3x3 start, Matrix3x3 end, float amount)
         {
-            Lerp(ref start, ref end, amount, out var result);
+            Lerp(in start, in end, amount, out var result);
             return result;
         }
 
@@ -1084,10 +1084,10 @@ namespace Engine.Mathematics
         /// <param name="end">End Matrix3x3.</param>
         /// <param name="amount">Value between 0 and 1 indicating the weight of <paramref name="end"/>.</param>
         /// <param name="result">When the method completes, contains the cubic interpolation of the two matrices.</param>
-        public static void SmoothStep(ref Matrix3x3 start, ref Matrix3x3 end, float amount, out Matrix3x3 result)
+        public static void SmoothStep(in Matrix3x3 start, in Matrix3x3 end, float amount, out Matrix3x3 result)
         {
             amount = MathUtils.SmoothStep(amount);
-            Lerp(ref start, ref end, amount, out result);
+            Lerp(in start, in end, amount, out result);
         }
         /// <summary>
         /// Performs a cubic interpolation between two matrices.
@@ -1098,7 +1098,7 @@ namespace Engine.Mathematics
         /// <returns>The cubic interpolation of the two matrices.</returns>
         public static Matrix3x3 SmoothStep(Matrix3x3 start, Matrix3x3 end, float amount)
         {
-            SmoothStep(ref start, ref end, amount, out var result);
+            SmoothStep(in start, in end, amount, out var result);
             return result;
         }
 
@@ -1113,7 +1113,7 @@ namespace Engine.Mathematics
         /// of linear equations, than this often means that either no solution exists or an infinite
         /// number of solutions exist.
         /// </remarks>
-        public static void UpperTriangularForm(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void UpperTriangularForm(in Matrix3x3 value, out Matrix3x3 result)
         {
             //Adapted from the row echelon code.
             result = value;
@@ -1173,7 +1173,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Matrix3x3 UpperTriangularForm(Matrix3x3 value)
         {
-            UpperTriangularForm(ref value, out var result);
+            UpperTriangularForm(in value, out var result);
             return result;
         }
 
@@ -1188,7 +1188,7 @@ namespace Engine.Mathematics
         /// of linear equations, than this often means that either no solution exists or an infinite
         /// number of solutions exist.
         /// </remarks>
-        public static void LowerTriangularForm(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void LowerTriangularForm(in Matrix3x3 value, out Matrix3x3 result)
         {
             //Adapted from the row echelon code.
             result = Transpose(value);
@@ -1237,7 +1237,7 @@ namespace Engine.Mathematics
                 lead++;
             }
 
-            Transpose(ref result, out result);
+            Transpose(in result, out result);
         }
         /// <summary>
         /// Brings the Matrix3x3 into lower triangular form using elementary row operations.
@@ -1252,7 +1252,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Matrix3x3 LowerTriangularForm(Matrix3x3 value)
         {
-            LowerTriangularForm(ref value, out var result);
+            LowerTriangularForm(in value, out var result);
             return result;
         }
 
@@ -1261,7 +1261,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The Matrix3x3 to put into row echelon form.</param>
         /// <param name="result">When the method completes, contains the row echelon form of the Matrix3x3.</param>
-        public static void RowEchelonForm(ref Matrix3x3 value, out Matrix3x3 result)
+        public static void RowEchelonForm(in Matrix3x3 value, out Matrix3x3 result)
         {
             //Source: Wikipedia pseudo code
             //Reference: http://en.wikipedia.org/wiki/Row_echelon_form#Pseudocode
@@ -1320,7 +1320,7 @@ namespace Engine.Mathematics
         /// <returns>When the method completes, contains the row echelon form of the Matrix3x3.</returns>
         public static Matrix3x3 RowEchelonForm(Matrix3x3 value)
         {
-            RowEchelonForm(ref value, out var result);
+            RowEchelonForm(in value, out var result);
             return result;
         }
 
@@ -1332,7 +1332,7 @@ namespace Engine.Mathematics
         /// <param name="cameraUpVector">The up vector of the camera.</param>
         /// <param name="cameraForwardVector">The forward vector of the camera.</param>
         /// <param name="result">When the method completes, contains the created billboard Matrix3x3.</param>
-        public static void BillboardLH(ref Vector3 objectPosition, ref Vector3 cameraPosition, ref Vector3 cameraUpVector, ref Vector3 cameraForwardVector, out Matrix3x3 result)
+        public static void BillboardLH(in Vector3 objectPosition, in Vector3 cameraPosition, in Vector3 cameraUpVector, in Vector3 cameraForwardVector, out Matrix3x3 result)
         {
             Vector3 difference = cameraPosition - objectPosition;
 
@@ -1370,7 +1370,7 @@ namespace Engine.Mathematics
         /// <returns>The created billboard Matrix3x3.</returns>
         public static Matrix3x3 BillboardLH(Vector3 objectPosition, Vector3 cameraPosition, Vector3 cameraUpVector, Vector3 cameraForwardVector)
         {
-            BillboardLH(ref objectPosition, ref cameraPosition, ref cameraUpVector, ref cameraForwardVector, out var result);
+            BillboardLH(in objectPosition, in cameraPosition, in cameraUpVector, in cameraForwardVector, out var result);
             return result;
         }
 
@@ -1382,7 +1382,7 @@ namespace Engine.Mathematics
         /// <param name="cameraUpVector">The up vector of the camera.</param>
         /// <param name="cameraForwardVector">The forward vector of the camera.</param>
         /// <param name="result">When the method completes, contains the created billboard Matrix3x3.</param>
-        public static void BillboardRH(ref Vector3 objectPosition, ref Vector3 cameraPosition, ref Vector3 cameraUpVector, ref Vector3 cameraForwardVector, out Matrix3x3 result)
+        public static void BillboardRH(in Vector3 objectPosition, in Vector3 cameraPosition, in Vector3 cameraUpVector, in Vector3 cameraForwardVector, out Matrix3x3 result)
         {
             Vector3 difference = objectPosition - cameraPosition;
 
@@ -1420,7 +1420,7 @@ namespace Engine.Mathematics
         /// <returns>The created billboard Matrix3x3.</returns>
         public static Matrix3x3 BillboardRH(Vector3 objectPosition, Vector3 cameraPosition, Vector3 cameraUpVector, Vector3 cameraForwardVector)
         {
-            BillboardRH(ref objectPosition, ref cameraPosition, ref cameraUpVector, ref cameraForwardVector, out var result);
+            BillboardRH(in objectPosition, in cameraPosition, in cameraUpVector, in cameraForwardVector, out var result);
             return result;
         }
 
@@ -1431,7 +1431,7 @@ namespace Engine.Mathematics
         /// <param name="target">The camera look-at target.</param>
         /// <param name="up">The camera's up vector.</param>
         /// <param name="result">When the method completes, contains the created look-at Matrix3x3.</param>
-        public static void LookAtLH(ref Vector3 eye, ref Vector3 target, ref Vector3 up, out Matrix3x3 result)
+        public static void LookAtLH(in Vector3 eye, in Vector3 target, in Vector3 up, out Matrix3x3 result)
         {
             var zaxis = Vector3.Normalize(Vector3.Subtract(target, eye));
             var xaxis = Vector3.Normalize(Vector3.Cross(up, zaxis));
@@ -1451,7 +1451,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at Matrix3x3.</returns>
         public static Matrix3x3 LookAtLH(Vector3 eye, Vector3 target, Vector3 up)
         {
-            LookAtLH(ref eye, ref target, ref up, out var result);
+            LookAtLH(in eye, in target, in up, out var result);
             return result;
         }
 
@@ -1462,7 +1462,7 @@ namespace Engine.Mathematics
         /// <param name="target">The camera look-at target.</param>
         /// <param name="up">The camera's up vector.</param>
         /// <param name="result">When the method completes, contains the created look-at Matrix3x3.</param>
-        public static void LookAtRH(ref Vector3 eye, ref Vector3 target, ref Vector3 up, out Matrix3x3 result)
+        public static void LookAtRH(in Vector3 eye, in Vector3 target, in Vector3 up, out Matrix3x3 result)
         {
             var zaxis = Vector3.Normalize(Vector3.Subtract(eye, target));
             var xaxis = Vector3.Normalize(Vector3.Cross(up, zaxis));
@@ -1482,7 +1482,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at Matrix3x3.</returns>
         public static Matrix3x3 LookAtRH(Vector3 eye, Vector3 target, Vector3 up)
         {
-            LookAtRH(ref eye, ref target, ref up, out var result);
+            LookAtRH(in eye, in target, in up, out var result);
             return result;
         }
 
@@ -1491,7 +1491,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="scale">Scaling factor for all three axes.</param>
         /// <param name="result">When the method completes, contains the created scaling Matrix3x3.</param>
-        public static void Scaling(ref Vector3 scale, out Matrix3x3 result)
+        public static void Scaling(in Vector3 scale, out Matrix3x3 result)
         {
             Scaling(scale.X, scale.Y, scale.Z, out result);
         }
@@ -1502,7 +1502,7 @@ namespace Engine.Mathematics
         /// <returns>The created scaling Matrix3x3.</returns>
         public static Matrix3x3 Scaling(Vector3 scale)
         {
-            Scaling(ref scale, out var result);
+            Scaling(in scale, out var result);
             return result;
         }
         /// <summary>
@@ -1639,7 +1639,7 @@ namespace Engine.Mathematics
         /// <param name="axis">The axis around which to rotate. This parameter is assumed to be normalized.</param>
         /// <param name="angle">Angle of rotation in radians. Angles are measured clockwise when looking along the rotation axis toward the origin.</param>
         /// <param name="result">When the method completes, contains the created rotation Matrix3x3.</param>
-        public static void RotationAxis(ref Vector3 axis, float angle, out Matrix3x3 result)
+        public static void RotationAxis(in Vector3 axis, float angle, out Matrix3x3 result)
         {
             float x = axis.X;
             float y = axis.Y;
@@ -1672,7 +1672,7 @@ namespace Engine.Mathematics
         /// <returns>The created rotation Matrix3x3.</returns>
         public static Matrix3x3 RotationAxis(Vector3 axis, float angle)
         {
-            RotationAxis(ref axis, angle, out var result);
+            RotationAxis(in axis, angle, out var result);
             return result;
         }
 
@@ -1681,7 +1681,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="rotation">The quaternion to use to build the Matrix3x3.</param>
         /// <param name="result">The created rotation Matrix3x3.</param>
-        public static void RotationQuaternion(ref Quaternion rotation, out Matrix3x3 result)
+        public static void RotationQuaternion(in Quaternion rotation, out Matrix3x3 result)
         {
             float xx = rotation.X * rotation.X;
             float yy = rotation.Y * rotation.Y;
@@ -1711,7 +1711,7 @@ namespace Engine.Mathematics
         /// <returns>The created rotation Matrix3x3.</returns>
         public static Matrix3x3 RotationQuaternion(Quaternion rotation)
         {
-            RotationQuaternion(ref rotation, out var result);
+            RotationQuaternion(in rotation, out var result);
             return result;
         }
 
@@ -1725,7 +1725,7 @@ namespace Engine.Mathematics
         public static void RotationYawPitchRoll(float yaw, float pitch, float roll, out Matrix3x3 result)
         {
             Quaternion.RotationYawPitchRoll(yaw, pitch, roll, out var quaternion);
-            RotationQuaternion(ref quaternion, out result);
+            RotationQuaternion(in quaternion, out result);
         }
         /// <summary>
         /// Creates a rotation Matrix3x3 with a specified yaw, pitch, and roll.
@@ -1745,7 +1745,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="vector">Vector</param>
         /// <param name="result">Contains the transformed vector</param>
-        public readonly void Transform(ref Vector3 vector, out Vector3 result)
+        public readonly void Transform(in Vector3 vector, out Vector3 result)
         {
             result.X = vector.X * M11 + vector.Y * M12 + vector.Z * M13;
             result.Y = vector.X * M21 + vector.Y * M22 + vector.Z * M23;
@@ -1758,7 +1758,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the transformed vector</returns>
         public readonly Vector3 Transform(Vector3 vector)
         {
-            Transform(ref vector, out var res);
+            Transform(in vector, out var res);
             return res;
         }
         /// <summary>
@@ -1767,7 +1767,7 @@ namespace Engine.Mathematics
         /// <param name="matrix">3x3 matrix</param>
         /// <param name="transform">4x4 transform matrix</param>
         /// <param name="result">Contains the transformation matrix</param>
-        public static void Transform(ref Matrix3x3 matrix, ref Matrix4x4 transform, out Matrix3x3 result)
+        public static void Transform(in Matrix3x3 matrix, in Matrix4x4 transform, out Matrix3x3 result)
         {
             var trn = new Matrix3x3()
             {
@@ -1801,7 +1801,7 @@ namespace Engine.Mathematics
         /// <param name="transform">4x4 transform matrix</param>
         public static Matrix3x3 Transform(Matrix3x3 matrix, Matrix4x4 transform)
         {
-            Transform(ref matrix, ref transform, out var res);
+            Transform(in matrix, in transform, out var res);
             return res;
         }
 
@@ -1810,10 +1810,10 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="vector">Vector</param>
         /// <returns>Returns the vector in the space represented by the transpose of the matrix</returns>
-        public readonly Vector3 TransformTranspose(ref Vector3 vector)
+        public readonly Vector3 TransformTranspose(in Vector3 vector)
         {
             var trn = this;
-            TransformTranspose(ref trn, ref vector, out var res);
+            TransformTranspose(in trn, in vector, out var res);
             return res;
         }
         /// <summary>
@@ -1823,7 +1823,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the vector in the space represented by the transpose of the matrix</returns>
         public readonly Vector3 TransformTranspose(Vector3 vector)
         {
-            return TransformTranspose(ref vector);
+            return TransformTranspose(in vector);
         }
         /// <summary>
         /// Transforms the vector to the space that represents the transpose of the matrix
@@ -1831,7 +1831,7 @@ namespace Engine.Mathematics
         /// <param name="transform">Matrix</param>
         /// <param name="vector">Vector</param>
         /// <param name="result">Contains the vector in the space represented by the transpose of the matrix</param>
-        public static void TransformTranspose(ref Matrix3x3 transform, ref Vector3 vector, out Vector3 result)
+        public static void TransformTranspose(in Matrix3x3 transform, in Vector3 vector, out Vector3 result)
         {
             result.X = vector.X * transform.M11 + vector.Y * transform.M21 + vector.Z * transform.M31;
             result.Y = vector.X * transform.M12 + vector.Y * transform.M22 + vector.Z * transform.M32;
@@ -1845,7 +1845,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the vector in the space represented by the transpose of the matrix</returns>
         public static Vector3 TransformTranspose(Matrix3x3 transform, Vector3 vector)
         {
-            TransformTranspose(ref transform, ref vector, out var res);
+            TransformTranspose(in transform, in vector, out var res);
             return res;
         }
 
@@ -1857,7 +1857,7 @@ namespace Engine.Mathematics
         /// <remarks>
         /// The symmetric matrix is the equivalent to the cross product of the specified vector, such that a x b = A_s b, where a and b are vectors and A_s is the symmetric form of a
         /// </remarks>
-        public static void SkewSymmetric(ref Vector3 vector, out Matrix3x3 result)
+        public static void SkewSymmetric(in Vector3 vector, out Matrix3x3 result)
         {
             result.M11 = result.M22 = result.M33 = 0f;
             result.M12 = -vector.Z;
@@ -1877,7 +1877,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Matrix3x3 SkewSymmetric(Vector3 vector)
         {
-            SkewSymmetric(ref vector, out var result);
+            SkewSymmetric(in vector, out var result);
             return result;
         }
 
@@ -1889,7 +1889,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two matrices.</returns>
         public static Matrix3x3 operator +(Matrix3x3 left, Matrix3x3 right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1909,7 +1909,7 @@ namespace Engine.Mathematics
         /// <returns>The difference between the two matrices.</returns>
         public static Matrix3x3 operator -(Matrix3x3 left, Matrix3x3 right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1919,7 +1919,7 @@ namespace Engine.Mathematics
         /// <returns>The negated Matrix3x3.</returns>
         public static Matrix3x3 operator -(Matrix3x3 value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -1930,7 +1930,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled Matrix3x3.</returns>
         public static Matrix3x3 operator *(float left, Matrix3x3 right)
         {
-            Multiply(ref right, left, out var result);
+            Multiply(in right, left, out var result);
             return result;
         }
         /// <summary>
@@ -1941,7 +1941,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled Matrix3x3.</returns>
         public static Matrix3x3 operator *(Matrix3x3 left, float right)
         {
-            Multiply(ref left, right, out var result);
+            Multiply(in left, right, out var result);
             return result;
         }
         /// <summary>
@@ -1952,7 +1952,7 @@ namespace Engine.Mathematics
         /// <returns>The product of the two matrices.</returns>
         public static Matrix3x3 operator *(Matrix3x3 left, Matrix3x3 right)
         {
-            Multiply(ref left, ref right, out var result);
+            Multiply(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1963,7 +1963,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled Matrix3x3.</returns>
         public static Matrix3x3 operator /(Matrix3x3 left, float right)
         {
-            Divide(ref left, right, out var result);
+            Divide(in left, right, out var result);
             return result;
         }
         /// <summary>
@@ -1974,7 +1974,7 @@ namespace Engine.Mathematics
         /// <returns>The quotient of the two matrices.</returns>
         public static Matrix3x3 operator /(Matrix3x3 left, Matrix3x3 right)
         {
-            Divide(ref left, ref right, out var result);
+            Divide(in left, in right, out var result);
             return result;
         }
 
@@ -1982,13 +1982,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Matrix3x3 left, Matrix3x3 right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Matrix3x3 left, Matrix3x3 right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -2060,7 +2060,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Matrix3x3 other)
+        public readonly bool Equals(in Matrix3x3 other)
         {
             return NearEqual(this, other);
         }
@@ -2068,7 +2068,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Matrix3x3 other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -2076,7 +2076,7 @@ namespace Engine.Mathematics
             if (obj is not Matrix3x3) return false;
 
             var strongValue = (Matrix3x3)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>
@@ -2086,7 +2086,7 @@ namespace Engine.Mathematics
         /// <param name="b">The second Matrix3x3 structure to compare.</param>
         /// <param name="epsilon">The tolerance for equality.</param>
         /// <returns>true if the two structures are equal; otherwise, false.</returns>
-        public static bool NearEqual(ref Matrix3x3 a, ref Matrix3x3 b, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(in Matrix3x3 a, in Matrix3x3 b, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(a.M11, b.M11, epsilon) &&
@@ -2108,7 +2108,7 @@ namespace Engine.Mathematics
         /// <returns>true if the two structures are equal; otherwise, false.</returns>
         public static bool NearEqual(Matrix3x3 a, Matrix3x3 b, float epsilon = MathUtils.ZeroTolerance)
         {
-            return NearEqual(ref a, ref b, epsilon);
+            return NearEqual(in a, in b, epsilon);
         }
 
         /// <summary>

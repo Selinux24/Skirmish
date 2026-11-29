@@ -92,7 +92,7 @@ namespace Engine.Mathematics
         /// <param name="triangle">Triangle</param>
         /// <param name="transform">Transformation</param>
         /// <param name="result">Contains the new triange</param>
-        public static void Transform(ref Triangle triangle, ref Matrix4x4 transform, out Triangle result)
+        public static void Transform(in Triangle triangle, in Matrix4x4 transform, out Triangle result)
         {
             if (transform.IsIdentity)
             {
@@ -114,7 +114,7 @@ namespace Engine.Mathematics
         /// <returns>Returns new triangle</returns>
         public static Triangle Transform(Triangle triangle, Matrix4x4 transform)
         {
-            Transform(ref triangle, ref transform, out var res);
+            Transform(in triangle, in transform, out var res);
             return res;
         }
         /// <summary>
@@ -123,7 +123,7 @@ namespace Engine.Mathematics
         /// <param name="source">Triangle list</param>
         /// <param name="transform">Transformation</param>
         /// <param name="destination">Contains the new triangle list</param>
-        public static void Transform(Triangle[] source, ref Matrix4x4 transform, Triangle[] destination)
+        public static void Transform(Triangle[] source, in Matrix4x4 transform, Triangle[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -133,7 +133,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; i++)
             {
-                Transform(ref source[i], ref transform, out destination[i]);
+                Transform(in source[i], in transform, out destination[i]);
             }
         }
         /// <summary>
@@ -144,7 +144,7 @@ namespace Engine.Mathematics
         /// <param name="destination">Contains the new triangle list</param>
         public static void Transform(Triangle[] source, Matrix4x4 transform, Triangle[] destination)
         {
-            Transform(source, ref transform, destination);
+            Transform(source, in transform, destination);
         }
         /// <summary>
         /// Transform triangle list coordinates
@@ -152,14 +152,14 @@ namespace Engine.Mathematics
         /// <param name="source">Triangle list</param>
         /// <param name="transform">Transformation</param>
         /// <returns>Returns new triangle list</returns>
-        public static Triangle[] Transform(Triangle[] source, ref Matrix4x4 transform)
+        public static Triangle[] Transform(Triangle[] source, in Matrix4x4 transform)
         {
             ArgumentNullException.ThrowIfNull(source);
 
             if (source.Length == 0) return [];
 
             var res = new Triangle[source.Length];
-            Transform(source, ref transform, res);
+            Transform(source, in transform, res);
             return res;
         }
         /// <summary>
@@ -170,7 +170,7 @@ namespace Engine.Mathematics
         /// <returns>Returns new triangle list</returns>
         public static Triangle[] Transform(Triangle[] source, Matrix4x4 transform)
         {
-            return Transform(source, ref transform);
+            return Transform(source, in transform);
         }
 
         /// <summary>
@@ -249,17 +249,17 @@ namespace Engine.Mathematics
         /// Point must be into the triangle
         /// Code from Christen Erickson's Real-Time Collision Detection
         /// </remarks>
-        public static void CalculateBarycenter(ref Vector3 a, ref Vector3 b, ref Vector3 c, ref Vector3 p, out Vector3 result)
+        public static void CalculateBarycenter(in Vector3 a, in Vector3 b, in Vector3 c, in Vector3 p, out Vector3 result)
         {
-            Vector3.Subtract(ref b, ref a, out var v0);
-            Vector3.Subtract(ref c, ref a, out var v1);
-            Vector3.Subtract(ref p, ref a, out var v2);
+            Vector3.Subtract(in b, in a, out var v0);
+            Vector3.Subtract(in c, in a, out var v1);
+            Vector3.Subtract(in p, in a, out var v2);
 
-            Vector3.Dot(ref v0, ref v0, out float d00);
-            Vector3.Dot(ref v0, ref v1, out float d01);
-            Vector3.Dot(ref v1, ref v1, out float d11);
-            Vector3.Dot(ref v2, ref v0, out float d20);
-            Vector3.Dot(ref v2, ref v1, out float d21);
+            Vector3.Dot(in v0, in v0, out float d00);
+            Vector3.Dot(in v0, in v1, out float d01);
+            Vector3.Dot(in v1, in v1, out float d11);
+            Vector3.Dot(in v2, in v0, out float d20);
+            Vector3.Dot(in v2, in v1, out float d21);
             float denom = d00 * d11 - d01 * d01;
 
             float v = (d11 * d20 - d01 * d21) / denom;
@@ -283,7 +283,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Vector3 CalculateBarycenter(Vector3 a, Vector3 b, Vector3 c, Vector3 p)
         {
-            CalculateBarycenter(ref a, ref b, ref c, ref p, out var res);
+            CalculateBarycenter(in a, in b, in c, in p, out var res);
             return res;
         }
         /// <summary>
@@ -292,9 +292,9 @@ namespace Engine.Mathematics
         /// <param name="t">Triangle</param>
         /// <param name="p">Point</param>
         /// <param name="result">Contains the barycenter</param>
-        public static void CalculateBarycenter(ref Triangle t, ref Vector3 p, out Vector3 result)
+        public static void CalculateBarycenter(in Triangle t, in Vector3 p, out Vector3 result)
         {
-            CalculateBarycenter(ref t.Point1, ref t.Point2, ref t.Point3, ref p, out result);
+            CalculateBarycenter(in t.Point1, in t.Point2, in t.Point3, in p, out result);
         }
         /// <summary>
         /// Gets the barycentric coordinates of a triangle, given a reference point
@@ -303,7 +303,7 @@ namespace Engine.Mathematics
         /// <param name="p">Point</param>
         public static Vector3 CalculateBarycenter(Triangle t, Vector3 p)
         {
-            CalculateBarycenter(ref t.Point1, ref t.Point2, ref t.Point3, ref p, out var res);
+            CalculateBarycenter(in t.Point1, in t.Point2, in t.Point3, in p, out var res);
             return res;
         }
 
@@ -312,7 +312,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="vector">Direction vector</param>
         /// <returns>Returns the projection vector</returns>
-        public readonly Vector3 ProjectToVector(ref Vector3 value)
+        public readonly Vector3 ProjectToVector(in Vector3 value)
         {
             var vector = value;
 
@@ -339,7 +339,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the projection vector</returns>
         public readonly Vector3 ProjectToVector(Vector3 vector)
         {
-            return ProjectToVector(ref vector);
+            return ProjectToVector(in vector);
         }
 
         /// <inheritdoc/>
@@ -490,39 +490,39 @@ namespace Engine.Mathematics
         }
 
         /// <inheritdoc/>
-        public readonly bool Intersects(ref PickingRay ray)
+        public readonly bool Intersects(in PickingRay ray)
         {
             var tri = this;
-            return Collision.RayIntersectsTriangle(ref ray, ref tri, out _);
+            return Collision.RayIntersectsTriangle(in ray, in tri, out _);
         }
         /// <inheritdoc/>
-        public readonly bool Intersects(ref PickingRay ray, out float distance)
+        public readonly bool Intersects(in PickingRay ray, out float distance)
         {
             var tri = this;
-            return Collision.RayIntersectsTriangle(ref ray, ref tri, out distance);
+            return Collision.RayIntersectsTriangle(in ray, in tri, out distance);
         }
         /// <inheritdoc/>
-        public readonly bool Intersects(ref PickingRay ray, out Vector3 point, out float distance)
+        public readonly bool Intersects(in PickingRay ray, out Vector3 point, out float distance)
         {
             var tri = this;
-            return Collision.RayIntersectsTriangle(ref ray, ref tri, out distance, out point);
+            return Collision.RayIntersectsTriangle(in ray, in tri, out distance, out point);
         }
 
         /// <inheritdoc/>
         public static bool operator ==(Triangle left, Triangle right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         public static bool operator !=(Triangle left, Triangle right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
         public readonly bool Equals(Triangle other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -533,10 +533,10 @@ namespace Engine.Mathematics
             }
 
             var strongValue = (Triangle)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
         /// <inheritdoc/>
-        public readonly bool Equals(ref Triangle other)
+        public readonly bool Equals(in Triangle other)
         {
             return
                 other.Point1.Equals(Point1) &&

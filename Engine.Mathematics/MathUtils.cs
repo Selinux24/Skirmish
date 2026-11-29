@@ -157,7 +157,7 @@ namespace Engine.Mathematics
         /// <param name="value2">Value 2</param>
         /// <param name="min">Returns the minimum value</param>
         /// <param name="max">Returns the maximum value</param>
-        public static void MinMax(ref float value1, ref float value2, out float min, out float max)
+        public static void MinMax(in float value1, in float value2, out float min, out float max)
         {
             if (value1 < value2)
             {
@@ -179,7 +179,7 @@ namespace Engine.Mathematics
         /// <param name="max">Returns the maximum value</param>
         public static void MinMax(float value1, float value2, out float min, out float max)
         {
-            MinMax(ref value1, ref value2, out min, out max);
+            MinMax(in value1, in value2, out min, out max);
         }
         /// <summary>
         /// Gets the minimum and maximum values
@@ -189,7 +189,7 @@ namespace Engine.Mathematics
         /// <param name="value3">Value 3</param>
         /// <param name="min">Returns the minimum value</param>
         /// <param name="max">Returns the maximum value</param>
-        public static void MinMax(ref float value1, ref float value2, ref float value3, out float min, out float max)
+        public static void MinMax(in float value1, in float value2, in float value3, out float min, out float max)
         {
             min = value1;
             if (value2 < min) min = value2;
@@ -209,7 +209,7 @@ namespace Engine.Mathematics
         /// <param name="max">Returns the maximum value</param>
         public static void MinMax(float value1, float value2, float value3, out float min, out float max)
         {
-            MinMax(ref value1, ref value2, ref value3, out min, out max);
+            MinMax(in value1, in value2, in value3, out min, out max);
         }
     }
 }

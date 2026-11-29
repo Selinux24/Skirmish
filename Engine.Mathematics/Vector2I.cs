@@ -130,7 +130,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to add.</param>
         /// <param name="right">The second vector to add.</param>
         /// <param name="result">When the method completes, contains the sum of the two vectors.</param>
-        public static void Add(ref Vector2I left, ref Vector2I right, out Vector2I result)
+        public static void Add(in Vector2I left, in Vector2I right, out Vector2I result)
         {
             result = new(left.X + right.X, left.Y + right.Y);
         }
@@ -142,7 +142,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two vectors.</returns>
         public static Vector2I Add(Vector2I left, Vector2I right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -151,7 +151,7 @@ namespace Engine.Mathematics
         /// <param name="left">The input vector</param>
         /// <param name="right">The scalar value to be added to elements</param>
         /// <param name="result">The vector with added scalar for each element.</param>
-        public static void Add(ref Vector2I left, int right, out Vector2I result)
+        public static void Add(in Vector2I left, int right, out Vector2I result)
         {
             result = new(left.X + right, left.Y + right);
         }
@@ -163,7 +163,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector2I Add(Vector2I left, int right)
         {
-            Add(ref left, right, out var result);
+            Add(in left, right, out var result);
             return result;
         }
 
@@ -173,7 +173,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to subtract.</param>
         /// <param name="right">The second vector to subtract.</param>
         /// <param name="result">When the method completes, contains the difference of the two vectors.</param>
-        public static void Subtract(ref Vector2I left, ref Vector2I right, out Vector2I result)
+        public static void Subtract(in Vector2I left, in Vector2I right, out Vector2I result)
         {
             result = new(left.X - right.X, left.Y - right.Y);
         }
@@ -185,7 +185,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two vectors.</returns>
         public static Vector2I Subtract(Vector2I left, Vector2I right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -194,7 +194,7 @@ namespace Engine.Mathematics
         /// <param name="left">The input vector</param>
         /// <param name="right">The scalar value to be subtraced from elements</param>
         /// <param name="result">The vector with subtracted scalar for each element.</param>
-        public static void Subtract(ref Vector2I left, int right, out Vector2I result)
+        public static void Subtract(in Vector2I left, int right, out Vector2I result)
         {
             result = new(left.X - right, left.Y - right);
         }
@@ -206,7 +206,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtracted scalar for each element.</returns>
         public static Vector2I Subtract(Vector2I left, int right)
         {
-            Subtract(ref left, right, out var result);
+            Subtract(in left, right, out var result);
             return result;
         }
         /// <summary>
@@ -215,7 +215,7 @@ namespace Engine.Mathematics
         /// <param name="left">The scalar value to be subtraced from elements</param>
         /// <param name="right">The input vector</param>
         /// <param name="result">The vector with subtracted scalar for each element.</param>
-        public static void Subtract(int left, ref Vector2I right, out Vector2I result)
+        public static void Subtract(int left, in Vector2I right, out Vector2I result)
         {
             result = new(left - right.X, left - right.Y);
         }
@@ -227,7 +227,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtracted scalar for each element.</returns>
         public static Vector2I Subtract(int left, Vector2I right)
         {
-            Subtract(left, ref right, out var result);
+            Subtract(left, in right, out var result);
             return result;
         }
 
@@ -236,7 +236,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The vector to negate.</param>
         /// <param name="result">When the method completes, contains a vector facing in the opposite direction.</param>
-        public static void Negate(ref Vector2I value, out Vector2I result)
+        public static void Negate(in Vector2I value, out Vector2I result)
         {
             result = new(-value.X, -value.Y);
         }
@@ -247,7 +247,7 @@ namespace Engine.Mathematics
         /// <returns>A vector facing in the opposite direction.</returns>
         public static Vector2I Negate(Vector2I value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -256,7 +256,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">Input vector</param>
         /// <param name="result">When the method completes, contains a vector with each component being the absolute value of the input component</param>
-        public static void Abs(ref Vector2I value, out Vector2I result)
+        public static void Abs(in Vector2I value, out Vector2I result)
         {
             result = new(
                 value.X > 0.0f ? value.X : -value.X,
@@ -269,7 +269,7 @@ namespace Engine.Mathematics
         /// <returns>A vector with each component being the absolute value of the input component</returns>
         public static Vector2I Abs(Vector2I value)
         {
-            Abs(ref value, out var result);
+            Abs(in value, out var result);
             return result;
         }
 
@@ -279,7 +279,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source vector.</param>
         /// <param name="right">The second source vector.</param>
         /// <param name="result">When the method completes, contains an new vector composed of the largest components of the source vectors.</param>
-        public static void Max(ref Vector2I left, ref Vector2I right, out Vector2I result)
+        public static void Max(in Vector2I left, in Vector2I right, out Vector2I result)
         {
             result.X = (left.X > right.X) ? left.X : right.X;
             result.Y = (left.Y > right.Y) ? left.Y : right.Y;
@@ -292,7 +292,7 @@ namespace Engine.Mathematics
         /// <returns>A vector containing the largest components of the source vectors.</returns>
         public static Vector2I Max(Vector2I left, Vector2I right)
         {
-            Max(ref left, ref right, out var result);
+            Max(in left, in right, out var result);
             return result;
         }
 
@@ -302,7 +302,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source vector.</param>
         /// <param name="right">The second source vector.</param>
         /// <param name="result">When the method completes, contains an new vector composed of the smallest components of the source vectors.</param>
-        public static void Min(ref Vector2I left, ref Vector2I right, out Vector2I result)
+        public static void Min(in Vector2I left, in Vector2I right, out Vector2I result)
         {
             result.X = (left.X < right.X) ? left.X : right.X;
             result.Y = (left.Y < right.Y) ? left.Y : right.Y;
@@ -315,7 +315,7 @@ namespace Engine.Mathematics
         /// <returns>A vector containing the smallest components of the source vectors.</returns>
         public static Vector2I Min(Vector2I left, Vector2I right)
         {
-            Min(ref left, ref right, out var result);
+            Min(in left, in right, out var result);
             return result;
         }
 
@@ -327,7 +327,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two vectors.</returns>
         public static Vector2I operator +(Vector2I left, Vector2I right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -347,7 +347,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two vectors.</returns>
         public static Vector2I operator -(Vector2I left, Vector2I right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -357,7 +357,7 @@ namespace Engine.Mathematics
         /// <returns>A vector facing in the opposite direction.</returns>
         public static Vector2I operator -(Vector2I value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -368,7 +368,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector2I operator +(Vector2I value, int scalar)
         {
-            Add(ref value, scalar, out var result);
+            Add(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -379,7 +379,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector2I operator +(int scalar, Vector2I value)
         {
-            Add(ref value, scalar, out var result);
+            Add(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -390,7 +390,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtraced scalar from each element.</returns>
         public static Vector2I operator -(Vector2I value, int scalar)
         {
-            Subtract(ref value, scalar, out var result);
+            Subtract(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -401,19 +401,19 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtraced scalar from each element.</returns>
         public static Vector2I operator -(int scalar, Vector2I value)
         {
-            Subtract(scalar, ref value, out var result);
+            Subtract(scalar, in value, out var result);
             return result;
         }
 
         /// <inheritdoc/>
         public static bool operator ==(Vector2I left, Vector2I right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         public static bool operator !=(Vector2I left, Vector2I right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -455,7 +455,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Vector2I other)
+        public readonly bool Equals(in Vector2I other)
         {
             return
                 X == other.X &&
@@ -465,7 +465,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Vector2I other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -473,7 +473,7 @@ namespace Engine.Mathematics
             if (obj is not Vector2I) return false;
 
             var strongValue = (Vector2I)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

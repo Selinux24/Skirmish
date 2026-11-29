@@ -198,7 +198,7 @@ namespace Engine.MathematicsTests
         public void Normalize_Static_NormalizesPlane()
         {
             var plane = new Plane(3f, 4f, 0f, 10f);
-            Plane.Normalize(ref plane, out Plane result);
+            Plane.Normalize(in plane, out Plane result);
 
             float expectedMagnitude = 1f / 5f;
             Assert.AreEqual(3f * expectedMagnitude, result.Normal.X, 0.0001f);
@@ -249,9 +249,9 @@ namespace Engine.MathematicsTests
             var point2 = new Vector3(0f, 0f, -5f);
             var point3 = new Vector3(0f, 0f, 0f);
 
-            Assert.AreEqual(PlaneIntersectionType.Front, plane.Intersects(ref point1));
-            Assert.AreEqual(PlaneIntersectionType.Back, plane.Intersects(ref point2));
-            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(ref point3));
+            Assert.AreEqual(PlaneIntersectionType.Front, plane.Intersects(in point1));
+            Assert.AreEqual(PlaneIntersectionType.Back, plane.Intersects(in point2));
+            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(in point3));
         }
 
         #endregion
@@ -264,7 +264,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane at origin
             var ray = new Ray(new Vector3(0f, 0f, 5f), new Vector3(0f, 0f, -1f));
 
-            Assert.IsTrue(plane.Intersects(ref ray));
+            Assert.IsTrue(plane.Intersects(in ray));
         }
 
         [TestMethod]
@@ -273,7 +273,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane at origin
             var ray = new Ray(new Vector3(0f, 0f, 5f), new Vector3(1f, 0f, 0f));
 
-            Assert.IsFalse(plane.Intersects(ref ray));
+            Assert.IsFalse(plane.Intersects(in ray));
         }
 
         [TestMethod]
@@ -282,7 +282,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane at origin
             var ray = new Ray(new Vector3(0f, 0f, 5f), new Vector3(0f, 0f, -1f));
 
-            Assert.IsTrue(plane.Intersects(ref ray, out float distance));
+            Assert.IsTrue(plane.Intersects(in ray, out float distance));
             Assert.AreEqual(5f, distance, 0.0001f);
         }
 
@@ -292,7 +292,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane at origin
             var ray = new Ray(new Vector3(0f, 0f, 5f), new Vector3(0f, 0f, -1f));
 
-            Assert.IsTrue(plane.Intersects(ref ray, out Vector3 point));
+            Assert.IsTrue(plane.Intersects(in ray, out Vector3 point));
             Assert.AreEqual(Vector3.Zero, point);
         }
 
@@ -306,7 +306,7 @@ namespace Engine.MathematicsTests
             var plane1 = new Plane(0f, 0f, 1f, 0f); // XY plane
             var plane2 = new Plane(1f, 0f, 0f, 0f); // YZ plane
 
-            Assert.IsTrue(plane1.Intersects(ref plane2));
+            Assert.IsTrue(plane1.Intersects(in plane2));
         }
 
         [TestMethod]
@@ -315,7 +315,7 @@ namespace Engine.MathematicsTests
             var plane1 = new Plane(0f, 0f, 1f, 0f); // XY plane
             var plane2 = new Plane(0f, 0f, 1f, 5f); // Parallel XY plane
 
-            Assert.IsFalse(plane1.Intersects(ref plane2));
+            Assert.IsFalse(plane1.Intersects(in plane2));
         }
 
         [TestMethod]
@@ -324,7 +324,7 @@ namespace Engine.MathematicsTests
             var plane1 = new Plane(0f, 0f, 1f, 0f); // XY plane
             var plane2 = new Plane(1f, 0f, 0f, 0f); // YZ plane
 
-            Assert.IsTrue(plane1.Intersects(ref plane2, out Ray line));
+            Assert.IsTrue(plane1.Intersects(in plane2, out Ray line));
             // The intersection line should be along the Y axis
             Assert.IsGreaterThan(0.9f, Math.Abs(line.Direction.Y));
         }
@@ -341,7 +341,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 0f);
             var v3 = new Vector3(0f, 1f, 0f);
 
-            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(ref v1, ref v2, ref v3));
+            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(in v1, in v2, in v3));
         }
 
         #endregion
@@ -354,7 +354,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane at origin
             var box = new BoundingBox(new Vector3(-1f, -1f, -1f), new Vector3(1f, 1f, 1f));
 
-            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(ref box));
+            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(in box));
         }
 
         #endregion
@@ -367,7 +367,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane at origin
             var sphere = new BoundingSphere(new Vector3(0f, 0f, 0f), 1f);
 
-            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(ref sphere));
+            Assert.AreEqual(PlaneIntersectionType.Intersecting, plane.Intersects(in sphere));
         }
 
         #endregion
@@ -424,7 +424,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane
             var light = new Vector4(0f, 0f, -1f, 0f); // Directional light from above
 
-            plane.Shadow(ref light, out Matrix4x4 matrix);
+            plane.Shadow(in light, out Matrix4x4 matrix);
 
             Assert.AreEqual(-1f, matrix.M11, ZeroTolerance);
             Assert.AreEqual(-1f, matrix.M22, ZeroTolerance);
@@ -481,7 +481,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f); // XY plane
             var light = new Vector4(0f, 0f, -1f, 0f); // Directional light from above
 
-            Plane.Shadow3x3(ref light, ref plane, out Matrix3x3 matrix);
+            Plane.Shadow3x3(in light, in plane, out Matrix3x3 matrix);
 
             Assert.AreEqual(-1f, matrix.M11, ZeroTolerance);
             Assert.AreEqual(-1f, matrix.M22, ZeroTolerance);
@@ -508,7 +508,7 @@ namespace Engine.MathematicsTests
         public void Multiply_Static_Out_ScalesPlane()
         {
             var plane = new Plane(1f, 2f, 3f, 4f);
-            Plane.Multiply(ref plane, 3f, out Plane result);
+            Plane.Multiply(in plane, 3f, out Plane result);
 
             Assert.AreEqual(3f, result.Normal.X);
             Assert.AreEqual(6f, result.Normal.Y);
@@ -537,7 +537,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(1f, 0f, 0f, 0f);
             var vector = new Vector4(2f, 3f, 4f, 5f);
 
-            Plane.Dot(ref plane, ref vector, out float result);
+            Plane.Dot(in plane, in vector, out float result);
 
             Assert.AreEqual(2f, result);
         }
@@ -563,7 +563,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(1f, 0f, 0f, 5f);
             var vector = new Vector3(3f, 0f, 0f);
 
-            Plane.DotCoordinate(ref plane, ref vector, out float result);
+            Plane.DotCoordinate(in plane, in vector, out float result);
 
             Assert.AreEqual(8f, result);
         }
@@ -589,7 +589,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(1f, 0f, 0f, 0f);
             var vector = new Vector3(3f, 4f, 0f);
 
-            Plane.DotNormal(ref plane, ref vector, out float result);
+            Plane.DotNormal(in plane, in vector, out float result);
 
             Assert.AreEqual(3f, result);
         }
@@ -618,7 +618,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(1f, 0f, 0f, 0f); // XZ plane
             var rotation = Quaternion.Identity;
 
-            Plane.Transform(ref plane, ref rotation, out Plane result);
+            Plane.Transform(in plane, in rotation, out Plane result);
 
             Assert.AreEqual(1f, result.Normal.X, 0.0001f);
             Assert.AreEqual(0f, result.Normal.Y, 0.0001f);
@@ -635,7 +635,7 @@ namespace Engine.MathematicsTests
             };
             var rotation = Quaternion.Identity;
 
-            Plane.Transform(planes, ref rotation);
+            Plane.Transform(planes, in rotation);
 
             Assert.AreEqual(1f, planes[0].Normal.X, 0.0001f);
             Assert.AreEqual(0f, planes[1].Normal.X, 0.0001f);
@@ -646,7 +646,7 @@ namespace Engine.MathematicsTests
         public void Transform_Quaternion_Array_Null_ThrowsArgumentNullException()
         {
             var q = Quaternion.Identity;
-            Assert.ThrowsExactly<ArgumentNullException>(() => Plane.Transform(null, ref q));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Plane.Transform(null, in q));
         }
 
         #endregion
@@ -673,7 +673,7 @@ namespace Engine.MathematicsTests
             var plane = new Plane(0f, 0f, 1f, 0f);
             var identity = Matrix4x4.Identity;
 
-            Plane.Transform(ref plane, ref identity, out Plane result);
+            Plane.Transform(in plane, in identity, out Plane result);
 
             Assert.AreEqual(0f, result.Normal.X, 0.0001f);
             Assert.AreEqual(0f, result.Normal.Y, 0.0001f);
@@ -690,7 +690,7 @@ namespace Engine.MathematicsTests
             };
             var identity = Matrix4x4.Identity;
 
-            Plane.Transform(planes, ref identity);
+            Plane.Transform(planes, in identity);
 
             Assert.AreEqual(0f, planes[0].Normal.X, 0.0001f);
             Assert.AreEqual(1f, planes[0].Normal.Z, 0.0001f);
@@ -702,7 +702,7 @@ namespace Engine.MathematicsTests
         public void Transform_Matrix_Array_Null_ThrowsArgumentNullException()
         {
             var m = Matrix4x4.Identity;
-            Assert.ThrowsExactly<ArgumentNullException>(() => Plane.Transform(null, ref m));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Plane.Transform(null, in m));
         }
 
         #endregion
@@ -798,7 +798,7 @@ namespace Engine.MathematicsTests
             var plane1 = new Plane(1f, 2f, 3f, 4f);
             var plane2 = new Plane(1f, 2f, 3f, 4f);
 
-            Assert.IsTrue(plane1.Equals(ref plane2));
+            Assert.IsTrue(plane1.Equals(in plane2));
         }
 
         #endregion

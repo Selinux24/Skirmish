@@ -302,19 +302,19 @@ namespace Engine.BuiltIn.Components.Models
         }
 
         /// <inheritdoc/>
-        public bool PickNearest(ref PickingRay ray, out PickingResult<Triangle> result)
+        public bool PickNearest(in PickingRay ray, out PickingResult<Triangle> result)
         {
-            return RayPickingHelper.PickNearest(this, ref ray, out result);
+            return RayPickingHelper.PickNearest(this, in ray, out result);
         }
         /// <inheritdoc/>
-        public bool PickFirst(ref PickingRay ray, out PickingResult<Triangle> result)
+        public bool PickFirst(in PickingRay ray, out PickingResult<Triangle> result)
         {
-            return RayPickingHelper.PickFirst(this, ref ray, out result);
+            return RayPickingHelper.PickFirst(this, in ray, out result);
         }
         /// <inheritdoc/>
-        public bool PickAll(ref PickingRay ray, out PickingResult<Triangle>[] results)
+        public bool PickAll(in PickingRay ray, out PickingResult<Triangle>[] results)
         {
-            return RayPickingHelper.PickAll(this, ref ray, out results);
+            return RayPickingHelper.PickAll(this, in ray, out results);
         }
 
         /// <inheritdoc/>
@@ -392,11 +392,11 @@ namespace Engine.BuiltIn.Components.Models
         public bool Intersects(IntersectionVolumeSphere sphere, out PickingResult<Triangle> result)
         {
             var bsph = GetBoundingSphere();
-            if (bsph.Intersects(ref sphere.Sphere))
+            if (bsph.Intersects(in sphere.Sphere))
             {
                 var mesh = GetGeometry(PickingMode.Picking);
 
-                if (Collision.SphereIntersectsMesh(ref sphere.Sphere, mesh, out var res))
+                if (Collision.SphereIntersectsMesh(in sphere.Sphere, mesh, out var res))
                 {
                     result = res;
                     return true;

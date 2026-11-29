@@ -273,7 +273,7 @@ namespace Engine.Physics
             }
 
             // Calculate the angular acceleration from the torques
-            InverseInertiaTensorWorld.Transform(ref torqueAccum, out Vector3 angularAcceleration);
+            InverseInertiaTensorWorld.Transform(in torqueAccum, out Vector3 angularAcceleration);
 
             // Update linear velocity using linear acceleration
             LinearVelocity += Vector3.Multiply(LastFrameAcceleration, time);

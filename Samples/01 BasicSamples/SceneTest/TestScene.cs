@@ -817,7 +817,7 @@ namespace BasicSamples.SceneTest
 
             var topDownRay = new PickingRay(new Ray(new Vector3(350, 1000, 350), Vector3.Down));
 
-            scenery.PickFirst(ref topDownRay, out var treePos);
+            scenery.PickFirst(in topDownRay, out var treePos);
 
             tree.Manipulator.SetPosition(treePos.Position + delta);
             tree.Manipulator.SetScaling(2);
@@ -832,7 +832,7 @@ namespace BasicSamples.SceneTest
 
                 topDownRay.Position = new Vector3(px, 1000, pz);
                 topDownRay.Direction = Vector3.Down;
-                scenery.PickFirst(ref topDownRay, out var treeIPos);
+                scenery.PickFirst(in topDownRay, out var treeIPos);
 
                 t.SetPosition(treeIPos.Position + delta);
                 t.SetRotation(r, y, y);
@@ -1075,7 +1075,7 @@ namespace BasicSamples.SceneTest
 
                     var lines = Line3D.CreateBox(box);
 
-                    var contains = cameraFrustum.Contains(ref box);
+                    var contains = cameraFrustum.Contains(in box);
 
                     volumeDrawer.AddPrimitives(contains == ContainmentType.Disjoint ? Color.Gray : Color.Green, lines);
                 }
@@ -1085,7 +1085,7 @@ namespace BasicSamples.SceneTest
 
                     var lines = Line3D.CreateSphere(sph, 16, 3);
 
-                    var contains = cameraFrustum.Contains(ref sph);
+                    var contains = cameraFrustum.Contains(in sph);
 
                     volumeDrawer.AddPrimitives(contains == ContainmentType.Disjoint ? Color.Gray : Color.Green, lines);
                 }
@@ -1103,7 +1103,7 @@ namespace BasicSamples.SceneTest
 
                     var lines = Line3D.CreateBox(box);
 
-                    var contains = cameraFrustum.Contains(ref box);
+                    var contains = cameraFrustum.Contains(in box);
 
                     volumeDrawer.AddPrimitives(contains == ContainmentType.Disjoint ? Color.Gray : Color.Green, lines);
                 }
@@ -1113,7 +1113,7 @@ namespace BasicSamples.SceneTest
 
                     var lines = Line3D.CreateSphere(sph, 16, 3);
 
-                    var contains = cameraFrustum.Contains(ref sph);
+                    var contains = cameraFrustum.Contains(in sph);
 
                     volumeDrawer.AddPrimitives(contains == ContainmentType.Disjoint ? Color.Gray : Color.Green, lines);
                 }

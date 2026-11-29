@@ -225,7 +225,7 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(a != b);
             Assert.IsTrue(a.Equals(b));
             Assert.IsTrue(a.Equals((object)b));
-            Assert.IsTrue(a.Equals(ref b));
+            Assert.IsTrue(a.Equals(in b));
             Assert.IsFalse(a.Equals(different));
             Assert.IsFalse(a.Equals((object)null));
             Assert.IsFalse(a.Equals("not an OBB"));

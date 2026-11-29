@@ -479,9 +479,9 @@ namespace Engine.MathematicsTests
             // GetHashCode
             Assert.AreEqual(color.GetHashCode(), equal.GetHashCode());
 
-            // Equals (ref)
-            Assert.IsTrue(color.Equals(ref equal));
-            Assert.IsFalse(color.Equals(ref different));
+            // Equals (in)
+            Assert.IsTrue(color.Equals(in equal));
+            Assert.IsFalse(color.Equals(in different));
 
             // Equals (value)
             Assert.IsTrue(color.Equals(equal));
@@ -525,24 +525,24 @@ namespace Engine.MathematicsTests
             var left = new Color3(0.2f, 0.4f, 0.6f);
             var right = new Color3(0.1f, 0.3f, 0.5f);
 
-            Color3.Add(ref left, ref right, out var add); Assert.AreEqual(Color3.Add(left, right), add);
-            Color3.Subtract(ref left, ref right, out var subtract); Assert.AreEqual(Color3.Subtract(left, right), subtract);
-            Color3.Modulate(ref left, ref right, out var modulate); Assert.AreEqual(Color3.Modulate(left, right), modulate);
-            Color3.Scale(ref left, 2f, out var scale); Assert.AreEqual(Color3.Scale(left, 2f), scale);
-            Color3.Negate(ref left, out var negate); Assert.AreEqual(Color3.Negate(left), negate);
+            Color3.Add(in left, in right, out var add); Assert.AreEqual(Color3.Add(left, right), add);
+            Color3.Subtract(in left, in right, out var subtract); Assert.AreEqual(Color3.Subtract(left, right), subtract);
+            Color3.Modulate(in left, in right, out var modulate); Assert.AreEqual(Color3.Modulate(left, right), modulate);
+            Color3.Scale(in left, 2f, out var scale); Assert.AreEqual(Color3.Scale(left, 2f), scale);
+            Color3.Negate(in left, out var negate); Assert.AreEqual(Color3.Negate(left), negate);
 
             var min = new Color3(0f, 0f, 0f);
             var max = new Color3(1f, 1f, 1f);
-            Color3.Clamp(ref left, ref min, ref max, out var clamp); Assert.AreEqual(Color3.Clamp(left, min, max), clamp);
+            Color3.Clamp(in left, in min, in max, out var clamp); Assert.AreEqual(Color3.Clamp(left, min, max), clamp);
 
-            Color3.Lerp(ref left, ref right, 0.5f, out var lerp); Assert.AreEqual(Color3.Lerp(left, right, 0.5f), lerp);
-            Color3.SmoothStep(ref left, ref right, 0.5f, out var smooth); Assert.AreEqual(Color3.SmoothStep(left, right, 0.5f), smooth);
-            Color3.Max(ref left, ref right, out var maximum); Assert.AreEqual(Color3.Max(left, right), maximum);
-            Color3.Min(ref left, ref right, out var minimum); Assert.AreEqual(Color3.Min(left, right), minimum);
+            Color3.Lerp(in left, in right, 0.5f, out var lerp); Assert.AreEqual(Color3.Lerp(left, right, 0.5f), lerp);
+            Color3.SmoothStep(in left, in right, 0.5f, out var smooth); Assert.AreEqual(Color3.SmoothStep(left, right, 0.5f), smooth);
+            Color3.Max(in left, in right, out var maximum); Assert.AreEqual(Color3.Max(left, right), maximum);
+            Color3.Min(in left, in right, out var minimum); Assert.AreEqual(Color3.Min(left, right), minimum);
 
-            Color3.AdjustContrast(ref left, 1.5f, out var contrast); Assert.AreEqual(Color3.AdjustContrast(left, 1.5f), contrast);
-            Color3.AdjustSaturation(ref left, 1.5f, out var saturation); Assert.AreEqual(Color3.AdjustSaturation(left, 1.5f), saturation);
-            Color3.Premultiply(ref left, 0.5f, out var premultiply); Assert.AreEqual(Color3.Premultiply(left, 0.5f), premultiply);
+            Color3.AdjustContrast(in left, 1.5f, out var contrast); Assert.AreEqual(Color3.AdjustContrast(left, 1.5f), contrast);
+            Color3.AdjustSaturation(in left, 1.5f, out var saturation); Assert.AreEqual(Color3.AdjustSaturation(left, 1.5f), saturation);
+            Color3.Premultiply(in left, 0.5f, out var premultiply); Assert.AreEqual(Color3.Premultiply(left, 0.5f), premultiply);
         }
 
         [TestMethod]
@@ -552,16 +552,16 @@ namespace Engine.MathematicsTests
             var min = new Color3(0.2f, 0.2f, 0.2f);
             var max = new Color3(0.8f, 0.8f, 0.8f);
 
-            // Clamp ref should not modify the input ref, result is out
-            Color3.Clamp(ref color, ref min, ref max, out var result);
+            // Clamp in should not modify the input in, result is out
+            Color3.Clamp(in color, in min, in max, out var result);
             Assert.AreEqual(new Color3(0.5f, 0.5f, 0.5f), result);
-            // Input ref should be unchanged
+            // Input in should be unchanged
             Assert.AreEqual(0.5f, color.Red, ZeroTolerance);
 
-            // Lerp ref
+            // Lerp in
             var start = new Color3(0f, 0f, 0f);
             var end = new Color3(1f, 1f, 1f);
-            Color3.Lerp(ref start, ref end, 0.5f, out var lerpResult);
+            Color3.Lerp(in start, in end, 0.5f, out var lerpResult);
             Assert.AreEqual(new Color3(0.5f, 0.5f, 0.5f), lerpResult);
         }
 

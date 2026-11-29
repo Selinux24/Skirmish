@@ -474,7 +474,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(3, right.Y);
             Assert.AreEqual(5, right.Z);
 
-            Vector3I.Add(ref left, ref right, out Vector3I result);
+            Vector3I.Add(in left, in right, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(3, result.X);
@@ -489,7 +489,7 @@ namespace Engine.MathematicsTests
             var vector = new Vector3I(5, 10, 15);
             int scalar = 7;
 
-            Vector3I.Add(ref vector, scalar, out Vector3I result);
+            Vector3I.Add(in vector, scalar, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(12, result.X);
@@ -567,7 +567,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(4, right.Y);
             Assert.AreEqual(6, right.Z);
 
-            Vector3I.Subtract(ref left, ref right, out Vector3I result);
+            Vector3I.Subtract(in left, in right, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(3, result.X);
@@ -582,7 +582,7 @@ namespace Engine.MathematicsTests
             var vector = new Vector3I(5, 10, 15);
             int scalar = 7;
 
-            Vector3I.Subtract(ref vector, scalar, out Vector3I result);
+            Vector3I.Subtract(in vector, scalar, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(-2, result.X);
@@ -597,7 +597,7 @@ namespace Engine.MathematicsTests
             int scalar = 7;
             var vector = new Vector3I(5, 10, 15);
 
-            Vector3I.Subtract(scalar, ref vector, out Vector3I result);
+            Vector3I.Subtract(scalar, in vector, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(2, result.X);
@@ -641,7 +641,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(10, vector.Y);
             Assert.AreEqual(15, vector.Z);
 
-            Vector3I.Negate(ref vector, out Vector3I result);
+            Vector3I.Negate(in vector, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(-5, result.X);
@@ -685,7 +685,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(10, vector.Y);
             Assert.AreEqual(-15, vector.Z);
 
-            Vector3I.Abs(ref vector, out Vector3I result);
+            Vector3I.Abs(in vector, out Vector3I result);
 
             // Assert - Verify results
             Assert.AreEqual(5, result.X);
@@ -736,7 +736,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(6, right.Z);
 
             // Assert - Verify results (component-wise max)
-            Vector3I.Max(ref left, ref right, out Vector3I result);
+            Vector3I.Max(in left, in right, out Vector3I result);
             Assert.AreEqual(5, result.X);   // max(5, 2)
             Assert.AreEqual(10, result.Y);  // max(10, 4)
             Assert.AreEqual(15, result.Z);  // max(15, 6)
@@ -762,7 +762,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(50, right.Z);
 
             // Assert - Verify results (component-wise min)
-            Vector3I.Min(ref left, ref right, out Vector3I result);
+            Vector3I.Min(in left, in right, out Vector3I result);
             Assert.AreEqual(10, result.X);   // min(20, 10)
             Assert.AreEqual(30, result.Y);   // min(40, 30)
             Assert.AreEqual(50, result.Z);   // min(60, 50)
@@ -1050,7 +1050,7 @@ namespace Engine.MathematicsTests
             var vector1 = new Vector3I(5, 10, 15);
             var vector2 = new Vector3I(5, 10, 15);
 
-            bool result = vector1.Equals(ref vector2);
+            bool result = vector1.Equals(in vector2);
 
             // Assert
             Assert.IsTrue(result);
@@ -1063,7 +1063,7 @@ namespace Engine.MathematicsTests
             var vector1 = new Vector3I(5, 10, 15);
             var vector2 = new Vector3I(7, 8, 9);
 
-            bool result = vector1.Equals(ref vector2);
+            bool result = vector1.Equals(in vector2);
 
             // Assert
             Assert.IsFalse(result);

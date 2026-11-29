@@ -100,10 +100,10 @@ namespace Engine.Common
         /// <param name="transform">Transform matrix</param>
         public void Transform(Matrix4x4 transform)
         {
-            if (ContainsVertexData) Vector3.TransformCoordinate(Vertices, ref transform, Vertices);
-            if (ContainsNormalData) Vector3.TransformNormal(Normals, ref transform, Normals);
-            if (ContainsTangentData) Vector3.TransformNormal(Tangents, ref transform, Tangents);
-            if (ContainsBinormalData) Vector3.TransformNormal(Binormals, ref transform, Binormals);
+            if (ContainsVertexData) Vector3.TransformCoordinate(Vertices, in transform, Vertices);
+            if (ContainsNormalData) Vector3.TransformNormal(Normals, in transform, Normals);
+            if (ContainsTangentData) Vector3.TransformNormal(Tangents, in transform, Tangents);
+            if (ContainsBinormalData) Vector3.TransformNormal(Binormals, in transform, Binormals);
         }
 
         /// <summary>

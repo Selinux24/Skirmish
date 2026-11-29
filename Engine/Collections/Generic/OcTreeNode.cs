@@ -94,16 +94,15 @@ namespace Engine.Collections.Generic
 
             for (int index = 0; index < childBoundaries.Length; index++)
             {
-                ref var childBoundary = ref childBoundaries[index];
                 var child = GetNode(index);
                 if (child == null)
                 {
-                    if (itemBoundary.Contains(ref childBoundary) == ContainmentType.Disjoint)
+                    if (itemBoundary.Contains(in childBoundaries[index]) == ContainmentType.Disjoint)
                     {
                         continue;
                     }
 
-                    child = new OcTreeNode<T>(childBoundary, itemsPerNode, false);
+                    child = new OcTreeNode<T>(childBoundaries[index], itemsPerNode, false);
 
                     SetNode(index, child);
                 }

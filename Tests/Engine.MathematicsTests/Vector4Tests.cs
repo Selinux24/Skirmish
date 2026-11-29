@@ -97,17 +97,17 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(new Vector4(4f, 3f, 2f, 1f), Vector4.Divide(left, 2f));
             Assert.AreEqual(new Vector4(-8f, -6f, -4f, -2f), Vector4.Negate(left));
 
-            Vector4.Add(ref left, ref right, out var add); Assert.AreEqual(Vector4.Add(left, right), add);
-            Vector4.Add(ref left, 1f, out var addScalar); Assert.AreEqual(Vector4.Add(left, 1f), addScalar);
-            Vector4.Subtract(ref left, ref right, out var subtract); Assert.AreEqual(Vector4.Subtract(left, right), subtract);
-            Vector4.Subtract(ref left, 1f, out var subtractScalar); Assert.AreEqual(Vector4.Subtract(left, 1f), subtractScalar);
-            Vector4.Subtract(-2f, ref right, out var subtractLeft); Assert.AreEqual(Vector4.Subtract(-2f, right), subtractLeft);
-            Vector4.Multiply(ref left, 2f, out var multiplyScalar); Assert.AreEqual(Vector4.Multiply(left, 2f), multiplyScalar);
-            Vector4.Multiply(ref left, ref right, out var multiply); Assert.AreEqual(Vector4.Multiply(left, right), multiply);
-            Vector4.Divide(ref left, 2f, out var divideScalar); Assert.AreEqual(Vector4.Divide(left, 2f), divideScalar);
-            Vector4.Divide(12f, ref right, out var divideLeft); Assert.AreEqual(Vector4.Divide(12f, right), divideLeft);
-            Vector4.Divide(ref left, ref right, out var divide); Assert.AreEqual(Vector4.Divide(left, right), divide);
-            Vector4.Negate(ref left, out var negate); Assert.AreEqual(Vector4.Negate(left), negate);
+            Vector4.Add(in left, in right, out var add); Assert.AreEqual(Vector4.Add(left, right), add);
+            Vector4.Add(in left, 1f, out var addScalar); Assert.AreEqual(Vector4.Add(left, 1f), addScalar);
+            Vector4.Subtract(in left, in right, out var subtract); Assert.AreEqual(Vector4.Subtract(left, right), subtract);
+            Vector4.Subtract(in left, 1f, out var subtractScalar); Assert.AreEqual(Vector4.Subtract(left, 1f), subtractScalar);
+            Vector4.Subtract(-2f, in right, out var subtractLeft); Assert.AreEqual(Vector4.Subtract(-2f, right), subtractLeft);
+            Vector4.Multiply(in left, 2f, out var multiplyScalar); Assert.AreEqual(Vector4.Multiply(left, 2f), multiplyScalar);
+            Vector4.Multiply(in left, in right, out var multiply); Assert.AreEqual(Vector4.Multiply(left, right), multiply);
+            Vector4.Divide(in left, 2f, out var divideScalar); Assert.AreEqual(Vector4.Divide(left, 2f), divideScalar);
+            Vector4.Divide(12f, in right, out var divideLeft); Assert.AreEqual(Vector4.Divide(12f, right), divideLeft);
+            Vector4.Divide(in left, in right, out var divide); Assert.AreEqual(Vector4.Divide(left, right), divide);
+            Vector4.Negate(in left, out var negate); Assert.AreEqual(Vector4.Negate(left), negate);
         }
 
         [TestMethod]
@@ -130,21 +130,21 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(new Vector4(1f, 1f, 2f, 1f), Vector4.Max(new Vector4(0f, 1f, 2f, 0f), Vector4.One));
             Assert.AreEqual(Vector4.Zero, Vector4.Min(new Vector4(0f, 1f, 2f, 0f), Vector4.Zero));
 
-            Vector4.Normalize(ref unitX, out var normalized); Assert.AreEqual(Vector4.UnitX, normalized);
-            Vector4.Distance(ref zero, ref unitX, out float distance); Assert.AreEqual(1f, distance);
-            Vector4.DistanceSquared(ref zero, ref unitX, out float squared); Assert.AreEqual(1f, squared);
-            Vector4.Dot(ref unitX, ref unitY, out float dot); Assert.AreEqual(0f, dot);
-            Vector4.Lerp(ref zero, ref unitX, 0.5f, out var lerp); Assert.AreEqual(new Vector4(0.5f, 0f, 0f, 0f), lerp);
-            Vector4.SmoothStep(ref zero, ref unitX, 0.5f, out var smooth); Assert.AreEqual(new Vector4(0.5f, 0f, 0f, 0f), smooth);
+            Vector4.Normalize(in unitX, out var normalized); Assert.AreEqual(Vector4.UnitX, normalized);
+            Vector4.Distance(in zero, in unitX, out float distance); Assert.AreEqual(1f, distance);
+            Vector4.DistanceSquared(in zero, in unitX, out float squared); Assert.AreEqual(1f, squared);
+            Vector4.Dot(in unitX, in unitY, out float dot); Assert.AreEqual(0f, dot);
+            Vector4.Lerp(in zero, in unitX, 0.5f, out var lerp); Assert.AreEqual(new Vector4(0.5f, 0f, 0f, 0f), lerp);
+            Vector4.SmoothStep(in zero, in unitX, 0.5f, out var smooth); Assert.AreEqual(new Vector4(0.5f, 0f, 0f, 0f), smooth);
 
             var p1 = zero; var p2 = unitX; var p3 = unitY; var p4 = Vector4.One;
             Assert.AreEqual(p1, Vector4.Hermite(p1, Vector4.Zero, p1, Vector4.Zero, 0f));
             Assert.AreEqual(p2, Vector4.CatmullRom(p1, p2, p3, p4, 0f));
-            Vector4.CatmullRom(ref p1, ref p2, ref p3, ref p4, 0.5f, out var catmull);
+            Vector4.CatmullRom(in p1, in p2, in p3, in p4, 0.5f, out var catmull);
             Assert.AreEqual(Vector4.CatmullRom(p1, p2, p3, p4, 0.5f), catmull);
-            Vector4.Hermite(ref p1, ref p2, ref p3, ref p4, 0.5f, out var hermite);
+            Vector4.Hermite(in p1, in p2, in p3, in p4, 0.5f, out var hermite);
             Assert.AreEqual(Vector4.Hermite(p1, p2, p3, p4, 0.5f), hermite);
-            Vector4.Barycentric(ref p1, ref p2, ref p3, 0.5f, 0.25f, out var bary);
+            Vector4.Barycentric(in p1, in p2, in p3, 0.5f, 0.25f, out var bary);
             Assert.AreEqual(Vector4.Barycentric(p1, p2, p3, 0.5f, 0.25f), bary);
         }
 
@@ -167,12 +167,12 @@ namespace Engine.MathematicsTests
         {
             var v = Vector4.UnitX; var identity = Quaternion.Identity;
             Assert.AreEqual(v, Vector4.Transform(v, identity));
-            Vector4.Transform(ref v, ref identity, out var transformed); Assert.AreEqual(v, transformed);
+            Vector4.Transform(in v, in identity, out var transformed); Assert.AreEqual(v, transformed);
             Vector4[] source = [Vector4.UnitX, Vector4.UnitY]; var destination = new Vector4[2];
-            Vector4.Transform(source, ref identity, destination); Assert.AreSequenceEqual(source, destination);
-            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(null, ref identity, destination));
-            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(source, ref identity, null));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector4.Transform(source, ref identity, new Vector4[1]));
+            Vector4.Transform(source, in identity, destination); Assert.AreSequenceEqual(source, destination);
+            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(null, in identity, destination));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(source, in identity, null));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector4.Transform(source, in identity, new Vector4[1]));
         }
 
         [TestMethod]
@@ -180,14 +180,14 @@ namespace Engine.MathematicsTests
         {
             var v = new Vector4(1f, 2f, 3f, 1f); var matrix = Matrix4x4.Translation(10f, 20f, 30f);
             Assert.AreEqual(new Vector4(11f, 22f, 33f, 1f), Vector4.Transform(v, matrix));
-            Vector4.Transform(ref v, ref matrix, out var transformed); Assert.AreEqual(new Vector4(11f, 22f, 33f, 1f), transformed);
+            Vector4.Transform(in v, in matrix, out var transformed); Assert.AreEqual(new Vector4(11f, 22f, 33f, 1f), transformed);
             Vector4[] source = [Vector4.UnitX, Vector4.UnitY]; var destination = new Vector4[2];
-            Vector4.Transform(source, ref matrix, destination);
+            Vector4.Transform(source, in matrix, destination);
             Assert.AreEqual(new Vector4(1f, 0f, 0f, 0f), destination[0]);
             Assert.AreEqual(new Vector4(0f, 1f, 0f, 0f), destination[1]);
-            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(null, ref matrix, destination));
-            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(source, ref matrix, null));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector4.Transform(source, ref matrix, new Vector4[1]));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(null, in matrix, destination));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Vector4.Transform(source, in matrix, null));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector4.Transform(source, in matrix, new Vector4[1]));
         }
 
         [TestMethod]
@@ -225,9 +225,9 @@ namespace Engine.MathematicsTests
             var v = new Vector4(1.25f, -2.5f, 3.75f, 4f); var equal = new Vector4(1.25f, -2.5f, 3.75f, 4f);
             var near = new Vector4(1.2504f, -2.5f, 3.75f, 4f); var different = new Vector4(1.25f, -2.5f, 3.75f, 5f);
             Assert.AreEqual(equal.GetHashCode(), v.GetHashCode());
-            Assert.IsTrue(v.Equals(ref equal)); Assert.IsTrue(v.Equals(equal)); Assert.IsTrue(v.Equals((object)equal));
+            Assert.IsTrue(v.Equals(in equal)); Assert.IsTrue(v.Equals(equal)); Assert.IsTrue(v.Equals((object)equal));
             Assert.IsFalse(v.Equals((object)"vector")); Assert.IsFalse(v.Equals(different));
-            Assert.IsTrue(Vector4.NearEqual(v, near, 0.001f)); Assert.IsFalse(Vector4.NearEqual(ref v, ref different, 0.001f));
+            Assert.IsTrue(Vector4.NearEqual(v, near, 0.001f)); Assert.IsFalse(Vector4.NearEqual(in v, in different, 0.001f));
             Assert.AreEqual("X:1.25 Y:-2.50 Z:3.75 W:4.00", v.ToString("F2", CultureInfo.InvariantCulture));
             Assert.AreEqual(v.ToString(), v.ToString(CultureInfo.CurrentCulture));
             Assert.AreEqual(v.ToString("F2"), v.ToString("F2", CultureInfo.CurrentCulture));
@@ -254,11 +254,11 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(Vector4.NearEqual(a, b, delta3));
             Assert.IsFalse(Vector4.NearEqual(a, b, delta4));
 
-            Assert.IsTrue(Vector4.NearEqual(ref a, ref b, ref delta0));
-            Assert.IsFalse(Vector4.NearEqual(ref a, ref b, ref delta1));
-            Assert.IsFalse(Vector4.NearEqual(ref a, ref b, ref delta2));
-            Assert.IsFalse(Vector4.NearEqual(ref a, ref b, ref delta3));
-            Assert.IsFalse(Vector4.NearEqual(ref a, ref b, ref delta4));
+            Assert.IsTrue(Vector4.NearEqual(in a, in b, in delta0));
+            Assert.IsFalse(Vector4.NearEqual(in a, in b, in delta1));
+            Assert.IsFalse(Vector4.NearEqual(in a, in b, in delta2));
+            Assert.IsFalse(Vector4.NearEqual(in a, in b, in delta3));
+            Assert.IsFalse(Vector4.NearEqual(in a, in b, in delta4));
         }
     }
 }

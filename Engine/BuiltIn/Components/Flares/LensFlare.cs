@@ -219,7 +219,7 @@ namespace Engine.BuiltIn.Components.Flares
             Vector3 lPositionUnit = eyePosition - light.Direction;
 
             //Is the light into the vision cone?
-            if (frustum.Contains(ref lPositionUnit) != ContainmentType.Disjoint)
+            if (frustum.Contains(in lPositionUnit) != ContainmentType.Disjoint)
             {
                 //Calculate the ray from light to position
                 Vector3 lightPosition = GetPosition(maxZ, light.Direction);
@@ -227,14 +227,14 @@ namespace Engine.BuiltIn.Components.Flares
 
                 var coarseRay = new PickingRay(ray, PickingHullTypes.Coarse);
 
-                if (!Scene.PickNearest<Triangle>(ref coarseRay, SceneObjectUsages.None, out _))
+                if (!Scene.PickNearest<Triangle>(in coarseRay, SceneObjectUsages.None, out _))
                 {
                     return true;
                 }
 
                 var perfectRay = new PickingRay(ray, PickingHullTypes.Geometry);
 
-                if (Scene.PickNearest<Triangle>(ref perfectRay, SceneObjectUsages.None, out var result) &&
+                if (Scene.PickNearest<Triangle>(in perfectRay, SceneObjectUsages.None, out var result) &&
                     Vector3.Distance(lightPosition, eyePosition) > result.PickingResult.Distance)
                 {
                     return false;

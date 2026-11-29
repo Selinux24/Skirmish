@@ -172,7 +172,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var point = new Vector3(0f, 0f, 5f);
 
-            Assert.IsTrue(ray.Intersects(ref point));
+            Assert.IsTrue(ray.Intersects(in point));
         }
 
         [TestMethod]
@@ -181,7 +181,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var point = Vector3.Zero;
 
-            Assert.IsTrue(ray.Intersects(ref point));
+            Assert.IsTrue(ray.Intersects(in point));
         }
 
         [TestMethod]
@@ -190,7 +190,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var point = new Vector3(5f, 5f, 5f);
 
-            Assert.IsFalse(ray.Intersects(ref point));
+            Assert.IsFalse(ray.Intersects(in point));
         }
 
         [TestMethod]
@@ -199,7 +199,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var point = new Vector3(0f, 0f, -5f);
 
-            Assert.IsFalse(ray.Intersects(ref point));
+            Assert.IsFalse(ray.Intersects(in point));
         }
 
         [TestMethod]
@@ -208,7 +208,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var point = new Vector3(3f, 1f, 0f);
 
-            Assert.IsFalse(ray.Intersects(ref point));
+            Assert.IsFalse(ray.Intersects(in point));
         }
 
         #endregion
@@ -221,7 +221,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitZ);
             var ray2 = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
 
-            Assert.IsTrue(ray1.Intersects(ref ray2));
+            Assert.IsTrue(ray1.Intersects(in ray2));
         }
 
         [TestMethod]
@@ -230,7 +230,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitZ);
             var ray2 = new Ray(new Vector3(0f, 0f, 5f), -Vector3.UnitZ);
 
-            Assert.IsTrue(ray1.Intersects(ref ray2));
+            Assert.IsTrue(ray1.Intersects(in ray2));
         }
 
         [TestMethod]
@@ -239,7 +239,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitX);
             var ray2 = new Ray(new Vector3(5f, 0f, 0f), Vector3.UnitZ);
 
-            Assert.IsTrue(ray1.Intersects(ref ray2));
+            Assert.IsTrue(ray1.Intersects(in ray2));
         }
 
         [TestMethod]
@@ -248,7 +248,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitZ);
             var ray2 = new Ray(new Vector3(5f, 0f, 0f), Vector3.UnitZ);
 
-            Assert.IsFalse(ray1.Intersects(ref ray2));
+            Assert.IsFalse(ray1.Intersects(in ray2));
         }
 
         [TestMethod]
@@ -257,7 +257,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitX);
             var ray2 = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitY);
 
-            Assert.IsFalse(ray1.Intersects(ref ray2));
+            Assert.IsFalse(ray1.Intersects(in ray2));
         }
 
         [TestMethod]
@@ -266,7 +266,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitX);
             var ray2 = new Ray(new Vector3(5f, 0f, 0f), Vector3.UnitZ);
 
-            bool intersects = ray1.Intersects(ref ray2, out Vector3 point);
+            bool intersects = ray1.Intersects(in ray2, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(5f, 0f, 0f), ZeroTolerance));
@@ -278,7 +278,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(Vector3.Zero, Vector3.UnitZ);
             var ray2 = new Ray(new Vector3(5f, 0f, 0f), Vector3.UnitZ);
 
-            bool intersects = ray1.Intersects(ref ray2, out Vector3 point);
+            bool intersects = ray1.Intersects(in ray2, out Vector3 point);
 
             Assert.IsFalse(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, Vector3.Zero, ZeroTolerance));
@@ -290,12 +290,12 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(new Vector3(0f, 0f, 0f), Vector3.UnitZ);
             var ray2 = new Ray(new Vector3(0f, 0f, 3f), Vector3.UnitZ);
 
-            bool intersects = ray1.Intersects(ref ray2, out Vector3 point);
+            bool intersects = ray1.Intersects(in ray2, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(0f, 0f, 0f), ZeroTolerance));
 
-            intersects = ray2.Intersects(ref ray1, out point);
+            intersects = ray2.Intersects(in ray1, out point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(0f, 0f, 3f), ZeroTolerance));
@@ -311,7 +311,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            Assert.IsTrue(ray.Intersects(ref plane));
+            Assert.IsTrue(ray.Intersects(in plane));
         }
 
         [TestMethod]
@@ -320,7 +320,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            Assert.IsFalse(ray.Intersects(ref plane));
+            Assert.IsFalse(ray.Intersects(in plane));
         }
 
         [TestMethod]
@@ -329,7 +329,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            Assert.IsTrue(ray.Intersects(ref plane));
+            Assert.IsTrue(ray.Intersects(in plane));
         }
 
         [TestMethod]
@@ -338,7 +338,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            bool intersects = ray.Intersects(ref plane, out float distance);
+            bool intersects = ray.Intersects(in plane, out float distance);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(5f, distance, ZeroTolerance);
@@ -350,7 +350,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            bool intersects = ray.Intersects(ref plane, out float distance);
+            bool intersects = ray.Intersects(in plane, out float distance);
 
             Assert.IsFalse(intersects);
             Assert.AreEqual(float.MaxValue, distance, ZeroTolerance);
@@ -362,7 +362,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 10f), -Vector3.UnitZ);
             var plane = new Plane(Vector3.UnitZ, 0f);
 
-            bool intersects = ray.Intersects(ref plane, out float distance);
+            bool intersects = ray.Intersects(in plane, out float distance);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(10f, distance, ZeroTolerance);
@@ -374,7 +374,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            bool intersects = ray.Intersects(ref plane, out Vector3 point);
+            bool intersects = ray.Intersects(in plane, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(0f, 0f, 5f), ZeroTolerance));
@@ -386,7 +386,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var plane = new Plane(Vector3.UnitZ, 5f);
 
-            bool intersects = ray.Intersects(ref plane, out Vector3 point);
+            bool intersects = ray.Intersects(in plane, out Vector3 point);
 
             Assert.IsFalse(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, Vector3.Zero, ZeroTolerance));
@@ -398,7 +398,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var plane = new Plane(0f, 0f, -1f, 3f);
 
-            bool intersects = ray.Intersects(ref plane, out Vector3 point);
+            bool intersects = ray.Intersects(in plane, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(0f, 0f, 3f), ZeroTolerance));
@@ -416,7 +416,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 1f);
             var v3 = new Vector3(0f, 1f, 1f);
 
-            Assert.IsTrue(ray.Intersects(ref v1, ref v2, ref v3));
+            Assert.IsTrue(ray.Intersects(in v1, in v2, in v3));
         }
 
         [TestMethod]
@@ -427,7 +427,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 5f);
             var v3 = new Vector3(0f, 1f, 5f);
 
-            Assert.IsTrue(ray.Intersects(ref v1, ref v2, ref v3));
+            Assert.IsTrue(ray.Intersects(in v1, in v2, in v3));
         }
 
         [TestMethod]
@@ -438,7 +438,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 0f);
             var v3 = new Vector3(0f, 1f, 0f);
 
-            Assert.IsFalse(ray.Intersects(ref v1, ref v2, ref v3));
+            Assert.IsFalse(ray.Intersects(in v1, in v2, in v3));
         }
 
         [TestMethod]
@@ -449,7 +449,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 3f);
             var v3 = new Vector3(0f, 1f, 3f);
 
-            bool intersects = ray.Intersects(ref v1, ref v2, ref v3, out float distance);
+            bool intersects = ray.Intersects(in v1, in v2, in v3, out float distance);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(3f, distance, ZeroTolerance);
@@ -463,7 +463,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 5f);
             var v3 = new Vector3(0f, 1f, 5f);
 
-            bool intersects = ray.Intersects(ref v1, ref v2, ref v3, out float distance);
+            bool intersects = ray.Intersects(in v1, in v2, in v3, out float distance);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(5f, distance, ZeroTolerance);
@@ -477,7 +477,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 2f);
             var v3 = new Vector3(0f, 1f, 2f);
 
-            bool intersects = ray.Intersects(ref v1, ref v2, ref v3, out Vector3 point);
+            bool intersects = ray.Intersects(in v1, in v2, in v3, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(0f, 0f, 2f), ZeroTolerance));
@@ -491,7 +491,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(1f, -1f, 5f);
             var v3 = new Vector3(0f, 1f, 5f);
 
-            bool intersects = ray.Intersects(ref v1, ref v2, ref v3, out Vector3 point);
+            bool intersects = ray.Intersects(in v1, in v2, in v3, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(0f, 0f, 5f), ZeroTolerance));
@@ -505,7 +505,7 @@ namespace Engine.MathematicsTests
             var v2 = new Vector3(2f, -2f, 2f);
             var v3 = new Vector3(0f, 2f, 2f);
 
-            Assert.IsTrue(ray.Intersects(ref v1, ref v2, ref v3));
+            Assert.IsTrue(ray.Intersects(in v1, in v2, in v3));
         }
 
         #endregion
@@ -518,7 +518,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            Assert.IsTrue(ray.Intersects(ref box));
+            Assert.IsTrue(ray.Intersects(in box));
         }
 
         [TestMethod]
@@ -527,7 +527,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, 0f, 0f), Vector3.UnitX);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            Assert.IsTrue(ray.Intersects(ref box));
+            Assert.IsTrue(ray.Intersects(in box));
         }
 
         [TestMethod]
@@ -536,7 +536,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            Assert.IsFalse(ray.Intersects(ref box));
+            Assert.IsFalse(ray.Intersects(in box));
         }
 
         [TestMethod]
@@ -563,7 +563,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, 0f, 0f), Vector3.UnitX);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            bool intersects = ray.Intersects(ref box, out float distance);
+            bool intersects = ray.Intersects(in box, out float distance);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(4f, distance, ZeroTolerance);
@@ -575,7 +575,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            bool intersects = ray.Intersects(ref box, out float distance);
+            bool intersects = ray.Intersects(in box, out float distance);
 
             Assert.IsFalse(intersects);
             Assert.AreEqual(float.MaxValue, distance);
@@ -587,7 +587,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, 0f, 0f), Vector3.UnitX);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            bool intersects = ray.Intersects(ref box, out Vector3 point);
+            bool intersects = ray.Intersects(in box, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, new Vector3(-1f, 0f, 0f), ZeroTolerance));
@@ -599,7 +599,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            bool intersects = ray.Intersects(ref box, out Vector3 point);
+            bool intersects = ray.Intersects(in box, out Vector3 point);
 
             Assert.IsFalse(intersects);
             Assert.IsTrue(Vector3.NearEqual(point, Vector3.Zero, ZeroTolerance));
@@ -611,7 +611,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, -5f, -5f), Vector3.One);
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
 
-            Assert.IsTrue(ray.Intersects(ref box));
+            Assert.IsTrue(ray.Intersects(in box));
         }
 
         #endregion
@@ -624,7 +624,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, 0f, 0f), Vector3.UnitX);
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
 
-            Assert.IsTrue(ray.Intersects(ref sphere));
+            Assert.IsTrue(ray.Intersects(in sphere));
         }
 
         [TestMethod]
@@ -633,7 +633,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
 
-            Assert.IsTrue(ray.Intersects(ref sphere));
+            Assert.IsTrue(ray.Intersects(in sphere));
         }
 
         [TestMethod]
@@ -642,7 +642,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var sphere = new BoundingSphere(Vector3.Zero, 1f);
 
-            Assert.IsFalse(ray.Intersects(ref sphere));
+            Assert.IsFalse(ray.Intersects(in sphere));
         }
 
         [TestMethod]
@@ -669,7 +669,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, 0f, 0f), Vector3.UnitX);
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
 
-            bool intersects = ray.Intersects(ref sphere, out float distance);
+            bool intersects = ray.Intersects(in sphere, out float distance);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(3f, distance, ZeroTolerance);
@@ -681,7 +681,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var sphere = new BoundingSphere(Vector3.Zero, 1f);
 
-            bool intersects = ray.Intersects(ref sphere, out float distance);
+            bool intersects = ray.Intersects(in sphere, out float distance);
 
             Assert.IsFalse(intersects);
             Assert.AreEqual(0f, distance, ZeroTolerance);
@@ -693,7 +693,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-5f, 0f, 0f), Vector3.UnitX);
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
 
-            bool intersects = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool intersects = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsTrue(intersects);
             Assert.AreEqual(3f, distance, ZeroTolerance);
@@ -706,7 +706,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 5f), Vector3.UnitZ);
             var sphere = new BoundingSphere(Vector3.Zero, 1f);
 
-            bool intersects = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool intersects = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsFalse(intersects);
             Assert.AreEqual(float.MaxValue, distance, ZeroTolerance);
@@ -719,7 +719,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, -2f, 0f), Vector3.UnitX);
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
 
-            Assert.IsTrue(ray.Intersects(ref sphere));
+            Assert.IsTrue(ray.Intersects(in sphere));
         }
 
         #endregion
@@ -823,7 +823,7 @@ namespace Engine.MathematicsTests
             var ray1 = new Ray(new Vector3(1f, 2f, 3f), new Vector3(0f, 1f, 0f));
             var ray2 = new Ray(new Vector3(1f, 2f, 3f), new Vector3(0f, 1f, 0f));
 
-            Assert.IsTrue(ray1.Equals(ref ray2));
+            Assert.IsTrue(ray1.Equals(in ray2));
         }
 
         [TestMethod]
@@ -1022,7 +1022,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
             var sphere = new BoundingSphere(new Vector3(0f, 0f, 5f), 1f);
 
-            bool result = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool result = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsTrue(result);
             Assert.AreEqual(4f, distance, ZeroTolerance);
@@ -1035,7 +1035,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var sphere = new BoundingSphere(new Vector3(0f, 10f, 0f), 1f);
 
-            bool result = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool result = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsFalse(result);
             Assert.AreEqual(float.MaxValue, distance);
@@ -1048,7 +1048,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, 0f), Vector3.UnitZ);
             var sphere = new BoundingSphere(new Vector3(0f, 0f, 0f), 2f);
 
-            bool result = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool result = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsTrue(result);
             Assert.AreEqual(0f, distance);
@@ -1061,7 +1061,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(0f, 0f, -5f), Vector3.UnitZ);
             var sphere = new BoundingSphere(new Vector3(0f, 2f, 0f), 1f);
 
-            bool result = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool result = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsFalse(result);
             Assert.AreEqual(float.MaxValue, distance);
@@ -1074,7 +1074,7 @@ namespace Engine.MathematicsTests
             var ray = new Ray(new Vector3(-3f, 0f, -5f), Vector3.Normalize(new Vector3(3f, 0f, 5f)));
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
 
-            bool result = ray.Intersects(ref sphere, out float distance, out Vector3 point);
+            bool result = ray.Intersects(in sphere, out float distance, out Vector3 point);
 
             Assert.IsTrue(result);
             Assert.IsGreaterThan(0f, distance);

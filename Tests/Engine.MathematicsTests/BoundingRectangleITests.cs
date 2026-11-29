@@ -69,9 +69,9 @@ namespace Engine.MathematicsTests
             var differentMinimum = new BoundingRectangleI(1, 3, 6, 7);
             var differentMaximum = new BoundingRectangleI(2, 3, 6, 8);
 
-            Assert.IsTrue(first.Equals(ref same));
-            Assert.IsFalse(first.Equals(ref differentMinimum));
-            Assert.IsFalse(first.Equals(ref differentMaximum));
+            Assert.IsTrue(first.Equals(in same));
+            Assert.IsFalse(first.Equals(in differentMinimum));
+            Assert.IsFalse(first.Equals(in differentMaximum));
         }
 
         [TestMethod]

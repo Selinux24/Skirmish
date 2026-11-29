@@ -286,7 +286,7 @@ namespace Engine
 
                     // Compute the intersection.
                     RectI rect = r.ToRectI();
-                    int intersectArea = RectI.ComputeIntersectionArea(ref windowBounds, ref rect);
+                    int intersectArea = RectI.ComputeIntersectionArea(in windowBounds, in rect);
                     if (intersectArea > bestIntersectArea)
                     {
                         bestOutput = output;

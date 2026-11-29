@@ -57,7 +57,7 @@ namespace Engine.Physics
                 var mtv = normal * penetration;
                 var position = ComputeContactPoint(face, mtv);
 
-                data.AddContact(primitive1.RigidBody, primitive2.RigidBody, ref position, ref normal, penetration);
+                data.AddContact(primitive1.RigidBody, primitive2.RigidBody, in position, in normal, penetration);
 
                 return true;
             }
@@ -155,7 +155,7 @@ namespace Engine.Physics
 
             // Create the contact. It has a normal in the direction of the plane.
             var position = sphere.RigidBody.Position - normal * centerToPlane;
-            data.AddContact(sphere.RigidBody, halfSpace.RigidBody, ref position, ref normal, -penetration);
+            data.AddContact(sphere.RigidBody, halfSpace.RigidBody, in position, in normal, -penetration);
 
             return true;
         }
@@ -178,9 +178,7 @@ namespace Engine.Physics
             var points = cylinder.GetProjectionPoints(normal, true);
             for (int i = 0; i < points.Length; i++)
             {
-                ref var point = ref points[i];
-
-                Vector3.Dot(ref point, ref normal, out float pn);
+                Vector3.Dot(in points[i], in normal, out float pn);
                 float penetration = d + pn;
                 if (penetration > 0f && !MathUtils.IsZero(penetration))
                 {
@@ -189,7 +187,7 @@ namespace Engine.Physics
 
                 intersectionExists = true;
 
-                data.AddContact(cylinder.RigidBody, halfSpace.RigidBody, ref point, ref normal, -penetration);
+                data.AddContact(cylinder.RigidBody, halfSpace.RigidBody, in points[i], in normal, -penetration);
                 if (!data.HasFreeContacts())
                 {
                     break;
@@ -217,7 +215,7 @@ namespace Engine.Physics
             foreach (var point in points)
             {
                 var p = point;
-                float d = Collision.DistancePlanePoint(ref plane, ref p);
+                float d = Collision.DistancePlanePoint(in plane, in p);
                 if (d > capsule.Radius)
                 {
                     continue;
@@ -227,7 +225,7 @@ namespace Engine.Physics
 
                 var contactPoint = p - (normal * capsule.Radius);
                 float penetration = capsule.Radius - d;
-                data.AddContact(capsule.RigidBody, halfSpace.RigidBody, ref contactPoint, ref normal, penetration);
+                data.AddContact(capsule.RigidBody, halfSpace.RigidBody, in contactPoint, in normal, penetration);
                 if (!data.HasFreeContacts())
                 {
                     break;
@@ -258,10 +256,8 @@ namespace Engine.Physics
 
             for (int i = 0; i < points.Length; i++)
             {
-                ref var point = ref points[i];
-
                 // Distance to plane
-                Vector3.Dot(ref point, ref normal, out float pn);
+                Vector3.Dot(in points[i], in normal, out float pn);
                 float penetration = d + pn;
                 if (penetration > 0f && !MathUtils.IsZero(penetration))
                 {
@@ -270,7 +266,7 @@ namespace Engine.Physics
 
                 intersectionExists = true;
 
-                data.AddContact(rigidBody, halfSpace.RigidBody, ref point, ref normal, -penetration);
+                data.AddContact(rigidBody, halfSpace.RigidBody, in points[i], in normal, -penetration);
                 if (!data.HasFreeContacts())
                 {
                     break;
@@ -304,7 +300,7 @@ namespace Engine.Physics
             var normal = Vector3.Normalize(midline);
             var position = positionOne - (normal * one.Radius);
             var penetration = one.Radius + two.Radius - size;
-            data.AddContact(one.RigidBody, two.RigidBody, ref position, ref normal, penetration);
+            data.AddContact(one.RigidBody, two.RigidBody, in position, in normal, penetration);
 
             return true;
         }

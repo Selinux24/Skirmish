@@ -64,7 +64,7 @@ namespace Engine.PathFinding
                     tris = Array.FindAll(tris, t =>
                     {
                         var bb = bounds.Value;
-                        return Collision.BoxContainsTriangle(ref bb, ref t) != ContainmentType.Disjoint;
+                        return Collision.BoxContainsTriangle(in bb, in t) != ContainmentType.Disjoint;
                     });
                 }
 
@@ -93,7 +93,7 @@ namespace Engine.PathFinding
                 tris = Array.FindAll(tris, t =>
                 {
                     var bb = bounds.Value;
-                    return Collision.BoxContainsTriangle(ref bb, ref t) != ContainmentType.Disjoint;
+                    return Collision.BoxContainsTriangle(in bb, in t) != ContainmentType.Disjoint;
                 });
             }
 

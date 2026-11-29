@@ -333,7 +333,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first color to add.</param>
         /// <param name="right">The second color to add.</param>
         /// <param name="result">When the method completes, completes the sum of the two colors.</param>
-        public static void Add(ref Color4 left, ref Color4 right, out Color4 result)
+        public static void Add(in Color4 left, in Color4 right, out Color4 result)
         {
             result.Alpha = left.Alpha + right.Alpha;
             result.Red = left.Red + right.Red;
@@ -348,7 +348,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two colors.</returns>
         public static Color4 Add(Color4 left, Color4 right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
 
@@ -358,7 +358,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first color to subtract.</param>
         /// <param name="right">The second color to subtract.</param>
         /// <param name="result">WHen the method completes, contains the difference of the two colors.</param>
-        public static void Subtract(ref Color4 left, ref Color4 right, out Color4 result)
+        public static void Subtract(in Color4 left, in Color4 right, out Color4 result)
         {
             result.Alpha = left.Alpha - right.Alpha;
             result.Red = left.Red - right.Red;
@@ -373,7 +373,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two colors.</returns>
         public static Color4 Subtract(Color4 left, Color4 right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
 
@@ -383,7 +383,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first color to modulate.</param>
         /// <param name="right">The second color to modulate.</param>
         /// <param name="result">When the method completes, contains the modulated color.</param>
-        public static void Modulate(ref Color4 left, ref Color4 right, out Color4 result)
+        public static void Modulate(in Color4 left, in Color4 right, out Color4 result)
         {
             result.Alpha = left.Alpha * right.Alpha;
             result.Red = left.Red * right.Red;
@@ -398,7 +398,7 @@ namespace Engine.Mathematics
         /// <returns>The modulated color.</returns>
         public static Color4 Modulate(Color4 left, Color4 right)
         {
-            Modulate(ref left, ref right, out var result);
+            Modulate(in left, in right, out var result);
             return result;
         }
 
@@ -408,7 +408,7 @@ namespace Engine.Mathematics
         /// <param name="value">The color to scale.</param>
         /// <param name="scale">The amount by which to scale.</param>
         /// <param name="result">When the method completes, contains the scaled color.</param>
-        public static void Scale(ref Color4 value, float scale, out Color4 result)
+        public static void Scale(in Color4 value, float scale, out Color4 result)
         {
             result.Alpha = value.Alpha * scale;
             result.Red = value.Red * scale;
@@ -423,7 +423,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled color.</returns>
         public static Color4 Scale(Color4 value, float scale)
         {
-            Scale(ref value, scale, out var result);
+            Scale(in value, scale, out var result);
             return result;
         }
 
@@ -432,7 +432,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The color to negate.</param>
         /// <param name="result">When the method completes, contains the negated color.</param>
-        public static void Negate(ref Color4 value, out Color4 result)
+        public static void Negate(in Color4 value, out Color4 result)
         {
             result.Alpha = 1f - value.Alpha;
             result.Red = 1f - value.Red;
@@ -446,7 +446,7 @@ namespace Engine.Mathematics
         /// <returns>The negated color.</returns>
         public static Color4 Negate(Color4 value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -457,7 +457,7 @@ namespace Engine.Mathematics
         /// <param name="min">The minimum value.</param>
         /// <param name="max">The maximum value.</param>
         /// <param name="result">When the method completes, contains the clamped value.</param>
-        public static void Clamp(ref Color4 value, ref Color4 min, ref Color4 max, out Color4 result)
+        public static void Clamp(in Color4 value, in Color4 min, in Color4 max, out Color4 result)
         {
             float alpha = value.Alpha;
             alpha = (alpha > max.Alpha) ? max.Alpha : alpha;
@@ -486,7 +486,7 @@ namespace Engine.Mathematics
         /// <returns>The clamped value.</returns>
         public static Color4 Clamp(Color4 value, Color4 min, Color4 max)
         {
-            Clamp(ref value, ref min, ref max, out var result);
+            Clamp(in value, in min, in max, out var result);
             return result;
         }
 
@@ -500,7 +500,7 @@ namespace Engine.Mathematics
         /// <remarks>
         /// Passing <paramref name="amount"/> a value of 0 will cause <paramref name="start"/> to be returned; a value of 1 will cause <paramref name="end"/> to be returned. 
         /// </remarks>
-        public static void Lerp(ref Color4 start, ref Color4 end, float amount, out Color4 result)
+        public static void Lerp(in Color4 start, in Color4 end, float amount, out Color4 result)
         {
             result.Red = float.Lerp(start.Red, end.Red, amount);
             result.Green = float.Lerp(start.Green, end.Green, amount);
@@ -519,7 +519,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Color4 Lerp(Color4 start, Color4 end, float amount)
         {
-            Lerp(ref start, ref end, amount, out var result);
+            Lerp(in start, in end, amount, out var result);
             return result;
         }
 
@@ -530,10 +530,10 @@ namespace Engine.Mathematics
         /// <param name="end">End color.</param>
         /// <param name="amount">Value between 0 and 1 indicating the weight of <paramref name="end"/>.</param>
         /// <param name="result">When the method completes, contains the cubic interpolation of the two colors.</param>
-        public static void SmoothStep(ref Color4 start, ref Color4 end, float amount, out Color4 result)
+        public static void SmoothStep(in Color4 start, in Color4 end, float amount, out Color4 result)
         {
             amount = MathUtils.SmoothStep(amount);
-            Lerp(ref start, ref end, amount, out result);
+            Lerp(in start, in end, amount, out result);
         }
         /// <summary>
         /// Performs a cubic interpolation between two colors.
@@ -544,7 +544,7 @@ namespace Engine.Mathematics
         /// <returns>The cubic interpolation of the two colors.</returns>
         public static Color4 SmoothStep(Color4 start, Color4 end, float amount)
         {
-            SmoothStep(ref start, ref end, amount, out var result);
+            SmoothStep(in start, in end, amount, out var result);
             return result;
         }
 
@@ -554,7 +554,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source color.</param>
         /// <param name="right">The second source color.</param>
         /// <param name="result">When the method completes, contains an new color composed of the largest components of the source colors.</param>
-        public static void Max(ref Color4 left, ref Color4 right, out Color4 result)
+        public static void Max(in Color4 left, in Color4 right, out Color4 result)
         {
             result.Alpha = (left.Alpha > right.Alpha) ? left.Alpha : right.Alpha;
             result.Red = (left.Red > right.Red) ? left.Red : right.Red;
@@ -569,7 +569,7 @@ namespace Engine.Mathematics
         /// <returns>A color containing the largest components of the source colors.</returns>
         public static Color4 Max(Color4 left, Color4 right)
         {
-            Max(ref left, ref right, out var result);
+            Max(in left, in right, out var result);
             return result;
         }
 
@@ -579,7 +579,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source color.</param>
         /// <param name="right">The second source color.</param>
         /// <param name="result">When the method completes, contains an new color composed of the smallest components of the source colors.</param>
-        public static void Min(ref Color4 left, ref Color4 right, out Color4 result)
+        public static void Min(in Color4 left, in Color4 right, out Color4 result)
         {
             result.Alpha = (left.Alpha < right.Alpha) ? left.Alpha : right.Alpha;
             result.Red = (left.Red < right.Red) ? left.Red : right.Red;
@@ -594,7 +594,7 @@ namespace Engine.Mathematics
         /// <returns>A color containing the smallest components of the source colors.</returns>
         public static Color4 Min(Color4 left, Color4 right)
         {
-            Min(ref left, ref right, out var result);
+            Min(in left, in right, out var result);
             return result;
         }
 
@@ -604,7 +604,7 @@ namespace Engine.Mathematics
         /// <param name="value">The color whose contrast is to be adjusted.</param>
         /// <param name="contrast">The amount by which to adjust the contrast.</param>
         /// <param name="result">When the method completes, contains the adjusted color.</param>
-        public static void AdjustContrast(ref Color4 value, float contrast, out Color4 result)
+        public static void AdjustContrast(in Color4 value, float contrast, out Color4 result)
         {
             result.Alpha = value.Alpha;
             result.Red = 0.5f + contrast * (value.Red - 0.5f);
@@ -619,7 +619,7 @@ namespace Engine.Mathematics
         /// <returns>The adjusted color.</returns>
         public static Color4 AdjustContrast(Color4 value, float contrast)
         {
-            AdjustContrast(ref value, contrast, out var result);
+            AdjustContrast(in value, contrast, out var result);
             return result;
         }
 
@@ -629,7 +629,7 @@ namespace Engine.Mathematics
         /// <param name="value">The color whose saturation is to be adjusted.</param>
         /// <param name="saturation">The amount by which to adjust the saturation.</param>
         /// <param name="result">When the method completes, contains the adjusted color.</param>
-        public static void AdjustSaturation(ref Color4 value, float saturation, out Color4 result)
+        public static void AdjustSaturation(in Color4 value, float saturation, out Color4 result)
         {
             float grey = value.Red * 0.2125f + value.Green * 0.7154f + value.Blue * 0.0721f;
 
@@ -646,7 +646,7 @@ namespace Engine.Mathematics
         /// <returns>The adjusted color.</returns>
         public static Color4 AdjustSaturation(Color4 value, float saturation)
         {
-            AdjustSaturation(ref value, saturation, out var result);
+            AdjustSaturation(in value, saturation, out var result);
             return result;
         }
 
@@ -655,7 +655,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The non-premultiplied value.</param>
         /// <param name="result">The premultiplied result.</param>
-        public static void Premultiply(ref Color4 value, out Color4 result)
+        public static void Premultiply(in Color4 value, out Color4 result)
         {
             result.Alpha = value.Alpha;
             result.Red = value.Red * value.Alpha;
@@ -669,7 +669,7 @@ namespace Engine.Mathematics
         /// <returns>The premultiplied result.</returns>
         public static Color4 Premultiply(Color4 value)
         {
-            Premultiply(ref value, out var result);
+            Premultiply(in value, out var result);
             return result;
         }
 
@@ -710,7 +710,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two colors.</returns>
         public static Color4 operator +(Color4 left, Color4 right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -730,7 +730,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two colors.</returns>
         public static Color4 operator -(Color4 left, Color4 right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -740,7 +740,7 @@ namespace Engine.Mathematics
         /// <returns>A negated color.</returns>
         public static Color4 operator -(Color4 value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -751,7 +751,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled color.</returns>
         public static Color4 operator *(float scale, Color4 value)
         {
-            Scale(ref value, scale, out var result);
+            Scale(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -762,7 +762,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled color.</returns>
         public static Color4 operator *(Color4 value, float scale)
         {
-            Scale(ref value, scale, out var result);
+            Scale(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -773,7 +773,7 @@ namespace Engine.Mathematics
         /// <returns>The modulated color.</returns>
         public static Color4 operator *(Color4 left, Color4 right)
         {
-            Modulate(ref left, ref right, out var result);
+            Modulate(in left, in right, out var result);
             return result;
         }
 
@@ -781,13 +781,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Color4 left, Color4 right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Color4 left, Color4 right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -865,7 +865,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Color4 other)
+        public readonly bool Equals(in Color4 other)
         {
             return
                 MathUtils.NearEqual(Alpha, other.Alpha) &&
@@ -877,7 +877,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Color4 other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -885,7 +885,7 @@ namespace Engine.Mathematics
             if (obj is not Color4) return false;
 
             var strongValue = (Color4)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

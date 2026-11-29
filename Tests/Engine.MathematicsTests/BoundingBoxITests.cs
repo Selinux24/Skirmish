@@ -123,7 +123,7 @@ namespace Engine.MathematicsTests
             var expected = new BoundingBoxI(new Vector3I(-6, -7, -5), new Vector3I(9, 4, 8));
             var copyFirst = first;
             var copySecond = second;
-            BoundingBoxI.Merge(ref first, ref second, out var byRef);
+            BoundingBoxI.Merge(in first, in second, out var byRef);
             var byValue = BoundingBoxI.Merge(first, second);
             Assert.AreEqual(expected, byRef);
             Assert.AreEqual(expected, byValue);
@@ -146,7 +146,7 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(first != same);
             Assert.IsTrue(first.Equals(same));
             Assert.IsTrue(first.Equals((object)same));
-            Assert.IsTrue(first.Equals(ref same));
+            Assert.IsTrue(first.Equals(in same));
             Assert.IsFalse(first.Equals(otherMinimum));
             Assert.IsFalse(first.Equals(otherMaximum));
             Assert.IsFalse(first.Equals((object)null));

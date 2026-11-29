@@ -653,7 +653,7 @@ namespace Engine
         /// <param name="position">Position</param>
         /// <param name="pickingParams">Picking parameters</param>
         /// <returns>Returns vertical ray from scene's top and down vector with x and z coordinates</returns>
-        public PickingRay GetTopDownRay(ref Point position, PickingHullTypes pickingParams = PickingHullTypes.Default)
+        public PickingRay GetTopDownRay(in Point position, PickingHullTypes pickingParams = PickingHullTypes.Default)
         {
             return GetTopDownRay(position.X, position.Y, pickingParams);
         }
@@ -663,7 +663,7 @@ namespace Engine
         /// <param name="position">Position</param>
         /// <param name="pickingParams">Picking parameters</param>
         /// <returns>Returns vertical ray from scene's top and down vector with x and z coordinates</returns>
-        public PickingRay GetTopDownRay(ref Vector2 position, PickingHullTypes pickingParams = PickingHullTypes.Default)
+        public PickingRay GetTopDownRay(in Vector2 position, PickingHullTypes pickingParams = PickingHullTypes.Default)
         {
             return GetTopDownRay(position.X, position.Y, pickingParams);
         }
@@ -673,7 +673,7 @@ namespace Engine
         /// <param name="position">Position</param>
         /// <param name="pickingParams">Picking parameters</param>
         /// <returns>Returns vertical ray from scene's top and down vector with x and z coordinates</returns>
-        public PickingRay GetTopDownRay(ref Vector3 position, PickingHullTypes pickingParams = PickingHullTypes.Default)
+        public PickingRay GetTopDownRay(in Vector3 position, PickingHullTypes pickingParams = PickingHullTypes.Default)
         {
             return GetTopDownRay(position.X, position.Z, pickingParams);
         }
@@ -704,7 +704,7 @@ namespace Engine
         {
             var ray = GetTopDownRay(x, z);
 
-            if (!this.PickNearest<T>(ref ray, SceneObjectUsages.Ground, out var res))
+            if (!this.PickNearest<T>(in ray, SceneObjectUsages.Ground, out var res))
             {
                 result = PickingResult<T>.Empty;
                 return false;
@@ -724,7 +724,7 @@ namespace Engine
         {
             var ray = GetTopDownRay(x, z);
 
-            if (!this.PickFirst<T>(ref ray, SceneObjectUsages.Ground, out var res))
+            if (!this.PickFirst<T>(in ray, SceneObjectUsages.Ground, out var res))
             {
                 result = PickingResult<T>.Empty;
                 return false;
@@ -744,7 +744,7 @@ namespace Engine
         {
             var ray = GetTopDownRay(x, z);
 
-            if (!this.PickAll<T>(ref ray, SceneObjectUsages.Ground, out var res))
+            if (!this.PickAll<T>(in ray, SceneObjectUsages.Ground, out var res))
             {
                 results = [];
                 return false;
@@ -771,11 +771,11 @@ namespace Engine
         /// <param name="from">Position from</param>
         /// <param name="result">Picking result</param>
         /// <returns>Returns true if ground position found</returns>
-        public bool FindNearestGroundPosition<T>(ref Vector3 from, out PickingResult<T> result) where T : IRayIntersectable
+        public bool FindNearestGroundPosition<T>(in Vector3 from, out PickingResult<T> result) where T : IRayIntersectable
         {
             var ray = GetTopDownRay(from.X, from.Z);
 
-            if (!this.PickAll<T>(ref ray, SceneObjectUsages.Ground, out var res))
+            if (!this.PickAll<T>(in ray, SceneObjectUsages.Ground, out var res))
             {
                 result = PickingResult<T>.Empty;
                 return false;

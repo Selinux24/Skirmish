@@ -31,7 +31,7 @@ namespace Engine.PathFinding
         /// <param name="position">Position</param>
         /// <param name="radius">Radius</param>
         /// <returns>Returns a valid random position over the graph</returns>
-        Vector3? FindRandomPoint(AgentType agent, ref Vector3 position, float radius);
+        Vector3? FindRandomPoint(AgentType agent, in Vector3 position, float radius);
         /// <summary>
         /// Gets the node collection of the graph for the specified agent type
         /// </summary>
@@ -51,7 +51,7 @@ namespace Engine.PathFinding
         /// <param name="agent">Agent</param>
         /// <param name="point">Point</param>
         /// <returns>Returns the node which contains the specified point if exists</returns>
-        IGraphNode FindNode(AgentType agent, ref Vector3 point);
+        IGraphNode FindNode(AgentType agent, in Vector3 point);
         /// <summary>
         /// Gets node which contains specified point
         /// </summary>
@@ -59,7 +59,7 @@ namespace Engine.PathFinding
         /// <param name="agent">Agent</param>
         /// <param name="point">Point</param>
         /// <returns>Returns the node which contains the specified point if exists</returns>
-        T FindNode<T>(AgentType agent, ref Vector3 point) where T : IGraphNode;
+        T FindNode<T>(AgentType agent, in Vector3 point) where T : IGraphNode;
         /// <summary>
         /// Find path from point to point for the specified agent type
         /// </summary>
@@ -67,7 +67,7 @@ namespace Engine.PathFinding
         /// <param name="from">Start point</param>
         /// <param name="to">End point</param>
         /// <returns>Return path if exists</returns>
-        Vector3[] FindPath(AgentType agent, ref Vector3 from, ref Vector3 to);
+        Vector3[] FindPath(AgentType agent, in Vector3 from, in Vector3 to);
         /// <summary>
         /// Find path from point to point for the specified agent type
         /// </summary>
@@ -83,7 +83,7 @@ namespace Engine.PathFinding
         /// <param name="position">Position</param>
         /// <param name="distanceThreshold">Distance threshold</param>
         /// <returns>Returns true if the specified position is walkable, and found nearest position is within the distance threshold with the specified position.</returns>
-        bool IsWalkable(AgentType agent, ref Vector3 position, float distanceThreshold);
+        bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold);
         /// <summary>
         /// Gets whether the specified position is walkable for the specified agent type
         /// </summary>
@@ -92,20 +92,20 @@ namespace Engine.PathFinding
         /// <param name="distanceThreshold">Distance threshold</param>
         /// <param name="nearest">Gets the nearest walkable position</param>
         /// <returns>Returns true if the specified position is walkable, and found nearest position is within the distance threshold with the specified position.</returns>
-        bool IsWalkable(AgentType agent, ref Vector3 position, float distanceThreshold, out Vector3? nearest);
+        bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold, out Vector3? nearest);
 
         /// <summary>
         /// Creates the graph at specified position
         /// </summary>
         /// <param name="position">Position</param>
         /// <param name="callback">Updating callback</param>
-        void CreateAt(ref Vector3 position, Action<GraphUpdateStates> callback = null);
+        void CreateAt(in Vector3 position, Action<GraphUpdateStates> callback = null);
         /// <summary>
         /// Creates the graph at specified box
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <param name="callback">Updating callback</param>
-        void CreateAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null);
+        void CreateAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null);
         /// <summary>
         /// Creates the graph at specified position list
         /// </summary>
@@ -117,13 +117,13 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="position">Position</param>
         /// <param name="callback">Updating callback</param>
-        void UpdateAt(ref Vector3 position, Action<GraphUpdateStates> callback = null);
+        void UpdateAt(in Vector3 position, Action<GraphUpdateStates> callback = null);
         /// <summary>
         /// Updates the graph at specified box
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <param name="callback">Updating callback</param>
-        void UpdateAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null);
+        void UpdateAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null);
         /// <summary>
         /// Updates the graph at specified position list
         /// </summary>
@@ -135,13 +135,13 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="position">Position</param>
         /// <param name="callback">Updating callback</param>
-        void RemoveAt(ref Vector3 position, Action<GraphUpdateStates> callback = null);
+        void RemoveAt(in Vector3 position, Action<GraphUpdateStates> callback = null);
         /// <summary>
         /// Removes the graph node at specified box
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <param name="callback">Updating callback</param>
-        void RemoveAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null);
+        void RemoveAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null);
         /// <summary>
         /// Removes the graph node at specified position list
         /// </summary>
@@ -154,20 +154,20 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="cylinder">Bounding Cylinder</param>
         /// <returns>Returns the obstacle id</returns>
-        int AddObstacle(ref BoundingCylinder cylinder);
+        int AddObstacle(in BoundingCylinder cylinder);
         /// <summary>
         /// Adds a bounding box obstacle
         /// </summary>
         /// <param name="bbox">Bounding Box</param>
         /// <returns>Returns the obstacle id</returns>
-        int AddObstacle(ref BoundingBox bbox);
+        int AddObstacle(in BoundingBox bbox);
         /// <summary>
         /// Adds a oriented bounding box obstacle
         /// </summary>
         /// <param name="obb">Oriented Bounding Box</param>
         /// <returns>Returns the obstacle id</returns>
         /// <remarks>Only applies rotation if the obb's transform has rotation in the Y axis</remarks>
-        int AddObstacle(ref OrientedBoundingBox obb);
+        int AddObstacle(in OrientedBoundingBox obb);
         /// <summary>
         /// Removes an obstacle by obstacle id
         /// </summary>

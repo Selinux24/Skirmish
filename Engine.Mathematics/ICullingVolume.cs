@@ -16,7 +16,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="sphere">Bounding sphere</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref BoundingSphere sphere);
+        ContainmentType Contains(in BoundingSphere sphere);
         /// <summary>
         /// Gets if the current volume contains the bounding sphere
         /// </summary>
@@ -28,7 +28,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref BoundingBox bbox);
+        ContainmentType Contains(in BoundingBox bbox);
         /// <summary>
         /// Gets if the current volume contains the bounding box
         /// </summary>
@@ -40,7 +40,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="frustum">Bounding frustum</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref BoundingFrustum frustum);
+        ContainmentType Contains(in BoundingFrustum frustum);
         /// <summary>
         /// Gets if the current volume contains the bounding frustum
         /// </summary>
@@ -59,7 +59,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="sphere">Bounding sphere</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref IntersectionVolumeSphere sphere);
+        ContainmentType Contains(in IntersectionVolumeSphere sphere);
         /// <summary>
         /// Gets if the current volume contains the bounding sphere
         /// </summary>
@@ -71,7 +71,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref IntersectionVolumeAxisAlignedBox bbox);
+        ContainmentType Contains(in IntersectionVolumeAxisAlignedBox bbox);
         /// <summary>
         /// Gets if the current volume contains the bounding box
         /// </summary>
@@ -83,7 +83,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="frustum">Bounding frustum</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref IntersectionVolumeFrustum frustum);
+        ContainmentType Contains(in IntersectionVolumeFrustum frustum);
         /// <summary>
         /// Gets if the current volume contains the bounding frustum
         /// </summary>
@@ -95,7 +95,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="mesh">Mesh</param>
         /// <returns>Returns the containment type</returns>
-        ContainmentType Contains(ref IntersectionVolumeMesh mesh);
+        ContainmentType Contains(in IntersectionVolumeMesh mesh);
         /// <summary>
         /// Gets if the current volume contains the mesh
         /// </summary>

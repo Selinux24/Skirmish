@@ -75,17 +75,17 @@ namespace Engine.Mathematics
 
             if (two is IntersectionVolumeSphere twoSph)
             {
-                return one.Contains(ref twoSph) != ContainmentType.Disjoint;
+                return one.Contains(in twoSph) != ContainmentType.Disjoint;
             }
 
             if (two is IntersectionVolumeAxisAlignedBox twoBox)
             {
-                return one.Contains(ref twoBox) != ContainmentType.Disjoint;
+                return one.Contains(in twoBox) != ContainmentType.Disjoint;
             }
 
             if (two is IntersectionVolumeFrustum twoFrustum)
             {
-                return one.Contains(ref twoFrustum) != ContainmentType.Disjoint;
+                return one.Contains(in twoFrustum) != ContainmentType.Disjoint;
             }
 
             if (two is IntersectionVolumeMesh twoMesh)
@@ -104,18 +104,18 @@ namespace Engine.Mathematics
         /// <param name="vertex2">The second vertex to test.</param>
         /// <param name="vertex3">The third vertex to test.</param>
         /// <param name="result">When the method completes, contains the closest point between the two objects.</param>
-        public static void ClosestPointPointTriangle(ref Vector3 point, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out Vector3 result)
+        public static void ClosestPointPointTriangle(in Vector3 point, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out Vector3 result)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 136
 
             //Check if P in vertex region outside A
-            Vector3.Subtract(ref vertex2, ref vertex1, out Vector3 ab);
-            Vector3.Subtract(ref vertex3, ref vertex1, out Vector3 ac);
-            Vector3.Subtract(ref point, ref vertex1, out Vector3 ap);
+            Vector3.Subtract(in vertex2, in vertex1, out Vector3 ab);
+            Vector3.Subtract(in vertex3, in vertex1, out Vector3 ac);
+            Vector3.Subtract(in point, in vertex1, out Vector3 ap);
 
-            Vector3.Dot(ref ab, ref ap, out float d1);
-            Vector3.Dot(ref ac, ref ap, out float d2);
+            Vector3.Dot(in ab, in ap, out float d1);
+            Vector3.Dot(in ac, in ap, out float d2);
             if (d1 <= 0.0f && d2 <= 0.0f)
             {
                 result = vertex1; //Barycentric coordinates (1,0,0)
@@ -123,9 +123,9 @@ namespace Engine.Mathematics
             }
 
             //Check if P in vertex region outside B
-            Vector3.Subtract(ref point, ref vertex2, out Vector3 bp);
-            Vector3.Dot(ref ab, ref bp, out float d3);
-            Vector3.Dot(ref ac, ref bp, out float d4);
+            Vector3.Subtract(in point, in vertex2, out Vector3 bp);
+            Vector3.Dot(in ab, in bp, out float d3);
+            Vector3.Dot(in ac, in bp, out float d4);
             if (d3 >= 0.0f && d4 <= d3)
             {
                 result = vertex2; // Barycentric coordinates (0,1,0)
@@ -142,9 +142,9 @@ namespace Engine.Mathematics
             }
 
             //Check if P in vertex region outside C
-            Vector3.Subtract(ref point, ref vertex3, out Vector3 cp);
-            Vector3.Dot(ref ab, ref cp, out float d5);
-            Vector3.Dot(ref ac, ref cp, out float d6);
+            Vector3.Subtract(in point, in vertex3, out Vector3 cp);
+            Vector3.Dot(in ab, in cp, out float d5);
+            Vector3.Dot(in ac, in cp, out float d6);
             if (d6 >= 0.0f && d5 <= d6)
             {
                 result = vertex3; //Barycentric coordinates (0,0,1)
@@ -182,12 +182,12 @@ namespace Engine.Mathematics
         /// <param name="plane">The plane to test.</param>
         /// <param name="point">The point to test.</param>
         /// <param name="result">When the method completes, contains the closest point between the two objects.</param>
-        public static void ClosestPointPlanePoint(ref Plane plane, ref Vector3 point, out Vector3 result)
+        public static void ClosestPointPlanePoint(in Plane plane, in Vector3 point, out Vector3 result)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 126
 
-            Vector3.Dot(ref plane.Normal, ref point, out float dot);
+            Vector3.Dot(in plane.Normal, in point, out float dot);
             float t = dot - plane.D;
 
             result = point - (t * plane.Normal);
@@ -199,13 +199,13 @@ namespace Engine.Mathematics
         /// <param name="box">The box to test.</param>
         /// <param name="point">The point to test.</param>
         /// <param name="result">When the method completes, contains the closest point between the two objects.</param>
-        public static void ClosestPointBoxPoint(ref BoundingBox box, ref Vector3 point, out Vector3 result)
+        public static void ClosestPointBoxPoint(in BoundingBox box, in Vector3 point, out Vector3 result)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 130
 
-            Vector3.Max(ref point, ref box.Minimum, out Vector3 max);
-            Vector3.Min(ref max, ref box.Maximum, out result);
+            Vector3.Max(in point, in box.Minimum, out Vector3 max);
+            Vector3.Min(in max, in box.Maximum, out result);
         }
 
         /// <summary>
@@ -215,13 +215,13 @@ namespace Engine.Mathematics
         /// <param name="point">The point to test.</param>
         /// <param name="result">When the method completes, contains the closest point between the two objects;
         /// or, if the point is directly in the center of the sphere, contains <see cref="Vector3.Zero"/>.</param>
-        public static void ClosestPointSpherePoint(ref BoundingSphere sphere, ref Vector3 point, out Vector3 result)
+        public static void ClosestPointSpherePoint(in BoundingSphere sphere, in Vector3 point, out Vector3 result)
         {
             //Source: Jorgy343
             //Reference: None
 
             //Get the unit direction from the sphere's center to the point.
-            Vector3.Subtract(ref point, ref sphere.Center, out result);
+            Vector3.Subtract(in point, in sphere.Center, out result);
             result.Normalize();
 
             //Multiply the unit direction by the sphere's radius to get a vector
@@ -244,13 +244,13 @@ namespace Engine.Mathematics
         /// is the 'closest' point of intersection. This can also be considered is the deepest point of
         /// intersection.
         /// </remarks>
-        public static void ClosestPointSphereSphere(ref BoundingSphere sphere1, ref BoundingSphere sphere2, out Vector3 result)
+        public static void ClosestPointSphereSphere(in BoundingSphere sphere1, in BoundingSphere sphere2, out Vector3 result)
         {
             //Source: Jorgy343
             //Reference: None
 
             //Get the unit direction from the first sphere's center to the second sphere's center.
-            Vector3.Subtract(ref sphere2.Center, ref sphere1.Center, out result);
+            Vector3.Subtract(in sphere2.Center, in sphere1.Center, out result);
             result.Normalize();
 
             //Multiply the unit direction by the first sphere's radius to get a vector
@@ -267,12 +267,12 @@ namespace Engine.Mathematics
         /// <param name="ray">Ray</param>
         /// <param name="point">Point</param>
         /// <returns>Returns the resulting point along the ray</returns>
-        public static void ClosestPointInRay(ref Ray ray, ref Vector3 point, out Vector3 result)
+        public static void ClosestPointInRay(in Ray ray, in Vector3 point, out Vector3 result)
         {
-            Vector3.Subtract(ref point, ref ray.Position, out var to);
-            Vector3.Normalize(ref ray.Direction, out var dir);
+            Vector3.Subtract(in point, in ray.Position, out var to);
+            Vector3.Normalize(in ray.Direction, out var dir);
 
-            Vector3.Dot(ref to, ref dir, out var dist);
+            Vector3.Dot(in to, in dir, out var dist);
             if (dist < 0f)
             {
                 result = ray.Position;
@@ -295,11 +295,11 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="distance">Distance</param>
         /// <returns>Returns the resulting minimum distance from point to ray</returns>
-        public static void ClosestPointInRay(ref Ray ray, ref Vector3 point, out float distance, out Vector3 result)
+        public static void ClosestPointInRay(in Ray ray, in Vector3 point, out float distance, out Vector3 result)
         {
-            ClosestPointInRay(ref ray, ref point, out result);
+            ClosestPointInRay(in ray, in point, out result);
 
-            Vector3.Distance(ref result, ref point, out distance);
+            Vector3.Distance(in result, in point, out distance);
         }
 
         /// <summary>
@@ -309,9 +309,9 @@ namespace Engine.Mathematics
         /// <param name="point2">Second segment point</param>
         /// <param name="point">Point</param>
         /// <returns>Returns the resulting minimum distance from point to segment</returns>
-        public static void ClosestPointInSegment(ref Vector3 point1, ref Vector3 point2, ref Vector3 point, out Vector3 result)
+        public static void ClosestPointInSegment(in Vector3 point1, in Vector3 point2, in Vector3 point, out Vector3 result)
         {
-            ClosestPointInSegment(ref point1, ref point2, ref point, out _, out result);
+            ClosestPointInSegment(in point1, in point2, in point, out _, out result);
         }
         /// <summary>
         /// Gets the closest point in a segment from a specified point
@@ -321,9 +321,9 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="distance">Distance</param>
         /// <returns>Returns the resulting minimum distance from point to segment</returns>
-        public static void ClosestPointInSegment(ref Vector3 point1, ref Vector3 point2, ref Vector3 point, out float distance, out Vector3 result)
+        public static void ClosestPointInSegment(in Vector3 point1, in Vector3 point2, in Vector3 point, out float distance, out Vector3 result)
         {
-            Vector3.Subtract(ref point2, ref point1, out var ab);
+            Vector3.Subtract(in point2, in point1, out var ab);
 
             // Project point onto segment
             distance = Vector3.Dot(point - point1, ab);
@@ -335,7 +335,7 @@ namespace Engine.Mathematics
                 return;
             }
 
-            Vector3.Dot(ref ab, ref ab, out float denom);
+            Vector3.Dot(in ab, in ab, out float denom);
             if (distance >= denom)
             {
                 // point projects outside the segment on the point2 side
@@ -353,9 +353,9 @@ namespace Engine.Mathematics
         /// <param name="segment">Segment</param>
         /// <param name="point">Point</param>
         /// <returns>Returns the resulting minimum distance from point to segment</returns>
-        public static void ClosestPointInSegment(ref Segment segment, ref Vector3 point, out Vector3 result)
+        public static void ClosestPointInSegment(in Segment segment, in Vector3 point, out Vector3 result)
         {
-            ClosestPointInSegment(ref segment, ref point, out _, out result);
+            ClosestPointInSegment(in segment, in point, out _, out result);
         }
         /// <summary>
         /// Gets the closest point in a segment from a specified point
@@ -364,9 +364,9 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="distance">Distance</param>
         /// <returns>Returns the resulting minimum distance from point to segment</returns>
-        public static void ClosestPointInSegment(ref Segment segment, ref Vector3 point, out float distance, out Vector3 result)
+        public static void ClosestPointInSegment(in Segment segment, in Vector3 point, out float distance, out Vector3 result)
         {
-            ClosestPointInSegment(ref segment.Point1, ref segment.Point2, ref point, out distance, out result);
+            ClosestPointInSegment(in segment.Point1, in segment.Point2, in point, out distance, out result);
         }
 
         /// <summary>
@@ -375,12 +375,12 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="box">Box</param>
         /// <returns>Returns the point of the box closest to the specified point</returns>
-        public static void ClosestPointInBox(ref Vector3 point, ref BoundingBox box, out Vector3 result)
+        public static void ClosestPointInBox(in Vector3 point, in BoundingBox box, out Vector3 result)
         {
             var center = box.Center;
             var extents = box.Extents;
             var transform = Matrix4x4.Identity;
-            ClosestPointInBox(ref point, ref center, ref extents, ref transform, out result);
+            ClosestPointInBox(in point, in center, in extents, in transform, out result);
         }
         /// <summary>
         /// Gets the point of the box closest to the specified point
@@ -388,12 +388,12 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="obb">Oriented bounding box</param>
         /// <returns>Returns the point of the box closest to the specified point</returns>
-        public static void ClosestPointInBox(ref Vector3 point, ref OrientedBoundingBox obb, out Vector3 result)
+        public static void ClosestPointInBox(in Vector3 point, in OrientedBoundingBox obb, out Vector3 result)
         {
             var center = obb.Center;
             var extents = obb.Extents;
             var transform = obb.Transformation;
-            ClosestPointInBox(ref point, ref center, ref extents, ref transform, out result);
+            ClosestPointInBox(in point, in center, in extents, in transform, out result);
         }
         /// <summary>
         /// Gets the point of the box closest to the specified point
@@ -403,16 +403,16 @@ namespace Engine.Mathematics
         /// <param name="extents">Box extents</param>
         /// <param name="transform">Box transform</param>
         /// <returns>Returns the point of the box closest to the specified point</returns>
-        public static void ClosestPointInBox(ref Vector3 point, ref Vector3 center, ref Vector3 extents, ref Matrix4x4 transform, out Vector3 result)
+        public static void ClosestPointInBox(in Vector3 point, in Vector3 center, in Vector3 extents, in Matrix4x4 transform, out Vector3 result)
         {
-            Vector3.Subtract(ref point, ref center, out Vector3 diff);
+            Vector3.Subtract(in point, in center, out Vector3 diff);
 
             var vR = transform.Right;
             var vU = transform.Up;
             var vB = transform.Backward;
-            Vector3.Dot(ref diff, ref vR, out float closestX);
-            Vector3.Dot(ref diff, ref vU, out float closestY);
-            Vector3.Dot(ref diff, ref vB, out float closestZ);
+            Vector3.Dot(in diff, in vR, out float closestX);
+            Vector3.Dot(in diff, in vU, out float closestY);
+            Vector3.Dot(in diff, in vB, out float closestZ);
 
             //X axis
             if (closestX < -extents.X)
@@ -456,33 +456,29 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns the closest point in the triangle from point</returns>
-        public static void ClosestPointInTriangle(ref Vector3 point, ref Triangle triangle, out Vector3 result)
+        public static void ClosestPointInTriangle(in Vector3 point, in Triangle triangle, out Vector3 result)
         {
-            ref Vector3 a = ref triangle.Point1;
-            ref Vector3 b = ref triangle.Point2;
-            ref Vector3 c = ref triangle.Point3;
-
             // Check if P in vertex region outside A
-            Vector3.Subtract(ref b, ref a, out Vector3 ab);
-            Vector3.Subtract(ref c, ref a, out Vector3 ac);
-            Vector3.Subtract(ref point, ref a, out Vector3 ap);
-            Vector3.Dot(ref ab, ref ap, out float d1);
-            Vector3.Dot(ref ac, ref ap, out float d2);
+            Vector3.Subtract(in triangle.Point2, in triangle.Point1, out Vector3 ab);
+            Vector3.Subtract(in triangle.Point3, in triangle.Point1, out Vector3 ac);
+            Vector3.Subtract(in point, in triangle.Point1, out Vector3 ap);
+            Vector3.Dot(in ab, in ap, out float d1);
+            Vector3.Dot(in ac, in ap, out float d2);
             if (d1 <= 0f && d2 <= 00f)
             {
                 // barycentric coordinates (1,0,0)
-                result = a;
+                result = triangle.Point1;
                 return;
             }
 
             // Check if P in vertex region outside B
-            Vector3.Subtract(ref point, ref b, out Vector3 bp);
-            Vector3.Dot(ref ab, ref bp, out float d3);
-            Vector3.Dot(ref ac, ref bp, out float d4);
+            Vector3.Subtract(in point, in triangle.Point2, out Vector3 bp);
+            Vector3.Dot(in ab, in bp, out float d3);
+            Vector3.Dot(in ac, in bp, out float d4);
             if (d3 >= 0f && d4 <= d3)
             {
                 // barycentric coordinates (0,1,0)
-                result = b;
+                result = triangle.Point2;
                 return;
             }
 
@@ -494,21 +490,21 @@ namespace Engine.Mathematics
                 float v = d1 / (d1 - d3);
                 result = new()
                 {
-                    X = a.X + v * ab.X,
-                    Y = a.Y + v * ab.Y,
-                    Z = a.Z + v * ab.Z,
+                    X = triangle.Point1.X + v * ab.X,
+                    Y = triangle.Point1.Y + v * ab.Y,
+                    Z = triangle.Point1.Z + v * ab.Z,
                 };
                 return;
             }
 
             // Check if P in vertex region outside C
-            Vector3.Subtract(ref point, ref c, out Vector3 cp);
-            Vector3.Dot(ref ab, ref cp, out float d5);
-            Vector3.Dot(ref ac, ref cp, out float d6);
+            Vector3.Subtract(in point, in triangle.Point3, out Vector3 cp);
+            Vector3.Dot(in ab, in cp, out float d5);
+            Vector3.Dot(in ac, in cp, out float d6);
             if (d6 >= 0f && d5 <= d6)
             {
                 // barycentric coordinates (0,0,1)
-                result = c;
+                result = triangle.Point3;
                 return;
             }
 
@@ -520,9 +516,9 @@ namespace Engine.Mathematics
                 float w = d2 / (d2 - d6);
                 result = new()
                 {
-                    X = a.X + w * ac.X,
-                    Y = a.Y + w * ac.Y,
-                    Z = a.Z + w * ac.Z,
+                    X = triangle.Point1.X + w * ac.X,
+                    Y = triangle.Point1.Y + w * ac.Y,
+                    Z = triangle.Point1.Z + w * ac.Z,
                 };
                 return;
             }
@@ -535,9 +531,9 @@ namespace Engine.Mathematics
                 float w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
                 result = new()
                 {
-                    X = b.X + w * (c.X - b.X),
-                    Y = b.Y + w * (c.Y - b.Y),
-                    Z = b.Z + w * (c.Z - b.Z),
+                    X = triangle.Point2.X + w * (triangle.Point3.X - triangle.Point2.X),
+                    Y = triangle.Point2.Y + w * (triangle.Point3.Y - triangle.Point2.Y),
+                    Z = triangle.Point2.Z + w * (triangle.Point3.Z - triangle.Point2.Z),
                 };
                 return;
             }
@@ -548,9 +544,9 @@ namespace Engine.Mathematics
             float closestW = vc * denom;
             result = new()
             {
-                X = a.X + ab.X * closestV + ac.X * closestW,
-                Y = a.Y + ab.Y * closestV + ac.Y * closestW,
-                Z = a.Z + ab.Z * closestV + ac.Z * closestW,
+                X = triangle.Point1.X + ab.X * closestV + ac.X * closestW,
+                Y = triangle.Point1.Y + ab.Y * closestV + ac.Y * closestW,
+                Z = triangle.Point1.Z + ab.Z * closestV + ac.Z * closestW,
             };
         }
         /// <summary>
@@ -559,11 +555,11 @@ namespace Engine.Mathematics
         /// <param name="point">Point</param>
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns the closest point in the triangle from point</returns>
-        public static void ClosestPointInTriangle(ref Vector3 point, ref Triangle triangle, out float distance, out Vector3 result)
+        public static void ClosestPointInTriangle(in Vector3 point, in Triangle triangle, out float distance, out Vector3 result)
         {
-            ClosestPointInTriangle(ref point, ref triangle, out result);
+            ClosestPointInTriangle(in point, in triangle, out result);
 
-            Vector3.Distance(ref point, ref result, out distance);
+            Vector3.Distance(in point, in result, out distance);
         }
 
         /// <summary>
@@ -573,7 +569,7 @@ namespace Engine.Mathematics
         /// <param name="mesh">Triangle mesh</param>
         /// <param name="closest">Returns the closest triangle from point p</param>
         /// <param name="result">Returns the closest point in the triangle from point p</param>
-        public static void ClosestPointInMesh(ref Vector3 point, Triangle[] mesh, out Triangle closest, out Vector3 result)
+        public static void ClosestPointInMesh(in Vector3 point, Triangle[] mesh, out Triangle closest, out Vector3 result)
         {
             closest = new();
             result = point;
@@ -583,7 +579,7 @@ namespace Engine.Mathematics
             {
                 var t = mesh[i];
 
-                ClosestPointInTriangle(ref point, ref t, out float dist, out var closestToTri);
+                ClosestPointInTriangle(in point, in t, out float dist, out var closestToTri);
                 if (dist < distance)
                 {
                     distance = dist;
@@ -600,11 +596,11 @@ namespace Engine.Mathematics
         /// <param name="mesh">Triangle mesh</param>
         /// <param name="closest">Returns the closest triangle from point p</param>
         /// <param name="result">Returns the closest point in the triangle from point p</param>
-        public static void ClosestPointInMesh(ref Vector3 point, Triangle[] mesh, out Triangle closest, out float distance, out Vector3 result)
+        public static void ClosestPointInMesh(in Vector3 point, Triangle[] mesh, out Triangle closest, out float distance, out Vector3 result)
         {
-            ClosestPointInMesh(ref point, mesh, out closest, out result);
+            ClosestPointInMesh(in point, mesh, out closest, out result);
 
-            Vector3.Distance(ref point, ref result, out distance);
+            Vector3.Distance(in point, in result, out distance);
         }
 
         /// <summary>
@@ -613,7 +609,7 @@ namespace Engine.Mathematics
         /// <param name="plane">The plane to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>The distance between the two objects.</returns>
-        public static float DistancePlanePoint(ref Plane plane, ref Vector3 point)
+        public static float DistancePlanePoint(in Plane plane, in Vector3 point)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 127
@@ -627,7 +623,7 @@ namespace Engine.Mathematics
         /// <param name="box">The box to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>The distance between the two objects.</returns>
-        public static float DistanceBoxPoint(ref BoundingBox box, ref Vector3 point)
+        public static float DistanceBoxPoint(in BoundingBox box, in Vector3 point)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 131
@@ -651,7 +647,7 @@ namespace Engine.Mathematics
         /// <param name="box1">The first box to test.</param>
         /// <param name="box2">The second box to test.</param>
         /// <returns>The distance between the two objects.</returns>
-        public static float DistanceBoxBox(ref BoundingBox box1, ref BoundingBox box2)
+        public static float DistanceBoxBox(in BoundingBox box1, in BoundingBox box2)
         {
             //Source:
             //Reference:
@@ -702,12 +698,12 @@ namespace Engine.Mathematics
         /// <param name="sphere">The sphere to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>The distance between the two objects.</returns>
-        public static float DistanceSpherePoint(ref BoundingSphere sphere, ref Vector3 point)
+        public static float DistanceSpherePoint(in BoundingSphere sphere, in Vector3 point)
         {
             //Source: Jorgy343
             //Reference: None
 
-            Vector3.Distance(ref sphere.Center, ref point, out float distance);
+            Vector3.Distance(in sphere.Center, in point, out float distance);
             distance -= sphere.Radius;
 
             return Math.Max(distance, 0f);
@@ -718,12 +714,12 @@ namespace Engine.Mathematics
         /// <param name="sphere1">The first sphere to test.</param>
         /// <param name="sphere2">The second sphere to test.</param>
         /// <returns>The distance between the two objects.</returns>
-        public static float DistanceSphereSphere(ref BoundingSphere sphere1, ref BoundingSphere sphere2)
+        public static float DistanceSphereSphere(in BoundingSphere sphere1, in BoundingSphere sphere2)
         {
             //Source: Jorgy343
             //Reference: None
 
-            Vector3.Distance(ref sphere1.Center, ref sphere2.Center, out float distance);
+            Vector3.Distance(in sphere1.Center, in sphere2.Center, out float distance);
             distance -= sphere1.Radius + sphere2.Radius;
 
             return Math.Max(distance, 0f);
@@ -735,17 +731,17 @@ namespace Engine.Mathematics
         /// <param name="ray">The ray to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>Whether the two objects intersect.</returns>
-        public static bool RayIntersectsPoint(ref Ray ray, ref Vector3 point)
+        public static bool RayIntersectsPoint(in Ray ray, in Vector3 point)
         {
             //Source: RayIntersectsSphere
             //Reference: None
 
-            Vector3.Subtract(ref ray.Position, ref point, out Vector3 m);
+            Vector3.Subtract(in ray.Position, in point, out Vector3 m);
 
             //Same thing as RayIntersectsSphere except that the radius of the sphere (point)
             //is the epsilon for zero.
-            Vector3.Dot(ref m, ref ray.Direction, out float b);
-            Vector3.Dot(ref m, ref m, out float c);
+            Vector3.Dot(in m, in ray.Direction, out float b);
+            Vector3.Dot(in m, in m, out float c);
             c -= MathUtils.ZeroTolerance;
 
             if (c > 0f && b > 0f) return false;
@@ -765,11 +761,11 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersect.</returns>
-        public static bool RayIntersectsRay(ref Ray ray1, ref Ray ray2, out Vector3 point)
+        public static bool RayIntersectsRay(in Ray ray1, in Ray ray2, out Vector3 point)
         {
             return RayIntersectsRay(
-                ref ray1.Position, ref ray1.Direction,
-                ref ray2.Position, ref ray2.Direction,
+                in ray1.Position, in ray1.Direction,
+                in ray2.Position, in ray2.Direction,
                 out point);
         }
         /// <summary>
@@ -792,16 +788,16 @@ namespace Engine.Mathematics
         /// of the second ray, det denotes the determinant of a matrix, x denotes the cross
         /// product, [ ] denotes a matrix, and || || denotes the length or magnitude of a vector.
         /// </remarks>
-        public static bool RayIntersectsRay(ref Vector3 rPos1, ref Vector3 rDir1, ref Vector3 rPos2, ref Vector3 rDir2, out Vector3 point)
+        public static bool RayIntersectsRay(in Vector3 rPos1, in Vector3 rDir1, in Vector3 rPos2, in Vector3 rDir2, out Vector3 point)
         {
             //Source: Real-Time Rendering, Third Edition
             //Reference: Page 780
 
-            Vector3.Cross(ref rDir1, ref rDir2, out Vector3 cross);
+            Vector3.Cross(in rDir1, in rDir2, out Vector3 cross);
             float denominator = cross.Length();
 
             //Lines are parallel and on top of each other.
-            if (MathUtils.IsZero(denominator) && Vector3.NearEqual(ref rPos2, ref rPos1))
+            if (MathUtils.IsZero(denominator) && Vector3.NearEqual(in rPos2, in rPos1))
             {
                 point = Vector3.Zero;
                 return true;
@@ -812,8 +808,8 @@ namespace Engine.Mathematics
             {
                 // Check if the rays lie on the same infinite line by checking if
                 // (rPos2 - rPos1) is parallel to rDir1. We create a temporary vector for this check.
-                Vector3.Subtract(ref rPos2, ref rPos1, out var posDiff);
-                Vector3.Cross(ref rDir1, ref posDiff, out cross);
+                Vector3.Subtract(in rPos2, in rPos1, out var posDiff);
+                Vector3.Cross(in rDir1, in posDiff, out cross);
 
                 if (MathUtils.IsZero(cross.Length()))
                 {
@@ -894,9 +890,9 @@ namespace Engine.Mathematics
         /// <param name="segment">Segment</param>
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSegment(ref Ray ray, ref Segment segment, out Vector3 point)
+        public static bool RayIntersectsSegment(in Ray ray, in Segment segment, out Vector3 point)
         {
-            return RayIntersectsSegment(ref ray, ref segment, out _, out point);
+            return RayIntersectsSegment(in ray, in segment, out _, out point);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="PickingRay"/> and a <see cref="Segment"/>.
@@ -906,13 +902,13 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSegment(ref Ray ray, ref Segment segment, out float distance, out Vector3 point)
+        public static bool RayIntersectsSegment(in Ray ray, in Segment segment, out float distance, out Vector3 point)
         {
             var sDir = segment.Direction;
             var sLength = segment.Length;
             return RayIntersectsSegment(
-                ref ray.Position, ref ray.Direction,
-                ref segment.Point1, ref sDir, ref sLength,
+                in ray.Position, in ray.Direction,
+                in segment.Point1, in sDir, in sLength,
                 out distance, out point);
         }
         /// <summary>
@@ -926,9 +922,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSegment(ref Vector3 rPos, ref Vector3 rDir, ref Vector3 sPos, ref Vector3 sDir, ref float sLength, out float distance, out Vector3 point)
+        public static bool RayIntersectsSegment(in Vector3 rPos, in Vector3 rDir, in Vector3 sPos, in Vector3 sDir, in float sLength, out float distance, out Vector3 point)
         {
-            bool touch = RayIntersectsRay(ref rPos, ref rDir, ref sPos, ref sDir, out Vector3 p);
+            bool touch = RayIntersectsRay(in rPos, in rDir, in sPos, in sDir, out Vector3 p);
             if (!touch)
             {
                 point = Vector3.Zero;
@@ -937,7 +933,7 @@ namespace Engine.Mathematics
                 return false;
             }
 
-            Vector3.Distance(ref rPos, ref p, out float d);
+            Vector3.Distance(in rPos, in p, out float d);
             if (d > sLength)
             {
                 point = Vector3.Zero;
@@ -958,13 +954,13 @@ namespace Engine.Mathematics
         /// <param name="segment">Segment</param>
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSegment(ref PickingRay ray, ref Segment segment, out Vector3 point)
+        public static bool RayIntersectsSegment(in PickingRay ray, in Segment segment, out Vector3 point)
         {
             var sDir = segment.Direction;
             var sLength = segment.Length;
             return RayIntersectsSegment(
-                ref ray.Position, ref ray.Direction,
-                ref segment.Point1, ref sDir, ref sLength,
+                in ray.Position, in ray.Direction,
+                in segment.Point1, in sDir, in sLength,
                 out _, out point);
         }
         /// <summary>
@@ -975,13 +971,13 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSegment(ref PickingRay ray, ref Segment segment, out float distance, out Vector3 point)
+        public static bool RayIntersectsSegment(in PickingRay ray, in Segment segment, out float distance, out Vector3 point)
         {
             var sDir = segment.Direction;
             var sLength = segment.Length;
             return RayIntersectsSegment(
-                ref ray.Position, ref ray.Direction,
-                ref segment.Point1, ref sDir, ref sLength,
+                in ray.Position, in ray.Direction,
+                in segment.Point1, in sDir, in sLength,
                 out distance, out point);
         }
 
@@ -994,12 +990,12 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersect.</returns>
-        public static bool RayIntersectsPlane(ref Vector3 rPos, ref Vector3 rDir, ref Plane plane, out float distance)
+        public static bool RayIntersectsPlane(in Vector3 rPos, in Vector3 rDir, in Plane plane, out float distance)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 175
 
-            Vector3.Dot(ref plane.Normal, ref rDir, out float direction);
+            Vector3.Dot(in plane.Normal, in rDir, out float direction);
 
             if (MathUtils.IsZero(direction))
             {
@@ -1007,7 +1003,7 @@ namespace Engine.Mathematics
                 return false;
             }
 
-            Vector3.Dot(ref plane.Normal, ref rPos, out float position);
+            Vector3.Dot(in plane.Normal, in rPos, out float position);
             distance = (-plane.D - position) / direction;
 
             if (distance < 0f)
@@ -1027,9 +1023,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsPlane(ref Vector3 rPos, ref Vector3 rDir, ref Plane plane, out float distance, out Vector3 point)
+        public static bool RayIntersectsPlane(in Vector3 rPos, in Vector3 rDir, in Plane plane, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsPlane(ref rPos, ref rDir, ref plane, out float d))
+            if (!RayIntersectsPlane(in rPos, in rDir, in plane, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1048,9 +1044,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersect.</returns>
-        public static bool RayIntersectsPlane(ref Ray ray, ref Plane plane, out float distance)
+        public static bool RayIntersectsPlane(in Ray ray, in Plane plane, out float distance)
         {
-            return RayIntersectsPlane(ref ray.Position, ref ray.Direction, ref plane, out distance);
+            return RayIntersectsPlane(in ray.Position, in ray.Direction, in plane, out distance);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="Ray"/> and a <see cref="Plane"/>.
@@ -1060,9 +1056,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsPlane(ref Ray ray, ref Plane plane, out float distance, out Vector3 point)
+        public static bool RayIntersectsPlane(in Ray ray, in Plane plane, out float distance, out Vector3 point)
         {
-            return RayIntersectsPlane(ref ray.Position, ref ray.Direction, ref plane, out distance, out point);
+            return RayIntersectsPlane(in ray.Position, in ray.Direction, in plane, out distance, out point);
         }
 
         /// <summary>
@@ -1083,25 +1079,25 @@ namespace Engine.Mathematics
         /// the ray, no intersection is assumed to have happened. In both cases of assumptions,
         /// this method returns false.
         /// </remarks>
-        public static bool RayIntersectsTriangle(ref Vector3 rPos, ref Vector3 rDir, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance)
+        public static bool RayIntersectsTriangle(in Vector3 rPos, in Vector3 rDir, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance)
         {
             //Source: Fast Minimum Storage Ray / Triangle Intersection
             //Reference: http://www.cs.virginia.edu/~gfx/Courses/2003/ImageSynthesis/papers/Acceleration/Fast%20MinimumStorage%20RayTriangle%20Intersection.pdf
 
             //Compute vectors along two edges of the triangle.
-            Vector3.Normalize(ref rDir, out var dir);
+            Vector3.Normalize(in rDir, out var dir);
 
             //Edge 1
-            Vector3.Subtract(ref vertex2, ref vertex1, out var edge1);
+            Vector3.Subtract(in vertex2, in vertex1, out var edge1);
 
             //Edge2
-            Vector3.Subtract(ref vertex3, ref vertex1, out var edge2);
+            Vector3.Subtract(in vertex3, in vertex1, out var edge2);
 
             //Cross product of ray direction and edge2 - first part of determinant.
-            Vector3.Cross(ref dir, ref edge2, out var dirCrossEdge2);
+            Vector3.Cross(in dir, in edge2, out var dirCrossEdge2);
 
             //Compute the determinant.
-            Vector3.Dot(ref edge1, ref dirCrossEdge2, out float determinant);
+            Vector3.Dot(in edge1, in dirCrossEdge2, out float determinant);
             if (MathUtils.IsZero(determinant))
             {
                 //If the ray is parallel to the triangle plane, there is no collision.
@@ -1114,8 +1110,8 @@ namespace Engine.Mathematics
             float inversedeterminant = 1f / determinant;
 
             //Calculate the U parameter of the intersection point.
-            Vector3.Subtract(ref rPos, ref vertex1, out Vector3 dist);
-            Vector3.Dot(ref dist, ref dirCrossEdge2, out float triangleU);
+            Vector3.Subtract(in rPos, in vertex1, out Vector3 dist);
+            Vector3.Dot(in dist, in dirCrossEdge2, out float triangleU);
             triangleU *= inversedeterminant;
 
             //Make sure it is inside the triangle.
@@ -1126,8 +1122,8 @@ namespace Engine.Mathematics
             }
 
             //Calculate the V parameter of the intersection point.
-            Vector3.Cross(ref dist, ref edge1, out Vector3 distCrossEdge1);
-            Vector3.Dot(ref dist, ref distCrossEdge1, out float triangleV);
+            Vector3.Cross(in dist, in edge1, out Vector3 distCrossEdge1);
+            Vector3.Dot(in dist, in distCrossEdge1, out float triangleV);
             triangleV *= inversedeterminant;
 
             //Make sure it is inside the triangle.
@@ -1140,7 +1136,7 @@ namespace Engine.Mathematics
             //Compute the distance along the ray to the intersection point.
             //Using the formula: t = (edge2 · distancecrossedge1) / determinant
             //This is equivalent to projecting onto the triangle plane and scaling by inverse determinant
-            Vector3.Dot(ref edge2, ref distCrossEdge1, out float raydistance);
+            Vector3.Dot(in edge2, in distCrossEdge1, out float raydistance);
             raydistance *= inversedeterminant;
 
             //Is the triangle behind the ray origin?
@@ -1172,9 +1168,9 @@ namespace Engine.Mathematics
         /// the ray, no intersection is assumed to have happened. In both cases of assumptions,
         /// this method returns false.
         /// </remarks>
-        public static bool RayIntersectsTriangle(ref Vector3 rPos, ref Vector3 rDir, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance, out Vector3 point)
+        public static bool RayIntersectsTriangle(in Vector3 rPos, in Vector3 rDir, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsTriangle(ref rPos, ref rDir, ref vertex1, ref vertex2, ref vertex3, out float d))
+            if (!RayIntersectsTriangle(in rPos, in rDir, in vertex1, in vertex2, in vertex3, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1195,11 +1191,11 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref Ray ray, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance)
+        public static bool RayIntersectsTriangle(in Ray ray, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance)
         {
             return RayIntersectsTriangle(
-                ref ray.Position, ref ray.Direction,
-                ref vertex1, ref vertex2, ref vertex3,
+                in ray.Position, in ray.Direction,
+                in vertex1, in vertex2, in vertex3,
                 out distance);
         }
         /// <summary>
@@ -1213,11 +1209,11 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref Ray ray, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance, out Vector3 point)
+        public static bool RayIntersectsTriangle(in Ray ray, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance, out Vector3 point)
         {
             return RayIntersectsTriangle(
-                ref ray.Position, ref ray.Direction,
-                ref vertex1, ref vertex2, ref vertex3,
+                in ray.Position, in ray.Direction,
+                in vertex1, in vertex2, in vertex3,
                 out distance, out point);
         }
         /// <summary>
@@ -1227,11 +1223,11 @@ namespace Engine.Mathematics
         /// <param name="tri">Triangle</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref Ray ray, ref Triangle tri, out float distance)
+        public static bool RayIntersectsTriangle(in Ray ray, in Triangle tri, out float distance)
         {
             return RayIntersectsTriangle(
-                ref ray.Position, ref ray.Direction,
-                ref tri.Point1, ref tri.Point2, ref tri.Point3,
+                in ray.Position, in ray.Direction,
+                in tri.Point1, in tri.Point2, in tri.Point3,
                 out distance);
         }
         /// <summary>
@@ -1242,11 +1238,11 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref Ray ray, ref Triangle tri, out float distance, out Vector3 point)
+        public static bool RayIntersectsTriangle(in Ray ray, in Triangle tri, out float distance, out Vector3 point)
         {
             return RayIntersectsTriangle(
-                ref ray.Position, ref ray.Direction,
-                ref tri.Point1, ref tri.Point2, ref tri.Point3,
+                in ray.Position, in ray.Direction,
+                in tri.Point1, in tri.Point2, in tri.Point3,
                 out distance, out point);
         }
         /// <summary>
@@ -1266,16 +1262,16 @@ namespace Engine.Mathematics
         /// the ray, no intersection is assumed to have happened. In both cases of assumptions,
         /// this method returns false.
         /// </remarks>
-        public static bool RayIntersectsTriangle(ref PickingRay ray, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance)
+        public static bool RayIntersectsTriangle(in PickingRay ray, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance)
         {
             var rDir = ray.Direction;
-            if (ray.FacingOnly && !VectorFacingTriangle(ref rDir, ref vertex1, ref vertex2, ref vertex3))
+            if (ray.FacingOnly && !VectorFacingTriangle(in rDir, in vertex1, in vertex2, in vertex3))
             {
                 distance = float.MaxValue;
                 return false;
             }
 
-            if (!RayIntersectsTriangle(ref ray.Position, ref rDir, ref vertex1, ref vertex2, ref vertex3, out float d))
+            if (!RayIntersectsTriangle(in ray.Position, in rDir, in vertex1, in vertex2, in vertex3, out float d))
             {
                 distance = float.MaxValue;
                 return false;
@@ -1301,9 +1297,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref PickingRay ray, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance, out Vector3 point)
+        public static bool RayIntersectsTriangle(in PickingRay ray, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsTriangle(ref ray, ref vertex1, ref vertex2, ref vertex3, out float d))
+            if (!RayIntersectsTriangle(in ray, in vertex1, in vertex2, in vertex3, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1321,9 +1317,9 @@ namespace Engine.Mathematics
         /// <param name="tri">Triangle</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref PickingRay ray, ref Triangle tri, out float distance)
+        public static bool RayIntersectsTriangle(in PickingRay ray, in Triangle tri, out float distance)
         {
-            return RayIntersectsTriangle(ref ray, ref tri.Point1, ref tri.Point2, ref tri.Point3, out distance);
+            return RayIntersectsTriangle(in ray, in tri.Point1, in tri.Point2, in tri.Point3, out distance);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="PickingRay"/> and a <see cref="Triangle"/>.
@@ -1333,9 +1329,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsTriangle(ref PickingRay ray, ref Triangle tri, out float distance, out Vector3 point)
+        public static bool RayIntersectsTriangle(in PickingRay ray, in Triangle tri, out float distance, out Vector3 point)
         {
-            return RayIntersectsTriangle(ref ray, ref tri.Point1, ref tri.Point2, ref tri.Point3, out distance, out point);
+            return RayIntersectsTriangle(in ray, in tri.Point1, in tri.Point2, in tri.Point3, out distance, out point);
         }
 
         /// <summary>
@@ -1347,7 +1343,7 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsBox(ref Vector3 rPos, ref Vector3 rDir, ref BoundingBox box, out float distance)
+        public static bool RayIntersectsBox(in Vector3 rPos, in Vector3 rDir, in BoundingBox box, out float distance)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 179
@@ -1454,9 +1450,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsBox(ref Vector3 rPos, ref Vector3 rDir, ref BoundingBox box, out float distance, out Vector3 point)
+        public static bool RayIntersectsBox(in Vector3 rPos, in Vector3 rDir, in BoundingBox box, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsBox(ref rPos, ref rDir, ref box, out float d))
+            if (!RayIntersectsBox(in rPos, in rDir, in box, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1475,9 +1471,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsBox(ref Ray ray, ref BoundingBox box, out float distance)
+        public static bool RayIntersectsBox(in Ray ray, in BoundingBox box, out float distance)
         {
-            return RayIntersectsBox(ref ray.Position, ref ray.Direction, ref box, out distance);
+            return RayIntersectsBox(in ray.Position, in ray.Direction, in box, out distance);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="Ray"/> and a <see cref="Plane"/>.
@@ -1488,9 +1484,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsBox(ref Ray ray, ref BoundingBox box, out float distance, out Vector3 point)
+        public static bool RayIntersectsBox(in Ray ray, in BoundingBox box, out float distance, out Vector3 point)
         {
-            return RayIntersectsBox(ref ray.Position, ref ray.Direction, ref box, out distance, out point);
+            return RayIntersectsBox(in ray.Position, in ray.Direction, in box, out distance, out point);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="Ray"/> and a <see cref="BoundingBox"/>.
@@ -1500,10 +1496,10 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsBox(ref PickingRay ray, ref BoundingBox box, out float distance)
+        public static bool RayIntersectsBox(in PickingRay ray, in BoundingBox box, out float distance)
         {
             var rDir = ray.Direction;
-            if (!RayIntersectsBox(ref ray.Position, ref rDir, ref box, out float d))
+            if (!RayIntersectsBox(in ray.Position, in rDir, in box, out float d))
             {
                 distance = float.MaxValue;
                 return false;
@@ -1527,9 +1523,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsBox(ref PickingRay ray, ref BoundingBox box, out float distance, out Vector3 point)
+        public static bool RayIntersectsBox(in PickingRay ray, in BoundingBox box, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsBox(ref ray, ref box, out float d))
+            if (!RayIntersectsBox(in ray, in box, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1550,15 +1546,15 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSphere(ref Vector3 rPos, ref Vector3 rDir, ref BoundingSphere sphere, out float distance)
+        public static bool RayIntersectsSphere(in Vector3 rPos, in Vector3 rDir, in BoundingSphere sphere, out float distance)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 177
 
-            Vector3.Subtract(ref rPos, ref sphere.Center, out Vector3 m);
+            Vector3.Subtract(in rPos, in sphere.Center, out Vector3 m);
 
-            Vector3.Dot(ref m, ref rDir, out float b);
-            Vector3.Dot(ref m, ref m, out float c);
+            Vector3.Dot(in m, in rDir, out float b);
+            Vector3.Dot(in m, in m, out float c);
             c -= sphere.Radius * sphere.Radius;
 
             if (c > 0f && b > 0f)
@@ -1593,9 +1589,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSphere(ref Vector3 rPos, ref Vector3 rDir, ref BoundingSphere sphere, out float distance, out Vector3 point)
+        public static bool RayIntersectsSphere(in Vector3 rPos, in Vector3 rDir, in BoundingSphere sphere, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsSphere(ref rPos, ref rDir, ref sphere, out float d))
+            if (!RayIntersectsSphere(in rPos, in rDir, in sphere, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1614,9 +1610,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSphere(ref Ray ray, ref BoundingSphere sphere, out float distance)
+        public static bool RayIntersectsSphere(in Ray ray, in BoundingSphere sphere, out float distance)
         {
-            return RayIntersectsSphere(ref ray.Position, ref ray.Direction, ref sphere, out distance);
+            return RayIntersectsSphere(in ray.Position, in ray.Direction, in sphere, out distance);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="Ray"/> and a <see cref="BoundingSphere"/>. 
@@ -1626,9 +1622,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSphere(ref Ray ray, ref BoundingSphere sphere, out float distance, out Vector3 point)
+        public static bool RayIntersectsSphere(in Ray ray, in BoundingSphere sphere, out float distance, out Vector3 point)
         {
-            return RayIntersectsSphere(ref ray.Position, ref ray.Direction, ref sphere, out distance, out point);
+            return RayIntersectsSphere(in ray.Position, in ray.Direction, in sphere, out distance, out point);
         }
         /// <summary>
         /// Determines whether there is an intersection between a <see cref="Ray"/> and a <see cref="BoundingSphere"/>.
@@ -1638,9 +1634,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSphere(ref PickingRay ray, ref BoundingSphere sphere, out float distance)
+        public static bool RayIntersectsSphere(in PickingRay ray, in BoundingSphere sphere, out float distance)
         {
-            if (!RayIntersectsSphere(ref ray.Position, ref ray.Direction, ref sphere, out float d))
+            if (!RayIntersectsSphere(in ray.Position, in ray.Direction, in sphere, out float d))
             {
                 distance = float.MaxValue;
                 return false;
@@ -1663,9 +1659,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool RayIntersectsSphere(ref PickingRay ray, ref BoundingSphere sphere, out float distance, out Vector3 point)
+        public static bool RayIntersectsSphere(in PickingRay ray, in BoundingSphere sphere, out float distance, out Vector3 point)
         {
-            if (!RayIntersectsSphere(ref ray, ref sphere, out distance))
+            if (!RayIntersectsSphere(in ray, in sphere, out distance))
             {
                 point = Vector3.Zero;
                 return false;
@@ -1684,9 +1680,9 @@ namespace Engine.Mathematics
         /// <param name="inDistance">The distance at which the ray enters the frustum if there is an intersection and the ray starts outside the frustum.</param>
         /// <param name="outDistance">The distance at which the ray exits the frustum if there is an intersection.</param>
         /// <returns><c>true</c> if the current BoundingFrustum intersects the specified Ray.</returns>
-        public static bool RayIntersectsFrustum(ref Vector3 rPos, ref Vector3 rDir, ref BoundingFrustum frustum, out float? inDistance, out float? outDistance)
+        public static bool RayIntersectsFrustum(in Vector3 rPos, in Vector3 rDir, in BoundingFrustum frustum, out float? inDistance, out float? outDistance)
         {
-            if (FrustumContainsPoint(ref frustum, ref rPos) != ContainmentType.Disjoint)
+            if (FrustumContainsPoint(in frustum, in rPos) != ContainmentType.Disjoint)
             {
                 float nearstPlaneDistance = float.MaxValue;
 
@@ -1694,7 +1690,7 @@ namespace Engine.Mathematics
                 {
                     var plane = frustum.GetPlane(i);
 
-                    if (RayIntersectsPlane(ref rPos, ref rDir, ref plane, out float distance) && distance < nearstPlaneDistance)
+                    if (RayIntersectsPlane(in rPos, in rDir, in plane, out float distance) && distance < nearstPlaneDistance)
                     {
                         nearstPlaneDistance = distance;
                     }
@@ -1715,7 +1711,7 @@ namespace Engine.Mathematics
                 {
                     var plane = frustum.GetPlane(i);
 
-                    if (RayIntersectsPlane(ref rPos, ref rDir, ref plane, out float distance))
+                    if (RayIntersectsPlane(in rPos, in rDir, in plane, out float distance))
                     {
                         minDist = Math.Min(minDist, distance);
                         maxDist = Math.Max(maxDist, distance);
@@ -1725,7 +1721,7 @@ namespace Engine.Mathematics
                 Vector3 minPoint = rPos + rDir * minDist;
                 Vector3 maxPoint = rPos + rDir * maxDist;
                 Vector3 center = (minPoint + maxPoint) * 0.5f;
-                if (FrustumContainsPoint(ref frustum, ref center) != ContainmentType.Disjoint)
+                if (FrustumContainsPoint(in frustum, in center) != ContainmentType.Disjoint)
                 {
                     inDistance = minDist;
                     outDistance = maxDist;
@@ -1747,9 +1743,9 @@ namespace Engine.Mathematics
         /// <param name="inDistance">The distance at which the ray enters the frustum if there is an intersection and the ray starts outside the frustum.</param>
         /// <param name="outDistance">The distance at which the ray exits the frustum if there is an intersection.</param>
         /// <returns><c>true</c> if the current BoundingFrustum intersects the specified Ray.</returns>
-        public static bool RayIntersectsFrustum(ref Ray ray, ref BoundingFrustum frustum, out float? inDistance, out float? outDistance)
+        public static bool RayIntersectsFrustum(in Ray ray, in BoundingFrustum frustum, out float? inDistance, out float? outDistance)
         {
-            return RayIntersectsFrustum(ref ray.Position, ref ray.Direction, ref frustum, out inDistance, out outDistance);
+            return RayIntersectsFrustum(in ray.Position, in ray.Direction, in frustum, out inDistance, out outDistance);
         }
 
         /// <summary>
@@ -1761,13 +1757,13 @@ namespace Engine.Mathematics
         /// <param name="radius">Circle radius</param>
         /// <param name="distance">When the method completes, contains the distance of the intersection</param>
         /// <param name="point">When the method completes, contains the point of intersection</param>
-        public static bool RayIntersectsCircle3D(ref Ray ray, ref Vector3 center, ref Vector3 normal, float radius, out float distance, out Vector3 point)
+        public static bool RayIntersectsCircle3D(in Ray ray, in Vector3 center, in Vector3 normal, float radius, out float distance, out Vector3 point)
         {
             distance = float.MaxValue;
             point = Vector3.Zero;
 
             var pFrom = new Plane(center, normal);
-            if (!RayIntersectsPlane(ref ray, ref pFrom, out float d, out Vector3 p))
+            if (!RayIntersectsPlane(in ray, in pFrom, out float d, out Vector3 p))
             {
                 return false;
             }
@@ -1789,10 +1785,10 @@ namespace Engine.Mathematics
         /// <param name="box">The box to test</param>
         /// <param name="distance">When the method completes, contains the distance of the intersection, or 0 if there was no intersection</param>
         /// <returns>Whether the two objects intersected</returns>
-        public static bool SegmentIntersectsBox(ref Segment segment, ref BoundingBox box, out float distance)
+        public static bool SegmentIntersectsBox(in Segment segment, in BoundingBox box, out float distance)
         {
             var rDir = segment.Direction;
-            if (!RayIntersectsBox(ref segment.Point1, ref rDir, ref box, out float d))
+            if (!RayIntersectsBox(in segment.Point1, in rDir, in box, out float d))
             {
                 distance = float.MaxValue;
                 return true;
@@ -1815,9 +1811,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected</returns>
-        public static bool SegmentIntersectsBox(ref Segment segment, ref BoundingBox box, out float distance, out Vector3 point)
+        public static bool SegmentIntersectsBox(in Segment segment, in BoundingBox box, out float distance, out Vector3 point)
         {
-            if (!SegmentIntersectsBox(ref segment, ref box, out float d))
+            if (!SegmentIntersectsBox(in segment, in box, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1836,10 +1832,10 @@ namespace Engine.Mathematics
         /// <param name="tri">Triangle</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool SegmentIntersectsTriangle(ref Segment segment, ref Triangle tri, out float distance)
+        public static bool SegmentIntersectsTriangle(in Segment segment, in Triangle tri, out float distance)
         {
             var rDir = segment.Direction;
-            if (!RayIntersectsTriangle(ref segment.Point1, ref rDir, ref tri.Point1, ref tri.Point2, ref tri.Point3, out float d))
+            if (!RayIntersectsTriangle(in segment.Point1, in rDir, in tri.Point1, in tri.Point2, in tri.Point3, out float d))
             {
                 distance = float.MaxValue;
                 return true;
@@ -1862,9 +1858,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection, or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <param name="distance">Distance to point</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool SegmentIntersectsTriangle(ref Segment segment, ref Triangle tri, out float distance, out Vector3 point)
+        public static bool SegmentIntersectsTriangle(in Segment segment, in Triangle tri, out float distance, out Vector3 point)
         {
-            if (!SegmentIntersectsTriangle(ref segment, ref tri, out float d))
+            if (!SegmentIntersectsTriangle(in segment, in tri, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
@@ -1882,23 +1878,23 @@ namespace Engine.Mathematics
         /// <param name="point">A point.</param>
         /// <param name="triangle">A triangle</param>
         /// <returns>A value indicating whether the point is contained within the triangle.</returns>
-        public static bool TriangleIntersectsPoint(ref Triangle triangle, ref Vector3 point)
+        public static bool TriangleIntersectsPoint(in Triangle triangle, in Vector3 point)
         {
             // Assume the point is in the center of coordinates
 
             // Subtract the triangle points to the test point
-            Vector3.Subtract(ref triangle.Point1, ref point, out var p1);
-            Vector3.Subtract(ref triangle.Point2, ref point, out var p2);
-            Vector3.Subtract(ref triangle.Point3, ref point, out var p3);
+            Vector3.Subtract(in triangle.Point1, in point, out var p1);
+            Vector3.Subtract(in triangle.Point2, in point, out var p2);
+            Vector3.Subtract(in triangle.Point3, in point, out var p3);
 
             // As the point is in the center, all the triangle normals must be facing to the same direction
-            Vector3.Cross(ref p2, ref p3, out var u);
-            Vector3.Cross(ref p3, ref p1, out var v);
-            Vector3.Dot(ref u, ref v, out float uv);
+            Vector3.Cross(in p2, in p3, out var u);
+            Vector3.Cross(in p3, in p1, out var v);
+            Vector3.Dot(in u, in v, out float uv);
             if (uv < 0f) return false;
 
-            Vector3.Cross(ref p1, ref p2, out var w);
-            Vector3.Dot(ref u, ref w, out float uw);
+            Vector3.Cross(in p1, in p2, out var w);
+            Vector3.Dot(in u, in w, out float uw);
             if (uw < 0f) return false;
 
             return true;
@@ -1909,9 +1905,9 @@ namespace Engine.Mathematics
         /// <param name="triangle1">Triangle one</param>
         /// <param name="triangle2">Triangle two</param>
         /// <returns>Returns true if the triangles intersects</returns>
-        public static bool TriangleIntersectsTriangle(ref Triangle triangle1, ref Triangle triangle2)
+        public static bool TriangleIntersectsTriangle(in Triangle triangle1, in Triangle triangle2)
         {
-            return IntersectionTriangle.Intersection(ref triangle1, ref triangle2);
+            return IntersectionTriangle.Intersection(in triangle1, in triangle2);
         }
         /// <summary>
         /// Determines whether the triangles intersects or not
@@ -1920,9 +1916,9 @@ namespace Engine.Mathematics
         /// <param name="triangle2">Triangle two</param>
         /// <param name="segment">Returns the intersection segment (if the triangles are not coplanar)</param>
         /// <returns>Returns true if the triangles intersects</returns>
-        public static bool TriangleIntersectsTriangle(ref Triangle triangle1, ref Triangle triangle2, out Segment? segment)
+        public static bool TriangleIntersectsTriangle(in Triangle triangle1, in Triangle triangle2, out Segment? segment)
         {
-            return IntersectionTriangle.Intersection(ref triangle1, ref triangle2, out segment);
+            return IntersectionTriangle.Intersection(in triangle1, in triangle2, out segment);
         }
         /// <summary>
         /// Determines whether the triangle and the mesh intersects or not
@@ -1931,13 +1927,13 @@ namespace Engine.Mathematics
         /// <param name="mesh">Mesh</param>
         /// <param name="triangles">Returns the intersected triangle list</param>
         /// <returns>Returns true if the triangle intersects the mesh</returns>
-        public static bool TriangleIntersectsMesh(ref Triangle triangle, Triangle[] mesh, out Triangle[] triangles)
+        public static bool TriangleIntersectsMesh(in Triangle triangle, Triangle[] mesh, out Triangle[] triangles)
         {
             List<Triangle> tris = [];
 
             for (int i = 0; i < mesh.Length; i++)
             {
-                if (TriangleIntersectsTriangle(ref triangle, ref mesh[i]))
+                if (TriangleIntersectsTriangle(in triangle, in mesh[i]))
                 {
                     tris.Add(mesh[i]);
                 }
@@ -1955,7 +1951,7 @@ namespace Engine.Mathematics
         /// <param name="triangles">Returns the intersected triangle list</param>
         /// <param name="segments">Returns the intersection segment list</param>
         /// <returns>Returns true if the triangle intersects the mesh</returns>
-        public static bool TriangleIntersectsMesh(ref Triangle triangle, Triangle[] mesh, out Triangle[] triangles, out Segment[] segments)
+        public static bool TriangleIntersectsMesh(in Triangle triangle, Triangle[] mesh, out Triangle[] triangles, out Segment[] segments)
         {
             List<Triangle> tris = [];
             List<Segment> segs = [];
@@ -1963,7 +1959,7 @@ namespace Engine.Mathematics
             bool intersected = false;
             for (int i = 0; i < mesh.Length; i++)
             {
-                if (TriangleIntersectsTriangle(ref triangle, ref mesh[i], out var segment))
+                if (TriangleIntersectsTriangle(in triangle, in mesh[i], out var segment))
                 {
                     tris.Add(mesh[i]);
                     if (segment.HasValue) segs.Add(segment.Value);
@@ -1984,9 +1980,9 @@ namespace Engine.Mathematics
         /// <param name="plane">The plane to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static PlaneIntersectionType PlaneIntersectsPoint(ref Plane plane, ref Vector3 point)
+        public static PlaneIntersectionType PlaneIntersectsPoint(in Plane plane, in Vector3 point)
         {
-            Vector3.Dot(ref plane.Normal, ref point, out float distance);
+            Vector3.Dot(in plane.Normal, in point, out float distance);
             distance += plane.D;
 
             if (distance > 0f) return PlaneIntersectionType.Front;
@@ -1999,13 +1995,13 @@ namespace Engine.Mathematics
         /// <param name="plane">The plane to test.</param>
         /// <param name="points">The points to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static PlaneIntersectionType PlaneIntersectsPoints(ref Plane plane, Vector3[] points)
+        public static PlaneIntersectionType PlaneIntersectsPoints(in Plane plane, Vector3[] points)
         {
-            var result = PlaneIntersectsPoint(ref plane, ref points[0]);
+            var result = PlaneIntersectsPoint(in plane, in points[0]);
 
             for (int i = 1; i < points.Length; i++)
             {
-                if (PlaneIntersectsPoint(ref plane, ref points[i]) != result)
+                if (PlaneIntersectsPoint(in plane, in points[i]) != result)
                 {
                     return PlaneIntersectionType.Intersecting;
                 }
@@ -2019,13 +2015,13 @@ namespace Engine.Mathematics
         /// <param name="plane1">The first plane to test.</param>
         /// <param name="plane2">The second plane to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool PlaneIntersectsPlane(ref Plane plane1, ref Plane plane2)
+        public static bool PlaneIntersectsPlane(in Plane plane1, in Plane plane2)
         {
-            Vector3.Cross(ref plane1.Normal, ref plane2.Normal, out Vector3 direction);
+            Vector3.Cross(in plane1.Normal, in plane2.Normal, out Vector3 direction);
 
             //If direction is the zero vector, the planes are parallel and possibly
             //coincident. It is not an intersection. The dot product will tell us.
-            Vector3.Dot(ref direction, ref direction, out float denominator);
+            Vector3.Dot(in direction, in direction, out float denominator);
 
             return !MathUtils.IsZero(denominator);
         }
@@ -2042,16 +2038,16 @@ namespace Engine.Mathematics
         /// a line in three dimensions which has no real origin. The ray is considered valid when
         /// both the positive direction is used and when the negative direction is used.
         /// </remarks>
-        public static bool PlaneIntersectsPlane(ref Plane plane1, ref Plane plane2, out Ray line)
+        public static bool PlaneIntersectsPlane(in Plane plane1, in Plane plane2, out Ray line)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 207
 
-            Vector3.Cross(ref plane1.Normal, ref plane2.Normal, out Vector3 direction);
+            Vector3.Cross(in plane1.Normal, in plane2.Normal, out Vector3 direction);
 
             //If direction is the zero vector, the planes are parallel and possibly
             //coincident. It is not an intersection. The dot product will tell us.
-            Vector3.Dot(ref direction, ref direction, out float denominator);
+            Vector3.Dot(in direction, in direction, out float denominator);
 
             //We assume the planes are normalized, therefore the denominator
             //only serves as a parallel and coincident check. Otherwise we need
@@ -2063,7 +2059,7 @@ namespace Engine.Mathematics
             }
 
             Vector3 temp = plane1.D * plane2.Normal - plane2.D * plane1.Normal;
-            Vector3.Cross(ref temp, ref direction, out Vector3 point);
+            Vector3.Cross(in temp, in direction, out Vector3 point);
 
             line.Position = point;
             line.Direction = direction;
@@ -2079,14 +2075,14 @@ namespace Engine.Mathematics
         /// <param name="vertex2">The second vertex of the triangle to test.</param>
         /// <param name="vertex3">The third vertex of the triangle to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static PlaneIntersectionType PlaneIntersectsTriangle(ref Plane plane, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3)
+        public static PlaneIntersectionType PlaneIntersectsTriangle(in Plane plane, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 207
 
-            PlaneIntersectionType test1 = PlaneIntersectsPoint(ref plane, ref vertex1);
-            PlaneIntersectionType test2 = PlaneIntersectsPoint(ref plane, ref vertex2);
-            PlaneIntersectionType test3 = PlaneIntersectsPoint(ref plane, ref vertex3);
+            PlaneIntersectionType test1 = PlaneIntersectsPoint(in plane, in vertex1);
+            PlaneIntersectionType test2 = PlaneIntersectsPoint(in plane, in vertex2);
+            PlaneIntersectionType test3 = PlaneIntersectsPoint(in plane, in vertex3);
 
             if (test1 == PlaneIntersectionType.Front && test2 == PlaneIntersectionType.Front && test3 == PlaneIntersectionType.Front)
                 return PlaneIntersectionType.Front;
@@ -2102,7 +2098,7 @@ namespace Engine.Mathematics
         /// <param name="plane">The plane to test.</param>
         /// <param name="box">The box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static PlaneIntersectionType PlaneIntersectsBox(ref Plane plane, ref BoundingBox box)
+        public static PlaneIntersectionType PlaneIntersectsBox(in Plane plane, in BoundingBox box)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 161
@@ -2116,10 +2112,10 @@ namespace Engine.Mathematics
             min.Y = (plane.Normal.Y >= 0f) ? box.Maximum.Y : box.Minimum.Y;
             min.Z = (plane.Normal.Z >= 0f) ? box.Maximum.Z : box.Minimum.Z;
 
-            Vector3.Dot(ref plane.Normal, ref max, out float distance);
+            Vector3.Dot(in plane.Normal, in max, out float distance);
             if (distance + plane.D > 0f) return PlaneIntersectionType.Front;
 
-            Vector3.Dot(ref plane.Normal, ref min, out distance);
+            Vector3.Dot(in plane.Normal, in min, out distance);
             if (distance + plane.D < 0f) return PlaneIntersectionType.Back;
 
             return PlaneIntersectionType.Intersecting;
@@ -2130,12 +2126,12 @@ namespace Engine.Mathematics
         /// <param name="plane">The plane to test.</param>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static PlaneIntersectionType PlaneIntersectsSphere(ref Plane plane, ref BoundingSphere sphere)
+        public static PlaneIntersectionType PlaneIntersectsSphere(in Plane plane, in BoundingSphere sphere)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 160
 
-            Vector3.Dot(ref plane.Normal, ref sphere.Center, out float distance);
+            Vector3.Dot(in plane.Normal, in sphere.Center, out float distance);
             distance += plane.D;
 
             if (distance > sphere.Radius) return PlaneIntersectionType.Front;
@@ -2148,57 +2144,57 @@ namespace Engine.Mathematics
         /// <param name="cylinder">Axis aligned cylinder</param>
         /// <param name="plane">Plane</param>
         /// <returns>Returns true if the cylinder intersects the plane</returns>
-        public static bool PlaneIntersectsCylinder(ref BoundingCylinder cylinder, ref Plane plane)
+        public static bool PlaneIntersectsCylinder(in BoundingCylinder cylinder, in Plane plane)
         {
             // Bounding cylinder is axis aligned. The direction of the cylinder is the up vector
             var cDir = Vector3.Up;
 
             // dir points towards the plane and -dir in the opposite direction
-            Vector3.Cross(ref plane.Normal, ref cDir, out var dir);
+            Vector3.Cross(in plane.Normal, in cDir, out var dir);
             if (MathUtils.IsZero(dir.Length()))
             {
                 // Perfect base contact. Test distance from center
                 var h = cylinder.Height * 0.5f;
-                Vector3.Dot(ref plane.Normal, ref cylinder.Center, out float distance);
+                Vector3.Dot(in plane.Normal, in cylinder.Center, out float distance);
                 distance += plane.D - h;
 
                 return distance <= 0f;
             }
             else
             {
-                Vector3.Cross(ref dir, ref cDir, out var dc);
+                Vector3.Cross(in dir, in cDir, out var dc);
                 dc.Normalize();
                 dir = dc * cylinder.Radius;
 
                 // Find the 4 points to test with the plane
                 float h = cylinder.Height * 0.5f;
                 cDir *= h;
-                Vector3.Add(ref cylinder.Center, ref cDir, out Vector3 capPosition);
-                Vector3.Subtract(ref cylinder.Center, ref cDir, out Vector3 basePosition);
+                Vector3.Add(in cylinder.Center, in cDir, out Vector3 capPosition);
+                Vector3.Subtract(in cylinder.Center, in cDir, out Vector3 basePosition);
 
-                Vector3.Add(ref basePosition, ref dir, out Vector3 base1);
-                Vector3.Dot(ref plane.Normal, ref base1, out float distance);
+                Vector3.Add(in basePosition, in dir, out Vector3 base1);
+                Vector3.Dot(in plane.Normal, in base1, out float distance);
                 if (distance + plane.D <= MathUtils.ZeroTolerance)
                 {
                     return true;
                 }
 
-                Vector3.Add(ref capPosition, ref dir, out Vector3 cap1);
-                Vector3.Dot(ref plane.Normal, ref cap1, out distance);
+                Vector3.Add(in capPosition, in dir, out Vector3 cap1);
+                Vector3.Dot(in plane.Normal, in cap1, out distance);
                 if (distance + plane.D <= MathUtils.ZeroTolerance)
                 {
                     return true;
                 }
 
-                Vector3.Subtract(ref basePosition, ref dir, out Vector3 base2);
-                Vector3.Dot(ref plane.Normal, ref base2, out distance);
+                Vector3.Subtract(in basePosition, in dir, out Vector3 base2);
+                Vector3.Dot(in plane.Normal, in base2, out distance);
                 if (distance + plane.D <= MathUtils.ZeroTolerance)
                 {
                     return true;
                 }
 
-                Vector3.Subtract(ref capPosition, ref dir, out Vector3 cap2);
-                Vector3.Dot(ref plane.Normal, ref cap2, out distance);
+                Vector3.Subtract(in capPosition, in dir, out Vector3 cap2);
+                Vector3.Dot(in plane.Normal, in cap2, out distance);
                 if (distance + plane.D <= MathUtils.ZeroTolerance)
                 {
                     return true;
@@ -2214,14 +2210,14 @@ namespace Engine.Mathematics
         /// <param name="capsule">Axis aligned capsule</param>
         /// <param name="plane">Plane</param>
         /// <returns>Returns true if the capsule intersects the plane</returns>
-        public static bool PlaneIntersectsCapsule(ref BoundingCapsule capsule, ref Plane plane)
+        public static bool PlaneIntersectsCapsule(in BoundingCapsule capsule, in Plane plane)
         {
             var p1 = capsule.BasePosition;
-            float d = DistancePlanePoint(ref plane, ref p1);
+            float d = DistancePlanePoint(in plane, in p1);
             if (d <= capsule.Radius) return true;
 
             var p2 = capsule.BasePosition;
-            d = DistancePlanePoint(ref plane, ref p2);
+            d = DistancePlanePoint(in plane, in p2);
             if (d <= capsule.Radius) return true;
 
             return false;
@@ -2234,16 +2230,16 @@ namespace Engine.Mathematics
         /// <param name="p2">Plane 2</param>
         /// <param name="p3">Plane 3</param>
         /// <param name="result">The intersection point.</param>
-        public static void PlanesIntersectsPoint(ref Plane p1, ref Plane p2, ref Plane p3, out Vector3 result)
+        public static void PlanesIntersectsPoint(in Plane p1, in Plane p2, in Plane p3, out Vector3 result)
         {
             //P = -d1 * N2xN3 / N1.N2xN3 - d2 * N3xN1 / N2.N3xN1 - d3 * N1xN2 / N3.N1xN2 
-            Vector3.Cross(ref p1.Normal, ref p2.Normal, out var p1p2);
-            Vector3.Cross(ref p2.Normal, ref p3.Normal, out var p2p3);
-            Vector3.Cross(ref p3.Normal, ref p1.Normal, out var p3p1);
+            Vector3.Cross(in p1.Normal, in p2.Normal, out var p1p2);
+            Vector3.Cross(in p2.Normal, in p3.Normal, out var p2p3);
+            Vector3.Cross(in p3.Normal, in p1.Normal, out var p3p1);
 
-            Vector3.Dot(ref p1.Normal, ref p2p3, out var d1);
-            Vector3.Dot(ref p2.Normal, ref p3p1, out var d2);
-            Vector3.Dot(ref p3.Normal, ref p1p2, out var d3);
+            Vector3.Dot(in p1.Normal, in p2p3, out var d1);
+            Vector3.Dot(in p2.Normal, in p3p1, out var d2);
+            Vector3.Dot(in p3.Normal, in p1p2, out var d3);
 
             result =
                 -p1.D * p2p3 / d1
@@ -2257,7 +2253,7 @@ namespace Engine.Mathematics
         /// <param name="box1">The first box to test.</param>
         /// <param name="box2">The second box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool BoxIntersectsBox(ref BoundingBox box1, ref BoundingBox box2)
+        public static bool BoxIntersectsBox(in BoundingBox box1, in BoundingBox box2)
         {
             if (box1.Minimum.X > box2.Maximum.X || box2.Minimum.X > box1.Maximum.X) return false;
 
@@ -2273,13 +2269,13 @@ namespace Engine.Mathematics
         /// <param name="box">The box to test.</param>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool BoxIntersectsSphere(ref BoundingBox box, ref BoundingSphere sphere)
+        public static bool BoxIntersectsSphere(in BoundingBox box, in BoundingSphere sphere)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 166
 
-            Vector3.Clamp(ref sphere.Center, ref box.Minimum, ref box.Maximum, out Vector3 vector);
-            Vector3.DistanceSquared(ref sphere.Center, ref vector, out float distance);
+            Vector3.Clamp(in sphere.Center, in box.Minimum, in box.Maximum, out Vector3 vector);
+            Vector3.DistanceSquared(in sphere.Center, in vector, out float distance);
 
             return distance <= sphere.Radius * sphere.Radius;
         }
@@ -2289,9 +2285,9 @@ namespace Engine.Mathematics
         /// <param name="box">Axis aligned box</param>
         /// <param name="frustum">Frustum</param>
         /// <returns>Returns true if the box intersects the frustum</returns>
-        public static bool BoxIntersectsFrustum(ref BoundingBox box, ref BoundingFrustum frustum)
+        public static bool BoxIntersectsFrustum(in BoundingBox box, in BoundingFrustum frustum)
         {
-            return BoxContainsFrustum(ref box, ref frustum) != ContainmentType.Disjoint;
+            return BoxContainsFrustum(in box, in frustum) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Determines whether a box intersects with a triangle
@@ -2300,7 +2296,7 @@ namespace Engine.Mathematics
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns true if the box intersects the triangle</returns>
         /// <remarks>Separating axis theorem implementation adapted from "https://github.com/typicalMoves/dava.engine/blob/main/Sources/Internal/Math/AABBox3.cpp"</remarks>
-        public static bool BoxIntersectsTriangle(ref BoundingBox box, ref Triangle triangle)
+        public static bool BoxIntersectsTriangle(in BoundingBox box, in Triangle triangle)
         {
             // Translate the triangle to origin, and use only the box extents to refer to the box
             var boxCenter = box.Center;
@@ -2312,44 +2308,44 @@ namespace Engine.Mathematics
             float fex = MathF.Abs(edge1.X);
             float fey = MathF.Abs(edge1.Y);
             float fez = MathF.Abs(edge1.Z);
-            if (!AxisTestX02(ref boxExtents, ref origTri, edge1.Z, edge1.Y, fez, fey)) return false;
-            if (!AxisTestY02(ref boxExtents, ref origTri, edge1.Z, edge1.X, fez, fex)) return false;
-            if (!AxisTestZ12(ref boxExtents, ref origTri, edge1.Y, edge1.X, fey, fex)) return false;
+            if (!AxisTestX02(in boxExtents, in origTri, edge1.Z, edge1.Y, fez, fey)) return false;
+            if (!AxisTestY02(in boxExtents, in origTri, edge1.Z, edge1.X, fez, fex)) return false;
+            if (!AxisTestZ12(in boxExtents, in origTri, edge1.Y, edge1.X, fey, fex)) return false;
 
             // Test second 3 edges
             var edge2 = triangle.GetEdge2();
             fex = MathF.Abs(edge2.X);
             fey = MathF.Abs(edge2.Y);
             fez = MathF.Abs(edge2.Z);
-            if (!AxisTestX02(ref boxExtents, ref origTri, edge2.Z, edge2.Y, fez, fey)) return false;
-            if (!AxisTestY02(ref boxExtents, ref origTri, edge2.Z, edge2.X, fez, fex)) return false;
-            if (!AxisTestZ01(ref boxExtents, ref origTri, edge2.Y, edge2.X, fey, fex)) return false;
+            if (!AxisTestX02(in boxExtents, in origTri, edge2.Z, edge2.Y, fez, fey)) return false;
+            if (!AxisTestY02(in boxExtents, in origTri, edge2.Z, edge2.X, fez, fex)) return false;
+            if (!AxisTestZ01(in boxExtents, in origTri, edge2.Y, edge2.X, fey, fex)) return false;
 
             // Test third 3 edges
             var edge3 = triangle.GetEdge3();
             fex = MathF.Abs(edge3.X);
             fey = MathF.Abs(edge3.Y);
             fez = MathF.Abs(edge3.Z);
-            if (!AxisTestX01(ref boxExtents, ref origTri, edge3.Z, edge3.Y, fez, fey)) return false;
-            if (!AxisTestY01(ref boxExtents, ref origTri, edge3.Z, edge3.X, fez, fex)) return false;
-            if (!AxisTestZ12(ref boxExtents, ref origTri, edge3.Y, edge3.X, fey, fex)) return false;
+            if (!AxisTestX01(in boxExtents, in origTri, edge3.Z, edge3.Y, fez, fey)) return false;
+            if (!AxisTestY01(in boxExtents, in origTri, edge3.Z, edge3.X, fez, fex)) return false;
+            if (!AxisTestZ12(in boxExtents, in origTri, edge3.Y, edge3.X, fey, fex)) return false;
 
             // Test X direction
-            MathUtils.MinMax(ref origTri.Point1.X, ref origTri.Point2.X, ref origTri.Point3.X, out float min, out float max);
+            MathUtils.MinMax(in origTri.Point1.X, in origTri.Point2.X, in origTri.Point3.X, out float min, out float max);
             if (min > boxExtents.X || max < -boxExtents.X)
             {
                 return false;
             }
 
             // Test Y direction
-            MathUtils.MinMax(ref origTri.Point1.Y, ref origTri.Point2.Y, ref origTri.Point3.Y, out min, out max);
+            MathUtils.MinMax(in origTri.Point1.Y, in origTri.Point2.Y, in origTri.Point3.Y, out min, out max);
             if (min > boxExtents.Y || max < -boxExtents.Y)
             {
                 return false;
             }
 
             // Test Z direction
-            MathUtils.MinMax(ref origTri.Point1.Z, ref origTri.Point2.Z, ref origTri.Point3.Z, out min, out max);
+            MathUtils.MinMax(in origTri.Point1.Z, in origTri.Point2.Z, in origTri.Point3.Z, out min, out max);
             if (min > boxExtents.Z || max < -boxExtents.Z)
             {
                 return false;
@@ -2358,7 +2354,7 @@ namespace Engine.Mathematics
             // Test the box extents vs the triangle plane
             BoundingBox aabb = new(-boxExtents, boxExtents);
             Plane p = triangle.GetPlane();
-            return PlaneIntersectsBox(ref p, ref aabb) == PlaneIntersectionType.Intersecting;
+            return PlaneIntersectsBox(in p, in aabb) == PlaneIntersectionType.Intersecting;
         }
         /// <summary>
         /// Determines whether a box intersects with a mesh
@@ -2366,11 +2362,11 @@ namespace Engine.Mathematics
         /// <param name="box">Bounding box</param>
         /// <param name="mesh">Mesh</param>
         /// <returns>Returns true if the box intersects the mesh</returns>
-        public static bool BoxIntersectsMesh(ref BoundingBox box, Triangle[] mesh)
+        public static bool BoxIntersectsMesh(in BoundingBox box, Triangle[] mesh)
         {
             for (int i = 0; i < mesh.Length; i++)
             {
-                if (BoxContainsTriangle(ref box, ref mesh[i]) != ContainmentType.Disjoint)
+                if (BoxContainsTriangle(in box, in mesh[i]) != ContainmentType.Disjoint)
                 {
                     return true;
                 }
@@ -2384,9 +2380,9 @@ namespace Engine.Mathematics
         /// <param name="box">Axis aligned box</param>
         /// <param name="plane">Plane</param>
         /// <returns>Returns true if the box intersects the plane</returns>
-        public static bool BoxIntersectsPlane(ref BoundingBox box, ref Plane plane)
+        public static bool BoxIntersectsPlane(in BoundingBox box, in Plane plane)
         {
-            return PlaneIntersectsBox(ref plane, ref box) == PlaneIntersectionType.Intersecting;
+            return PlaneIntersectsBox(in plane, in box) == PlaneIntersectionType.Intersecting;
         }
 
         /// <summary>
@@ -2397,13 +2393,13 @@ namespace Engine.Mathematics
         /// <param name="vertex2">The second vertex of the triangle to test.</param>
         /// <param name="vertex3">The third vertex of the triangle to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool SphereIntersectsTriangle(ref BoundingSphere sphere, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3)
+        public static bool SphereIntersectsTriangle(in BoundingSphere sphere, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3)
         {
             //Source: Real-Time Collision Detection by Christer Ericson
             //Reference: Page 167
 
-            ClosestPointPointTriangle(ref sphere.Center, ref vertex1, ref vertex2, ref vertex3, out Vector3 point);
-            Vector3.Subtract(ref point, ref sphere.Center, out Vector3 v);
+            ClosestPointPointTriangle(in sphere.Center, in vertex1, in vertex2, in vertex3, out Vector3 point);
+            Vector3.Subtract(in point, in sphere.Center, out Vector3 v);
             float l2 = v.LengthSquared();
             float r2 = sphere.Radius * sphere.Radius;
 
@@ -2415,9 +2411,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns true if the sphere intersects the triangle</returns>
-        public static bool SphereIntersectsTriangle(ref BoundingSphere sphere, ref Triangle triangle)
+        public static bool SphereIntersectsTriangle(in BoundingSphere sphere, in Triangle triangle)
         {
-            return SphereIntersectsTriangle(ref sphere, ref triangle.Point1, ref triangle.Point2, ref triangle.Point3);
+            return SphereIntersectsTriangle(in sphere, in triangle.Point1, in triangle.Point2, in triangle.Point3);
         }
         /// <summary>
         /// Determines whether a sphere intersects with a triangle
@@ -2426,9 +2422,9 @@ namespace Engine.Mathematics
         /// <param name="triangle">Triangle</param>
         /// <param name="result">Returns the piking result</param>
         /// <returns>Returns true if the sphere intersects the triangle</returns>
-        public static bool SphereIntersectsTriangle(ref BoundingSphere sphere, ref Triangle triangle, out PickingResult<Triangle> result)
+        public static bool SphereIntersectsTriangle(in BoundingSphere sphere, in Triangle triangle, out PickingResult<Triangle> result)
         {
-            ClosestPointInTriangle(ref sphere.Center, ref triangle, out float distance, out var point);
+            ClosestPointInTriangle(in sphere.Center, in triangle, out float distance, out var point);
 
             if (distance <= sphere.Radius)
             {
@@ -2445,10 +2441,10 @@ namespace Engine.Mathematics
         /// <param name="sphere1">First sphere to test.</param>
         /// <param name="sphere2">Second sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public static bool SphereIntersectsSphere(ref BoundingSphere sphere1, ref BoundingSphere sphere2)
+        public static bool SphereIntersectsSphere(in BoundingSphere sphere1, in BoundingSphere sphere2)
         {
             float radiisum = sphere1.Radius + sphere2.Radius;
-            Vector3.DistanceSquared(ref sphere1.Center, ref sphere2.Center, out float r2);
+            Vector3.DistanceSquared(in sphere1.Center, in sphere2.Center, out float r2);
             return r2 <= radiisum * radiisum;
         }
         /// <summary>
@@ -2457,9 +2453,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="box">Axis aligned box</param>
         /// <returns>Returns true if the sphere intersects the box</returns>
-        public static bool SphereIntersectsBox(ref BoundingSphere sphere, ref BoundingBox box)
+        public static bool SphereIntersectsBox(in BoundingSphere sphere, in BoundingBox box)
         {
-            return BoxIntersectsSphere(ref box, ref sphere);
+            return BoxIntersectsSphere(in box, in sphere);
         }
         /// <summary>
         /// Determines whether a sphere intersects with a frustum
@@ -2467,9 +2463,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="frustum">Frustum</param>
         /// <returns>Returns true if the sphere intersects the frustum</returns>
-        public static bool SphereIntersectsFrustum(ref BoundingSphere sphere, ref BoundingFrustum frustum)
+        public static bool SphereIntersectsFrustum(in BoundingSphere sphere, in BoundingFrustum frustum)
         {
-            return SphereContainsFrustum(ref sphere, ref frustum) != ContainmentType.Disjoint;
+            return SphereContainsFrustum(in sphere, in frustum) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Determines whether a sphere intersects with a plane
@@ -2477,9 +2473,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="plane">Plane</param>
         /// <returns>Returns true if the sphere intersects the plane</returns>
-        public static bool SphereIntersectsPlane(ref BoundingSphere sphere, ref Plane plane)
+        public static bool SphereIntersectsPlane(in BoundingSphere sphere, in Plane plane)
         {
-            return PlaneIntersectsSphere(ref plane, ref sphere) == PlaneIntersectionType.Intersecting;
+            return PlaneIntersectsSphere(in plane, in sphere) == PlaneIntersectionType.Intersecting;
         }
         /// <summary>
         /// Determines whether a sphere intersects with a triangle mesh
@@ -2488,9 +2484,9 @@ namespace Engine.Mathematics
         /// <param name="mesh">Triangle mesh</param>
         /// <param name="result">Returns the piking result</param>
         /// <returns>Returns true if the sphere intersects the triangle mesh</returns>
-        public static bool SphereIntersectsMesh(ref BoundingSphere sphere, Triangle[] mesh, out PickingResult<Triangle> result)
+        public static bool SphereIntersectsMesh(in BoundingSphere sphere, Triangle[] mesh, out PickingResult<Triangle> result)
         {
-            ClosestPointInMesh(ref sphere.Center, mesh, out var triangle, out float distance, out var point);
+            ClosestPointInMesh(in sphere.Center, mesh, out var triangle, out float distance, out var point);
 
             if (distance <= sphere.Radius)
             {
@@ -2510,13 +2506,13 @@ namespace Engine.Mathematics
         /// <param name="points">Returns the intersection point list</param>
         /// <param name="distances">Returns the distance list from the sphere center to the intersection points</param>
         /// <returns>Returns true if the sphere intersects the triangle mesh</returns>
-        public static bool SphereIntersectsMeshAll(ref BoundingSphere sphere, Triangle[] mesh, out PickingResult<Triangle>[] results)
+        public static bool SphereIntersectsMeshAll(in BoundingSphere sphere, Triangle[] mesh, out PickingResult<Triangle>[] results)
         {
             List<PickingResult<Triangle>> picks = [];
 
             for (int i = 0; i < mesh.Length; i++)
             {
-                ClosestPointInTriangle(ref sphere.Center, ref mesh[i], out float dist, out var closestToTri);
+                ClosestPointInTriangle(in sphere.Center, in mesh[i], out float dist, out var closestToTri);
                 if (dist <= sphere.Radius)
                 {
                     // Store intersection data
@@ -2534,15 +2530,15 @@ namespace Engine.Mathematics
         /// <param name="frustum1">Frustum one</param>
         /// <param name="frustum2">Frustum two</param>
         /// <returns>Returns true if the frustum one intersects the frustum two</returns>
-        public static bool FrustumIntersectsFrustum(ref BoundingFrustum frustum1, ref BoundingFrustum frustum2)
+        public static bool FrustumIntersectsFrustum(in BoundingFrustum frustum1, in BoundingFrustum frustum2)
         {
-            var res1to2 = FrustumContainsFrustum(ref frustum1, ref frustum2);
+            var res1to2 = FrustumContainsFrustum(in frustum1, in frustum2);
             if (res1to2 != ContainmentType.Disjoint)
             {
                 return true;
             }
 
-            return FrustumContainsFrustum(ref frustum2, ref frustum1) != ContainmentType.Disjoint;
+            return FrustumContainsFrustum(in frustum2, in frustum1) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Gets whether a frustum is intersected with the specified segment or not
@@ -2551,12 +2547,12 @@ namespace Engine.Mathematics
         /// <param name="p1">First segment point</param>
         /// <param name="p2">Second segment point</param>
         /// <returns>Returns true if the frustum is intersected with the specified segment</returns>
-        public static bool FrustumIntersectsSegment(ref BoundingFrustum frustum, ref Vector3 p1, ref Vector3 p2, out float distance)
+        public static bool FrustumIntersectsSegment(in BoundingFrustum frustum, in Vector3 p1, in Vector3 p2, out float distance)
         {
-            Vector3.Subtract(ref p2, ref p1, out var rDir);
+            Vector3.Subtract(in p2, in p1, out var rDir);
             rDir.Normalize();
 
-            if (!RayIntersectsFrustum(ref p1, ref rDir, ref frustum, out var inDistance, out _))
+            if (!RayIntersectsFrustum(in p1, in rDir, in frustum, out var inDistance, out _))
             {
                 distance = float.MaxValue;
                 return false;
@@ -2568,7 +2564,7 @@ namespace Engine.Mathematics
                 return false;
             }
 
-            Vector3.Distance(ref p1, ref p2, out float rayLength);
+            Vector3.Distance(in p1, in p2, out float rayLength);
             if (inDistance >= rayLength)
             {
                 distance = float.MaxValue;
@@ -2587,16 +2583,16 @@ namespace Engine.Mathematics
         /// <param name="distance">Returns the intersection distance</param>
         /// <param name="point">Returns the intersection point</param>
         /// <returns>Returns true if the frustum is intersected with the specified segment</returns>
-        public static bool FrustumIntersectsSegment(ref BoundingFrustum frustum, ref Vector3 p1, ref Vector3 p2, out float distance, out Vector3 point)
+        public static bool FrustumIntersectsSegment(in BoundingFrustum frustum, in Vector3 p1, in Vector3 p2, out float distance, out Vector3 point)
         {
-            if (!FrustumIntersectsSegment(ref frustum, ref p1, ref p2, out float d))
+            if (!FrustumIntersectsSegment(in frustum, in p1, in p2, out float d))
             {
                 distance = float.MaxValue;
                 point = Vector3.Zero;
                 return false;
             }
 
-            Vector3.Subtract(ref p2, ref p1, out var rDir);
+            Vector3.Subtract(in p2, in p1, out var rDir);
 
             distance = d;
             point = p1 + (Vector3.Normalize(rDir) * d);
@@ -2611,19 +2607,19 @@ namespace Engine.Mathematics
         /// <param name="enteringPoint">Entering segment point</param>
         /// <param name="exitingPoint">Exiting segment point</param>
         /// <returns>Returns true if the frustum is intersected with the specified segment</returns>
-        public static bool FrustumIntersectsSegment(ref BoundingFrustum frustum, ref Vector3 p1, ref Vector3 p2, out Vector3? enteringPoint, out Vector3? exitingPoint)
+        public static bool FrustumIntersectsSegment(in BoundingFrustum frustum, in Vector3 p1, in Vector3 p2, out Vector3? enteringPoint, out Vector3? exitingPoint)
         {
-            Vector3.Subtract(ref p2, ref p1, out var rDir);
+            Vector3.Subtract(in p2, in p1, out var rDir);
             rDir.Normalize();
 
-            if (!RayIntersectsFrustum(ref p1, ref rDir, ref frustum, out var inDistance, out var outDistance))
+            if (!RayIntersectsFrustum(in p1, in rDir, in frustum, out var inDistance, out var outDistance))
             {
                 enteringPoint = null;
                 exitingPoint = null;
                 return false;
             }
 
-            Vector3.Distance(ref p1, ref p2, out float rayLength);
+            Vector3.Distance(in p1, in p2, out float rayLength);
 
             enteringPoint = null;
             exitingPoint = null;
@@ -2649,9 +2645,9 @@ namespace Engine.Mathematics
         /// <param name="frustum">Frustum</param>
         /// <param name="segment">Segment</param>
         /// <returns>Returns true if the frustum is intersected with the specified segment</returns>
-        public static bool FrustumIntersectsSegment(ref BoundingFrustum frustum, ref Segment segment)
+        public static bool FrustumIntersectsSegment(in BoundingFrustum frustum, in Segment segment)
         {
-            return FrustumIntersectsSegment(ref frustum, ref segment.Point1, ref segment.Point2, out _);
+            return FrustumIntersectsSegment(in frustum, in segment.Point1, in segment.Point2, out _);
         }
         /// <summary>
         /// Gets whether a frustum is intersected with the specified segment or not
@@ -2661,9 +2657,9 @@ namespace Engine.Mathematics
         /// <param name="distance">Returns the intersection distance</param>
         /// <param name="point">Returns the intersection point</param>
         /// <returns>Returns true if the frustum is intersected with the specified segment</returns>
-        public static bool FrustumIntersectsSegment(ref BoundingFrustum frustum, ref Segment segment, out float distance, out Vector3 point)
+        public static bool FrustumIntersectsSegment(in BoundingFrustum frustum, in Segment segment, out float distance, out Vector3 point)
         {
-            return FrustumIntersectsSegment(ref frustum, ref segment.Point1, ref segment.Point2, out distance, out point);
+            return FrustumIntersectsSegment(in frustum, in segment.Point1, in segment.Point2, out distance, out point);
         }
         /// <summary>
         /// Gets whether a frustum is intersected with the specified segment or not
@@ -2673,9 +2669,9 @@ namespace Engine.Mathematics
         /// <param name="enteringPoint">Entering segment point</param>
         /// <param name="exitingPoint">Exiting segment point</param>
         /// <returns>Returns true if the frustum is intersected with the specified segment</returns>
-        public static bool FrustumIntersectsSegment(ref BoundingFrustum frustum, ref Segment segment, out Vector3? enteringPoint, out Vector3? exitingPoint)
+        public static bool FrustumIntersectsSegment(in BoundingFrustum frustum, in Segment segment, out Vector3? enteringPoint, out Vector3? exitingPoint)
         {
-            return FrustumIntersectsSegment(ref frustum, ref segment.Point1, ref segment.Point2, out enteringPoint, out exitingPoint);
+            return FrustumIntersectsSegment(in frustum, in segment.Point1, in segment.Point2, out enteringPoint, out exitingPoint);
         }
 
         /// <summary>
@@ -2684,11 +2680,11 @@ namespace Engine.Mathematics
         /// <param name="p">A point.</param>
         /// <param name="mesh">A mesh.</param>
         /// <returns>A value indicating whether the point is contained within the triangle mesh.</returns>
-        public static bool MeshIntersectsPoint(Triangle[] mesh, ref Vector3 p)
+        public static bool MeshIntersectsPoint(Triangle[] mesh, in Vector3 p)
         {
             for (int i = 0; i < mesh.Length; i++)
             {
-                if (TriangleIntersectsPoint(ref mesh[i], ref p))
+                if (TriangleIntersectsPoint(in mesh[i], in p))
                 {
                     return true;
                 }
@@ -2711,7 +2707,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < mesh1.Length; i++)
             {
-                if (TriangleIntersectsMesh(ref mesh1[i], mesh2, out var mTris, out var mSegs))
+                if (TriangleIntersectsMesh(in mesh1[i], mesh2, out var mTris, out var mSegs))
                 {
                     tris.AddRange(mTris);
                     segs.AddRange(mSegs);
@@ -2730,7 +2726,7 @@ namespace Engine.Mathematics
         /// <param name="box">The box to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType BoxContainsPoint(ref BoundingBox box, ref Vector3 point)
+        public static ContainmentType BoxContainsPoint(in BoundingBox box, in Vector3 point)
         {
             if (box.Minimum.X <= point.X && box.Maximum.X >= point.X &&
                 box.Minimum.Y <= point.Y && box.Maximum.Y >= point.Y &&
@@ -2747,7 +2743,7 @@ namespace Engine.Mathematics
         /// <param name="box1">The first box to test.</param>
         /// <param name="box2">The second box to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType BoxContainsBox(ref BoundingBox box1, ref BoundingBox box2)
+        public static ContainmentType BoxContainsBox(in BoundingBox box1, in BoundingBox box2)
         {
             if (box1.Maximum.X < box2.Minimum.X || box1.Minimum.X > box2.Maximum.X)
                 return ContainmentType.Disjoint;
@@ -2773,10 +2769,10 @@ namespace Engine.Mathematics
         /// <param name="box">The box to test.</param>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType BoxContainsSphere(ref BoundingBox box, ref BoundingSphere sphere)
+        public static ContainmentType BoxContainsSphere(in BoundingBox box, in BoundingSphere sphere)
         {
-            Vector3.Clamp(ref sphere.Center, ref box.Minimum, ref box.Maximum, out Vector3 vector);
-            Vector3.DistanceSquared(ref sphere.Center, ref vector, out float distance);
+            Vector3.Clamp(in sphere.Center, in box.Minimum, in box.Maximum, out Vector3 vector);
+            Vector3.DistanceSquared(in sphere.Center, in vector, out float distance);
 
             if (distance > sphere.Radius * sphere.Radius) return ContainmentType.Disjoint;
 
@@ -2795,9 +2791,9 @@ namespace Engine.Mathematics
         /// <param name="box">Axis aligned box</param>
         /// <param name="frustum">Frustum</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType BoxContainsFrustum(ref BoundingBox box, ref BoundingFrustum frustum)
+        public static ContainmentType BoxContainsFrustum(in BoundingBox box, in BoundingFrustum frustum)
         {
-            if (FrustumBoxCoarse(ref frustum, ref box) == ContainmentType.Disjoint)
+            if (FrustumBoxCoarse(in frustum, in box) == ContainmentType.Disjoint)
             {
                 // Not intersection at all
                 return ContainmentType.Disjoint;
@@ -2807,7 +2803,7 @@ namespace Engine.Mathematics
             var corners = frustum.GetCorners();
             for (int i = 0; i < corners.Length; i++)
             {
-                if (BoxContainsPoint(ref box, ref corners[i]) == ContainmentType.Disjoint)
+                if (BoxContainsPoint(in box, in corners[i]) == ContainmentType.Disjoint)
                 {
                     return ContainmentType.Intersects;
                 }
@@ -2821,12 +2817,12 @@ namespace Engine.Mathematics
         /// <param name="box">Axis aligned box</param>
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType BoxContainsTriangle(ref BoundingBox box, ref Triangle triangle)
+        public static ContainmentType BoxContainsTriangle(in BoundingBox box, in Triangle triangle)
         {
             // Test containment
-            var test1 = BoxContainsPoint(ref box, ref triangle.Point1);
-            var test2 = BoxContainsPoint(ref box, ref triangle.Point2);
-            var test3 = BoxContainsPoint(ref box, ref triangle.Point3);
+            var test1 = BoxContainsPoint(in box, in triangle.Point1);
+            var test2 = BoxContainsPoint(in box, in triangle.Point2);
+            var test3 = BoxContainsPoint(in box, in triangle.Point3);
 
             if (test1 == ContainmentType.Contains && test2 == ContainmentType.Contains && test3 == ContainmentType.Contains)
             {
@@ -2841,7 +2837,7 @@ namespace Engine.Mathematics
             }
 
             // Test intersection
-            if (BoxIntersectsTriangle(ref box, ref triangle))
+            if (BoxIntersectsTriangle(in box, in triangle))
             {
                 return ContainmentType.Intersects;
             }
@@ -2854,13 +2850,13 @@ namespace Engine.Mathematics
         /// <param name="box">Axis aligned box</param>
         /// <param name="mesh">Triangle mesh</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType BoxContainsMesh(ref BoundingBox box, Triangle[] mesh)
+        public static ContainmentType BoxContainsMesh(in BoundingBox box, Triangle[] mesh)
         {
             ContainmentType res = ContainmentType.Disjoint;
 
             for (int i = 0; i < mesh.Length; i++)
             {
-                var c = BoxContainsTriangle(ref box, ref mesh[i]);
+                var c = BoxContainsTriangle(in box, in mesh[i]);
                 if (c == res)
                 {
                     continue;
@@ -2889,9 +2885,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">The sphere to test.</param>
         /// <param name="point">The point to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType SphereContainsPoint(ref BoundingSphere sphere, ref Vector3 point)
+        public static ContainmentType SphereContainsPoint(in BoundingSphere sphere, in Vector3 point)
         {
-            Vector3.DistanceSquared(ref point, ref sphere.Center, out float d2);
+            Vector3.DistanceSquared(in point, in sphere.Center, out float d2);
 
             if (d2 <= sphere.Radius * sphere.Radius) return ContainmentType.Contains;
 
@@ -2905,19 +2901,19 @@ namespace Engine.Mathematics
         /// <param name="vertex2">The second vertex of the triangle to test.</param>
         /// <param name="vertex3">The third vertex of the triangle to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType SphereContainsTriangle(ref BoundingSphere sphere, ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3)
+        public static ContainmentType SphereContainsTriangle(in BoundingSphere sphere, in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3)
         {
             //Source: Jorgy343
             //Reference: None
 
-            ContainmentType test1 = SphereContainsPoint(ref sphere, ref vertex1);
-            ContainmentType test2 = SphereContainsPoint(ref sphere, ref vertex2);
-            ContainmentType test3 = SphereContainsPoint(ref sphere, ref vertex3);
+            ContainmentType test1 = SphereContainsPoint(in sphere, in vertex1);
+            ContainmentType test2 = SphereContainsPoint(in sphere, in vertex2);
+            ContainmentType test3 = SphereContainsPoint(in sphere, in vertex3);
 
             if (test1 == ContainmentType.Contains && test2 == ContainmentType.Contains && test3 == ContainmentType.Contains)
                 return ContainmentType.Contains;
 
-            if (SphereIntersectsTriangle(ref sphere, ref vertex1, ref vertex2, ref vertex3))
+            if (SphereIntersectsTriangle(in sphere, in vertex1, in vertex2, in vertex3))
                 return ContainmentType.Intersects;
 
             return ContainmentType.Disjoint;
@@ -2928,9 +2924,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType SphereContainsTriangle(ref BoundingSphere sphere, ref Triangle triangle)
+        public static ContainmentType SphereContainsTriangle(in BoundingSphere sphere, in Triangle triangle)
         {
-            return SphereContainsTriangle(ref sphere, ref triangle.Point1, ref triangle.Point2, ref triangle.Point3);
+            return SphereContainsTriangle(in sphere, in triangle.Point1, in triangle.Point2, in triangle.Point3);
         }
         /// <summary>
         /// Determines whether a <see cref="BoundingSphere"/> contains a <see cref="BoundingBox"/>.
@@ -2938,10 +2934,10 @@ namespace Engine.Mathematics
         /// <param name="sphere">The sphere to test.</param>
         /// <param name="box">The box to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType SphereContainsBox(ref BoundingSphere sphere, ref BoundingBox box)
+        public static ContainmentType SphereContainsBox(in BoundingSphere sphere, in BoundingBox box)
         {
 
-            if (!BoxIntersectsSphere(ref box, ref sphere)) return ContainmentType.Disjoint;
+            if (!BoxIntersectsSphere(in box, in sphere)) return ContainmentType.Disjoint;
 
             float radiussquared = sphere.Radius * sphere.Radius;
 
@@ -3002,9 +2998,9 @@ namespace Engine.Mathematics
         /// <param name="sphere1">The first sphere to test.</param>
         /// <param name="sphere2">The second sphere to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public static ContainmentType SphereContainsSphere(ref BoundingSphere sphere1, ref BoundingSphere sphere2)
+        public static ContainmentType SphereContainsSphere(in BoundingSphere sphere1, in BoundingSphere sphere2)
         {
-            Vector3.Distance(ref sphere1.Center, ref sphere2.Center, out float distance);
+            Vector3.Distance(in sphere1.Center, in sphere2.Center, out float distance);
 
             if (sphere1.Radius + sphere2.Radius < distance) return ContainmentType.Disjoint;
 
@@ -3018,9 +3014,9 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="frustum">Frustum</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType SphereContainsFrustum(ref BoundingSphere sphere, ref BoundingFrustum frustum)
+        public static ContainmentType SphereContainsFrustum(in BoundingSphere sphere, in BoundingFrustum frustum)
         {
-            if (FrustumSphereCoarse(ref frustum, ref sphere) == ContainmentType.Disjoint)
+            if (FrustumSphereCoarse(in frustum, in sphere) == ContainmentType.Disjoint)
             {
                 // Not intersection at all
                 return ContainmentType.Disjoint;
@@ -3030,7 +3026,7 @@ namespace Engine.Mathematics
             var corners = frustum.GetCorners();
             for (int i = 0; i < corners.Length; i++)
             {
-                if (SphereContainsPoint(ref sphere, ref corners[i]) == ContainmentType.Disjoint)
+                if (SphereContainsPoint(in sphere, in corners[i]) == ContainmentType.Disjoint)
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3044,13 +3040,13 @@ namespace Engine.Mathematics
         /// <param name="sphere">Sphere</param>
         /// <param name="mesh">Triangle mesh</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType SphereContainsMesh(ref BoundingSphere sphere, Triangle[] mesh)
+        public static ContainmentType SphereContainsMesh(in BoundingSphere sphere, Triangle[] mesh)
         {
             ContainmentType res = ContainmentType.Disjoint;
 
             for (int i = 0; i < mesh.Length; i++)
             {
-                var c = SphereContainsTriangle(ref sphere, ref mesh[i]);
+                var c = SphereContainsTriangle(in sphere, in mesh[i]);
                 if (c == res)
                 {
                     continue;
@@ -3078,13 +3074,13 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point.</param>
         /// <returns>Type of the containment</returns>
-        public static ContainmentType FrustumContainsPoint(ref BoundingFrustum frustum, ref Vector3 point)
+        public static ContainmentType FrustumContainsPoint(in BoundingFrustum frustum, in Vector3 point)
         {
             var result = PlaneIntersectionType.Front;
             for (int i = 0; i < 6; i++)
             {
                 var p = frustum.GetPlane(i);
-                var planeResult = PlaneIntersectsPoint(ref p, ref point);
+                var planeResult = PlaneIntersectsPoint(in p, in point);
                 switch (planeResult)
                 {
                     case PlaneIntersectionType.Back:
@@ -3107,9 +3103,9 @@ namespace Engine.Mathematics
         /// <param name="frustum">Frustum</param>
         /// <param name="sphere">Sphere</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType FrustumContainsSphere(ref BoundingFrustum frustum, ref BoundingSphere sphere)
+        public static ContainmentType FrustumContainsSphere(in BoundingFrustum frustum, in BoundingSphere sphere)
         {
-            return FrustumSphereCoarse(ref frustum, ref sphere);
+            return FrustumSphereCoarse(in frustum, in sphere);
         }
         /// <summary>
         /// Determines whether a BoundingFrustum contains a BoundingBox.
@@ -3117,9 +3113,9 @@ namespace Engine.Mathematics
         /// <param name="frustum">Frustum</param>
         /// <param name="box">Axis aligned box</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType FrustumContainsBox(ref BoundingFrustum frustum, ref BoundingBox box)
+        public static ContainmentType FrustumContainsBox(in BoundingFrustum frustum, in BoundingBox box)
         {
-            if (FrustumBoxCoarse(ref frustum, ref box) == ContainmentType.Disjoint)
+            if (FrustumBoxCoarse(in frustum, in box) == ContainmentType.Disjoint)
             {
                 // Not intersection at all
                 return ContainmentType.Disjoint;
@@ -3129,7 +3125,7 @@ namespace Engine.Mathematics
             var corners = box.GetCorners();
             for (int i = 0; i < corners.Length; i++)
             {
-                if (FrustumContainsPoint(ref frustum, ref corners[i]) == ContainmentType.Disjoint)
+                if (FrustumContainsPoint(in frustum, in corners[i]) == ContainmentType.Disjoint)
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3143,7 +3139,7 @@ namespace Engine.Mathematics
         /// <param name="frustum1">Frustum one</param>
         /// <param name="frustum2">Frustum two</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType FrustumContainsFrustum(ref BoundingFrustum frustum1, ref BoundingFrustum frustum2)
+        public static ContainmentType FrustumContainsFrustum(in BoundingFrustum frustum1, in BoundingFrustum frustum2)
         {
             if (frustum1 == frustum2)
             {
@@ -3152,7 +3148,7 @@ namespace Engine.Mathematics
 
             //Test frustum2 corners against frustum1 (cheaper test first)
             var corners2 = frustum2.GetCorners();
-            var f1Contains2 = FrustumContainsPoints(ref frustum1, corners2);
+            var f1Contains2 = FrustumContainsPoints(in frustum1, corners2);
             if (f1Contains2 != ContainmentType.Disjoint)
             {
                 //This test only validates points, not edges.
@@ -3162,7 +3158,7 @@ namespace Engine.Mathematics
 
             //Test frustum1 corners against frustum2
             var corners1 = frustum1.GetCorners();
-            var f2Contains1 = FrustumContainsPoints(ref frustum2, corners1);
+            var f2Contains1 = FrustumContainsPoints(in frustum2, corners1);
             if (f2Contains1 != ContainmentType.Disjoint)
             {
                 //If frustum1 is into the frustum2, the result is intersection, not contains.
@@ -3172,10 +3168,10 @@ namespace Engine.Mathematics
             //Test near to far segments
             for (int i = 0; i < 4; i++)
             {
-                ref var p1 = ref corners2[i + 0];
-                ref var p2 = ref corners2[i + 4];
+                var p1 = corners2[i + 0];
+                var p2 = corners2[i + 4];
 
-                if (FrustumIntersectsSegment(ref frustum1, ref p1, ref p2, out _))
+                if (FrustumIntersectsSegment(in frustum1, in p1, in p2, out _))
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3184,10 +3180,10 @@ namespace Engine.Mathematics
             //Test near plane segments
             for (int i = 0; i < 4; i++)
             {
-                ref var p1 = ref corners2[i + 0];
-                ref var p2 = ref corners2[(i + 1) % 4];
+                var p1 = corners2[i + 0];
+                var p2 = corners2[(i + 1) % 4];
 
-                if (FrustumIntersectsSegment(ref frustum1, ref p1, ref p2, out _))
+                if (FrustumIntersectsSegment(in frustum1, in p1, in p2, out _))
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3196,10 +3192,10 @@ namespace Engine.Mathematics
             //Test far plane segments
             for (int i = 0; i < 4; i++)
             {
-                ref var p1 = ref corners2[i + 4];
-                ref var p2 = ref corners2[((i + 1) % 4) + 4];
+                var p1 = corners2[i + 4];
+                var p2 = corners2[((i + 1) % 4) + 4];
 
-                if (FrustumIntersectsSegment(ref frustum1, ref p1, ref p2, out _))
+                if (FrustumIntersectsSegment(in frustum1, in p1, in p2, out _))
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3213,14 +3209,14 @@ namespace Engine.Mathematics
         /// <param name="frustum">Frustum</param>
         /// <param name="triangle">Triangle</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType FrustumContainsTriangle(ref BoundingFrustum frustum, ref Triangle triangle)
+        public static ContainmentType FrustumContainsTriangle(in BoundingFrustum frustum, in Triangle triangle)
         {
             var vertices = triangle.GetVertices();
 
             List<Vector3> inVerts = [];
             for (int i = 0; i < vertices.Length; i++)
             {
-                if (FrustumContainsPoint(ref frustum, ref vertices[i]) != ContainmentType.Disjoint)
+                if (FrustumContainsPoint(in frustum, in vertices[i]) != ContainmentType.Disjoint)
                 {
                     inVerts.Add(vertices[i]);
                 }
@@ -3242,7 +3238,7 @@ namespace Engine.Mathematics
             var edges = triangle.GetEdgeSegments();
             for (int i = 0; i < edges.Length; i++)
             {
-                if (FrustumIntersectsSegment(ref frustum, ref edges[i]))
+                if (FrustumIntersectsSegment(in frustum, in edges[i]))
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3256,13 +3252,13 @@ namespace Engine.Mathematics
         /// <param name="frustum">Frustum</param>
         /// <param name="mesh">Triangle mesh</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType FrustumContainsMesh(ref BoundingFrustum frustum, Triangle[] mesh)
+        public static ContainmentType FrustumContainsMesh(in BoundingFrustum frustum, Triangle[] mesh)
         {
             ContainmentType res = ContainmentType.Disjoint;
 
             for (int i = 0; i < mesh.Length; i++)
             {
-                var c = FrustumContainsTriangle(ref frustum, ref mesh[i]);
+                var c = FrustumContainsTriangle(in frustum, in mesh[i]);
                 if (c == res)
                 {
                     continue;
@@ -3289,13 +3285,13 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="frustum">Frustum</param>
         /// <param name="points">Point collection</param>
-        public static ContainmentType FrustumContainsPoints(ref BoundingFrustum frustum, Vector3[] points)
+        public static ContainmentType FrustumContainsPoints(in BoundingFrustum frustum, Vector3[] points)
         {
             bool allCornersContained = true;
             bool intersects = false;
             for (int i = 0; i < points.Length; i++)
             {
-                var res = FrustumContainsPoint(ref frustum, ref points[i]);
+                var res = FrustumContainsPoint(in frustum, in points[i]);
                 if (res != ContainmentType.Disjoint)
                 {
                     intersects = true;
@@ -3325,14 +3321,14 @@ namespace Engine.Mathematics
         /// <param name="capsule">Capsule</param>
         /// <param name="point">Point</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType CapsuleContainsPoint(ref BoundingCapsule capsule, ref Vector3 point)
+        public static ContainmentType CapsuleContainsPoint(in BoundingCapsule capsule, in Vector3 point)
         {
             // Find capsule points
             var p1 = capsule.BasePosition;
             var p2 = capsule.CapPosition;
 
             // Find closest point of point in axis
-            ClosestPointInSegment(ref p1, ref p2, ref point, out float distance, out _);
+            ClosestPointInSegment(in p1, in p2, in point, out float distance, out _);
             if (distance > capsule.Radius)
             {
                 // Outside capsule radius
@@ -3353,7 +3349,7 @@ namespace Engine.Mathematics
         /// <param name="cylinder">Cylinder</param>
         /// <param name="point">Point</param>
         /// <returns></returns>
-        public static ContainmentType CylinderContainsPoint(ref BoundingCylinder cylinder, ref Vector3 point)
+        public static ContainmentType CylinderContainsPoint(in BoundingCylinder cylinder, in Vector3 point)
         {
             // Find cylinder central axis
             var p1 = cylinder.BasePosition;
@@ -3361,7 +3357,7 @@ namespace Engine.Mathematics
 
             // Find closest point of point in axis
             var ray = Ray.FromPoints(p1, p2);
-            ClosestPointInRay(ref ray, ref point, out float distance, out var closest);
+            ClosestPointInRay(in ray, in point, out float distance, out var closest);
             if (distance > cylinder.Radius)
             {
                 // Outside cylinder radius
@@ -3398,11 +3394,11 @@ namespace Engine.Mathematics
         /// <param name="mesh">Triangle mesh</param>
         /// <param name="sphere">Sphere</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType MeshContainsSphere(Triangle[] mesh, ref BoundingSphere sphere)
+        public static ContainmentType MeshContainsSphere(Triangle[] mesh, in BoundingSphere sphere)
         {
             var mbox = BoundingBox.FromPoints(GetVerticesFromMesh(mesh));
 
-            return BoxContainsSphere(ref mbox, ref sphere);
+            return BoxContainsSphere(in mbox, in sphere);
         }
         /// <summary>
         /// Determines whether a Triangle mesh contains a BoundingBox.
@@ -3410,11 +3406,11 @@ namespace Engine.Mathematics
         /// <param name="mesh">Triangle mesh</param>
         /// <param name="box">Axis aligned box</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType MeshContainsBox(Triangle[] mesh, ref BoundingBox box)
+        public static ContainmentType MeshContainsBox(Triangle[] mesh, in BoundingBox box)
         {
             var mbox = BoundingBox.FromPoints(GetVerticesFromMesh(mesh));
 
-            return BoxContainsBox(ref mbox, ref box);
+            return BoxContainsBox(in mbox, in box);
         }
         /// <summary>
         /// Determines whether a Triangle mesh contains a BoundingFrustum.
@@ -3422,11 +3418,11 @@ namespace Engine.Mathematics
         /// <param name="mesh">Triangle mesh</param>
         /// <param name="frustum">Frustum</param>
         /// <returns>Returns the type of containment the two objects have between them</returns>
-        public static ContainmentType MeshContainsFrustum(Triangle[] mesh, ref BoundingFrustum frustum)
+        public static ContainmentType MeshContainsFrustum(Triangle[] mesh, in BoundingFrustum frustum)
         {
             var mbox = BoundingBox.FromPoints(GetVerticesFromMesh(mesh));
 
-            return BoxContainsFrustum(ref mbox, ref frustum);
+            return BoxContainsFrustum(in mbox, in frustum);
         }
         /// <summary>
         /// Determines whether a Triangle mesh contains a Triangle mesh.
@@ -3440,13 +3436,13 @@ namespace Engine.Mathematics
             var bbox1 = BoundingBox.FromPoints(GetVerticesFromMesh(mesh1));
             var bbox2 = BoundingBox.FromPoints(GetVerticesFromMesh(mesh2));
 
-            if (BoxContainsBox(ref bbox1, ref bbox2) == ContainmentType.Disjoint)
+            if (BoxContainsBox(in bbox1, in bbox2) == ContainmentType.Disjoint)
             {
                 // If volumes disjoint, no intersection is possible
                 return ContainmentType.Disjoint;
             }
 
-            if (BoxContainsBox(ref bbox2, ref bbox1) == ContainmentType.Contains)
+            if (BoxContainsBox(in bbox2, in bbox1) == ContainmentType.Contains)
             {
                 // Box2 contains box1. Then box1 intersects box2
                 return ContainmentType.Intersects;
@@ -3455,7 +3451,7 @@ namespace Engine.Mathematics
             // Test each triangle of the mesh
             for (int i = 0; i < mesh1.Length; i++)
             {
-                if (TriangleIntersectsMesh(ref mesh1[i], mesh2, out _))
+                if (TriangleIntersectsMesh(in mesh1[i], mesh2, out _))
                 {
                     return ContainmentType.Intersects;
                 }
@@ -3473,10 +3469,10 @@ namespace Engine.Mathematics
         /// <param name="t2">Triangle point 2</param>
         /// <param name="t3">Triangle point 3</param>
         /// <returns>Returns true if the specified direction vector is oriented against the triangle's normal.</returns>
-        private static bool VectorFacingTriangle(ref Vector3 v, ref Vector3 t1, ref Vector3 t2, ref Vector3 t3)
+        private static bool VectorFacingTriangle(in Vector3 v, in Vector3 t1, in Vector3 t2, in Vector3 t3)
         {
-            Vector3.CalculateNormalLH(ref t1, ref t2, ref t3, out var normal);
-            Vector3.Dot(ref v, ref normal, out float l);
+            Vector3.CalculateNormalLH(in t1, in t2, in t3, out var normal);
+            Vector3.Dot(in v, in normal, out float l);
             return l < 0f;
         }
 
@@ -3485,11 +3481,11 @@ namespace Engine.Mathematics
             return [.. mesh.SelectMany(t => t.GetVertices()).Distinct()];
         }
 
-        private static bool AxisTestX01(ref Vector3 extents, ref Triangle tri, float a, float b, float fa, float fb)
+        private static bool AxisTestX01(in Vector3 extents, in Triangle tri, float a, float b, float fa, float fb)
         {
             float p0 = a * tri.Point1.Y - b * tri.Point1.Z;
             float p1 = a * tri.Point2.Y - b * tri.Point2.Z;
-            MathUtils.MinMax(ref p0, ref p1, out float min, out float max);
+            MathUtils.MinMax(in p0, in p1, out float min, out float max);
 
             float rad = fa * extents.Y + fb * extents.Z;
             if (min > rad || max < -rad)
@@ -3499,11 +3495,11 @@ namespace Engine.Mathematics
 
             return true;
         }
-        private static bool AxisTestX02(ref Vector3 extents, ref Triangle tri, float a, float b, float fa, float fb)
+        private static bool AxisTestX02(in Vector3 extents, in Triangle tri, float a, float b, float fa, float fb)
         {
             float p0 = a * tri.Point1.Y - b * tri.Point1.Z;
             float p2 = a * tri.Point3.Y - b * tri.Point3.Z;
-            MathUtils.MinMax(ref p0, ref p2, out float min, out float max);
+            MathUtils.MinMax(in p0, in p2, out float min, out float max);
 
             float rad = fa * extents.Y + fb * extents.Z;
             if (min > rad || max < -rad)
@@ -3513,11 +3509,11 @@ namespace Engine.Mathematics
 
             return true;
         }
-        private static bool AxisTestY01(ref Vector3 extents, ref Triangle tri, float a, float b, float fa, float fb)
+        private static bool AxisTestY01(in Vector3 extents, in Triangle tri, float a, float b, float fa, float fb)
         {
             float p0 = -a * tri.Point1.X + b * tri.Point1.Z;
             float p1 = -a * tri.Point2.X + b * tri.Point2.Z;
-            MathUtils.MinMax(ref p0, ref p1, out float min, out float max);
+            MathUtils.MinMax(in p0, in p1, out float min, out float max);
 
             float rad = fa * extents.X + fb * extents.Z;
             if (min > rad || max < -rad)
@@ -3527,11 +3523,11 @@ namespace Engine.Mathematics
 
             return true;
         }
-        private static bool AxisTestY02(ref Vector3 extents, ref Triangle tri, float a, float b, float fa, float fb)
+        private static bool AxisTestY02(in Vector3 extents, in Triangle tri, float a, float b, float fa, float fb)
         {
             float p0 = -a * tri.Point1.X + b * tri.Point1.Z;
             float p2 = -a * tri.Point3.X + b * tri.Point3.Z;
-            MathUtils.MinMax(ref p0, ref p2, out float min, out float max);
+            MathUtils.MinMax(in p0, in p2, out float min, out float max);
 
             float rad = fa * extents.X + fb * extents.Z;
             if (min > rad || max < -rad)
@@ -3541,11 +3537,11 @@ namespace Engine.Mathematics
 
             return true;
         }
-        private static bool AxisTestZ01(ref Vector3 extents, ref Triangle tri, float a, float b, float fa, float fb)
+        private static bool AxisTestZ01(in Vector3 extents, in Triangle tri, float a, float b, float fa, float fb)
         {
             float p0 = a * tri.Point1.X - b * tri.Point1.Y;
             float p1 = a * tri.Point2.X - b * tri.Point2.Y;
-            MathUtils.MinMax(ref p0, ref p1, out float min, out float max);
+            MathUtils.MinMax(in p0, in p1, out float min, out float max);
 
             float rad = fa * extents.X + fb * extents.Y;
             if (min > rad || max < -rad)
@@ -3555,11 +3551,11 @@ namespace Engine.Mathematics
 
             return true;
         }
-        private static bool AxisTestZ12(ref Vector3 extents, ref Triangle tri, float a, float b, float fa, float fb)
+        private static bool AxisTestZ12(in Vector3 extents, in Triangle tri, float a, float b, float fa, float fb)
         {
             float p1 = a * tri.Point2.X - b * tri.Point2.Y;
             float p2 = a * tri.Point3.X - b * tri.Point3.Y;
-            MathUtils.MinMax(ref p1, ref p2, out float min, out float max);
+            MathUtils.MinMax(in p1, in p2, out float min, out float max);
 
             float rad = fa * extents.X + fb * extents.Y;
             if (min > rad || max < -rad)
@@ -3570,20 +3566,20 @@ namespace Engine.Mathematics
             return true;
         }
 
-        private static ContainmentType FrustumBoxCoarse(ref BoundingFrustum frustum, ref BoundingBox box)
+        private static ContainmentType FrustumBoxCoarse(in BoundingFrustum frustum, in BoundingBox box)
         {
             var result = ContainmentType.Contains;
 
             for (int i = 0; i < 6; i++)
             {
                 var plane = frustum.GetPlane(i);
-                GetBoxToPlanePVertexNVertex(ref box, ref plane.Normal, out var p, out var n);
-                if (PlaneIntersectsPoint(ref plane, ref p) == PlaneIntersectionType.Back)
+                GetBoxToPlanePVertexNVertex(in box, in plane.Normal, out var p, out var n);
+                if (PlaneIntersectsPoint(in plane, in p) == PlaneIntersectionType.Back)
                 {
                     return ContainmentType.Disjoint;
                 }
 
-                if (PlaneIntersectsPoint(ref plane, ref n) == PlaneIntersectionType.Back)
+                if (PlaneIntersectsPoint(in plane, in n) == PlaneIntersectionType.Back)
                 {
                     result = ContainmentType.Intersects;
                 }
@@ -3591,14 +3587,14 @@ namespace Engine.Mathematics
 
             return result;
         }
-        private static ContainmentType FrustumSphereCoarse(ref BoundingFrustum frustum, ref BoundingSphere sphere)
+        private static ContainmentType FrustumSphereCoarse(in BoundingFrustum frustum, in BoundingSphere sphere)
         {
             var result = PlaneIntersectionType.Front;
 
             for (int i = 0; i < 6; i++)
             {
                 var p = frustum.GetPlane(i);
-                var planeResult = PlaneIntersectsSphere(ref p, ref sphere);
+                var planeResult = PlaneIntersectsSphere(in p, in sphere);
                 switch (planeResult)
                 {
                     case PlaneIntersectionType.Back:
@@ -3616,7 +3612,7 @@ namespace Engine.Mathematics
 
             return ContainmentType.Contains;
         }
-        private static void GetBoxToPlanePVertexNVertex(ref BoundingBox box, ref Vector3 planeNormal, out Vector3 p, out Vector3 n)
+        private static void GetBoxToPlanePVertexNVertex(in BoundingBox box, in Vector3 planeNormal, out Vector3 p, out Vector3 n)
         {
             p = box.Minimum;
             if (planeNormal.X >= 0) p.X = box.Maximum.X;

@@ -50,10 +50,10 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public readonly ContainmentType Contains(ref Vector3 point)
+        public readonly ContainmentType Contains(in Vector3 point)
         {
             var c = this;
-            return Collision.CylinderContainsPoint(ref c, ref point);
+            return Collision.CylinderContainsPoint(in c, in point);
         }
         /// <summary>
         /// Determines whether the current objects contains a point.
@@ -62,7 +62,7 @@ namespace Engine.Mathematics
         /// <returns>The type of containment the two objects have.</returns>
         public readonly ContainmentType Contains(Vector3 point)
         {
-            return Contains(ref point);
+            return Contains(in point);
         }
 
         /// <summary>
@@ -173,7 +173,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingCylinder value)
+        public readonly bool Equals(in BoundingCylinder value)
         {
             return NearEqual(this, value);
         }
@@ -181,7 +181,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingCylinder value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -189,7 +189,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingCylinder) return false;
 
             var strongValue = (BoundingCylinder)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

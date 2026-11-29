@@ -362,7 +362,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to add.</param>
         /// <param name="right">The second vector to add.</param>
         /// <param name="result">When the method completes, contains the sum of the two vectors.</param>
-        public static void Add(ref Vector3 left, ref Vector3 right, out Vector3 result)
+        public static void Add(in Vector3 left, in Vector3 right, out Vector3 result)
         {
             result = new(left.X + right.X, left.Y + right.Y, left.Z + right.Z);
         }
@@ -374,7 +374,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two vectors.</returns>
         public static Vector3 Add(Vector3 left, Vector3 right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -383,7 +383,7 @@ namespace Engine.Mathematics
         /// <param name="left">The input vector</param>
         /// <param name="right">The scalar value to be added to elements</param>
         /// <param name="result">The vector with added scalar for each element.</param>
-        public static void Add(ref Vector3 left, float right, out Vector3 result)
+        public static void Add(in Vector3 left, float right, out Vector3 result)
         {
             result = new(left.X + right, left.Y + right, left.Z + right);
         }
@@ -395,7 +395,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector3 Add(Vector3 left, float right)
         {
-            Add(ref left, right, out var result);
+            Add(in left, right, out var result);
             return result;
         }
         /// <summary>
@@ -406,7 +406,7 @@ namespace Engine.Mathematics
         /// <param name="destination">The array for which the transformed vectors are stored.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> or <paramref name="destination"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="destination"/> is shorter in length than <paramref name="source"/>.</exception>
-        public static void Add(Vector3[] source, ref Vector3 vector, Vector3[] destination)
+        public static void Add(Vector3[] source, in Vector3 vector, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -414,7 +414,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                Add(ref source[i], ref vector, out destination[i]);
+                Add(in source[i], in vector, out destination[i]);
             }
         }
 
@@ -424,7 +424,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to subtract.</param>
         /// <param name="right">The second vector to subtract.</param>
         /// <param name="result">When the method completes, contains the difference of the two vectors.</param>
-        public static void Subtract(ref Vector3 left, ref Vector3 right, out Vector3 result)
+        public static void Subtract(in Vector3 left, in Vector3 right, out Vector3 result)
         {
             result = new(left.X - right.X, left.Y - right.Y, left.Z - right.Z);
         }
@@ -436,7 +436,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two vectors.</returns>
         public static Vector3 Subtract(Vector3 left, Vector3 right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -445,7 +445,7 @@ namespace Engine.Mathematics
         /// <param name="left">The input vector</param>
         /// <param name="right">The scalar value to be subtraced from elements</param>
         /// <param name="result">The vector with subtracted scalar for each element.</param>
-        public static void Subtract(ref Vector3 left, float right, out Vector3 result)
+        public static void Subtract(in Vector3 left, float right, out Vector3 result)
         {
             result = new(left.X - right, left.Y - right, left.Z - right);
         }
@@ -457,7 +457,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtracted scalar for each element.</returns>
         public static Vector3 Subtract(Vector3 left, float right)
         {
-            Subtract(ref left, right, out var result);
+            Subtract(in left, right, out var result);
             return result;
         }
         /// <summary>
@@ -466,7 +466,7 @@ namespace Engine.Mathematics
         /// <param name="left">The scalar value to be subtraced from elements</param>
         /// <param name="right">The input vector.</param>
         /// <param name="result">The vector with subtracted scalar for each element.</param>
-        public static void Subtract(float left, ref Vector3 right, out Vector3 result)
+        public static void Subtract(float left, in Vector3 right, out Vector3 result)
         {
             result = new(left - right.X, left - right.Y, left - right.Z);
         }
@@ -478,7 +478,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtracted scalar for each element.</returns>
         public static Vector3 Subtract(float left, Vector3 right)
         {
-            Subtract(left, ref right, out var result);
+            Subtract(left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -489,7 +489,7 @@ namespace Engine.Mathematics
         /// <param name="destination">The array for which the transformed vectors are stored.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> or <paramref name="destination"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="destination"/> is shorter in length than <paramref name="source"/>.</exception>
-        public static void Subtract(Vector3[] source, ref Vector3 vector, Vector3[] destination)
+        public static void Subtract(Vector3[] source, in Vector3 vector, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -497,7 +497,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                Subtract(ref source[i], ref vector, out destination[i]);
+                Subtract(in source[i], in vector, out destination[i]);
             }
         }
 
@@ -507,7 +507,7 @@ namespace Engine.Mathematics
         /// <param name="value">The vector to scale.</param>
         /// <param name="scale">The amount by which to scale the vector.</param>
         /// <param name="result">When the method completes, contains the scaled vector.</param>
-        public static void Multiply(ref Vector3 value, float scale, out Vector3 result)
+        public static void Multiply(in Vector3 value, float scale, out Vector3 result)
         {
             result = new(value.X * scale, value.Y * scale, value.Z * scale);
         }
@@ -519,7 +519,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 Multiply(Vector3 value, float scale)
         {
-            Multiply(ref value, scale, out var result);
+            Multiply(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -528,7 +528,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to multiply.</param>
         /// <param name="right">The second vector to multiply.</param>
         /// <param name="result">When the method completes, contains the multiplied vector.</param>
-        public static void Multiply(ref Vector3 left, ref Vector3 right, out Vector3 result)
+        public static void Multiply(in Vector3 left, in Vector3 right, out Vector3 result)
         {
             result = new(left.X * right.X, left.Y * right.Y, left.Z * right.Z);
         }
@@ -540,7 +540,7 @@ namespace Engine.Mathematics
         /// <returns>The multiplied vector.</returns>
         public static Vector3 Multiply(Vector3 left, Vector3 right)
         {
-            Multiply(ref left, ref right, out var result);
+            Multiply(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -551,7 +551,7 @@ namespace Engine.Mathematics
         /// <param name="destination">The array for which the transformed vectors are stored.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> or <paramref name="destination"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="destination"/> is shorter in length than <paramref name="source"/>.</exception>
-        public static void Multiply(Vector3[] source, ref Vector3 vector, Vector3[] destination)
+        public static void Multiply(Vector3[] source, in Vector3 vector, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -559,7 +559,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                Multiply(ref source[i], ref vector, out destination[i]);
+                Multiply(in source[i], in vector, out destination[i]);
             }
         }
 
@@ -569,7 +569,7 @@ namespace Engine.Mathematics
         /// <param name="value">The vector to scale.</param>
         /// <param name="scale">The amount by which to scale the vector.</param>
         /// <param name="result">When the method completes, contains the scaled vector.</param>
-        public static void Divide(ref Vector3 value, float scale, out Vector3 result)
+        public static void Divide(in Vector3 value, float scale, out Vector3 result)
         {
             result = new(value.X / scale, value.Y / scale, value.Z / scale);
         }
@@ -581,7 +581,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 Divide(Vector3 value, float scale)
         {
-            Divide(ref value, scale, out var result);
+            Divide(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -590,7 +590,7 @@ namespace Engine.Mathematics
         /// <param name="scale">The amount by which to scale the vector.</param>
         /// <param name="value">The vector to scale.</param>
         /// <param name="result">When the method completes, contains the scaled vector.</param>
-        public static void Divide(float scale, ref Vector3 value, out Vector3 result)
+        public static void Divide(float scale, in Vector3 value, out Vector3 result)
         {
             result = new(scale / value.X, scale / value.Y, scale / value.Z);
         }
@@ -602,7 +602,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 Divide(float scale, Vector3 value)
         {
-            Divide(scale, ref value, out var result);
+            Divide(scale, in value, out var result);
             return result;
         }
         /// <summary>
@@ -611,7 +611,7 @@ namespace Engine.Mathematics
         /// <param name="value">The vector to scale.</param>
         /// <param name="scale">The amount by which to scale the vector.</param>
         /// <param name="result">When the method completes, contains the scaled vector.</param>
-        public static void Divide(ref Vector3 value, ref Vector3 scale, out Vector3 result)
+        public static void Divide(in Vector3 value, in Vector3 scale, out Vector3 result)
         {
             result = new(value.X / scale.X, value.Y / scale.Y, value.Z / scale.Z);
         }
@@ -623,7 +623,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 Divide(Vector3 value, Vector3 scale)
         {
-            Divide(ref value, ref scale, out var result);
+            Divide(in value, in scale, out var result);
             return result;
         }
         /// <summary>
@@ -634,7 +634,7 @@ namespace Engine.Mathematics
         /// <param name="destination">The array for which the transformed vectors are stored.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> or <paramref name="destination"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="destination"/> is shorter in length than <paramref name="source"/>.</exception>
-        public static void Divide(Vector3[] source, ref Vector3 vector, Vector3[] destination)
+        public static void Divide(Vector3[] source, in Vector3 vector, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -642,7 +642,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                Divide(ref source[i], ref vector, out destination[i]);
+                Divide(in source[i], in vector, out destination[i]);
             }
         }
 
@@ -651,7 +651,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The vector to negate.</param>
         /// <param name="result">When the method completes, contains a vector facing in the opposite direction.</param>
-        public static void Negate(ref Vector3 value, out Vector3 result)
+        public static void Negate(in Vector3 value, out Vector3 result)
         {
             result = new(-value.X, -value.Y, -value.Z);
         }
@@ -662,7 +662,7 @@ namespace Engine.Mathematics
         /// <returns>A vector facing in the opposite direction.</returns>
         public static Vector3 Negate(Vector3 value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -671,7 +671,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">Input vector</param>
         /// <param name="result">When the method completes, contains a vector with each component being the absolute value of the input component</param>
-        public static void Abs(ref Vector3 value, out Vector3 result)
+        public static void Abs(in Vector3 value, out Vector3 result)
         {
             result = new(
                 MathF.Abs(value.X),
@@ -685,7 +685,7 @@ namespace Engine.Mathematics
         /// <returns>A vector with each component being the absolute value of the input component</returns>
         public static Vector3 Abs(Vector3 value)
         {
-            Abs(ref value, out var result);
+            Abs(in value, out var result);
             return result;
         }
 
@@ -698,7 +698,7 @@ namespace Engine.Mathematics
         /// <param name="amount1">Barycentric coordinate b2, which expresses the weighting factor toward vertex 2 (specified in <paramref name="value2"/>).</param>
         /// <param name="amount2">Barycentric coordinate b3, which expresses the weighting factor toward vertex 3 (specified in <paramref name="value3"/>).</param>
         /// <param name="result">When the method completes, contains the 3D Cartesian coordinates of the specified point.</param>
-        public static void Barycentric(ref Vector3 value1, ref Vector3 value2, ref Vector3 value3, float amount1, float amount2, out Vector3 result)
+        public static void Barycentric(in Vector3 value1, in Vector3 value2, in Vector3 value3, float amount1, float amount2, out Vector3 result)
         {
             result = new(
                 (value1.X + (amount1 * (value2.X - value1.X))) + (amount2 * (value3.X - value1.X)),
@@ -716,7 +716,7 @@ namespace Engine.Mathematics
         /// <returns>A new <see cref="Vector3"/> containing the 3D Cartesian coordinates of the specified point.</returns>
         public static Vector3 Barycentric(Vector3 value1, Vector3 value2, Vector3 value3, float amount1, float amount2)
         {
-            Barycentric(ref value1, ref value2, ref value3, amount1, amount2, out var result);
+            Barycentric(in value1, in value2, in value3, amount1, amount2, out var result);
             return result;
         }
 
@@ -727,7 +727,7 @@ namespace Engine.Mathematics
         /// <param name="min">The minimum value.</param>
         /// <param name="max">The maximum value.</param>
         /// <param name="result">When the method completes, contains the clamped value.</param>
-        public static void Clamp(ref Vector3 value, ref Vector3 min, ref Vector3 max, out Vector3 result)
+        public static void Clamp(in Vector3 value, in Vector3 min, in Vector3 max, out Vector3 result)
         {
             float x = value.X;
             x = (x > max.X) ? max.X : x;
@@ -752,7 +752,7 @@ namespace Engine.Mathematics
         /// <returns>The clamped value.</returns>
         public static Vector3 Clamp(Vector3 value, Vector3 min, Vector3 max)
         {
-            Clamp(ref value, ref min, ref max, out var result);
+            Clamp(in value, in min, in max, out var result);
             return result;
         }
 
@@ -762,7 +762,7 @@ namespace Engine.Mathematics
         /// <param name="left">First source vector.</param>
         /// <param name="right">Second source vector.</param>
         /// <param name="result">When the method completes, contains he cross product of the two vectors.</param>
-        public static void Cross(ref Vector3 left, ref Vector3 right, out Vector3 result)
+        public static void Cross(in Vector3 left, in Vector3 right, out Vector3 result)
         {
             result = new(
                 (left.Y * right.Z) - (left.Z * right.Y),
@@ -777,7 +777,7 @@ namespace Engine.Mathematics
         /// <returns>The cross product of the two vectors.</returns>
         public static Vector3 Cross(Vector3 left, Vector3 right)
         {
-            Cross(ref left, ref right, out var result);
+            Cross(in left, in right, out var result);
             return result;
         }
 
@@ -788,10 +788,10 @@ namespace Engine.Mathematics
         /// <param name="value2">The second vector.</param>
         /// <param name="result">When the method completes, contains the distance between the two vectors.</param>
         /// <remarks>
-        /// <see cref="Vector3.DistanceSquared(ref Vector3, ref Vector3, out float)"/> may be preferred when only the relative distance is needed
+        /// <see cref="Vector3.DistanceSquared(in Vector3, in Vector3, out float)"/> may be preferred when only the relative distance is needed
         /// and speed is of the essence.
         /// </remarks>
-        public static void Distance(ref Vector3 value1, ref Vector3 value2, out float result)
+        public static void Distance(in Vector3 value1, in Vector3 value2, out float result)
         {
             float x = value1.X - value2.X;
             float y = value1.Y - value2.Y;
@@ -811,7 +811,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static float Distance(Vector3 value1, Vector3 value2)
         {
-            Distance(ref value1, ref value2, out float result);
+            Distance(in value1, in value2, out float result);
             return result;
         }
 
@@ -828,7 +828,7 @@ namespace Engine.Mathematics
         /// involves two square roots, which are computationally expensive. However, using distance squared 
         /// provides the same information and avoids calculating two square roots.
         /// </remarks>
-        public static void DistanceSquared(ref Vector3 value1, ref Vector3 value2, out float result)
+        public static void DistanceSquared(in Vector3 value1, in Vector3 value2, out float result)
         {
             float x = value1.X - value2.X;
             float y = value1.Y - value2.Y;
@@ -851,7 +851,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static float DistanceSquared(Vector3 value1, Vector3 value2)
         {
-            DistanceSquared(ref value1, ref value2, out float result);
+            DistanceSquared(in value1, in value2, out float result);
             return result;
         }
 
@@ -861,7 +861,7 @@ namespace Engine.Mathematics
         /// <param name="left">First source vector.</param>
         /// <param name="right">Second source vector.</param>
         /// <param name="result">When the method completes, contains the dot product of the two vectors.</param>
-        public static void Dot(ref Vector3 left, ref Vector3 right, out float result)
+        public static void Dot(in Vector3 left, in Vector3 right, out float result)
         {
             result = (left.X * right.X) + (left.Y * right.Y) + (left.Z * right.Z);
         }
@@ -873,7 +873,7 @@ namespace Engine.Mathematics
         /// <returns>The dot product of the two vectors.</returns>
         public static float Dot(Vector3 left, Vector3 right)
         {
-            Dot(ref left, ref right, out float result);
+            Dot(in left, in right, out float result);
             return result;
         }
 
@@ -882,7 +882,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The vector to normalize.</param>
         /// <param name="result">When the method completes, contains the normalized vector.</param>
-        public static void Normalize(ref Vector3 value, out Vector3 result)
+        public static void Normalize(in Vector3 value, out Vector3 result)
         {
             if (value.IsNormalized)
             {
@@ -900,7 +900,7 @@ namespace Engine.Mathematics
         /// <returns>The normalized vector.</returns>
         public static Vector3 Normalize(Vector3 value)
         {
-            Normalize(ref value, out var result);
+            Normalize(in value, out var result);
             return result;
         }
 
@@ -914,7 +914,7 @@ namespace Engine.Mathematics
         /// <remarks>
         /// Passing <paramref name="amount"/> a value of 0 will cause <paramref name="start"/> to be returned; a value of 1 will cause <paramref name="end"/> to be returned. 
         /// </remarks>
-        public static void Lerp(ref Vector3 start, ref Vector3 end, float amount, out Vector3 result)
+        public static void Lerp(in Vector3 start, in Vector3 end, float amount, out Vector3 result)
         {
             result.X = float.Lerp(start.X, end.X, amount);
             result.Y = float.Lerp(start.Y, end.Y, amount);
@@ -932,7 +932,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Vector3 Lerp(Vector3 start, Vector3 end, float amount)
         {
-            Lerp(ref start, ref end, amount, out var result);
+            Lerp(in start, in end, amount, out var result);
             return result;
         }
         /// <summary>
@@ -945,7 +945,7 @@ namespace Engine.Mathematics
         /// <remarks>
         /// Passing <paramref name="amount"/> a value of 0 will cause <paramref name="start"/> to be returned; a value of 1 will cause <paramref name="end"/> to be returned. 
         /// </remarks>
-        public static void Lerp(ref Vector3 start, ref Vector3 end, Vector3 amount, out Vector3 result)
+        public static void Lerp(in Vector3 start, in Vector3 end, Vector3 amount, out Vector3 result)
         {
             result.X = float.Lerp(start.X, end.X, amount.X);
             result.Y = float.Lerp(start.Y, end.Y, amount.Y);
@@ -963,7 +963,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Vector3 Lerp(Vector3 start, Vector3 end, Vector3 amount)
         {
-            Lerp(ref start, ref end, amount, out var result);
+            Lerp(in start, in end, amount, out var result);
             return result;
         }
 
@@ -974,10 +974,10 @@ namespace Engine.Mathematics
         /// <param name="end">End vector.</param>
         /// <param name="amount">Value between 0 and 1 indicating the weight of <paramref name="end"/>.</param>
         /// <param name="result">When the method completes, contains the cubic interpolation of the two vectors.</param>
-        public static void SmoothStep(ref Vector3 start, ref Vector3 end, float amount, out Vector3 result)
+        public static void SmoothStep(in Vector3 start, in Vector3 end, float amount, out Vector3 result)
         {
             amount = MathUtils.SmoothStep(amount);
-            Lerp(ref start, ref end, amount, out result);
+            Lerp(in start, in end, amount, out result);
         }
         /// <summary>
         /// Performs a cubic interpolation between two vectors.
@@ -988,7 +988,7 @@ namespace Engine.Mathematics
         /// <returns>The cubic interpolation of the two vectors.</returns>
         public static Vector3 SmoothStep(Vector3 start, Vector3 end, float amount)
         {
-            SmoothStep(ref start, ref end, amount, out var result);
+            SmoothStep(in start, in end, amount, out var result);
             return result;
         }
 
@@ -1001,7 +1001,7 @@ namespace Engine.Mathematics
         /// <param name="tangent2">Second source tangent vector.</param>
         /// <param name="amount">Weighting factor.</param>
         /// <param name="result">When the method completes, contains the result of the Hermite spline interpolation.</param>
-        public static void Hermite(ref Vector3 value1, ref Vector3 tangent1, ref Vector3 value2, ref Vector3 tangent2, float amount, out Vector3 result)
+        public static void Hermite(in Vector3 value1, in Vector3 tangent1, in Vector3 value2, in Vector3 tangent2, float amount, out Vector3 result)
         {
             float squared = amount * amount;
             float cubed = amount * squared;
@@ -1025,7 +1025,7 @@ namespace Engine.Mathematics
         /// <returns>The result of the Hermite spline interpolation.</returns>
         public static Vector3 Hermite(Vector3 value1, Vector3 tangent1, Vector3 value2, Vector3 tangent2, float amount)
         {
-            Hermite(ref value1, ref tangent1, ref value2, ref tangent2, amount, out var result);
+            Hermite(in value1, in tangent1, in value2, in tangent2, amount, out var result);
             return result;
         }
 
@@ -1038,7 +1038,7 @@ namespace Engine.Mathematics
         /// <param name="value4">The fourth position in the interpolation.</param>
         /// <param name="amount">Weighting factor.</param>
         /// <param name="result">When the method completes, contains the result of the Catmull-Rom interpolation.</param>
-        public static void CatmullRom(ref Vector3 value1, ref Vector3 value2, ref Vector3 value3, ref Vector3 value4, float amount, out Vector3 result)
+        public static void CatmullRom(in Vector3 value1, in Vector3 value2, in Vector3 value3, in Vector3 value4, float amount, out Vector3 result)
         {
             float squared = amount * amount;
             float cubed = amount * squared;
@@ -1066,7 +1066,7 @@ namespace Engine.Mathematics
         /// <returns>A vector that is the result of the Catmull-Rom interpolation.</returns>
         public static Vector3 CatmullRom(Vector3 value1, Vector3 value2, Vector3 value3, Vector3 value4, float amount)
         {
-            CatmullRom(ref value1, ref value2, ref value3, ref value4, amount, out var result);
+            CatmullRom(in value1, in value2, in value3, in value4, amount, out var result);
             return result;
         }
 
@@ -1076,7 +1076,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source vector.</param>
         /// <param name="right">The second source vector.</param>
         /// <param name="result">When the method completes, contains an new vector composed of the largest components of the source vectors.</param>
-        public static void Max(ref Vector3 left, ref Vector3 right, out Vector3 result)
+        public static void Max(in Vector3 left, in Vector3 right, out Vector3 result)
         {
             result.X = (left.X > right.X) ? left.X : right.X;
             result.Y = (left.Y > right.Y) ? left.Y : right.Y;
@@ -1090,7 +1090,7 @@ namespace Engine.Mathematics
         /// <returns>A vector containing the largest components of the source vectors.</returns>
         public static Vector3 Max(Vector3 left, Vector3 right)
         {
-            Max(ref left, ref right, out var result);
+            Max(in left, in right, out var result);
             return result;
         }
 
@@ -1100,7 +1100,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source vector.</param>
         /// <param name="right">The second source vector.</param>
         /// <param name="result">When the method completes, contains an new vector composed of the smallest components of the source vectors.</param>
-        public static void Min(ref Vector3 left, ref Vector3 right, out Vector3 result)
+        public static void Min(in Vector3 left, in Vector3 right, out Vector3 result)
         {
             result.X = (left.X < right.X) ? left.X : right.X;
             result.Y = (left.Y < right.Y) ? left.Y : right.Y;
@@ -1114,7 +1114,7 @@ namespace Engine.Mathematics
         /// <returns>A vector containing the smallest components of the source vectors.</returns>
         public static Vector3 Min(Vector3 left, Vector3 right)
         {
-            Min(ref left, ref right, out var result);
+            Min(in left, in right, out var result);
             return result;
         }
 
@@ -1130,9 +1130,9 @@ namespace Engine.Mathematics
         /// <param name="maxZ">The maximum depth of the viewport.</param>
         /// <param name="worldViewProjection">The combined world-view-projection matrix.</param>
         /// <param name="result">When the method completes, contains the vector in screen space.</param>
-        public static void Project(ref Vector3 vector, float x, float y, float width, float height, float minZ, float maxZ, ref Matrix4x4 worldViewProjection, out Vector3 result)
+        public static void Project(in Vector3 vector, float x, float y, float width, float height, float minZ, float maxZ, in Matrix4x4 worldViewProjection, out Vector3 result)
         {
-            TransformCoordinate(ref vector, ref worldViewProjection, out var v);
+            TransformCoordinate(in vector, in worldViewProjection, out var v);
 
             result = new Vector3(((1.0f + v.X) * 0.5f * width) + x, ((1.0f - v.Y) * 0.5f * height) + y, (v.Z * (maxZ - minZ)) + minZ);
         }
@@ -1150,7 +1150,7 @@ namespace Engine.Mathematics
         /// <returns>The vector in screen space.</returns>
         public static Vector3 Project(Vector3 vector, float x, float y, float width, float height, float minZ, float maxZ, Matrix4x4 worldViewProjection)
         {
-            Project(ref vector, x, y, width, height, minZ, maxZ, ref worldViewProjection, out var result);
+            Project(in vector, x, y, width, height, minZ, maxZ, in worldViewProjection, out var result);
             return result;
         }
 
@@ -1160,19 +1160,21 @@ namespace Engine.Mathematics
         /// <param name="vector">Vector</param>
         /// <param name="point">Point</param>
         /// <param name="result">The projected vector.</param>
-        public static void Project(ref Vector3 vector, ref Vector3 point, out Vector3 result)
+        public static void Project(in Vector3 vector, in Vector3 point, out Vector3 result)
         {
+            var prjVector = vector;
+
             // Normalize the projection vector
-            if (!vector.IsNormalized)
+            if (!prjVector.IsNormalized)
             {
-                vector.Normalize();
+                prjVector.Normalize();
             }
 
             // Calculate the dot product between the point and the projection vector
-            float dotProduct = Dot(point, vector);
+            float dotProduct = Dot(point, prjVector);
 
             // Calculate the projection of the point onto the projection vector
-            result = dotProduct * vector;
+            result = dotProduct * prjVector;
         }
         /// <summary>
         /// Projects the point over the vector
@@ -1182,7 +1184,7 @@ namespace Engine.Mathematics
         /// <returns>The projected vector.</returns>
         public static Vector3 Project(Vector3 vector, Vector3 point)
         {
-            Project(ref vector, ref point, out var result);
+            Project(in vector, in point, out var result);
             return result;
         }
 
@@ -1198,9 +1200,9 @@ namespace Engine.Mathematics
         /// <param name="maxZ">The maximum depth of the viewport.</param>
         /// <param name="worldViewProjection">The combined world-view-projection matrix.</param>
         /// <param name="result">When the method completes, contains the vector in object space.</param>
-        public static void Unproject(ref Vector3 vector, float x, float y, float width, float height, float minZ, float maxZ, ref Matrix4x4 worldViewProjection, out Vector3 result)
+        public static void Unproject(in Vector3 vector, float x, float y, float width, float height, float minZ, float maxZ, in Matrix4x4 worldViewProjection, out Vector3 result)
         {
-            Matrix4x4.Invert(ref worldViewProjection, out var matrix);
+            Matrix4x4.Invert(in worldViewProjection, out var matrix);
 
             Vector3 v = new()
             {
@@ -1209,7 +1211,7 @@ namespace Engine.Mathematics
                 Z = (vector.Z - minZ) / (maxZ - minZ)
             };
 
-            TransformCoordinate(ref v, ref matrix, out result);
+            TransformCoordinate(in v, in matrix, out result);
         }
         /// <summary>
         /// Projects a 3D vector from screen space into object space. 
@@ -1225,7 +1227,7 @@ namespace Engine.Mathematics
         /// <returns>The vector in object space.</returns>
         public static Vector3 Unproject(Vector3 vector, float x, float y, float width, float height, float minZ, float maxZ, Matrix4x4 worldViewProjection)
         {
-            Unproject(ref vector, x, y, width, height, minZ, maxZ, ref worldViewProjection, out var result);
+            Unproject(in vector, x, y, width, height, minZ, maxZ, in worldViewProjection, out var result);
             return result;
         }
 
@@ -1237,7 +1239,7 @@ namespace Engine.Mathematics
         /// <param name="result">When the method completes, contains the reflected vector.</param>
         /// <remarks>Reflect only gives the direction of a reflection off a surface, it does not determine 
         /// whether the original vector was close enough to the surface to hit it.</remarks>
-        public static void Reflect(ref Vector3 vector, ref Vector3 normal, out Vector3 result)
+        public static void Reflect(in Vector3 vector, in Vector3 normal, out Vector3 result)
         {
             float dot = (vector.X * normal.X) + (vector.Y * normal.Y) + (vector.Z * normal.Z);
 
@@ -1255,7 +1257,7 @@ namespace Engine.Mathematics
         /// whether the original vector was close enough to the surface to hit it.</remarks>
         public static Vector3 Reflect(Vector3 vector, Vector3 normal)
         {
-            Reflect(ref vector, ref normal, out var result);
+            Reflect(in vector, in normal, out var result);
             return result;
         }
 
@@ -1351,7 +1353,7 @@ namespace Engine.Mathematics
         /// <param name="vector">The vector to rotate.</param>
         /// <param name="rotation">The <see cref="Quaternion"/> rotation to apply.</param>
         /// <param name="result">When the method completes, contains the transformed <see cref="Vector4"/>.</param>
-        public static void Transform(ref Vector3 vector, ref Quaternion rotation, out Vector3 result)
+        public static void Transform(in Vector3 vector, in Quaternion rotation, out Vector3 result)
         {
             float x = rotation.X + rotation.X;
             float y = rotation.Y + rotation.Y;
@@ -1379,7 +1381,7 @@ namespace Engine.Mathematics
         /// <returns>The transformed <see cref="Vector4"/>.</returns>
         public static Vector3 Transform(Vector3 vector, Quaternion rotation)
         {
-            Transform(ref vector, ref rotation, out var result);
+            Transform(in vector, in rotation, out var result);
             return result;
         }
         /// <summary>
@@ -1391,7 +1393,7 @@ namespace Engine.Mathematics
         /// This array may be the same array as <paramref name="source"/>.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> or <paramref name="destination"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="destination"/> is shorter in length than <paramref name="source"/>.</exception>
-        public static void Transform(Vector3[] source, ref Quaternion rotation, Vector3[] destination)
+        public static void Transform(Vector3[] source, in Quaternion rotation, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -1436,7 +1438,7 @@ namespace Engine.Mathematics
         /// <param name="vector">The source vector.</param>
         /// <param name="transform">The transformation <see cref="Matrix3x3"/>.</param>
         /// <param name="result">When the method completes, contains the transformed <see cref="Vector3"/>.</param>
-        public static void Transform(ref Vector3 vector, ref Matrix3x3 transform, out Vector3 result)
+        public static void Transform(in Vector3 vector, in Matrix3x3 transform, out Vector3 result)
         {
             result = new(
                 (vector.X * transform.M11) + (vector.Y * transform.M21) + (vector.Z * transform.M31),
@@ -1451,7 +1453,7 @@ namespace Engine.Mathematics
         /// <returns>The transformed <see cref="Vector3"/>.</returns>
         public static Vector3 Transform(Vector3 vector, Matrix3x3 transform)
         {
-            Transform(ref vector, ref transform, out var result);
+            Transform(in vector, in transform, out var result);
             return result;
         }
         /// <summary>
@@ -1460,7 +1462,7 @@ namespace Engine.Mathematics
         /// <param name="vector">The source vector.</param>
         /// <param name="transform">The transformation <see cref="Matrix"/>.</param>
         /// <param name="result">When the method completes, contains the transformed <see cref="Vector4"/>.</param>
-        public static void Transform(ref Vector3 vector, ref Matrix4x4 transform, out Vector4 result)
+        public static void Transform(in Vector3 vector, in Matrix4x4 transform, out Vector4 result)
         {
             result = new(
                 (vector.X * transform.M11) + (vector.Y * transform.M21) + (vector.Z * transform.M31) + transform.M41,
@@ -1474,9 +1476,9 @@ namespace Engine.Mathematics
         /// <param name="vector">The source vector.</param>
         /// <param name="transform">The transformation <see cref="Matrix"/>.</param>
         /// <param name="result">When the method completes, contains the transformed <see cref="Vector3"/>.</param>
-        public static void Transform(ref Vector3 vector, ref Matrix4x4 transform, out Vector3 result)
+        public static void Transform(in Vector3 vector, in Matrix4x4 transform, out Vector3 result)
         {
-            Transform(ref vector, ref transform, out Vector4 tmp);
+            Transform(in vector, in transform, out Vector4 tmp);
             result = tmp.XYZ;
         }
         /// <summary>
@@ -1487,7 +1489,7 @@ namespace Engine.Mathematics
         /// <returns>The transformed <see cref="Vector4"/>.</returns>
         public static Vector4 Transform(Vector3 vector, Matrix4x4 transform)
         {
-            Transform(ref vector, ref transform, out Vector4 result);
+            Transform(in vector, in transform, out Vector4 result);
             return result;
         }
         /// <summary>
@@ -1498,7 +1500,7 @@ namespace Engine.Mathematics
         /// <param name="destination">The array for which the transformed vectors are stored.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> or <paramref name="destination"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="destination"/> is shorter in length than <paramref name="source"/>.</exception>
-        public static void Transform(Vector3[] source, ref Matrix4x4 transform, Vector4[] destination)
+        public static void Transform(Vector3[] source, in Matrix4x4 transform, Vector4[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -1506,7 +1508,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                Transform(ref source[i], ref transform, out destination[i]);
+                Transform(in source[i], in transform, out destination[i]);
             }
         }
 
@@ -1523,7 +1525,7 @@ namespace Engine.Mathematics
         /// therefore makes the vector homogeneous. The homogeneous vector is often preferred when working
         /// with coordinates as the w component can safely be ignored.
         /// </remarks>
-        public static void TransformCoordinate(ref Vector3 coordinate, ref Matrix4x4 transform, out Vector3 result)
+        public static void TransformCoordinate(in Vector3 coordinate, in Matrix4x4 transform, out Vector3 result)
         {
             Vector4 vector = new()
             {
@@ -1550,7 +1552,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Vector3 TransformCoordinate(Vector3 coordinate, Matrix4x4 transform)
         {
-            TransformCoordinate(ref coordinate, ref transform, out var result);
+            TransformCoordinate(in coordinate, in transform, out var result);
             return result;
         }
         /// <summary>
@@ -1569,7 +1571,7 @@ namespace Engine.Mathematics
         /// therefore makes the vector homogeneous. The homogeneous vector is often preferred when working
         /// with coordinates as the w component can safely be ignored.
         /// </remarks>
-        public static void TransformCoordinate(Vector3[] source, ref Matrix4x4 transform, Vector3[] destination)
+        public static void TransformCoordinate(Vector3[] source, in Matrix4x4 transform, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -1577,7 +1579,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                TransformCoordinate(ref source[i], ref transform, out destination[i]);
+                TransformCoordinate(in source[i], in transform, out destination[i]);
             }
         }
 
@@ -1594,7 +1596,7 @@ namespace Engine.Mathematics
         /// apply. This is often preferred for normal vectors as normals purely represent direction
         /// rather than location because normal vectors should not be translated.
         /// </remarks>
-        public static void TransformNormal(ref Vector3 normal, ref Matrix4x4 transform, out Vector3 result)
+        public static void TransformNormal(in Vector3 normal, in Matrix4x4 transform, out Vector3 result)
         {
             result = new(
                 (normal.X * transform.M11) + (normal.Y * transform.M21) + (normal.Z * transform.M31),
@@ -1616,7 +1618,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Vector3 TransformNormal(Vector3 normal, Matrix4x4 transform)
         {
-            TransformNormal(ref normal, ref transform, out var result);
+            TransformNormal(in normal, in transform, out var result);
             return result;
         }
         /// <summary>
@@ -1635,7 +1637,7 @@ namespace Engine.Mathematics
         /// apply. This is often preferred for normal vectors as normals purely represent direction
         /// rather than location because normal vectors should not be translated.
         /// </remarks>
-        public static void TransformNormal(Vector3[] source, ref Matrix4x4 transform, Vector3[] destination)
+        public static void TransformNormal(Vector3[] source, in Matrix4x4 transform, Vector3[] destination)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
@@ -1643,7 +1645,7 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < source.Length; ++i)
             {
-                TransformNormal(ref source[i], ref transform, out destination[i]);
+                TransformNormal(in source[i], in transform, out destination[i]);
             }
         }
 
@@ -1653,9 +1655,9 @@ namespace Engine.Mathematics
         /// <param name="left">First vector</param>
         /// <param name="right">Second vector</param>
         /// <param name="result">The angle value in radians</param>
-        public static void Angle(ref Vector3 left, ref Vector3 right, out float result)
+        public static void Angle(in Vector3 left, in Vector3 right, out float result)
         {
-            Dot(ref left, ref right, out float dot);
+            Dot(in left, in right, out float dot);
 
             result = MathF.Acos(MathF.Min(MathF.Abs(dot), 1f));
         }
@@ -1667,7 +1669,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the angle value in radians</returns>
         public static float Angle(Vector3 left, Vector3 right)
         {
-            Angle(ref left, ref right, out float result);
+            Angle(in left, in right, out float result);
             return result;
         }
 
@@ -1677,9 +1679,9 @@ namespace Engine.Mathematics
         /// <param name="left">First vector</param>
         /// <param name="right">Second vector</param>
         /// <param name="result">The angle value in radians</param>
-        public static void AngleSigned(ref Vector3 left, ref Vector3 right, out float result)
+        public static void AngleSigned(in Vector3 left, in Vector3 right, out float result)
         {
-            Dot(ref left, ref right, out float dot);
+            Dot(in left, in right, out float dot);
 
             result = MathF.Acos(Math.Clamp(dot, -1f, 1f));
         }
@@ -1691,7 +1693,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the angle value in radians</returns>
         public static float AngleSigned(Vector3 left, Vector3 right)
         {
-            AngleSigned(ref left, ref right, out float result);
+            AngleSigned(in left, in right, out float result);
             return result;
         }
         /// <summary>
@@ -1701,7 +1703,7 @@ namespace Engine.Mathematics
         /// <param name="right">Second vector</param>
         /// <param name="planeNormal">Plane normal</param>
         /// <param name="result">The angle value in radians</param>
-        public static void AngleSigned(ref Vector3 left, ref Vector3 right, ref Vector3 planeNormal, out float result)
+        public static void AngleSigned(in Vector3 left, in Vector3 right, in Vector3 planeNormal, out float result)
         {
             var p = new Plane(planeNormal, 0);
 
@@ -1725,7 +1727,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the angle value in radians</returns>
         public static float AngleSigned(Vector3 left, Vector3 right, Vector3 planeNormal)
         {
-            AngleSigned(ref left, ref right, ref planeNormal, out float result);
+            AngleSigned(in left, in right, in planeNormal, out float result);
             return result;
         }
 
@@ -1780,7 +1782,7 @@ namespace Engine.Mathematics
         /// <param name="point3">Point 3</param>
         /// <param name="normal">Gets the Normal</param>
         /// <remarks>Uses the left handed coordinate system</remarks>
-        public static void CalculateNormalLH(ref Vector3 point1, ref Vector3 point2, ref Vector3 point3, out Vector3 normal)
+        public static void CalculateNormalLH(in Vector3 point1, in Vector3 point2, in Vector3 point3, out Vector3 normal)
         {
             float x1 = point2.X - point1.X;
             float y1 = point2.Y - point1.Y;
@@ -1807,7 +1809,7 @@ namespace Engine.Mathematics
         /// <remarks>Uses the left handed coordinate system</remarks>
         public static Vector3 CalculateNormalLH(Vector3 point1, Vector3 point2, Vector3 point3)
         {
-            CalculateNormalLH(ref point1, ref point2, ref point3, out var normal);
+            CalculateNormalLH(in point1, in point2, in point3, out var normal);
             return normal;
         }
 
@@ -1819,7 +1821,7 @@ namespace Engine.Mathematics
         /// <param name="point3">Point 3</param>
         /// <param name="normal">Gets the Normal</param>
         /// <remarks>Uses the right handed coordinate system</remarks>
-        public static void CalculateNormalRH(ref Vector3 point1, ref Vector3 point2, ref Vector3 point3, out Vector3 normal)
+        public static void CalculateNormalRH(in Vector3 point1, in Vector3 point2, in Vector3 point3, out Vector3 normal)
         {
             float x1 = point3.X - point1.X;
             float y1 = point3.Y - point1.Y;
@@ -1846,7 +1848,7 @@ namespace Engine.Mathematics
         /// <remarks>Uses the right handed coordinate system</remarks>
         public static Vector3 CalculateNormalRH(Vector3 point1, Vector3 point2, Vector3 point3)
         {
-            CalculateNormalRH(ref point1, ref point2, ref point3, out var normal);
+            CalculateNormalRH(in point1, in point2, in point3, out var normal);
             return normal;
         }
 
@@ -1858,18 +1860,18 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two vectors.</returns>
         public static Vector3 operator +(Vector3 left, Vector3 right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
-        /// Multiplies a vector with another by performing component-wise multiplication equivalent to <see cref="Multiply(ref Vector3,ref Vector3,out Vector3)"/>.
+        /// Multiplies a vector with another by performing component-wise multiplication equivalent to <see cref="Multiply(in Vector3,in Vector3,out Vector3)"/>.
         /// </summary>
         /// <param name="left">The first vector to multiply.</param>
         /// <param name="right">The second vector to multiply.</param>
         /// <returns>The multiplication of the two vectors.</returns>
         public static Vector3 operator *(Vector3 left, Vector3 right)
         {
-            Multiply(ref left, ref right, out var result);
+            Multiply(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1889,7 +1891,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two vectors.</returns>
         public static Vector3 operator -(Vector3 left, Vector3 right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1899,7 +1901,7 @@ namespace Engine.Mathematics
         /// <returns>A vector facing in the opposite direction.</returns>
         public static Vector3 operator -(Vector3 value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -1910,7 +1912,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 operator *(float scale, Vector3 value)
         {
-            Multiply(ref value, scale, out var result);
+            Multiply(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -1921,7 +1923,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 operator *(Vector3 value, float scale)
         {
-            Multiply(ref value, scale, out var result);
+            Multiply(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -1932,7 +1934,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 operator /(Vector3 value, float scale)
         {
-            Divide(ref value, scale, out var result);
+            Divide(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -1943,7 +1945,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 operator /(float scale, Vector3 value)
         {
-            Divide(scale, ref value, out var result);
+            Divide(scale, in value, out var result);
             return result;
         }
         /// <summary>
@@ -1954,7 +1956,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled vector.</returns>
         public static Vector3 operator /(Vector3 value, Vector3 scale)
         {
-            Divide(ref value, ref scale, out var result);
+            Divide(in value, in scale, out var result);
             return result;
         }
         /// <summary>
@@ -1965,7 +1967,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector3 operator +(Vector3 value, float scalar)
         {
-            Add(ref value, scalar, out var result);
+            Add(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -1976,7 +1978,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector3 operator +(float scalar, Vector3 value)
         {
-            Add(ref value, scalar, out var result);
+            Add(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -1987,7 +1989,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar from each element.</returns>
         public static Vector3 operator -(Vector3 value, float scalar)
         {
-            Subtract(ref value, scalar, out var result);
+            Subtract(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -1998,7 +2000,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtraced scalar from each element.</returns>
         public static Vector3 operator -(float scalar, Vector3 value)
         {
-            Subtract(scalar, ref value, out var result);
+            Subtract(scalar, in value, out var result);
             return result;
         }
 
@@ -2006,13 +2008,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Vector3 left, Vector3 right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Vector3 left, Vector3 right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -2079,7 +2081,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Vector3 other)
+        public readonly bool Equals(in Vector3 other)
         {
             return NearEqual(this, other);
         }
@@ -2087,7 +2089,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Vector3 other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -2095,7 +2097,7 @@ namespace Engine.Mathematics
             if (obj is not Vector3) return false;
 
             var strongValue = (Vector3)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>
@@ -2105,7 +2107,7 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">The epsilon.</param>
         /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
-        public static bool NearEqual(ref Vector3 left, ref Vector3 right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(in Vector3 left, in Vector3 right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon) &&
@@ -2121,7 +2123,7 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
         public static bool NearEqual(Vector3 left, Vector3 right, float epsilon = MathUtils.ZeroTolerance)
         {
-            return NearEqual(ref left, ref right, epsilon);
+            return NearEqual(in left, in right, epsilon);
         }
         /// <summary>
         /// Tests whether one 3D vector is near another 3D vector.
@@ -2130,7 +2132,7 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">The epsilon.</param>
         /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
-        public static bool NearEqual(ref Vector3 left, ref Vector3 right, ref Vector3 epsilon)
+        public static bool NearEqual(in Vector3 left, in Vector3 right, in Vector3 epsilon)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon.X) &&
@@ -2146,7 +2148,7 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if left and right are near another 3D, <c>false</c> otherwise</returns>
         public static bool NearEqual(Vector3 left, Vector3 right, Vector3 epsilon)
         {
-            return NearEqual(ref left, ref right, ref epsilon);
+            return NearEqual(in left, in right, in epsilon);
         }
 
         /// <summary>

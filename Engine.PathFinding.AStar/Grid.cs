@@ -76,7 +76,7 @@ namespace Engine.PathFinding.AStar
 
                     var ray = new PickingRay(new Vector3(x, bbox.Maximum.Y + 0.01f, z), Vector3.Down);
 
-                    bool intersects = RayPickingHelper.PickAllFromlist(triangles, ref ray, out var picks);
+                    bool intersects = RayPickingHelper.PickAllFromlist(triangles, in ray, out var picks);
                     if (intersects)
                     {
                         info = new GridCollisionInfo[picks.Length];
@@ -200,7 +200,7 @@ namespace Engine.PathFinding.AStar
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public Vector3? FindRandomPoint(AgentType agent, ref Vector3 position, float radius)
+        public Vector3? FindRandomPoint(AgentType agent, in Vector3 position, float radius)
         {
             throw new NotImplementedException();
         }
@@ -215,14 +215,14 @@ namespace Engine.PathFinding.AStar
             return [.. nodes.Cast<T>()];
         }
         /// <inheritdoc/>
-        public IGraphNode FindNode(AgentType agent, ref Vector3 point)
+        public IGraphNode FindNode(AgentType agent, in Vector3 point)
         {
             float minDistance = float.MaxValue;
             IGraphNode bestNode = null;
 
             foreach (var node in nodes)
             {
-                if (!node.Contains(ref point))
+                if (!node.Contains(in point))
                 {
                     continue;
                 }
@@ -239,35 +239,35 @@ namespace Engine.PathFinding.AStar
             return bestNode;
         }
         /// <inheritdoc/>
-        public T FindNode<T>(AgentType agent, ref Vector3 point) where T : IGraphNode
+        public T FindNode<T>(AgentType agent, in Vector3 point) where T : IGraphNode
         {
-            var node = FindNode(agent, ref point);
+            var node = FindNode(agent, in point);
             if (node == null) return default;
             if (node is T gNode) return gNode;
             return default;
         }
         /// <inheritdoc/>
-        public Vector3[] FindPath(AgentType agent, ref Vector3 from, ref Vector3 to)
+        public Vector3[] FindPath(AgentType agent, in Vector3 from, in Vector3 to)
         {
             return AStarQuery.FindPath(agent, this, from, to);
         }
         /// <inheritdoc/>
         public async Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to)
         {
-            return await Task.Run(() => FindPath(agent, ref from, ref to));
+            return await Task.Run(() => FindPath(agent, in from, in to));
         }
         /// <inheritdoc/>
-        public bool IsWalkable(AgentType agent, ref Vector3 position, float distanceThreshold)
+        public bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold)
         {
             foreach (var n in nodes)
             {
-                if (n.Contains(ref position)) return true;
+                if (n.Contains(in position)) return true;
             }
 
             return false;
         }
         /// <inheritdoc/>
-        public bool IsWalkable(AgentType agent, ref Vector3 position, float distanceThreshold, out Vector3? nearest)
+        public bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold, out Vector3? nearest)
         {
             bool contains = false;
             nearest = null;
@@ -275,7 +275,7 @@ namespace Engine.PathFinding.AStar
 
             foreach (var node in nodes)
             {
-                if (!node.Contains(ref position))
+                if (!node.Contains(in position))
                 {
                     continue;
                 }
@@ -295,12 +295,12 @@ namespace Engine.PathFinding.AStar
         }
 
         /// <inheritdoc/>
-        public void CreateAt(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void CreateAt(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public void CreateAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null)
+        public void CreateAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null)
         {
             throw new NotImplementedException();
         }
@@ -310,12 +310,12 @@ namespace Engine.PathFinding.AStar
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public void UpdateAt(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void UpdateAt(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public void UpdateAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null)
+        public void UpdateAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null)
         {
             throw new NotImplementedException();
         }
@@ -325,12 +325,12 @@ namespace Engine.PathFinding.AStar
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public void RemoveAt(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void RemoveAt(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public void RemoveAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null)
+        public void RemoveAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null)
         {
             throw new NotImplementedException();
         }
@@ -341,17 +341,17 @@ namespace Engine.PathFinding.AStar
         }
 
         /// <inheritdoc/>
-        public int AddObstacle(ref BoundingCylinder cylinder)
+        public int AddObstacle(in BoundingCylinder cylinder)
         {
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public int AddObstacle(ref BoundingBox bbox)
+        public int AddObstacle(in BoundingBox bbox)
         {
             throw new NotImplementedException();
         }
         /// <inheritdoc/>
-        public int AddObstacle(ref OrientedBoundingBox obb)
+        public int AddObstacle(in OrientedBoundingBox obb)
         {
             throw new NotImplementedException();
         }

@@ -38,34 +38,34 @@ namespace Engine.Mathematics
         }
 
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref BoundingBox bbox)
+        public readonly ContainmentType Contains(in BoundingBox bbox)
         {
-            return Collision.MeshContainsBox(Mesh, ref bbox);
+            return Collision.MeshContainsBox(Mesh, in bbox);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(BoundingBox bbox)
         {
-            return Contains(ref bbox);
+            return Contains(in bbox);
         }
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref BoundingSphere sphere)
+        public readonly ContainmentType Contains(in BoundingSphere sphere)
         {
-            return Collision.MeshContainsSphere(Mesh, ref sphere);
+            return Collision.MeshContainsSphere(Mesh, in sphere);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(BoundingSphere sphere)
         {
-            return Contains(ref sphere);
+            return Contains(in sphere);
         }
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref BoundingFrustum frustum)
+        public readonly ContainmentType Contains(in BoundingFrustum frustum)
         {
-            return Collision.MeshContainsFrustum(Mesh, ref frustum);
+            return Collision.MeshContainsFrustum(Mesh, in frustum);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(BoundingFrustum frustum)
         {
-            return Contains(ref frustum);
+            return Contains(in frustum);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(Triangle[] mesh)
@@ -74,37 +74,37 @@ namespace Engine.Mathematics
         }
 
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref IntersectionVolumeAxisAlignedBox bbox)
+        public readonly ContainmentType Contains(in IntersectionVolumeAxisAlignedBox bbox)
         {
-            return Contains(ref bbox.BBox);
+            return Contains(in bbox.BBox);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(IntersectionVolumeAxisAlignedBox bbox)
         {
-            return Contains(ref bbox.BBox);
+            return Contains(in bbox.BBox);
         }
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref IntersectionVolumeSphere sphere)
+        public readonly ContainmentType Contains(in IntersectionVolumeSphere sphere)
         {
-            return Contains(ref sphere.Sphere);
+            return Contains(in sphere.Sphere);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(IntersectionVolumeSphere sphere)
         {
-            return Contains(ref sphere.Sphere);
+            return Contains(in sphere.Sphere);
         }
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref IntersectionVolumeFrustum frustum)
+        public readonly ContainmentType Contains(in IntersectionVolumeFrustum frustum)
         {
-            return Contains(ref frustum.Frustum);
+            return Contains(in frustum.Frustum);
         }
         /// <inheritdoc/>
         public readonly ContainmentType Contains(IntersectionVolumeFrustum frustum)
         {
-            return Contains(ref frustum.Frustum);
+            return Contains(in frustum.Frustum);
         }
         /// <inheritdoc/>
-        public readonly ContainmentType Contains(ref IntersectionVolumeMesh mesh)
+        public readonly ContainmentType Contains(in IntersectionVolumeMesh mesh)
         {
             return Contains(mesh.Mesh);
         }

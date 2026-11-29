@@ -1132,8 +1132,8 @@ namespace Engine.UI
         public virtual bool Contains(System.Drawing.Point point)
         {
             var rect = GetRenderArea(false);
-            Rect.Scale(ref rect, AbsoluteScale, out var scaled);
-            return scaled.Contains(ref point);
+            Rect.Scale(in rect, AbsoluteScale, out var scaled);
+            return scaled.Contains(in point);
         }
 
         /// <inheritdoc/>

@@ -442,7 +442,7 @@ namespace TerrainSamples.SceneGrid
             }
 
             var cursorRay = GetPickingRay();
-            bool pickedGround = this.PickNearest<Triangle>(ref cursorRay, SceneObjectUsages.Ground, out var r);
+            bool pickedGround = this.PickNearest<Triangle>(in cursorRay, SceneObjectUsages.Ground, out var r);
 
             //3D
             UpdateInput3D(gameTime, cursorRay, pickedGround, r);
@@ -511,13 +511,13 @@ namespace TerrainSamples.SceneGrid
         {
             Vector2 mouse = new(Game.Input.MousePosition.X, Game.Input.MousePosition.Y);
 
-            bool overMinimap = minimapArea.Contains(ref mouse);
+            bool overMinimap = minimapArea.Contains(in mouse);
             if (overMinimap)
             {
                 return PointerStates.Minimap;
             }
 
-            bool overGame = gameArea.Contains(ref mouse);
+            bool overGame = gameArea.Contains(in mouse);
             if (overGame)
             {
                 return PointerStates.Game;
@@ -788,7 +788,7 @@ namespace TerrainSamples.SceneGrid
                     }
 
                     var p = r.Position;
-                    var node = NavigationGraph.FindNode(soldierAgent, ref p);
+                    var node = NavigationGraph.FindNode(soldierAgent, in p);
 
                     soldier.Manipulator.SetPosition(node?.Center ?? r.Position);
 
@@ -1192,7 +1192,7 @@ namespace TerrainSamples.SceneGrid
 
         private SegmentPath SetPath(GridAgentType agentType, Vector3 origin, Vector3 destination)
         {
-            var path = FindPath(agentType, ref origin, ref destination);
+            var path = FindPath(agentType, in origin, in destination);
             if (path != null)
             {
                 return new SegmentPath(origin, path.Positions);
@@ -1219,7 +1219,7 @@ namespace TerrainSamples.SceneGrid
             {
                 foreach (var soldierC in team.Soldiers)
                 {
-                    var picked = soldierModels[soldierC].PickNearest(ref cursorRay, out var r);
+                    var picked = soldierModels[soldierC].PickNearest(in cursorRay, out var r);
                     if (!picked)
                     {
                         continue;

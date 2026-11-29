@@ -1040,7 +1040,7 @@ namespace Engine.Common
             if (!trn.IsIdentity)
             {
                 var vertices = geom.Vertices.ToArray();
-                Vector3.TransformCoordinate(vertices, ref trn, vertices);
+                Vector3.TransformCoordinate(vertices, in trn, vertices);
                 geom.Vertices = vertices;
             }
 
@@ -1497,7 +1497,7 @@ namespace Engine.Common
             ];
 
             Matrix4x4 trn = Matrix4x4.Scaling(width, height, depth) * Matrix4x4.Translation(center);
-            Vector3.TransformCoordinate(vertices, ref trn, vertices);
+            Vector3.TransformCoordinate(vertices, in trn, vertices);
 
             return vertices;
         }
@@ -1597,7 +1597,7 @@ namespace Engine.Common
             ];
 
             Matrix4x4 trn = Matrix4x4.Scaling(width, height, depth) * Matrix4x4.Translation(center);
-            Vector3.TransformCoordinate(vertices, ref trn, vertices);
+            Vector3.TransformCoordinate(vertices, in trn, vertices);
 
             return vertices;
         }
@@ -1720,7 +1720,7 @@ namespace Engine.Common
             ];
 
             Matrix4x4 trn = Matrix4x4.Scaling(width, height, depth) * Matrix4x4.Translation(center);
-            Vector3.TransformCoordinate(vertices, ref trn, vertices);
+            Vector3.TransformCoordinate(vertices, in trn, vertices);
 
             return vertices;
         }
@@ -1893,7 +1893,7 @@ namespace Engine.Common
             ];
 
             Matrix4x4 trn = Matrix4x4.Scaling(width, height, depth) * Matrix4x4.Translation(center);
-            Vector3.TransformCoordinate(vertices, ref trn, vertices);
+            Vector3.TransformCoordinate(vertices, in trn, vertices);
 
             return vertices;
         }
@@ -2090,7 +2090,7 @@ namespace Engine.Common
             ];
 
             Matrix4x4 trn = Matrix4x4.Scaling(width, height, depth) * Matrix4x4.Translation(center);
-            Vector3.TransformCoordinate(vertices, ref trn, vertices);
+            Vector3.TransformCoordinate(vertices, in trn, vertices);
 
             return vertices;
         }

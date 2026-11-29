@@ -182,7 +182,7 @@ namespace Engine.MathematicsTests
             var segment1 = new Segment(new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 6f));
             var segment2 = new Segment(new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 6f));
 
-            Assert.IsTrue(Segment.NearEqual(ref segment1, ref segment2));
+            Assert.IsTrue(Segment.NearEqual(in segment1, in segment2));
             Assert.IsTrue(Segment.NearEqual(segment1, segment2));
         }
 
@@ -192,7 +192,7 @@ namespace Engine.MathematicsTests
             var segment1 = new Segment(new Vector3(0f, 0f, 0f), new Vector3(10f, 20f, 30f));
             var segment2 = new Segment(new Vector3(10f, 20f, 30f), new Vector3(40f, 50f, 60f));
 
-            Assert.IsFalse(Segment.NearEqual(ref segment1, ref segment2));
+            Assert.IsFalse(Segment.NearEqual(in segment1, in segment2));
             Assert.IsFalse(Segment.NearEqual(segment1, segment2));
         }
 
@@ -202,8 +202,8 @@ namespace Engine.MathematicsTests
             var segment1 = new Segment(new Vector3(0f, 0f, 0f), new Vector3(10f, 20f, 30f));
             var segment2 = new Segment(new Vector3(5f, 5f, 5f), new Vector3(15f, 25f, 35f));
 
-            Assert.IsFalse(Segment.NearEqual(ref segment1, ref segment2));
-            Assert.IsTrue(Segment.NearEqual(ref segment1, ref segment2, 9.0f));
+            Assert.IsFalse(Segment.NearEqual(in segment1, in segment2));
+            Assert.IsTrue(Segment.NearEqual(in segment1, in segment2, 9.0f));
             Assert.IsFalse(Segment.NearEqual(segment1, segment2));
             Assert.IsTrue(Segment.NearEqual(segment1, segment2, 9.0f));
         }
@@ -214,14 +214,14 @@ namespace Engine.MathematicsTests
             var segment1 = new Segment(new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 6f));
             var segment2 = new Segment(new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 6f));
 
-            // Test with ref parameter - should return true for equal segments
-            Assert.IsTrue(segment1.Equals(ref segment2));
+            // Test with in parameter - should return true for equal segments
+            Assert.IsTrue(segment1.Equals(in segment2));
             Assert.IsTrue(segment1 == segment2);
             Assert.IsFalse(segment1 != segment2);
 
             // Test with different segments - should return false
             var segment3 = new Segment(new Vector3(7f, 8f, 9f), new Vector3(10f, 11f, 12f));
-            Assert.IsFalse(segment1.Equals(ref segment3));
+            Assert.IsFalse(segment1.Equals(in segment3));
             Assert.IsFalse(segment1 == segment3);
             Assert.IsTrue(segment1 != segment3);
         }

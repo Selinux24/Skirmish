@@ -57,7 +57,7 @@ namespace Engine.Mathematics
             set
             {
                 pMatrix = value;
-                GetPlanesFromMatrix(ref pMatrix, out pNear, out pFar, out pLeft, out pRight, out pTop, out pBottom);
+                GetPlanesFromMatrix(in pMatrix, out pNear, out pFar, out pLeft, out pRight, out pTop, out pBottom);
             }
         }
         /// <summary>
@@ -99,7 +99,7 @@ namespace Engine.Mathematics
         public BoundingFrustum(Matrix4x4 matrix)
         {
             pMatrix = matrix;
-            GetPlanesFromMatrix(ref pMatrix, out pNear, out pFar, out pLeft, out pRight, out pTop, out pBottom);
+            GetPlanesFromMatrix(in pMatrix, out pNear, out pFar, out pLeft, out pRight, out pTop, out pBottom);
         }
 
         /// <summary>
@@ -131,7 +131,7 @@ namespace Engine.Mathematics
         /// <param name="right">Right plane</param>
         /// <param name="top">Top plane</param>
         /// <param name="bottom">Bottom plane</param>
-        private static void GetPlanesFromMatrix(ref Matrix4x4 matrix, out Plane near, out Plane far, out Plane left, out Plane right, out Plane top, out Plane bottom)
+        private static void GetPlanesFromMatrix(in Matrix4x4 matrix, out Plane near, out Plane far, out Plane left, out Plane right, out Plane top, out Plane bottom)
         {
             //http://www.chadvernon.com/blog/resources/directx9/frustum-culling/
 
@@ -264,7 +264,7 @@ namespace Engine.Mathematics
         /// , element7 is Far4 (far left down corner)
         /// </summary>
         /// <returns>The 8 corners of the frustum</returns>
-        public Vector3[] GetCorners()
+        public readonly Vector3[] GetCorners()
         {
             var corners = new Vector3[8];
             GetCorners(corners);
@@ -281,19 +281,19 @@ namespace Engine.Mathematics
         /// , element7 is Far4 (far left down corner)
         /// </summary>
         /// <returns>The 8 corners of the frustum</returns>
-        public void GetCorners(Vector3[] corners)
+        public readonly void GetCorners(Vector3[] corners)
         {
             ArgumentNullException.ThrowIfNull(corners);
             if (corners.Length != 8) throw new ArgumentException("The array must have exactly 8 elements.", nameof(corners));
 
-            Collision.PlanesIntersectsPoint(ref pNear, ref pBottom, ref pRight, out corners[0]);   //Near1
-            Collision.PlanesIntersectsPoint(ref pNear, ref pTop, ref pRight, out corners[1]);      //Near2
-            Collision.PlanesIntersectsPoint(ref pNear, ref pTop, ref pLeft, out corners[2]);       //Near3
-            Collision.PlanesIntersectsPoint(ref pNear, ref pBottom, ref pLeft, out corners[3]);    //Near3
-            Collision.PlanesIntersectsPoint(ref pFar, ref pBottom, ref pRight, out corners[4]);    //Far1
-            Collision.PlanesIntersectsPoint(ref pFar, ref pTop, ref pRight, out corners[5]);       //Far2
-            Collision.PlanesIntersectsPoint(ref pFar, ref pTop, ref pLeft, out corners[6]);        //Far3
-            Collision.PlanesIntersectsPoint(ref pFar, ref pBottom, ref pLeft, out corners[7]);     //Far3
+            Collision.PlanesIntersectsPoint(in pNear, in pBottom, in pRight, out corners[0]);   //Near1
+            Collision.PlanesIntersectsPoint(in pNear, in pTop, in pRight, out corners[1]);      //Near2
+            Collision.PlanesIntersectsPoint(in pNear, in pTop, in pLeft, out corners[2]);       //Near3
+            Collision.PlanesIntersectsPoint(in pNear, in pBottom, in pLeft, out corners[3]);    //Near3
+            Collision.PlanesIntersectsPoint(in pFar, in pBottom, in pRight, out corners[4]);    //Far1
+            Collision.PlanesIntersectsPoint(in pFar, in pTop, in pRight, out corners[5]);       //Far2
+            Collision.PlanesIntersectsPoint(in pFar, in pTop, in pLeft, out corners[6]);        //Far3
+            Collision.PlanesIntersectsPoint(in pFar, in pBottom, in pLeft, out corners[7]);     //Far3
         }
 
         /// <summary>
@@ -302,7 +302,7 @@ namespace Engine.Mathematics
         /// <returns>Perspective camera parameters from the frustum</returns>
         public FrustumCameraParams GetCameraParams()
         {
-            Collision.PlanesIntersectsPoint(ref pRight, ref pTop, ref pLeft, out var position);
+            Collision.PlanesIntersectsPoint(in pRight, in pTop, in pLeft, out var position);
             var corners = GetCorners();
 
             return new()
@@ -346,7 +346,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="boundingBox">The bounding box.</param>
         /// <returns>The zoom to fit distance</returns>
-        public readonly float GetZoomToExtentsShiftDistance(ref BoundingBox boundingBox)
+        public readonly float GetZoomToExtentsShiftDistance(in BoundingBox boundingBox)
         {
             return GetZoomToExtentsShiftDistance(boundingBox.GetCorners());
         }
@@ -372,10 +372,10 @@ namespace Engine.Mathematics
 
             for (int i = 0; i < points.Length; i++)
             {
-                float pointDist = Collision.DistancePlanePoint(ref ioFrustrum.pTop, ref points[i]);
-                pointDist = Math.Max(pointDist, Collision.DistancePlanePoint(ref ioFrustrum.pBottom, ref points[i]));
-                pointDist = Math.Max(pointDist, Collision.DistancePlanePoint(ref ioFrustrum.pLeft, ref points[i]) * horizontalToVerticalMapping);
-                pointDist = Math.Max(pointDist, Collision.DistancePlanePoint(ref ioFrustrum.pRight, ref points[i]) * horizontalToVerticalMapping);
+                float pointDist = Collision.DistancePlanePoint(in ioFrustrum.pTop, in points[i]);
+                pointDist = Math.Max(pointDist, Collision.DistancePlanePoint(in ioFrustrum.pBottom, in points[i]));
+                pointDist = Math.Max(pointDist, Collision.DistancePlanePoint(in ioFrustrum.pLeft, in points[i]) * horizontalToVerticalMapping);
+                pointDist = Math.Max(pointDist, Collision.DistancePlanePoint(in ioFrustrum.pRight, in points[i]) * horizontalToVerticalMapping);
 
                 maxPointDist = Math.Max(maxPointDist, pointDist);
             }
@@ -403,7 +403,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="boundingBox">The bounding box.</param>
         /// <returns>The zoom to fit vector</returns>
-        public readonly Vector3 GetZoomToExtentsShiftVector(ref BoundingBox boundingBox)
+        public readonly Vector3 GetZoomToExtentsShiftVector(in BoundingBox boundingBox)
         {
             return GetZoomToExtentsShiftDistance(boundingBox.GetCorners()) * pNear.Normal;
         }
@@ -423,10 +423,10 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point.</param>
         /// <returns>Type of the containment</returns>
-        public readonly ContainmentType Contains(ref Vector3 point)
+        public readonly ContainmentType Contains(in Vector3 point)
         {
             var f = this;
-            return Collision.FrustumContainsPoint(ref f, ref point);
+            return Collision.FrustumContainsPoint(in f, in point);
         }
         /// <summary>
         /// Checks whether a point lay inside, intersects or lay outside the frustum.
@@ -435,17 +435,17 @@ namespace Engine.Mathematics
         /// <returns>Type of the containment</returns>
         public readonly ContainmentType Contains(Vector3 point)
         {
-            return Contains(ref point);
+            return Contains(in point);
         }
         /// <summary>
         /// Determines the intersection relationship between the frustum and a bounding box.
         /// </summary>
         /// <param name="box">The box.</param>
         /// <returns>Type of the containment</returns>
-        public readonly ContainmentType Contains(ref BoundingBox box)
+        public readonly ContainmentType Contains(in BoundingBox box)
         {
             var f = this;
-            return Collision.BoxContainsFrustum(ref box, ref f);
+            return Collision.BoxContainsFrustum(in box, in f);
         }
         /// <summary>
         /// Determines the intersection relationship between the frustum and a bounding box.
@@ -454,26 +454,26 @@ namespace Engine.Mathematics
         /// <returns>Type of the containment</returns>
         public readonly ContainmentType Contains(BoundingBox box)
         {
-            return Contains(ref box);
+            return Contains(in box);
         }
         /// <summary>
         /// Determines the intersection relationship between the frustum and a bounding box.
         /// </summary>
         /// <param name="box">The box.</param>
         /// <param name="result">Type of the containment.</param>
-        public readonly void Contains(ref BoundingBox box, out ContainmentType result)
+        public readonly void Contains(in BoundingBox box, out ContainmentType result)
         {
-            result = Contains(ref box);
+            result = Contains(in box);
         }
         /// <summary>
         /// Determines the intersection relationship between the frustum and a bounding sphere.
         /// </summary>
         /// <param name="sphere">The sphere.</param>
         /// <returns>Type of the containment</returns>
-        public readonly ContainmentType Contains(ref BoundingSphere sphere)
+        public readonly ContainmentType Contains(in BoundingSphere sphere)
         {
             var f = this;
-            return Collision.SphereContainsFrustum(ref sphere, ref f);
+            return Collision.SphereContainsFrustum(in sphere, in f);
         }
         /// <summary>
         /// Determines the intersection relationship between the frustum and a bounding sphere.
@@ -482,16 +482,16 @@ namespace Engine.Mathematics
         /// <returns>Type of the containment</returns>
         public readonly ContainmentType Contains(BoundingSphere sphere)
         {
-            return Contains(ref sphere);
+            return Contains(in sphere);
         }
         /// <summary>
         /// Determines the intersection relationship between the frustum and a bounding sphere.
         /// </summary>
         /// <param name="sphere">The sphere.</param>
         /// <param name="result">Type of the containment.</param>
-        public readonly void Contains(ref BoundingSphere sphere, out ContainmentType result)
+        public readonly void Contains(in BoundingSphere sphere, out ContainmentType result)
         {
-            result = Contains(ref sphere);
+            result = Contains(in sphere);
         }
 
         /// <summary>
@@ -499,63 +499,63 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="sphere">The sphere.</param>
         /// <returns>Type of the containment</returns>
-        public readonly bool Intersects(ref BoundingSphere sphere)
+        public readonly bool Intersects(in BoundingSphere sphere)
         {
-            return Contains(ref sphere) != ContainmentType.Disjoint;
+            return Contains(in sphere) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects a BoundingSphere.
         /// </summary>
         /// <param name="sphere">The sphere.</param>
         /// <param name="result">Set to <c>true</c> if the current BoundingFrustum intersects a BoundingSphere.</param>
-        public readonly void Intersects(ref BoundingSphere sphere, out bool result)
+        public readonly void Intersects(in BoundingSphere sphere, out bool result)
         {
-            result = Contains(ref sphere) != ContainmentType.Disjoint;
+            result = Contains(in sphere) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects a BoundingBox.
         /// </summary>
         /// <param name="box">The box.</param>
         /// <returns><c>true</c> if the current BoundingFrustum intersects a BoundingSphere.</returns>
-        public readonly bool Intersects(ref BoundingBox box)
+        public readonly bool Intersects(in BoundingBox box)
         {
-            return Contains(ref box) != ContainmentType.Disjoint;
+            return Contains(in box) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects a BoundingBox.
         /// </summary>
         /// <param name="box">The box.</param>
         /// <param name="result"><c>true</c> if the current BoundingFrustum intersects a BoundingSphere.</param>
-        public readonly void Intersects(ref BoundingBox box, out bool result)
+        public readonly void Intersects(in BoundingBox box, out bool result)
         {
-            result = Contains(ref box) != ContainmentType.Disjoint;
+            result = Contains(in box) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects the specified Plane.
         /// </summary>
         /// <param name="plane">The plane.</param>
         /// <returns>Plane intersection type.</returns>
-        public PlaneIntersectionType Intersects(ref Plane plane)
+        public readonly PlaneIntersectionType Intersects(in Plane plane)
         {
-            return Collision.PlaneIntersectsPoints(ref plane, GetCorners());
+            return Collision.PlaneIntersectsPoints(in plane, GetCorners());
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects the specified Plane.
         /// </summary>
         /// <param name="plane">The plane.</param>
         /// <param name="result">Plane intersection type.</param>
-        public void Intersects(ref Plane plane, out PlaneIntersectionType result)
+        public readonly void Intersects(in Plane plane, out PlaneIntersectionType result)
         {
-            result = Collision.PlaneIntersectsPoints(ref plane, GetCorners());
+            result = Collision.PlaneIntersectsPoints(in plane, GetCorners());
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects the specified Ray.
         /// </summary>
         /// <param name="ray">The ray.</param>
         /// <returns><c>true</c> if the current BoundingFrustum intersects the specified Ray.</returns>
-        public readonly bool Intersects(ref Ray ray)
+        public readonly bool Intersects(in Ray ray)
         {
-            return Intersects(ref ray, out float? _, out float? _);
+            return Intersects(in ray, out float? _, out float? _);
         }
         /// <summary>
         /// Checks whether the current BoundingFrustum intersects the specified Ray.
@@ -564,23 +564,23 @@ namespace Engine.Mathematics
         /// <param name="inDistance">The distance at which the ray enters the frustum if there is an intersection and the ray starts outside the frustum.</param>
         /// <param name="outDistance">The distance at which the ray exits the frustum if there is an intersection.</param>
         /// <returns><c>true</c> if the current BoundingFrustum intersects the specified Ray.</returns>
-        public readonly bool Intersects(ref Ray ray, out float? inDistance, out float? outDistance)
+        public readonly bool Intersects(in Ray ray, out float? inDistance, out float? outDistance)
         {
             var f = this;
-            return Collision.RayIntersectsFrustum(ref ray, ref f, out inDistance, out outDistance);
+            return Collision.RayIntersectsFrustum(in ray, in f, out inDistance, out outDistance);
         }
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(BoundingFrustum left, BoundingFrustum right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(BoundingFrustum left, BoundingFrustum right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -624,7 +624,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingFrustum other)
+        public readonly bool Equals(in BoundingFrustum other)
         {
             return NearEqual(this, other);
         }
@@ -632,7 +632,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingFrustum other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -640,7 +640,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingFrustum) return false;
 
             var strongValue = (BoundingFrustum)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

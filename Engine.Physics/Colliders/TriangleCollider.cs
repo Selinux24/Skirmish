@@ -58,7 +58,7 @@ namespace Engine.Physics.Colliders
 
             var trn = RigidBody.Transform;
             var verts = new Vector3[vertices.Length];
-            Vector3.TransformCoordinate(vertices, ref trn, verts);
+            Vector3.TransformCoordinate(vertices, in trn, verts);
             return verts;
         }
 

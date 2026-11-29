@@ -71,7 +71,7 @@ namespace Engine.Physics
                 penetration = -penetration;
             }
 
-            contactData.AddContact(One.Body, Two.Body, ref point, ref normal, penetration, 0f, 1f);
+            contactData.AddContact(One.Body, Two.Body, in point, in normal, penetration, 0f, 1f);
 
             return true;
         }

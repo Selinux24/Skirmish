@@ -41,7 +41,7 @@ namespace Engine.PhysicsTests
             int count = resolver.ContactCount;
             int left = resolver.ContactsLeft;
             var v0 = Vector3.Zero;
-            resolver.AddContact(r1, r2, ref v0, ref v0, 0);
+            resolver.AddContact(r1, r2, in v0, in v0, 0);
             Assert.AreEqual(count + 1, resolver.ContactCount);
             Assert.AreEqual(left - 1, resolver.ContactsLeft);
             Assert.IsTrue(resolver.HasFreeContacts());
@@ -58,7 +58,7 @@ namespace Engine.PhysicsTests
             int count = resolver.ContactCount;
             int left = resolver.ContactsLeft;
             var v0 = Vector3.Zero;
-            resolver.AddContact(r1, r2, ref v0, ref v0, 0);
+            resolver.AddContact(r1, r2, in v0, in v0, 0);
             Assert.AreEqual(count + 1, resolver.ContactCount);
             Assert.AreEqual(left - 1, resolver.ContactsLeft);
             Assert.IsTrue(resolver.HasFreeContacts());
@@ -81,7 +81,7 @@ namespace Engine.PhysicsTests
             int left = resolver.ContactsLeft;
             for (int i = 0; i < left; i++)
             {
-                resolver.AddContact(r1, r2, ref v0, ref v0, 0);
+                resolver.AddContact(r1, r2, in v0, in v0, 0);
             }
             Assert.AreEqual(left, resolver.ContactCount);
             Assert.AreEqual(0, resolver.ContactsLeft);
@@ -106,7 +106,7 @@ namespace Engine.PhysicsTests
             var norm = new Vector3(4, 5, 6);
             float pen = 7;
 
-            resolver.AddContact(r1, r2, ref pos, ref norm, pen);
+            resolver.AddContact(r1, r2, in pos, in norm, pen);
             Assert.AreEqual(curr.GetBody(0), r1);
             Assert.AreEqual(curr.GetBody(1), r2);
             Assert.AreEqual(curr.Position, pos);
@@ -132,7 +132,7 @@ namespace Engine.PhysicsTests
             var norm = new Vector3(0, -1, 0);
             float pen = 0.5f;
 
-            resolver.AddContact(r1, r2, ref pos, ref norm, pen);
+            resolver.AddContact(r1, r2, in pos, in norm, pen);
             resolver.Resolve(time);
 
             Assert.IsLessThan(0, r1.Position.Y);

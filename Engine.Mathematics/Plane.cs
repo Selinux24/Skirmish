@@ -154,7 +154,7 @@ namespace Engine.Mathematics
         /// <param name="point3">Third point of a triangle defining the plane.</param>
         public Plane(Vector3 point1, Vector3 point2, Vector3 point3)
         {
-            Vector3.CalculateNormalLH(ref point1, ref point2, ref point3, out var normal);
+            Vector3.CalculateNormalLH(in point1, in point2, in point3, out var normal);
 
             Normal = normal;
             D = -((normal.X * point1.X) + (normal.Y * point1.Y) + (normal.Z * point1.Z));
@@ -204,18 +204,18 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public PlaneIntersectionType Intersects(ref Vector3 point)
+        public readonly PlaneIntersectionType Intersects(in Vector3 point)
         {
-            return Collision.PlaneIntersectsPoint(ref this, ref point);
+            return Collision.PlaneIntersectsPoint(in this, in point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
         /// </summary>
         /// <param name="ray">The ray to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray)
+        public readonly bool Intersects(in Ray ray)
         {
-            return Collision.RayIntersectsPlane(ref ray, ref this, out float _);
+            return Collision.RayIntersectsPlane(in ray, in this, out float _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
@@ -224,9 +224,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray, out float distance)
+        public readonly bool Intersects(in Ray ray, out float distance)
         {
-            return Collision.RayIntersectsPlane(ref ray, ref this, out distance);
+            return Collision.RayIntersectsPlane(in ray, in this, out distance);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
@@ -235,18 +235,18 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray, out Vector3 point)
+        public readonly bool Intersects(in Ray ray, out Vector3 point)
         {
-            return Collision.RayIntersectsPlane(ref ray, ref this, out _, out point);
+            return Collision.RayIntersectsPlane(in ray, in this, out _, out point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Plane"/>.
         /// </summary>
         /// <param name="plane">The plane to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Plane plane)
+        public readonly bool Intersects(in Plane plane)
         {
-            return Collision.PlaneIntersectsPlane(ref this, ref plane);
+            return Collision.PlaneIntersectsPlane(in this, in plane);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Plane"/>.
@@ -255,9 +255,9 @@ namespace Engine.Mathematics
         /// <param name="line">When the method completes, contains the line of intersection
         /// as a <see cref="Ray"/>, or a zero ray if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Plane plane, out Ray line)
+        public readonly bool Intersects(in Plane plane, out Ray line)
         {
-            return Collision.PlaneIntersectsPlane(ref this, ref plane, out line);
+            return Collision.PlaneIntersectsPlane(in this, in plane, out line);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a triangle.
@@ -266,27 +266,27 @@ namespace Engine.Mathematics
         /// <param name="vertex2">The second vertex of the triangle to test.</param>
         /// <param name="vertex3">The third vertex of the triangle to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public PlaneIntersectionType Intersects(ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3)
+        public readonly PlaneIntersectionType Intersects(in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3)
         {
-            return Collision.PlaneIntersectsTriangle(ref this, ref vertex1, ref vertex2, ref vertex3);
+            return Collision.PlaneIntersectsTriangle(in this, in vertex1, in vertex2, in vertex3);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public PlaneIntersectionType Intersects(ref BoundingBox box)
+        public readonly PlaneIntersectionType Intersects(in BoundingBox box)
         {
-            return Collision.PlaneIntersectsBox(ref this, ref box);
+            return Collision.PlaneIntersectsBox(in this, in box);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public PlaneIntersectionType Intersects(ref BoundingSphere sphere)
+        public readonly PlaneIntersectionType Intersects(in BoundingSphere sphere)
         {
-            return Collision.PlaneIntersectsSphere(ref this, ref sphere);
+            return Collision.PlaneIntersectsSphere(in this, in sphere);
         }
 
         /// <summary>
@@ -337,7 +337,7 @@ namespace Engine.Mathematics
         /// <param name="light">The light direction. If the W component is 0, the light is directional light; if the
         /// W component is 1, the light is a point light.</param>
         /// <param name="result">When the method completes, contains the shadow matrix.</param>
-        public readonly void Shadow(ref Vector4 light, out Matrix4x4 result)
+        public readonly void Shadow(in Vector4 light, out Matrix4x4 result)
         {
             float dot = (Normal.X * light.X) + (Normal.Y * light.Y) + (Normal.Z * light.Z) + (D * light.W);
             float x = -Normal.X;
@@ -371,7 +371,7 @@ namespace Engine.Mathematics
         /// <returns>The shadow matrix.</returns>
         public readonly Matrix4x4 Shadow(Vector4 light)
         {
-            Shadow(ref light, out Matrix4x4 result);
+            Shadow(in light, out Matrix4x4 result);
             return result;
         }
 
@@ -418,7 +418,7 @@ namespace Engine.Mathematics
         /// W component is 1, the light is a point light.</param>
         /// <param name="plane">The plane onto which to project the geometry as a shadow. This parameter is assumed to be normalized.</param>
         /// <param name="result">When the method completes, contains the shadow Matrix3x3.</param>
-        public static void Shadow3x3(ref Vector4 light, ref Plane plane, out Matrix3x3 result)
+        public static void Shadow3x3(in Vector4 light, in Plane plane, out Matrix3x3 result)
         {
             float dot = (plane.Normal.X * light.X) + (plane.Normal.Y * light.Y) + (plane.Normal.Z * light.Z) + (plane.D * light.W);
             float x = -plane.Normal.X;
@@ -445,7 +445,7 @@ namespace Engine.Mathematics
         /// <returns>The shadow Matrix3x3.</returns>
         public static Matrix3x3 Shadow3x3(Vector4 light, Plane plane)
         {
-            Shadow3x3(ref light, ref plane, out Matrix3x3 result);
+            Shadow3x3(in light, in plane, out Matrix3x3 result);
             return result;
         }
 
@@ -455,7 +455,7 @@ namespace Engine.Mathematics
         /// <param name="value">The plane to scale.</param>
         /// <param name="scale">The amount by which to scale the plane.</param>
         /// <param name="result">When the method completes, contains the scaled plane.</param>
-        public static void Multiply(ref Plane value, float scale, out Plane result)
+        public static void Multiply(in Plane value, float scale, out Plane result)
         {
             result.Normal.X = value.Normal.X * scale;
             result.Normal.Y = value.Normal.Y * scale;
@@ -479,7 +479,7 @@ namespace Engine.Mathematics
         /// <param name="left">The source plane.</param>
         /// <param name="right">The source vector.</param>
         /// <param name="result">When the method completes, contains the dot product of the specified plane and vector.</param>
-        public static void Dot(ref Plane left, ref Vector4 right, out float result)
+        public static void Dot(in Plane left, in Vector4 right, out float result)
         {
             result = (left.Normal.X * right.X) + (left.Normal.Y * right.Y) + (left.Normal.Z * right.Z) + (left.D * right.W);
         }
@@ -500,7 +500,7 @@ namespace Engine.Mathematics
         /// <param name="left">The source plane.</param>
         /// <param name="right">The source vector.</param>
         /// <param name="result">When the method completes, contains the dot product of a specified vector and the normal of the Plane plus the distance value of the plane.</param>
-        public static void DotCoordinate(ref Plane left, ref Vector3 right, out float result)
+        public static void DotCoordinate(in Plane left, in Vector3 right, out float result)
         {
             result = (left.Normal.X * right.X) + (left.Normal.Y * right.Y) + (left.Normal.Z * right.Z) + left.D;
         }
@@ -521,7 +521,7 @@ namespace Engine.Mathematics
         /// <param name="left">The source plane.</param>
         /// <param name="right">The source vector.</param>
         /// <param name="result">When the method completes, contains the dot product of the specified vector and the normal of the plane.</param>
-        public static void DotNormal(ref Plane left, ref Vector3 right, out float result)
+        public static void DotNormal(in Plane left, in Vector3 right, out float result)
         {
             result = (left.Normal.X * right.X) + (left.Normal.Y * right.Y) + (left.Normal.Z * right.Z);
         }
@@ -541,7 +541,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="plane">The source plane.</param>
         /// <param name="result">When the method completes, contains the normalized plane.</param>
-        public static void Normalize(ref Plane plane, out Plane result)
+        public static void Normalize(in Plane plane, out Plane result)
         {
             float magnitude = 1.0f / (float)(Math.Sqrt((plane.Normal.X * plane.Normal.X) + (plane.Normal.Y * plane.Normal.Y) + (plane.Normal.Z * plane.Normal.Z)));
 
@@ -567,7 +567,7 @@ namespace Engine.Mathematics
         /// <param name="plane">The normalized source plane.</param>
         /// <param name="rotation">The quaternion rotation.</param>
         /// <param name="result">When the method completes, contains the transformed plane.</param>
-        public static void Transform(ref Plane plane, ref Quaternion rotation, out Plane result)
+        public static void Transform(in Plane plane, in Quaternion rotation, out Plane result)
         {
             float x2 = rotation.X + rotation.X;
             float y2 = rotation.Y + rotation.Y;
@@ -631,7 +631,7 @@ namespace Engine.Mathematics
         /// <param name="planes">The array of normalized planes to transform.</param>
         /// <param name="rotation">The quaternion rotation.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="planes"/> is <c>null</c>.</exception>
-        public static void Transform(Plane[] planes, ref Quaternion rotation)
+        public static void Transform(Plane[] planes, in Quaternion rotation)
         {
             ArgumentNullException.ThrowIfNull(planes);
 
@@ -669,14 +669,14 @@ namespace Engine.Mathematics
         /// <param name="plane">The normalized source plane.</param>
         /// <param name="transformation">The transformation matrix.</param>
         /// <param name="result">When the method completes, contains the transformed plane.</param>
-        public static void Transform(ref Plane plane, ref Matrix4x4 transformation, out Plane result)
+        public static void Transform(in Plane plane, in Matrix4x4 transformation, out Plane result)
         {
             float x = plane.Normal.X;
             float y = plane.Normal.Y;
             float z = plane.Normal.Z;
             float d = plane.D;
 
-            Matrix4x4.Invert(ref transformation, out Matrix4x4 inverse);
+            Matrix4x4.Invert(in transformation, out Matrix4x4 inverse);
 
             result.Normal.X = (((x * inverse.M11) + (y * inverse.M12)) + (z * inverse.M13)) + (d * inverse.M14);
             result.Normal.Y = (((x * inverse.M21) + (y * inverse.M22)) + (z * inverse.M23)) + (d * inverse.M24);
@@ -697,7 +697,7 @@ namespace Engine.Mathematics
             float z = plane.Normal.Z;
             float d = plane.D;
 
-            Matrix4x4.Invert(ref transformation, out transformation);
+            Matrix4x4.Invert(in transformation, out transformation);
             result.Normal.X = (((x * transformation.M11) + (y * transformation.M12)) + (z * transformation.M13)) + (d * transformation.M14);
             result.Normal.Y = (((x * transformation.M21) + (y * transformation.M22)) + (z * transformation.M23)) + (d * transformation.M24);
             result.Normal.Z = (((x * transformation.M31) + (y * transformation.M32)) + (z * transformation.M33)) + (d * transformation.M34);
@@ -711,13 +711,13 @@ namespace Engine.Mathematics
         /// <param name="planes">The array of normalized planes to transform.</param>
         /// <param name="transformation">The transformation matrix.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="planes"/> is <c>null</c>.</exception>
-        public static void Transform(Plane[] planes, ref Matrix4x4 transformation)
+        public static void Transform(Plane[] planes, in Matrix4x4 transformation)
         {
             ArgumentNullException.ThrowIfNull(planes);
 
             for (int i = 0; i < planes.Length; ++i)
             {
-                Transform(ref planes[i], ref transformation, out planes[i]);
+                Transform(in planes[i], in transformation, out planes[i]);
             }
         }
 
@@ -736,13 +736,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Plane left, Plane right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Plane left, Plane right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -786,7 +786,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Plane value)
+        public readonly bool Equals(in Plane value)
         {
             return NearEqual(this, value);
         }
@@ -794,7 +794,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Plane value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -802,7 +802,7 @@ namespace Engine.Mathematics
             if (obj is not Plane) return false;
 
             var strongValue = (Plane)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

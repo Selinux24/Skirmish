@@ -184,7 +184,7 @@ namespace TerrainSamples.SceneModularDungeon
                 var from = rat.Manipulator.Position;
                 var to = ratController.Last;
 
-                CalcPath(ratAgentType, ref from, ref to);
+                CalcPath(ratAgentType, in from, in to);
             }
 
             debugDrawers.DrawGraph();
@@ -666,7 +666,7 @@ namespace TerrainSamples.SceneModularDungeon
                     if (item.CurrentState == "close")
                     {
                         var obb = o.Item.GetOrientedBoundingBox();
-                        o.Index = AddObstacle(ref obb);
+                        o.Index = AddObstacle(in obb);
                         o.Bounds = obb;
                     }
                 }
@@ -847,7 +847,7 @@ namespace TerrainSamples.SceneModularDungeon
 
                 rat.Manipulator.SetPosition(from);
 
-                if (CalcPath(ratAgentType, ref from, ref to))
+                if (CalcPath(ratAgentType, in from, in to))
                 {
                     ratController.UpdateManipulator(gameTime, rat.Manipulator);
 
@@ -861,9 +861,9 @@ namespace TerrainSamples.SceneModularDungeon
                 debugDrawers.DrawModel(rat);
             }
         }
-        private bool CalcPath(AgentType agent, ref Vector3 from, ref Vector3 to)
+        private bool CalcPath(AgentType agent, in Vector3 from, in Vector3 to)
         {
-            var path = FindPath(agent, ref from, ref to);
+            var path = FindPath(agent, in from, in to);
             if (!(path?.Count > 0))
             {
                 return false;
@@ -904,11 +904,11 @@ namespace TerrainSamples.SceneModularDungeon
                 .Where(i =>
                 {
                     var bbox = i.Instance.GetBoundingBox();
-                    return Camera.Frustum.Contains(ref bbox) != ContainmentType.Disjoint;
+                    return Camera.Frustum.Contains(in bbox) != ContainmentType.Disjoint;
                 })
                 .Where(i =>
                 {
-                    if (i.Instance.PickNearest(ref ray, out _))
+                    if (i.Instance.PickNearest(in ray, out _))
                     {
                         return true;
                     }
@@ -921,7 +921,7 @@ namespace TerrainSamples.SceneModularDungeon
 
                         var sBbox = new BoundingBox(center - extents, center + extents);
                         Ray pRay = ray;
-                        return sBbox.Intersects(ref pRay, out float _);
+                        return sBbox.Intersects(in pRay, out float _);
                     }
                 })
                 .ToList();
@@ -946,7 +946,7 @@ namespace TerrainSamples.SceneModularDungeon
         }
         private static float CalcItemPickingDistance(PickingRay ray, Item item)
         {
-            if (item.Instance.PickNearest(ref ray, out var res))
+            if (item.Instance.PickNearest(in ray, out var res))
             {
                 return res.Distance;
             }
@@ -954,7 +954,7 @@ namespace TerrainSamples.SceneModularDungeon
             {
                 var sph = item.Instance.GetBoundingSphere();
                 Ray r = ray;
-                Collision.ClosestPointInRay(ref r, ref sph.Center, out float distance, out _);
+                Collision.ClosestPointInRay(in r, in sph.Center, out float distance, out _);
                 return distance;
             }
         }
@@ -1398,7 +1398,7 @@ namespace TerrainSamples.SceneModularDungeon
             {
                 var obb = item.GetOrientedBoundingBox();
 
-                int index = AddObstacle(ref obb);
+                int index = AddObstacle(in obb);
                 if (index >= 0)
                 {
                     obstacles.Add(new ObstacleInfo { Index = index, Item = item, Bounds = obb });
@@ -1413,7 +1413,7 @@ namespace TerrainSamples.SceneModularDungeon
                 var center = human[i].Manipulator.Position + (Vector3.Up * h * 0.5f);
                 var bc = new BoundingCylinder(center, r, h);
 
-                int index = AddObstacle(ref bc);
+                int index = AddObstacle(in bc);
                 if (index >= 0)
                 {
                     obstacles.Add(new ObstacleInfo { Index = index, Item = human[i], Bounds = bc });

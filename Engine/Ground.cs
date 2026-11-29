@@ -52,19 +52,19 @@ namespace Engine
         }
 
         /// <inheritdoc/>
-        public bool PickNearest(ref PickingRay ray, out PickingResult<Triangle> result)
+        public bool PickNearest(in PickingRay ray, out PickingResult<Triangle> result)
         {
-            return GroundPickingQuadtree?.PickNearest(ref ray, out result) ?? RayPickingHelper.PickNearest(this, ref ray, out result);
+            return GroundPickingQuadtree?.PickNearest(in ray, out result) ?? RayPickingHelper.PickNearest(this, in ray, out result);
         }
         /// <inheritdoc/>
-        public bool PickFirst(ref PickingRay ray, out PickingResult<Triangle> result)
+        public bool PickFirst(in PickingRay ray, out PickingResult<Triangle> result)
         {
-            return GroundPickingQuadtree?.PickFirst(ref ray, out result) ?? RayPickingHelper.PickFirst(this, ref ray, out result);
+            return GroundPickingQuadtree?.PickFirst(in ray, out result) ?? RayPickingHelper.PickFirst(this, in ray, out result);
         }
         /// <inheritdoc/>
-        public bool PickAll(ref PickingRay ray, out PickingResult<Triangle>[] results)
+        public bool PickAll(in PickingRay ray, out PickingResult<Triangle>[] results)
         {
-            return GroundPickingQuadtree?.PickAll(ref ray, out results) ?? RayPickingHelper.PickAll(this, ref ray, out results);
+            return GroundPickingQuadtree?.PickAll(in ray, out results) ?? RayPickingHelper.PickAll(this, in ray, out results);
         }
 
         /// <inheritdoc/>
@@ -123,7 +123,7 @@ namespace Engine
                 // Brute force
                 var mesh = GetGeometry(PickingMode.Picking);
 
-                return Collision.SphereIntersectsMesh(ref sphere.Sphere, mesh, out result);
+                return Collision.SphereIntersectsMesh(in sphere.Sphere, mesh, out result);
             }
 
             result = PickingResult<Triangle>.Empty;
@@ -139,7 +139,7 @@ namespace Engine
             float minDistance = float.MaxValue;
             foreach (var node in nodes)
             {
-                if (Collision.SphereIntersectsMesh(ref sphere.Sphere, node.Items, out var res))
+                if (Collision.SphereIntersectsMesh(in sphere.Sphere, node.Items, out var res))
                 {
                     intersects = true;
 

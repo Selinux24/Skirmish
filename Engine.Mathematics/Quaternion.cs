@@ -363,7 +363,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first quaternion to add.</param>
         /// <param name="right">The second quaternion to add.</param>
         /// <param name="result">When the method completes, contains the sum of the two quaternions.</param>
-        public static void Add(ref Quaternion left, ref Quaternion right, out Quaternion result)
+        public static void Add(in Quaternion left, in Quaternion right, out Quaternion result)
         {
             result.X = left.X + right.X;
             result.Y = left.Y + right.Y;
@@ -378,7 +378,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two quaternions.</returns>
         public static Quaternion Add(Quaternion left, Quaternion right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
 
@@ -388,7 +388,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first quaternion to subtract.</param>
         /// <param name="right">The second quaternion to subtract.</param>
         /// <param name="result">When the method completes, contains the difference of the two quaternions.</param>
-        public static void Subtract(ref Quaternion left, ref Quaternion right, out Quaternion result)
+        public static void Subtract(in Quaternion left, in Quaternion right, out Quaternion result)
         {
             result.X = left.X - right.X;
             result.Y = left.Y - right.Y;
@@ -403,7 +403,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two quaternions.</returns>
         public static Quaternion Subtract(Quaternion left, Quaternion right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
 
@@ -413,7 +413,7 @@ namespace Engine.Mathematics
         /// <param name="value">The quaternion to scale.</param>
         /// <param name="scale">The amount by which to scale the quaternion.</param>
         /// <param name="result">When the method completes, contains the scaled quaternion.</param>
-        public static void Multiply(ref Quaternion value, float scale, out Quaternion result)
+        public static void Multiply(in Quaternion value, float scale, out Quaternion result)
         {
             result.X = value.X * scale;
             result.Y = value.Y * scale;
@@ -428,7 +428,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled quaternion.</returns>
         public static Quaternion Multiply(Quaternion value, float scale)
         {
-            Multiply(ref value, scale, out var result);
+            Multiply(in value, scale, out var result);
             return result;
         }
 
@@ -438,7 +438,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first quaternion to multiply.</param>
         /// <param name="right">The second quaternion to multiply.</param>
         /// <param name="result">When the method completes, contains the multiplied quaternion.</param>
-        public static void Multiply(ref Quaternion left, ref Quaternion right, out Quaternion result)
+        public static void Multiply(in Quaternion left, in Quaternion right, out Quaternion result)
         {
             float lx = left.X;
             float ly = left.Y;
@@ -465,7 +465,7 @@ namespace Engine.Mathematics
         /// <returns>The multiplied quaternion.</returns>
         public static Quaternion Multiply(Quaternion left, Quaternion right)
         {
-            Multiply(ref left, ref right, out var result);
+            Multiply(in left, in right, out var result);
             return result;
         }
 
@@ -474,7 +474,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The quaternion to negate.</param>
         /// <param name="result">When the method completes, contains a quaternion facing in the opposite direction.</param>
-        public static void Negate(ref Quaternion value, out Quaternion result)
+        public static void Negate(in Quaternion value, out Quaternion result)
         {
             result.X = -value.X;
             result.Y = -value.Y;
@@ -488,7 +488,7 @@ namespace Engine.Mathematics
         /// <returns>A quaternion facing in the opposite direction.</returns>
         public static Quaternion Negate(Quaternion value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -501,11 +501,11 @@ namespace Engine.Mathematics
         /// <param name="amount1">Barycentric coordinate b2, which expresses the weighting factor toward vertex 2 (specified in <paramref name="value2"/>).</param>
         /// <param name="amount2">Barycentric coordinate b3, which expresses the weighting factor toward vertex 3 (specified in <paramref name="value3"/>).</param>
         /// <param name="result">When the method completes, contains a new <see cref="Quaternion"/> containing the 4D Cartesian coordinates of the specified point.</param>
-        public static void Barycentric(ref Quaternion value1, ref Quaternion value2, ref Quaternion value3, float amount1, float amount2, out Quaternion result)
+        public static void Barycentric(in Quaternion value1, in Quaternion value2, in Quaternion value3, float amount1, float amount2, out Quaternion result)
         {
-            Slerp(ref value1, ref value2, amount1 + amount2, out var start);
-            Slerp(ref value1, ref value3, amount1 + amount2, out var end);
-            Slerp(ref start, ref end, amount2 / (amount1 + amount2), out result);
+            Slerp(in value1, in value2, amount1 + amount2, out var start);
+            Slerp(in value1, in value3, amount1 + amount2, out var end);
+            Slerp(in start, in end, amount2 / (amount1 + amount2), out result);
         }
         /// <summary>
         /// Returns a <see cref="Quaternion"/> containing the 4D Cartesian coordinates of a point specified in Barycentric coordinates relative to a 2D triangle.
@@ -518,7 +518,7 @@ namespace Engine.Mathematics
         /// <returns>A new <see cref="Quaternion"/> containing the 4D Cartesian coordinates of the specified point.</returns>
         public static Quaternion Barycentric(Quaternion value1, Quaternion value2, Quaternion value3, float amount1, float amount2)
         {
-            Barycentric(ref value1, ref value2, ref value3, amount1, amount2, out var result);
+            Barycentric(in value1, in value2, in value3, amount1, amount2, out var result);
             return result;
         }
 
@@ -527,7 +527,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The quaternion to conjugate.</param>
         /// <param name="result">When the method completes, contains the conjugated quaternion.</param>
-        public static void Conjugate(ref Quaternion value, out Quaternion result)
+        public static void Conjugate(in Quaternion value, out Quaternion result)
         {
             result.X = -value.X;
             result.Y = -value.Y;
@@ -541,7 +541,7 @@ namespace Engine.Mathematics
         /// <returns>The conjugated quaternion.</returns>
         public static Quaternion Conjugate(Quaternion value)
         {
-            Conjugate(ref value, out var result);
+            Conjugate(in value, out var result);
             return result;
         }
 
@@ -551,7 +551,7 @@ namespace Engine.Mathematics
         /// <param name="left">First source quaternion.</param>
         /// <param name="right">Second source quaternion.</param>
         /// <param name="result">When the method completes, contains the dot product of the two quaternions.</param>
-        public static void Dot(ref Quaternion left, ref Quaternion right, out float result)
+        public static void Dot(in Quaternion left, in Quaternion right, out float result)
         {
             result = (left.X * right.X) + (left.Y * right.Y) + (left.Z * right.Z) + (left.W * right.W);
         }
@@ -563,7 +563,7 @@ namespace Engine.Mathematics
         /// <returns>The dot product of the two quaternions.</returns>
         public static float Dot(Quaternion left, Quaternion right)
         {
-            Dot(ref left, ref right, out var result);
+            Dot(in left, in right, out var result);
             return result;
         }
 
@@ -572,7 +572,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The quaternion to exponentiate.</param>
         /// <param name="result">When the method completes, contains the exponentiated quaternion.</param>
-        public static void Exponential(ref Quaternion value, out Quaternion result)
+        public static void Exponential(in Quaternion value, out Quaternion result)
         {
             float angle = MathF.Sqrt((value.X * value.X) + (value.Y * value.Y) + (value.Z * value.Z));
             float sin = MathF.Sin(angle);
@@ -598,7 +598,7 @@ namespace Engine.Mathematics
         /// <returns>The exponentiated quaternion.</returns>
         public static Quaternion Exponential(Quaternion value)
         {
-            Exponential(ref value, out var result);
+            Exponential(in value, out var result);
             return result;
         }
 
@@ -607,7 +607,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The quaternion to conjugate and renormalize.</param>
         /// <param name="result">When the method completes, contains the conjugated and renormalized quaternion.</param>
-        public static void Invert(ref Quaternion value, out Quaternion result)
+        public static void Invert(in Quaternion value, out Quaternion result)
         {
             result = value;
             result.Invert();
@@ -619,7 +619,7 @@ namespace Engine.Mathematics
         /// <returns>The conjugated and renormalized quaternion.</returns>
         public static Quaternion Invert(Quaternion value)
         {
-            Invert(ref value, out var result);
+            Invert(in value, out var result);
             return result;
         }
 
@@ -635,7 +635,7 @@ namespace Engine.Mathematics
         /// <code>start + (end - start) * amount</code>
         /// Passing <paramref name="amount"/> a value of 0 will cause <paramref name="start"/> to be returned; a value of 1 will cause <paramref name="end"/> to be returned. 
         /// </remarks>
-        public static void Lerp(ref Quaternion start, ref Quaternion end, float amount, out Quaternion result)
+        public static void Lerp(in Quaternion start, in Quaternion end, float amount, out Quaternion result)
         {
             float inverse = 1.0f - amount;
 
@@ -670,7 +670,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Quaternion Lerp(Quaternion start, Quaternion end, float amount)
         {
-            Lerp(ref start, ref end, amount, out var result);
+            Lerp(in start, in end, amount, out var result);
             return result;
         }
 
@@ -679,7 +679,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The quaternion whose logarithm will be calculated.</param>
         /// <param name="result">When the method completes, contains the natural logarithm of the quaternion.</param>
-        public static void Logarithm(ref Quaternion value, out Quaternion result)
+        public static void Logarithm(in Quaternion value, out Quaternion result)
         {
             if (Math.Abs(value.W) < 1.0)
             {
@@ -712,7 +712,7 @@ namespace Engine.Mathematics
         /// <returns>The natural logarithm of the quaternion.</returns>
         public static Quaternion Logarithm(Quaternion value)
         {
-            Logarithm(ref value, out var result);
+            Logarithm(in value, out var result);
             return result;
         }
 
@@ -721,7 +721,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The quaternion to normalize.</param>
         /// <param name="result">When the method completes, contains the normalized quaternion.</param>
-        public static void Normalize(ref Quaternion value, out Quaternion result)
+        public static void Normalize(in Quaternion value, out Quaternion result)
         {
             Quaternion temp = value;
             result = temp;
@@ -734,7 +734,7 @@ namespace Engine.Mathematics
         /// <returns>The normalized quaternion.</returns>
         public static Quaternion Normalize(Quaternion value)
         {
-            Normalize(ref value, out var result);
+            Normalize(in value, out var result);
             return result;
         }
 
@@ -745,7 +745,7 @@ namespace Engine.Mathematics
         /// <param name="to">To</param>
         /// <param name="maxDelta">Maximum radians</param>
         /// <param name="result">Gets the quaternion between from and to quaternions traveling maxDelta radians</param>
-        public static void RotateTowards(ref Quaternion from, ref Quaternion to, float maxDelta, out Quaternion result)
+        public static void RotateTowards(in Quaternion from, in Quaternion to, float maxDelta, out Quaternion result)
         {
             float angle = GetAngle(from, to);
             if (MathUtils.IsZero(angle))
@@ -767,7 +767,7 @@ namespace Engine.Mathematics
         /// <returns>Gets the quaternion between from and to quaternions traveling maxDelta radians</returns>
         public static Quaternion RotateTowards(Quaternion from, Quaternion to, float maxDelta)
         {
-            RotateTowards(ref from, ref to, maxDelta, out var result);
+            RotateTowards(in from, in to, maxDelta, out var result);
             return result;
         }
 
@@ -777,7 +777,7 @@ namespace Engine.Mathematics
         /// <param name="direction">Direction vector</param>
         /// <param name="up">Up vector</param>
         /// <param name="result">Returns a rotation quaternion</param>
-        public static void RotateFromDirection(ref Vector3 direction, ref Vector3 up, out Quaternion result)
+        public static void RotateFromDirection(in Vector3 direction, in Vector3 up, out Quaternion result)
         {
             var a = Vector3.Cross(direction, up);
             var w = MathF.Sqrt(direction.LengthSquared() * up.LengthSquared() + Vector3.Dot(direction, up));
@@ -791,7 +791,7 @@ namespace Engine.Mathematics
         /// <returns>Returns a rotation quaternion</returns>
         public static Quaternion RotateFromDirection(Vector3 direction, Vector3 up)
         {
-            RotateFromDirection(ref direction, ref up, out var result);
+            RotateFromDirection(in direction, in up, out var result);
             return result;
         }
 
@@ -801,7 +801,7 @@ namespace Engine.Mathematics
         /// <param name="axis">The axis of rotation.</param>
         /// <param name="angle">The angle of rotation.</param>
         /// <param name="result">When the method completes, contains the newly created quaternion.</param>
-        public static void RotationAxis(ref Vector3 axis, float angle, out Quaternion result)
+        public static void RotationAxis(in Vector3 axis, float angle, out Quaternion result)
         {
             Vector3 normalized = Vector3.Normalize(axis);
 
@@ -822,7 +822,7 @@ namespace Engine.Mathematics
         /// <returns>The newly created quaternion.</returns>
         public static Quaternion RotationAxis(Vector3 axis, float angle)
         {
-            RotationAxis(ref axis, angle, out var result);
+            RotationAxis(in axis, angle, out var result);
             return result;
         }
 
@@ -831,7 +831,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="matrix">The rotation matrix.</param>
         /// <param name="result">When the method completes, contains the newly created quaternion.</param>
-        public static void RotationMatrix(ref Matrix4x4 matrix, out Quaternion result)
+        public static void RotationMatrix(in Matrix4x4 matrix, out Quaternion result)
         {
             float sqrt;
             float half;
@@ -885,7 +885,7 @@ namespace Engine.Mathematics
         /// <returns>The newly created quaternion.</returns>
         public static Quaternion RotationMatrix(Matrix4x4 matrix)
         {
-            RotationMatrix(ref matrix, out var result);
+            RotationMatrix(in matrix, out var result);
             return result;
         }
 
@@ -894,7 +894,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="matrix">The rotation matrix.</param>
         /// <param name="result">When the method completes, contains the newly created quaternion.</param>
-        public static void RotationMatrix(ref Matrix3x3 matrix, out Quaternion result)
+        public static void RotationMatrix(in Matrix3x3 matrix, out Quaternion result)
         {
             float sqrt;
             float half;
@@ -948,7 +948,7 @@ namespace Engine.Mathematics
         /// <returns>The newly created quaternion.</returns>
         public static Quaternion RotationMatrix(Matrix3x3 matrix)
         {
-            RotationMatrix(ref matrix, out var result);
+            RotationMatrix(in matrix, out var result);
             return result;
         }
 
@@ -959,10 +959,10 @@ namespace Engine.Mathematics
         /// <param name="target">The camera look-at target.</param>
         /// <param name="up">The camera's up vector.</param>
         /// <param name="result">When the method completes, contains the created look-at quaternion.</param>
-        public static void LookAtLH(ref Vector3 eye, ref Vector3 target, ref Vector3 up, out Quaternion result)
+        public static void LookAtLH(in Vector3 eye, in Vector3 target, in Vector3 up, out Quaternion result)
         {
-            Matrix3x3.LookAtLH(ref eye, ref target, ref up, out var matrix);
-            RotationMatrix(ref matrix, out result);
+            Matrix3x3.LookAtLH(in eye, in target, in up, out var matrix);
+            RotationMatrix(in matrix, out result);
         }
         /// <summary>
         /// Creates a left-handed, look-at quaternion.
@@ -973,7 +973,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at quaternion.</returns>
         public static Quaternion LookAtLH(Vector3 eye, Vector3 target, Vector3 up)
         {
-            LookAtLH(ref eye, ref target, ref up, out var result);
+            LookAtLH(in eye, in target, in up, out var result);
             return result;
         }
         /// <summary>
@@ -984,14 +984,16 @@ namespace Engine.Mathematics
         /// <param name="up">The camera's up vector.</param>
         /// <param name="axis">Relative rotation axis</param>
         /// <param name="result">When the method completes, contains the created look-at quaternion.</param>
-        public static void LookAtLH(ref Vector3 eye, ref Vector3 target, ref Vector3 up, Axis axis, out Quaternion result)
+        public static void LookAtLH(in Vector3 eye, in Vector3 target, in Vector3 up, Axis axis, out Quaternion result)
         {
             if (MathUtils.IsOne(Vector3.Dot(Vector3.Up, Vector3.Normalize(eye - target))))
             {
-                up = Vector3.Left;
+                result = Invert(LookAtLH(target, eye, Vector3.Left));
             }
-
-            result = Invert(LookAtLH(target, eye, up));
+            else
+            {
+                result = Invert(LookAtLH(target, eye, up));
+            }
 
             if (axis != Mathematics.Axis.None)
             {
@@ -1008,7 +1010,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at quaternion.</returns>
         public static Quaternion LookAtLH(Vector3 eye, Vector3 target, Vector3 up, Axis axis)
         {
-            LookAtLH(ref eye, ref target, ref up, axis, out var result);
+            LookAtLH(in eye, in target, in up, axis, out var result);
             return result;
         }
 
@@ -1018,10 +1020,10 @@ namespace Engine.Mathematics
         /// <param name="forward">The camera's forward direction.</param>
         /// <param name="up">The camera's up vector.</param>
         /// <param name="result">When the method completes, contains the created look-at quaternion.</param>
-        public static void RotationLookAtLH(ref Vector3 forward, ref Vector3 up, out Quaternion result)
+        public static void RotationLookAtLH(in Vector3 forward, in Vector3 up, out Quaternion result)
         {
             Vector3 eye = Vector3.Zero;
-            LookAtLH(ref eye, ref forward, ref up, out result);
+            LookAtLH(in eye, in forward, in up, out result);
         }
         /// <summary>
         /// Creates a left-handed, look-at quaternion.
@@ -1031,7 +1033,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at quaternion.</returns>
         public static Quaternion RotationLookAtLH(Vector3 forward, Vector3 up)
         {
-            RotationLookAtLH(ref forward, ref up, out var result);
+            RotationLookAtLH(in forward, in up, out var result);
             return result;
         }
 
@@ -1042,10 +1044,10 @@ namespace Engine.Mathematics
         /// <param name="target">The camera look-at target.</param>
         /// <param name="up">The camera's up vector.</param>
         /// <param name="result">When the method completes, contains the created look-at quaternion.</param>
-        public static void LookAtRH(ref Vector3 eye, ref Vector3 target, ref Vector3 up, out Quaternion result)
+        public static void LookAtRH(in Vector3 eye, in Vector3 target, in Vector3 up, out Quaternion result)
         {
-            Matrix3x3.LookAtRH(ref eye, ref target, ref up, out var matrix);
-            RotationMatrix(ref matrix, out result);
+            Matrix3x3.LookAtRH(in eye, in target, in up, out var matrix);
+            RotationMatrix(in matrix, out result);
         }
         /// <summary>
         /// Creates a right-handed, look-at quaternion.
@@ -1056,7 +1058,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at quaternion.</returns>
         public static Quaternion LookAtRH(Vector3 eye, Vector3 target, Vector3 up)
         {
-            LookAtRH(ref eye, ref target, ref up, out var result);
+            LookAtRH(in eye, in target, in up, out var result);
             return result;
         }
 
@@ -1066,10 +1068,10 @@ namespace Engine.Mathematics
         /// <param name="forward">The camera's forward direction.</param>
         /// <param name="up">The camera's up vector.</param>
         /// <param name="result">When the method completes, contains the created look-at quaternion.</param>
-        public static void RotationLookAtRH(ref Vector3 forward, ref Vector3 up, out Quaternion result)
+        public static void RotationLookAtRH(in Vector3 forward, in Vector3 up, out Quaternion result)
         {
             Vector3 eye = Vector3.Zero;
-            LookAtRH(ref eye, ref forward, ref up, out result);
+            LookAtRH(in eye, in forward, in up, out result);
         }
         /// <summary>
         /// Creates a right-handed, look-at quaternion.
@@ -1079,7 +1081,7 @@ namespace Engine.Mathematics
         /// <returns>The created look-at quaternion.</returns>
         public static Quaternion RotationLookAtRH(Vector3 forward, Vector3 up)
         {
-            RotationLookAtRH(ref forward, ref up, out var result);
+            RotationLookAtRH(in forward, in up, out var result);
             return result;
         }
 
@@ -1091,10 +1093,10 @@ namespace Engine.Mathematics
         /// <param name="cameraUpVector">The up vector of the camera.</param>
         /// <param name="cameraForwardVector">The forward vector of the camera.</param>
         /// <param name="result">When the method completes, contains the created billboard quaternion.</param>
-        public static void BillboardLH(ref Vector3 objectPosition, ref Vector3 cameraPosition, ref Vector3 cameraUpVector, ref Vector3 cameraForwardVector, out Quaternion result)
+        public static void BillboardLH(in Vector3 objectPosition, in Vector3 cameraPosition, in Vector3 cameraUpVector, in Vector3 cameraForwardVector, out Quaternion result)
         {
-            Matrix3x3.BillboardLH(ref objectPosition, ref cameraPosition, ref cameraUpVector, ref cameraForwardVector, out var matrix);
-            RotationMatrix(ref matrix, out result);
+            Matrix3x3.BillboardLH(in objectPosition, in cameraPosition, in cameraUpVector, in cameraForwardVector, out var matrix);
+            RotationMatrix(in matrix, out result);
         }
         /// <summary>
         /// Creates a left-handed spherical billboard that rotates around a specified object position.
@@ -1106,7 +1108,7 @@ namespace Engine.Mathematics
         /// <returns>The created billboard quaternion.</returns>
         public static Quaternion BillboardLH(Vector3 objectPosition, Vector3 cameraPosition, Vector3 cameraUpVector, Vector3 cameraForwardVector)
         {
-            BillboardLH(ref objectPosition, ref cameraPosition, ref cameraUpVector, ref cameraForwardVector, out var result);
+            BillboardLH(in objectPosition, in cameraPosition, in cameraUpVector, in cameraForwardVector, out var result);
             return result;
         }
 
@@ -1118,10 +1120,10 @@ namespace Engine.Mathematics
         /// <param name="cameraUpVector">The up vector of the camera.</param>
         /// <param name="cameraForwardVector">The forward vector of the camera.</param>
         /// <param name="result">When the method completes, contains the created billboard quaternion.</param>
-        public static void BillboardRH(ref Vector3 objectPosition, ref Vector3 cameraPosition, ref Vector3 cameraUpVector, ref Vector3 cameraForwardVector, out Quaternion result)
+        public static void BillboardRH(in Vector3 objectPosition, in Vector3 cameraPosition, in Vector3 cameraUpVector, in Vector3 cameraForwardVector, out Quaternion result)
         {
-            Matrix3x3.BillboardRH(ref objectPosition, ref cameraPosition, ref cameraUpVector, ref cameraForwardVector, out var matrix);
-            RotationMatrix(ref matrix, out result);
+            Matrix3x3.BillboardRH(in objectPosition, in cameraPosition, in cameraUpVector, in cameraForwardVector, out var matrix);
+            RotationMatrix(in matrix, out result);
         }
         /// <summary>
         /// Creates a right-handed spherical billboard that rotates around a specified object position.
@@ -1133,7 +1135,7 @@ namespace Engine.Mathematics
         /// <returns>The created billboard quaternion.</returns>
         public static Quaternion BillboardRH(Vector3 objectPosition, Vector3 cameraPosition, Vector3 cameraUpVector, Vector3 cameraForwardVector)
         {
-            BillboardRH(ref objectPosition, ref cameraPosition, ref cameraUpVector, ref cameraForwardVector, out var result);
+            BillboardRH(in objectPosition, in cameraPosition, in cameraUpVector, in cameraForwardVector, out var result);
             return result;
         }
 
@@ -1182,9 +1184,9 @@ namespace Engine.Mathematics
         /// <param name="end">End quaternion.</param>
         /// <param name="amount">Value between 0 and 1 indicating the weight of <paramref name="end"/>.</param>
         /// <param name="result">When the method completes, contains the spherical linear interpolation of the two quaternions.</param>
-        public static void Slerp(ref Quaternion start, ref Quaternion end, float amount, out Quaternion result)
+        public static void Slerp(in Quaternion start, in Quaternion end, float amount, out Quaternion result)
         {
-            Dot(ref start, ref end, out float dot);
+            Dot(in start, in end, out float dot);
             bool needFlip = dot < -MathUtils.ZeroTolerance;
             if (needFlip)
             {
@@ -1225,7 +1227,7 @@ namespace Engine.Mathematics
         /// <returns>The spherical linear interpolation of the two quaternions.</returns>
         public static Quaternion Slerp(Quaternion start, Quaternion end, float amount)
         {
-            Slerp(ref start, ref end, amount, out var result);
+            Slerp(in start, in end, amount, out var result);
             return result;
         }
 
@@ -1238,11 +1240,11 @@ namespace Engine.Mathematics
         /// <param name="value4">Fourth source quaternion.</param>
         /// <param name="amount">Value between 0 and 1 indicating the weight of interpolation.</param>
         /// <param name="result">When the method completes, contains the spherical quadrangle interpolation of the quaternions.</param>
-        public static void Squad(ref Quaternion value1, ref Quaternion value2, ref Quaternion value3, ref Quaternion value4, float amount, out Quaternion result)
+        public static void Squad(in Quaternion value1, in Quaternion value2, in Quaternion value3, in Quaternion value4, float amount, out Quaternion result)
         {
-            Slerp(ref value1, ref value4, amount, out var start);
-            Slerp(ref value2, ref value3, amount, out var end);
-            Slerp(ref start, ref end, 2.0f * amount * (1.0f - amount), out result);
+            Slerp(in value1, in value4, amount, out var start);
+            Slerp(in value2, in value3, amount, out var end);
+            Slerp(in start, in end, 2.0f * amount * (1.0f - amount), out result);
         }
         /// <summary>
         /// Interpolates between quaternions, using spherical quadrangle interpolation.
@@ -1255,7 +1257,7 @@ namespace Engine.Mathematics
         /// <returns>The spherical quadrangle interpolation of the quaternions.</returns>
         public static Quaternion Squad(Quaternion value1, Quaternion value2, Quaternion value3, Quaternion value4, float amount)
         {
-            Squad(ref value1, ref value2, ref value3, ref value4, amount, out var result);
+            Squad(in value1, in value2, in value3, in value4, amount, out var result);
             return result;
         }
 
@@ -1274,8 +1276,8 @@ namespace Engine.Mathematics
             var q3 = (value3 + value4).LengthSquared() < (value3 - value4).LengthSquared() ? -value4 : value4;
             var q1 = value2;
 
-            Exponential(ref q1, out var q1Exp);
-            Exponential(ref q2, out var q2Exp);
+            Exponential(in q1, out var q1Exp);
+            Exponential(in q2, out var q2Exp);
 
             return
             [
@@ -1291,9 +1293,9 @@ namespace Engine.Mathematics
         /// <param name="left">Left quaternion</param>
         /// <param name="right">Right quaternion</param>
         /// <param name="result">The angle value in radians</param>
-        public static void GetAngle(ref Quaternion left, ref Quaternion right, out float result)
+        public static void GetAngle(in Quaternion left, in Quaternion right, out float result)
         {
-            Dot(ref left, ref right, out float dot);
+            Dot(in left, in right, out float dot);
 
             result = MathF.Acos(MathF.Min(MathF.Abs(dot), 1f)) * 2f;
         }
@@ -1305,7 +1307,7 @@ namespace Engine.Mathematics
         /// <returns>Returns the angle value in radians</returns>
         public static float GetAngle(Quaternion left, Quaternion right)
         {
-            GetAngle(ref left, ref right, out float result);
+            GetAngle(in left, in right, out float result);
             return result;
         }
 
@@ -1317,7 +1319,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two quaternions.</returns>
         public static Quaternion operator +(Quaternion left, Quaternion right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1328,7 +1330,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two quaternions.</returns>
         public static Quaternion operator -(Quaternion left, Quaternion right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -1338,7 +1340,7 @@ namespace Engine.Mathematics
         /// <returns>A quaternion facing in the opposite direction.</returns>
         public static Quaternion operator -(Quaternion value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -1349,7 +1351,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled quaternion.</returns>
         public static Quaternion operator *(float scale, Quaternion value)
         {
-            Multiply(ref value, scale, out var result);
+            Multiply(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -1360,7 +1362,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled quaternion.</returns>
         public static Quaternion operator *(Quaternion value, float scale)
         {
-            Multiply(ref value, scale, out var result);
+            Multiply(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -1371,7 +1373,7 @@ namespace Engine.Mathematics
         /// <returns>The multiplied quaternion.</returns>
         public static Quaternion operator *(Quaternion left, Quaternion right)
         {
-            Multiply(ref left, ref right, out var result);
+            Multiply(in left, in right, out var result);
             return result;
         }
 
@@ -1379,13 +1381,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Quaternion left, Quaternion right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Quaternion left, Quaternion right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -1442,7 +1444,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Quaternion other)
+        public readonly bool Equals(in Quaternion other)
         {
             return NearEqual(this, other);
         }
@@ -1450,7 +1452,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Quaternion other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -1458,7 +1460,7 @@ namespace Engine.Mathematics
             if (obj is not Quaternion) return false;
 
             var strongValue = (Quaternion)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>
@@ -1468,7 +1470,7 @@ namespace Engine.Mathematics
         /// <param name="right">The right vector.</param>
         /// <param name="epsilon">Toleranze epsilon</param>
         /// <returns><c>true</c> if left and right are near another, <c>false</c> otherwise</returns>
-        public static bool NearEqual(ref Quaternion left, ref Quaternion right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(in Quaternion left, in Quaternion right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(left.X, right.X, epsilon) &&
@@ -1485,7 +1487,7 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if left and right are near another, <c>false</c> otherwise</returns>
         public static bool NearEqual(Quaternion left, Quaternion right, float epsilon = MathUtils.ZeroTolerance)
         {
-            return NearEqual(ref left, ref right, epsilon);
+            return NearEqual(in left, in right, epsilon);
         }
 
         /// <summary>

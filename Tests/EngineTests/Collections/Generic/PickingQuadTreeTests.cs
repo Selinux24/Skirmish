@@ -486,7 +486,7 @@ namespace EngineTests.Collections.Generic
             PickingQuadTree<Triangle> q = new(mesh, options);
 
             //True pick
-            bool picked = q.PickNearest(ref t0PickingRay, out PickingResult<Triangle> t);
+            bool picked = q.PickNearest(in t0PickingRay, out PickingResult<Triangle> t);
             Assert.IsTrue(picked);
             Assert.AreEqual(t0PickingDistance, t.Distance);
             Assert.AreEqual(t0, t.Primitive);
@@ -494,7 +494,7 @@ namespace EngineTests.Collections.Generic
 
             //Short pick
             t0PickingRay.Length = t0PickingDistance * 0.5f;
-            picked = q.PickNearest(ref t0PickingRay, out t);
+            picked = q.PickNearest(in t0PickingRay, out t);
             Assert.IsFalse(picked);
             Assert.AreEqual(float.MaxValue, t.Distance);
         }
@@ -505,7 +505,7 @@ namespace EngineTests.Collections.Generic
             QuadTreeOptions options = new(1);
             PickingQuadTree<Triangle> q = new(mesh, options);
 
-            bool picked = q.PickFirst(ref t1PickingRay, out PickingResult<Triangle> t);
+            bool picked = q.PickFirst(in t1PickingRay, out PickingResult<Triangle> t);
 
             Assert.IsTrue(picked);
             Assert.AreEqual(t1PickingDistance0, t.Distance, 0.0001f);
@@ -514,7 +514,7 @@ namespace EngineTests.Collections.Generic
 
             //Short pick
             t1PickingRay.Length = t1PickingDistance0 * 0.5f;
-            picked = q.PickFirst(ref t1PickingRay, out t);
+            picked = q.PickFirst(in t1PickingRay, out t);
             Assert.IsFalse(picked);
             Assert.AreEqual(float.MaxValue, t.Distance);
         }
@@ -525,7 +525,7 @@ namespace EngineTests.Collections.Generic
             QuadTreeOptions options = new(1);
             PickingQuadTree<Triangle> q = new(mesh, options);
 
-            bool picked = q.PickAll(ref t1PickingRay, out PickingResult<Triangle>[] tlist);
+            bool picked = q.PickAll(in t1PickingRay, out PickingResult<Triangle>[] tlist);
             Assert.IsTrue(picked);
             Assert.HasCount(8, tlist);
 
@@ -550,13 +550,13 @@ namespace EngineTests.Collections.Generic
 
             //Short pick
             t1PickingRay.Length = t1PickingDistance0 * 0.5f;
-            picked = q.PickAll(ref t1PickingRay, out tlist);
+            picked = q.PickAll(in t1PickingRay, out tlist);
             Assert.IsFalse(picked);
             Assert.AreSequenceEqual([], tlist.ToArray(), SequenceOrder.InAnyOrder);
 
             //Middle pick
             t1PickingRay.Length = t1PickingDistance1 * 0.5f;
-            picked = q.PickAll(ref t1PickingRay, out tlist);
+            picked = q.PickAll(in t1PickingRay, out tlist);
             Assert.HasCount(3, tlist);
             Assert.IsTrue(picked);
 

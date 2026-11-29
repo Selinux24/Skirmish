@@ -415,7 +415,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(-2, result.Y);
 
-            Vector2I.Add(ref left, ref right, out result);
+            Vector2I.Add(in left, in right, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(-2, result.Y);
         }
@@ -435,7 +435,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(13, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(13, result.Y);
         }
@@ -468,7 +468,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(-12, result.Y);
 
-            Vector2I.Subtract(ref left, ref right, out result);
+            Vector2I.Subtract(in left, in right, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(-12, result.Y);
         }
@@ -488,7 +488,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(1, result.Y);
 
-            Vector2I.Subtract(ref vector, scalar, out result);
+            Vector2I.Subtract(in vector, scalar, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(1, result.Y);
         }
@@ -509,7 +509,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(5, result.Y);
 
-            Vector2I.Subtract(scalar, ref vector, out result);
+            Vector2I.Subtract(scalar, in vector, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(5, result.Y);
         }
@@ -525,7 +525,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(-3, result.Y);
 
-            Vector2I.Negate(ref vector, out result);
+            Vector2I.Negate(in vector, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(-3, result.Y);
         }
@@ -541,7 +541,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
 
-            Vector2I.Negate(ref vector, out result);
+            Vector2I.Negate(in vector, out result);
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
         }
@@ -557,7 +557,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(8, result.Y);
 
-            Vector2I.Abs(ref vector, out result);
+            Vector2I.Abs(in vector, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(8, result.Y);
         }
@@ -573,7 +573,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(3, result.X);
             Assert.AreEqual(7, result.Y);
 
-            Vector2I.Abs(ref vector, out result);
+            Vector2I.Abs(in vector, out result);
             Assert.AreEqual(3, result.X);
             Assert.AreEqual(7, result.Y);
         }
@@ -589,7 +589,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
 
-            Vector2I.Abs(ref vector, out result);
+            Vector2I.Abs(in vector, out result);
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
         }
@@ -606,7 +606,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(5, result.Y);
 
-            Vector2I.Max(ref left, ref right, out result);
+            Vector2I.Max(in left, in right, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(5, result.Y);
         }
@@ -623,7 +623,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(3, result.X);
             Assert.AreEqual(4, result.Y);
 
-            Vector2I.Max(ref left, ref right, out result);
+            Vector2I.Max(in left, in right, out result);
             Assert.AreEqual(3, result.X);
             Assert.AreEqual(4, result.Y);
         }
@@ -640,7 +640,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
 
-            Vector2I.Max(ref left, ref right, out result);
+            Vector2I.Max(in left, in right, out result);
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
         }
@@ -657,7 +657,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-3, result.X);
             Assert.AreEqual(4, result.Y);
 
-            Vector2I.Min(ref left, ref right, out result);
+            Vector2I.Min(in left, in right, out result);
             Assert.AreEqual(-3, result.X);
             Assert.AreEqual(4, result.Y);
         }
@@ -674,7 +674,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-5, result.X);
             Assert.AreEqual(-3, result.Y);
 
-            Vector2I.Min(ref left, ref right, out result);
+            Vector2I.Min(in left, in right, out result);
             Assert.AreEqual(-5, result.X);
             Assert.AreEqual(-3, result.Y);
         }
@@ -695,7 +695,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(int.MaxValue - 10, result.X);
             Assert.AreEqual(int.MinValue + 5, result.Y);
 
-            Vector2I.Subtract(ref left, ref right, out result);
+            Vector2I.Subtract(in left, in right, out result);
             Assert.AreEqual(int.MaxValue - 10, result.X);
             Assert.AreEqual(int.MinValue + 5, result.Y);
         }
@@ -716,7 +716,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(100 - scalar, result.X);
             Assert.AreEqual(200 - scalar, result.Y);
 
-            Vector2I.Subtract(ref vector, scalar, out result);
+            Vector2I.Subtract(in vector, scalar, out result);
             Assert.AreEqual(100 - scalar, result.X);
             Assert.AreEqual(200 - scalar, result.Y);
         }
@@ -733,7 +733,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-3, result.X);
             Assert.AreEqual(-4, result.Y);
 
-            Vector2I.Min(ref left, ref right, out result);
+            Vector2I.Min(in left, in right, out result);
             Assert.AreEqual(-3, result.X);
             Assert.AreEqual(-4, result.Y);
         }
@@ -790,7 +790,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(6, result.Y);
 
-            Vector2I.Add(ref left, ref right, out result);
+            Vector2I.Add(in left, in right, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(6, result.Y);
         }
@@ -811,7 +811,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(105, result.X);
             Assert.AreEqual(-495, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(105, result.X);
             Assert.AreEqual(-495, result.Y);
         }
@@ -832,7 +832,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(107, result.X);
             Assert.AreEqual(-493, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(107, result.X);
             Assert.AreEqual(-493, result.Y);
         }
@@ -853,7 +853,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-93, result.X);
             Assert.AreEqual(-493, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(-93, result.X);
             Assert.AreEqual(-493, result.Y);
         }
@@ -874,7 +874,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-5, result.X);
             Assert.AreEqual(-15, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(-5, result.X);
             Assert.AreEqual(-15, result.Y);
         }
@@ -895,7 +895,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(15, result.X);
             Assert.AreEqual(25, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(15, result.X);
             Assert.AreEqual(25, result.Y);
         }
@@ -916,7 +916,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(7, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(7, result.Y);
         }
@@ -937,7 +937,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(int.MaxValue / 2 + 1, result.X);
             Assert.AreEqual(int.MinValue / 2 + 1, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(int.MaxValue / 2 + 1, result.X);
             Assert.AreEqual(int.MinValue / 2 + 1, result.Y);
         }
@@ -958,7 +958,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(5010, result.X);
             Assert.AreEqual(6010, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(5010, result.X);
             Assert.AreEqual(6010, result.Y);
         }
@@ -979,7 +979,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(5010, result.X);
             Assert.AreEqual(6010, result.Y);
 
-            Vector2I.Subtract(ref vector, scalar, out result);
+            Vector2I.Subtract(in vector, scalar, out result);
             Assert.AreEqual(5010, result.X);
             Assert.AreEqual(6010, result.Y);
         }
@@ -1000,7 +1000,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(-12, result.Y);
 
-            Vector2I.Subtract(ref left, ref right, out result);
+            Vector2I.Subtract(in left, in right, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(-12, result.Y);
         }
@@ -1021,7 +1021,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(1, result.Y);
 
-            Vector2I.Subtract(ref vector, scalar, out result);
+            Vector2I.Subtract(in vector, scalar, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(1, result.Y);
         }
@@ -1086,7 +1086,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(13, result.Y);
 
-            Vector2I.Add(ref vector, scalar, out result);
+            Vector2I.Add(in vector, scalar, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(13, result.Y);
         }
@@ -1107,7 +1107,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(2, result.X);
             Assert.AreEqual(7, result.Y);
 
-            Vector2I.Subtract(ref vector, scalar, out result);
+            Vector2I.Subtract(in vector, scalar, out result);
             Assert.AreEqual(2, result.X);
             Assert.AreEqual(7, result.Y);
         }
@@ -1128,7 +1128,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(-8, result.X);
             Assert.AreEqual(-13, result.Y);
 
-            Vector2I.Subtract(ref vector, scalar, out result);
+            Vector2I.Subtract(in vector, scalar, out result);
             Assert.AreEqual(-8, result.X);
             Assert.AreEqual(-13, result.Y);
         }
@@ -1141,7 +1141,7 @@ namespace Engine.MathematicsTests
             int scalar = 3;
 
             // Assert: (-5-3, -10-3) = (-8, -13)
-            Vector2I.Subtract(ref vector, scalar, out var resultRef);
+            Vector2I.Subtract(in vector, scalar, out var resultRef);
             Assert.AreEqual(-8, resultRef.X);
             Assert.AreEqual(-13, resultRef.Y);
         }
@@ -1154,7 +1154,7 @@ namespace Engine.MathematicsTests
             int scalar = 7;
 
             // Assert: (5-7, 10-7) = (-2, 3)
-            Vector2I.Subtract(ref vector, scalar, out var resultRef);
+            Vector2I.Subtract(in vector, scalar, out var resultRef);
             Assert.AreEqual(-2, resultRef.X);
             Assert.AreEqual(3, resultRef.Y);
         }
@@ -1180,7 +1180,7 @@ namespace Engine.MathematicsTests
             var vectorRef = new Vector2I(3, -8);
 
             // Assert: (7-3, 7-(-8)) = (4, 15)
-            Vector2I.Subtract(scalar, ref vectorRef, out var resultRef);
+            Vector2I.Subtract(scalar, in vectorRef, out var resultRef);
             Assert.AreEqual(4, resultRef.X);
             Assert.AreEqual(15, resultRef.Y);
         }
@@ -1193,7 +1193,7 @@ namespace Engine.MathematicsTests
             var vectorRef = new Vector2I(3, 8);
 
             // Assert: (7-3, 7-8) = (4, -1)
-            Vector2I.Subtract(scalar, ref vectorRef, out var resultRef);
+            Vector2I.Subtract(scalar, in vectorRef, out var resultRef);
             Assert.AreEqual(4, resultRef.X);
             Assert.AreEqual(-1, resultRef.Y);
         }
@@ -1232,7 +1232,7 @@ namespace Engine.MathematicsTests
             int scalar = 5;
 
             // Assert: (0-5, 0-5) = (-5, -5)
-            Vector2I.Subtract(ref vector, scalar, out var resultRef);
+            Vector2I.Subtract(in vector, scalar, out var resultRef);
             Assert.AreEqual(-5, resultRef.X);
             Assert.AreEqual(-5, resultRef.Y);
         }
@@ -1323,7 +1323,7 @@ namespace Engine.MathematicsTests
             var vector2 = new Vector2I(3, 7);
 
             // Assert: two different vectors should not be equal via Equals method
-            Assert.IsFalse(vector1.Equals(ref vector2));
+            Assert.IsFalse(vector1.Equals(in vector2));
             Assert.IsFalse(vector1.Equals(vector2));
         }
 

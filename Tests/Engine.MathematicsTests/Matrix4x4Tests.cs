@@ -283,7 +283,7 @@ namespace Engine.MathematicsTests
             var matrix = Matrix4x4.Scaling(2f, 3f, 4f);
             matrix.Invert();
             var expected = Matrix4x4.Scaling(0.5f, 1f / 3f, 0.25f);
-            Assert.IsTrue(Matrix4x4.NearEqual(ref matrix, ref expected));
+            Assert.IsTrue(Matrix4x4.NearEqual(in matrix, in expected));
         }
 
         [TestMethod]
@@ -322,7 +322,7 @@ namespace Engine.MathematicsTests
         public void Static_Invert_InvertsIdentity()
         {
             var identity = Matrix4x4.Identity;
-            Matrix4x4.Invert(ref identity, out var result);
+            Matrix4x4.Invert(in identity, out var result);
             Assert.IsTrue(Matrix4x4.NearEqual(result, Matrix4x4.Identity));
         }
 
@@ -330,7 +330,7 @@ namespace Engine.MathematicsTests
         public void Static_Invert_SingularMatrix_ReturnsZero()
         {
             var singular = new Matrix4x4(1f, 2f, 3f, 4f, 2f, 4f, 6f, 8f, 3f, 6f, 9f, 12f, 4f, 8f, 12f, 16f);
-            Matrix4x4.Invert(ref singular, out var result);
+            Matrix4x4.Invert(in singular, out var result);
             Assert.IsTrue(Matrix4x4.NearEqual(result, Matrix4x4.Zero));
         }
 
@@ -350,7 +350,7 @@ namespace Engine.MathematicsTests
                 5f, 6f, 7f, 8f,
                 9f, 10f, 11f, 12f,
                 13f, 14f, 15f, 16f);
-            Matrix4x4.Transpose(ref matrix, out var result);
+            Matrix4x4.Transpose(in matrix, out var result);
 
             Assert.AreEqual(matrix.M11, result.M11);
             Assert.AreEqual(matrix.M22, result.M22);
@@ -433,7 +433,7 @@ namespace Engine.MathematicsTests
         public void OrthogonalizeRef_MakesRowsOrthogonal()
         {
             var matrix = new Matrix4x4(1f, 0f, 0f, 0f, 1f, 1f, 0f, 0f, 1f, 1f, 1f, 0f, 0f, 0f, 0f, 1f);
-            Matrix4x4.Orthogonalize(ref matrix, out var result);
+            Matrix4x4.Orthogonalize(in matrix, out var result);
             var dot = Vector4.Dot(result.Row1, result.Row2);
             Assert.AreEqual(0f, dot, ZeroTolerance);
         }
@@ -462,7 +462,7 @@ namespace Engine.MathematicsTests
         public void OrthonormalizeRef_MakesRowsOrthonormal()
         {
             var matrix = new Matrix4x4(3f, 0f, 0f, 0f, 0f, 4f, 0f, 0f, 0f, 0f, 5f, 0f, 0f, 0f, 0f, 1f);
-            Matrix4x4.Orthonormalize(ref matrix, out var result);
+            Matrix4x4.Orthonormalize(in matrix, out var result);
             Assert.AreEqual(1f, result.Row1.Length(), ZeroTolerance);
             Assert.AreEqual(1f, result.Row2.Length(), ZeroTolerance);
             Assert.AreEqual(1f, result.Row3.Length(), ZeroTolerance);
@@ -604,7 +604,7 @@ namespace Engine.MathematicsTests
         {
             var left = new Matrix4x4(1f);
             var right = new Matrix4x4(2f);
-            Matrix4x4.Add(ref left, ref right, out var result);
+            Matrix4x4.Add(in left, in right, out var result);
             Assert.AreEqual(3f, result.M11);
         }
 
@@ -622,7 +622,7 @@ namespace Engine.MathematicsTests
         {
             var left = new Matrix4x4(5f);
             var right = new Matrix4x4(2f);
-            Matrix4x4.Subtract(ref left, ref right, out var result);
+            Matrix4x4.Subtract(in left, in right, out var result);
             Assert.AreEqual(3f, result.M11);
         }
 
@@ -639,7 +639,7 @@ namespace Engine.MathematicsTests
         public void MultiplyRef_Scalar_ScalesMatrix()
         {
             var matrix = new Matrix4x4(2f);
-            Matrix4x4.Multiply(ref matrix, 3f, out var result);
+            Matrix4x4.Multiply(in matrix, 3f, out var result);
             Assert.AreEqual(6f, result.M11);
         }
 
@@ -656,7 +656,7 @@ namespace Engine.MathematicsTests
         {
             var a = Matrix4x4.Identity;
             var b = Matrix4x4.Scaling(2f, 3f, 4f);
-            Matrix4x4.Multiply(ref a, ref b, out var result);
+            Matrix4x4.Multiply(in a, in b, out var result);
             Assert.AreEqual(2f, result.M11, ZeroTolerance);
             Assert.AreEqual(3f, result.M22, ZeroTolerance);
             Assert.AreEqual(4f, result.M33, ZeroTolerance);
@@ -677,7 +677,7 @@ namespace Engine.MathematicsTests
         public void DivideRef_Scalar_DividesMatrix()
         {
             var matrix = new Matrix4x4(6f);
-            Matrix4x4.Divide(ref matrix, 2f, out var result);
+            Matrix4x4.Divide(in matrix, 2f, out var result);
             Assert.AreEqual(3f, result.M11);
         }
 
@@ -694,7 +694,7 @@ namespace Engine.MathematicsTests
         {
             var left = new Matrix4x4(6f);
             var right = new Matrix4x4(2f, 3f, 1f, 6f, 2f, 3f, 1f, 6f, 2f, 3f, 1f, 6f, 2f, 3f, 1f, 6f);
-            Matrix4x4.Divide(ref left, ref right, out var result);
+            Matrix4x4.Divide(in left, in right, out var result);
             Assert.AreEqual(3f, result.M11);
             Assert.AreEqual(2f, result.M12);
         }
@@ -713,7 +713,7 @@ namespace Engine.MathematicsTests
         public void NegateRef_NegatesAllComponents()
         {
             var matrix = new Matrix4x4(5f);
-            Matrix4x4.Negate(ref matrix, out var result);
+            Matrix4x4.Negate(in matrix, out var result);
             Assert.AreEqual(-5f, result.M11);
         }
 
@@ -736,7 +736,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.Exponent(matrix, 0);
             Assert.IsTrue(Matrix4x4.NearEqual(result, Matrix4x4.Identity));
 
-            Matrix4x4.Exponent(ref matrix, 0, out result);
+            Matrix4x4.Exponent(in matrix, 0, out result);
             Assert.IsTrue(Matrix4x4.NearEqual(result, Matrix4x4.Identity));
         }
 
@@ -747,7 +747,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.Exponent(matrix, 1);
             Assert.IsTrue(Matrix4x4.NearEqual(result, matrix));
 
-            Matrix4x4.Exponent(ref matrix, 1, out result);
+            Matrix4x4.Exponent(in matrix, 1, out result);
             Assert.IsTrue(Matrix4x4.NearEqual(result, matrix));
         }
 
@@ -760,7 +760,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(9f, result.M22, ZeroTolerance);
             Assert.AreEqual(9f, result.M33, ZeroTolerance);
 
-            Matrix4x4.Exponent(ref matrix, 2, out result);
+            Matrix4x4.Exponent(in matrix, 2, out result);
             Assert.AreEqual(9f, result.M11, ZeroTolerance);
             Assert.AreEqual(9f, result.M22, ZeroTolerance);
             Assert.AreEqual(9f, result.M33, ZeroTolerance);
@@ -771,7 +771,7 @@ namespace Engine.MathematicsTests
         {
             var matrix = new Matrix4x4();
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Matrix4x4.Exponent(matrix, -1));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Matrix4x4.Exponent(ref matrix, -1, out _));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Matrix4x4.Exponent(in matrix, -1, out _));
         }
 
         #endregion
@@ -787,7 +787,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.Lerp(start, end, 0.5f);
             Assert.AreEqual(5f, result.M11, ZeroTolerance);
 
-            Matrix4x4.Lerp(ref start, ref end, 0.5f, out result);
+            Matrix4x4.Lerp(in start, in end, 0.5f, out result);
             Assert.AreEqual(5f, result.M11, ZeroTolerance);
         }
 
@@ -800,7 +800,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.Lerp(start, end, 0f);
             Assert.AreEqual(1f, result.M11, ZeroTolerance);
 
-            Matrix4x4.Lerp(ref start, ref end, 0f, out result);
+            Matrix4x4.Lerp(in start, in end, 0f, out result);
             Assert.AreEqual(1f, result.M11, ZeroTolerance);
         }
 
@@ -813,7 +813,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.Lerp(start, end, 1f);
             Assert.AreEqual(2f, result.M11, ZeroTolerance);
 
-            Matrix4x4.Lerp(ref start, ref end, 1f, out result);
+            Matrix4x4.Lerp(in start, in end, 1f, out result);
             Assert.AreEqual(2f, result.M11, ZeroTolerance);
         }
 
@@ -826,7 +826,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.SmoothStep(start, end, 0.5f);
             Assert.AreEqual(0.5f, result.M11, ZeroTolerance);
 
-            Matrix4x4.SmoothStep(ref start, ref end, 0.5f, out result);
+            Matrix4x4.SmoothStep(in start, in end, 0.5f, out result);
             Assert.AreEqual(0.5f, result.M11, ZeroTolerance);
         }
 
@@ -838,7 +838,7 @@ namespace Engine.MathematicsTests
         public void UpperTriangularFormRef_ZerosBelowDiagonal()
         {
             var matrix = new Matrix4x4(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f);
-            Matrix4x4.UpperTriangularForm(ref matrix, out var result);
+            Matrix4x4.UpperTriangularForm(in matrix, out var result);
             Assert.AreEqual(0f, result.M21, ZeroTolerance);
             Assert.AreEqual(0f, result.M31, ZeroTolerance);
             Assert.AreEqual(0f, result.M41, ZeroTolerance);
@@ -864,7 +864,7 @@ namespace Engine.MathematicsTests
         public void LowerTriangularFormRef_ZerosAboveDiagonal()
         {
             var matrix = new Matrix4x4(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f);
-            Matrix4x4.LowerTriangularForm(ref matrix, out var result);
+            Matrix4x4.LowerTriangularForm(in matrix, out var result);
             Assert.AreEqual(0f, result.M12, ZeroTolerance);
             Assert.AreEqual(0f, result.M13, ZeroTolerance);
             Assert.AreEqual(0f, result.M14, ZeroTolerance);
@@ -890,7 +890,7 @@ namespace Engine.MathematicsTests
         public void RowEchelonFormRef_ProducesEchelonStructure()
         {
             var matrix = new Matrix4x4(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f);
-            Matrix4x4.RowEchelonForm(ref matrix, out var result);
+            Matrix4x4.RowEchelonForm(in matrix, out var result);
             Assert.AreEqual(1f, result.M11, ZeroTolerance);
         }
 
@@ -911,7 +911,7 @@ namespace Engine.MathematicsTests
                 1f, 0f, 1f, 1f,
                 1f, 1f, 0f, 1f);
             var augment = new Vector4(3f, 3f, 3f, 3f);
-            Matrix4x4.ReducedRowEchelonForm(ref matrix, ref augment, out var result, out var augmentResult);
+            Matrix4x4.ReducedRowEchelonForm(in matrix, in augment, out var result, out var augmentResult);
 
             Assert.IsTrue(result.IsIdentity);
 
@@ -953,7 +953,7 @@ namespace Engine.MathematicsTests
             var camPos = new Vector3(0f, 0f, 10f);
             var camUp = new Vector3(0f, 1f, 0f);
             var camForward = new Vector3(0f, 0f, -1f);
-            Matrix4x4.BillboardLH(ref objPos, ref camPos, ref camUp, ref camForward, out var result);
+            Matrix4x4.BillboardLH(in objPos, in camPos, in camUp, in camForward, out var result);
 
             // Right axis (X) = (1, 0, 0)
             Assert.AreEqual(1f, result.M11, ZeroTolerance);
@@ -986,7 +986,7 @@ namespace Engine.MathematicsTests
             camPos = new Vector3(5f, 3f, 12f);
             camUp = new Vector3(0f, 1f, 0f);
             camForward = new Vector3(0f, 0f, -1f);
-            Matrix4x4.BillboardLH(ref objPos, ref camPos, ref camUp, ref camForward, out result);
+            Matrix4x4.BillboardLH(in objPos, in camPos, in camUp, in camForward, out result);
 
             // Identical base axis (same relative direction camera→object)
             Assert.AreEqual(1f, result.M11, ZeroTolerance);
@@ -1073,7 +1073,7 @@ namespace Engine.MathematicsTests
             var camPos = new Vector3(0f, 0f, 10f);
             var camUp = new Vector3(0f, 1f, 0f);
             var camForward = new Vector3(0f, 0f, -1f);
-            Matrix4x4.BillboardRH(ref objPos, ref camPos, ref camUp, ref camForward, out var result);
+            Matrix4x4.BillboardRH(in objPos, in camPos, in camUp, in camForward, out var result);
             Assert.IsFalse(result.IsIdentity);
         }
 
@@ -1094,7 +1094,7 @@ namespace Engine.MathematicsTests
             var eye = new Vector3(0f, 0f, 5f);
             var target = new Vector3(0f, 0f, 0f);
             var up = new Vector3(0f, 1f, 0f);
-            Matrix4x4.LookAtLH(ref eye, ref target, ref up, out var result);
+            Matrix4x4.LookAtLH(in eye, in target, in up, out var result);
             Assert.IsFalse(result.IsIdentity);
         }
 
@@ -1114,7 +1114,7 @@ namespace Engine.MathematicsTests
             var eye = new Vector3(0f, 0f, 5f);
             var target = new Vector3(0f, 0f, 0f);
             var up = new Vector3(0f, 1f, 0f);
-            Matrix4x4.LookAtRH(ref eye, ref target, ref up, out var result);
+            Matrix4x4.LookAtRH(in eye, in target, in up, out var result);
             Assert.IsFalse(result.IsIdentity);
         }
 
@@ -1254,7 +1254,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(4f, result.M33, ZeroTolerance);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
 
-            Matrix4x4.Scaling(ref scaling, out result);
+            Matrix4x4.Scaling(in scaling, out result);
             Assert.AreEqual(2f, result.M11, ZeroTolerance);
             Assert.AreEqual(3f, result.M22, ZeroTolerance);
             Assert.AreEqual(4f, result.M33, ZeroTolerance);
@@ -1270,7 +1270,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(3f, result.M22, ZeroTolerance);
             Assert.AreEqual(4f, result.M33, ZeroTolerance);
 
-            Matrix4x4.Scaling(ref scaling, out result);
+            Matrix4x4.Scaling(in scaling, out result);
             Assert.AreEqual(2f, result.M11, ZeroTolerance);
             Assert.AreEqual(3f, result.M22, ZeroTolerance);
             Assert.AreEqual(4f, result.M33, ZeroTolerance);
@@ -1364,7 +1364,7 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(result.IsIdentity);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
 
-            Matrix4x4.RotationAxis(ref axis, MathF.PI / 2, out result);
+            Matrix4x4.RotationAxis(in axis, MathF.PI / 2, out result);
             Assert.IsFalse(result.IsIdentity);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
         }
@@ -1376,7 +1376,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.RotationQuaternion(q);
             Assert.IsTrue(Matrix4x4.NearEqual(result, Matrix4x4.Identity));
 
-            Matrix4x4.RotationQuaternion(ref q, out result);
+            Matrix4x4.RotationQuaternion(in q, out result);
             Assert.IsTrue(Matrix4x4.NearEqual(result, Matrix4x4.Identity));
         }
 
@@ -1420,7 +1420,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(2f, result.M42, ZeroTolerance);
             Assert.AreEqual(3f, result.M43, ZeroTolerance);
 
-            Matrix4x4.Translation(ref translation, out result);
+            Matrix4x4.Translation(in translation, out result);
             Assert.AreEqual(1f, result.M41, ZeroTolerance);
             Assert.AreEqual(2f, result.M42, ZeroTolerance);
             Assert.AreEqual(3f, result.M43, ZeroTolerance);
@@ -1439,7 +1439,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(2f, result.TranslationVector.Y, ZeroTolerance);
             Assert.AreEqual(3f, result.TranslationVector.Z, ZeroTolerance);
 
-            Matrix4x4.CreateWorld(ref position, ref forward, ref up, out result);
+            Matrix4x4.CreateWorld(in position, in forward, in up, out result);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
             Assert.AreEqual(1f, result.TranslationVector.X, ZeroTolerance);
             Assert.AreEqual(2f, result.TranslationVector.Y, ZeroTolerance);
@@ -1462,7 +1462,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(3f, result.M43, ZeroTolerance);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
 
-            Matrix4x4.AffineTransformation(1f, ref q, ref trans, out result);
+            Matrix4x4.AffineTransformation(1f, in q, in trans, out result);
             Assert.AreEqual(1f, result.M41, ZeroTolerance);
             Assert.AreEqual(2f, result.M42, ZeroTolerance);
             Assert.AreEqual(3f, result.M43, ZeroTolerance);
@@ -1481,7 +1481,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(2f, result.M42, ZeroTolerance);
             Assert.AreEqual(3f, result.M43, ZeroTolerance);
 
-            Matrix4x4.AffineTransformation(1f, ref center, ref rot, ref trans, out result);
+            Matrix4x4.AffineTransformation(1f, in center, in rot, in trans, out result);
             Assert.AreEqual(1f, result.M41, ZeroTolerance);
             Assert.AreEqual(2f, result.M42, ZeroTolerance);
             Assert.AreEqual(3f, result.M43, ZeroTolerance);
@@ -1496,7 +1496,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
             Assert.AreEqual(1f, result.M33, ZeroTolerance);
 
-            Matrix4x4.AffineTransformation2D(1f, 0f, ref trans, out result);
+            Matrix4x4.AffineTransformation2D(1f, 0f, in trans, out result);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
             Assert.AreEqual(1f, result.M33, ZeroTolerance);
         }
@@ -1510,7 +1510,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.AffineTransformation2D(1f, center, 0f, trans);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
 
-            Matrix4x4.AffineTransformation2D(1f, ref center, 0f, ref trans, out result);
+            Matrix4x4.AffineTransformation2D(1f, in center, 0f, in trans, out result);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
         }
 
@@ -1527,7 +1527,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(1f, result.M22, ZeroTolerance);
             Assert.AreEqual(1f, result.M33, ZeroTolerance);
 
-            Matrix4x4.Transformation(ref trans, ref rot, ref scaling, out result);
+            Matrix4x4.Transformation(in trans, in rot, in scaling, out result);
             Assert.AreEqual(1f, result.M41, ZeroTolerance);
             Assert.AreEqual(1f, result.M11, ZeroTolerance);
             Assert.AreEqual(1f, result.M22, ZeroTolerance);
@@ -1539,7 +1539,7 @@ namespace Engine.MathematicsTests
             var result2 = Matrix4x4.Transformation(scalingCenter, rot, scaling, rotCencer, rot, trans);
             Assert.IsTrue(Matrix4x4.NearEqual(result, result2));
 
-            Matrix4x4.Transformation(ref scalingCenter, ref rot, ref scaling, ref rotCencer, ref rot, ref trans, out result2);
+            Matrix4x4.Transformation(in scalingCenter, in rot, in scaling, in rotCencer, in rot, in trans, out result2);
             Assert.IsTrue(Matrix4x4.NearEqual(result, result2));
         }
 
@@ -1555,7 +1555,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
             Assert.AreEqual(1f, result.M33, ZeroTolerance);
 
-            Matrix4x4.Transformation2D(ref transCenter, 0f, ref scaling, ref rotCencer, 0f, ref trans, out result);
+            Matrix4x4.Transformation2D(in transCenter, 0f, in scaling, in rotCencer, 0f, in trans, out result);
             Assert.AreEqual(1f, result.M44, ZeroTolerance);
             Assert.AreEqual(1f, result.M33, ZeroTolerance);
         }
@@ -1573,7 +1573,7 @@ namespace Engine.MathematicsTests
             var result = Matrix4x4.Skew(0.1f, rot, tans);
             Assert.IsFalse(result.IsIdentity);
 
-            Matrix4x4.Skew(0.1f, ref rot, ref tans, out result);
+            Matrix4x4.Skew(0.1f, in rot, in tans, out result);
             Assert.IsFalse(result.IsIdentity);
         }
 
@@ -1787,7 +1787,7 @@ namespace Engine.MathematicsTests
             var a = new Matrix4x4(1f);
             var b = new Matrix4x4(1f);
             Assert.IsTrue(a.Equals(b));
-            Assert.IsTrue(a.Equals(ref b));
+            Assert.IsTrue(a.Equals(in b));
             Assert.IsTrue(a.Equals((object)b));
         }
 

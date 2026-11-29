@@ -31,8 +31,8 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(0, 0, 10), new Vector3(1, 0, 10), new Vector3(0.5f, 1, 10));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2, out var segment));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2, out var segment));
             Assert.IsNull(segment);
         }
 
@@ -43,7 +43,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(5, 5, 0), new Vector3(6, 5, 0), new Vector3(5.5f, 6, 0));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -53,7 +53,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0)); // XY plane
             var t2 = new Triangle(new Vector3(5, 0, 0), new Vector3(5, 1, 0), new Vector3(5, 0.5f, 1)); // XZ-ish plane at X=5
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -63,7 +63,7 @@ namespace Engine.MathematicsTests
             var t2 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t1 = new Triangle(new Vector3(10, 0, 0), new Vector3(10, -1, 1), new Vector3(10, 1, 1));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         #endregion
@@ -77,8 +77,8 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(0, -1, -1), new Vector3(0, -1, 1), new Vector3(0, 1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2, out var segment));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2, out var segment));
             Assert.IsNotNull(segment);
         }
 
@@ -89,8 +89,8 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(-1, 0, 1), new Vector3(1, 0, 1), new Vector3(0, 0, -1));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2, out var segment));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2, out var segment));
             Assert.IsNotNull(segment);
         }
 
@@ -100,7 +100,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(0, -1, -1), new Vector3(0, -1, 1), new Vector3(0, 1, 0));
 
-            var result = IntersectionTriangle.Intersection(ref t1, ref t2, out var segment);
+            var result = IntersectionTriangle.Intersection(in t1, in t2, out var segment);
             Assert.IsTrue(result);
             Assert.IsNotNull(segment);
 
@@ -115,7 +115,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(0, -1, -1), new Vector3(0, -1, 1), new Vector3(0, 1, 0));
 
-            var result = IntersectionTriangle.Intersection(ref t1, ref t2, out var segment);
+            var result = IntersectionTriangle.Intersection(in t1, in t2, out var segment);
             Assert.IsTrue(result);
             Assert.IsNotNull(segment);
 
@@ -137,8 +137,8 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 2, 0));
             var t2 = new Triangle(new Vector3(1, -1, 0), new Vector3(3, -1, 0), new Vector3(2, 1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2, out var segment));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2, out var segment));
             Assert.IsNull(segment); // Coplanar intersections don't return segments
         }
 
@@ -148,7 +148,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(5, 5, 0), new Vector3(6, 5, 0), new Vector3(5.5f, 6, 0));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -158,7 +158,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(4, 0, 0), new Vector3(2, 4, 0));
             var t2 = new Triangle(new Vector3(1, 1, 0), new Vector3(3, 1, 0), new Vector3(2, 3, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -168,7 +168,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 1, 0));
             var t2 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, -1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -178,7 +178,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(1, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -188,7 +188,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(1.5f, 0f, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         #endregion
@@ -202,7 +202,7 @@ namespace Engine.MathematicsTests
             var t2 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 2, 0)); // XY plane
             var t1 = new Triangle(new Vector3(1, 0, -1), new Vector3(1, 0, 1), new Vector3(1, -1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -212,7 +212,7 @@ namespace Engine.MathematicsTests
             var t2 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t1 = new Triangle(new Vector3(10, 0, 0), new Vector3(10, 0.5f, 1), new Vector3(10, -0.5f, 1));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -222,7 +222,7 @@ namespace Engine.MathematicsTests
             var t2 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 2, 0));
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 1, 1));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         #endregion
@@ -237,7 +237,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(5, 5, 0.0001f), new Vector3(6, 5, 0.0001f), new Vector3(5.5f, 6, 0.0001f));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -247,7 +247,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1));
             var t2 = new Triangle(new Vector3(0.5f, -0.5f, 0.5f), new Vector3(0.5f, 0.5f, 0.5f), new Vector3(0.5f, 0, -0.5f));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         #endregion
@@ -260,12 +260,12 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-2, -2, 0), new Vector3(2, -2, 0), new Vector3(0, 2, 0));
             var t2 = new Triangle(new Vector3(0, -2, -2), new Vector3(0, -2, 2), new Vector3(0, 2, 0));
 
-            var result = IntersectionTriangle.Intersection(ref t1, ref t2, out var segment);
+            var result = IntersectionTriangle.Intersection(in t1, in t2, out var segment);
             Assert.IsTrue(result);
             Assert.IsNotNull(segment);
 
             var seg = segment.Value;
-            Vector3.Distance(ref seg.Point1, ref seg.Point2, out var length);
+            Vector3.Distance(in seg.Point1, in seg.Point2, out var length);
             Assert.IsGreaterThan(0.0001f, length);
             Assert.IsLessThan(10f, length);
         }
@@ -276,7 +276,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(0, -1, -1), new Vector3(0, -1, 1), new Vector3(0, 1, 0));
 
-            var result = IntersectionTriangle.Intersection(ref t1, ref t2, out var segment);
+            var result = IntersectionTriangle.Intersection(in t1, in t2, out var segment);
             Assert.IsTrue(result);
             Assert.IsNotNull(segment);
 
@@ -307,7 +307,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 2, 0));
             var t2 = new Triangle(new Vector3(1, -1, 0), new Vector3(3, -1, 0), new Vector3(2, 1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2, out var segment));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2, out var segment));
             Assert.IsNull(segment);
         }
 
@@ -317,7 +317,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(5, 5, 10), new Vector3(6, 5, 10), new Vector3(5.5f, 6, 10));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2, out var segment));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2, out var segment));
             Assert.IsNull(segment);
         }
 
@@ -330,7 +330,7 @@ namespace Engine.MathematicsTests
         {
             var t = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t, ref t));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t, in t));
         }
 
         [TestMethod]
@@ -339,8 +339,8 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0));
             var t2 = new Triangle(new Vector3(0, -1, -1), new Vector3(0, -1, 1), new Vector3(0, 1, 0));
 
-            var result1 = IntersectionTriangle.Intersection(ref t1, ref t2);
-            var result2 = IntersectionTriangle.Intersection(ref t2, ref t1);
+            var result1 = IntersectionTriangle.Intersection(in t1, in t2);
+            var result2 = IntersectionTriangle.Intersection(in t2, in t1);
 
             Assert.AreEqual(result1, result2);
         }
@@ -353,8 +353,8 @@ namespace Engine.MathematicsTests
 
             var t1Reversed = t1.Reverse();
 
-            var result1 = IntersectionTriangle.Intersection(ref t1, ref t2);
-            var result2 = IntersectionTriangle.Intersection(ref t1Reversed, ref t2);
+            var result1 = IntersectionTriangle.Intersection(in t1, in t2);
+            var result2 = IntersectionTriangle.Intersection(in t1Reversed, in t2);
 
             Assert.AreEqual(result1, result2);
         }
@@ -370,7 +370,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(2, 0, 0), new Vector3(1, 2, 0));
             var t2 = new Triangle(new Vector3(1, 1, -1), new Vector3(1, 1, 1), new Vector3(1, -1, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -379,7 +379,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
             var t2 = new Triangle(new Vector3(0, 0, 5), new Vector3(1, 0, 5), new Vector3(0.5f, 1, 5));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -388,7 +388,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 5), new Vector3(1, 0, 5), new Vector3(0.5f, 1, 5));
             var t2 = new Triangle(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0.5f, 1, 0));
 
-            Assert.IsFalse(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsFalse(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -398,7 +398,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, -1), new Vector3(0, 0, 1), new Vector3(0, 2, 0));
             var t2 = new Triangle(new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         [TestMethod]
@@ -408,7 +408,7 @@ namespace Engine.MathematicsTests
             var t1 = new Triangle(new Vector3(0, 0, 0), new Vector3(3, 0, 0), new Vector3(1, 3, 0));
             var t2 = new Triangle(new Vector3(1, 1, -2), new Vector3(1, 1, 2), new Vector3(1, -2, 0));
 
-            Assert.IsTrue(IntersectionTriangle.Intersection(ref t1, ref t2));
+            Assert.IsTrue(IntersectionTriangle.Intersection(in t1, in t2));
         }
 
         #endregion

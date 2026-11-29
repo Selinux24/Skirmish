@@ -18,10 +18,10 @@ namespace Engine.Collections.Helpers
         /// <param name="ray">Ray</param>
         /// <param name="result">Pick result</param>
         /// <returns>Returns true if picked position found</returns>
-        public static bool PickNearest(PickingQuadTreeNode<T> node, ref PickingRay ray, out PickingResult<T> result)
+        public static bool PickNearest(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T> result)
         {
             var bbox = node.BoundingBox;
-            var inBox = Collision.RayIntersectsBox(ref ray, ref bbox, out _);
+            var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);
             if (!inBox)
             {
                 result = PickingResult<T>.Empty;
@@ -30,11 +30,11 @@ namespace Engine.Collections.Helpers
 
             if (node.IsLeaf)
             {
-                return RayPickingHelper.PickNearestFromList(node.Items, ref ray, out result);
+                return RayPickingHelper.PickNearestFromList(node.Items, in ray, out result);
             }
             else
             {
-                return PickNearestNode(node, ref ray, out result);
+                return PickNearestNode(node, in ray, out result);
             }
         }
         /// <summary>
@@ -44,9 +44,9 @@ namespace Engine.Collections.Helpers
         /// <param name="ray">Ray</param>
         /// <param name="result">Pick result</param>
         /// <returns>Returns true if picked position found</returns>
-        private static bool PickNearestNode(PickingQuadTreeNode<T> node, ref PickingRay ray, out PickingResult<T> result)
+        private static bool PickNearestNode(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T> result)
         {
-            var boxHitsByDistance = FindContacts(node, ref ray);
+            var boxHitsByDistance = FindContacts(node, in ray);
             if (boxHitsByDistance.Count == 0)
             {
                 result = PickingResult<T>.Empty;
@@ -59,7 +59,7 @@ namespace Engine.Collections.Helpers
             foreach (var hitNode in boxHitsByDistance.Values)
             {
                 // check that the intersection is closer than the nearest intersection found thus far
-                var inItem = PickNearest(hitNode, ref ray, out var thisHit);
+                var inItem = PickNearest(hitNode, in ray, out var thisHit);
                 if (!inItem)
                 {
                     continue;
@@ -82,14 +82,14 @@ namespace Engine.Collections.Helpers
         /// <param name="node">Node</param>
         /// <param name="ray">Ray</param>
         /// <returns>Returns a sorted by distance node list</returns>
-        private static SortedDictionary<float, PickingQuadTreeNode<T>> FindContacts(PickingQuadTreeNode<T> node, ref PickingRay ray)
+        private static SortedDictionary<float, PickingQuadTreeNode<T>> FindContacts(PickingQuadTreeNode<T> node, in PickingRay ray)
         {
             SortedDictionary<float, PickingQuadTreeNode<T>> boxHitsByDistance = [];
 
             foreach (var child in node.Children)
             {
                 var obb = child.BoundingBox;
-                if (Collision.RayIntersectsBox(ref ray, ref obb, out float d))
+                if (Collision.RayIntersectsBox(in ray, in obb, out float d))
                 {
                     while (boxHitsByDistance.ContainsKey(d))
                     {
@@ -111,10 +111,10 @@ namespace Engine.Collections.Helpers
         /// <param name="ray">Ray</param>
         /// <param name="result">Pick result</param>
         /// <returns>Returns true if picked position found</returns>
-        public static bool PickFirst(PickingQuadTreeNode<T> node, ref PickingRay ray, out PickingResult<T> result)
+        public static bool PickFirst(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T> result)
         {
             var bbox = node.BoundingBox;
-            var inBox = Collision.RayIntersectsBox(ref ray, ref bbox, out _);
+            var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);
             if (!inBox)
             {
                 result = PickingResult<T>.Empty;
@@ -123,11 +123,11 @@ namespace Engine.Collections.Helpers
 
             if (node.IsLeaf)
             {
-                return RayPickingHelper.PickFirstFromList(node.Items, ref ray, out result);
+                return RayPickingHelper.PickFirstFromList(node.Items, in ray, out result);
             }
             else
             {
-                return PickFirstNode(node, ref ray, out result);
+                return PickFirstNode(node, in ray, out result);
             }
         }
         /// <summary>
@@ -137,18 +137,18 @@ namespace Engine.Collections.Helpers
         /// <param name="ray">Ray</param>
         /// <param name="result">Pick result</param>
         /// <returns>Returns true if picked position found</returns>
-        private static bool PickFirstNode(PickingQuadTreeNode<T> node, ref PickingRay ray, out PickingResult<T> result)
+        private static bool PickFirstNode(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T> result)
         {
             foreach (var child in node.Children)
             {
                 var bbox = child.BoundingBox;
-                var inBox = Collision.RayIntersectsBox(ref ray, ref bbox, out _);
+                var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);
                 if (!inBox)
                 {
                     continue;
                 }
 
-                var inItem = PickFirst(child, ref ray, out var thisHit);
+                var inItem = PickFirst(child, in ray, out var thisHit);
                 if (!inItem)
                 {
                     continue;
@@ -169,10 +169,10 @@ namespace Engine.Collections.Helpers
         /// <param name="ray">Ray</param>
         /// <param name="results">Pick results</param>
         /// <returns>Returns true if picked position found</returns>
-        public static bool PickAll(PickingQuadTreeNode<T> node, ref PickingRay ray, out PickingResult<T>[] results)
+        public static bool PickAll(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T>[] results)
         {
             var bbox = node.BoundingBox;
-            var inBox = Collision.RayIntersectsBox(ref ray, ref bbox, out _);
+            var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);
             if (!inBox)
             {
                 results = [];
@@ -182,11 +182,11 @@ namespace Engine.Collections.Helpers
 
             if (node.IsLeaf)
             {
-                return RayPickingHelper.PickAllFromlist(node.Items, ref ray, out results);
+                return RayPickingHelper.PickAllFromlist(node.Items, in ray, out results);
             }
             else
             {
-                return PickAllNode(node, ref ray, out results);
+                return PickAllNode(node, in ray, out results);
             }
         }
         /// <summary>
@@ -196,7 +196,7 @@ namespace Engine.Collections.Helpers
         /// <param name="ray">Ray</param>
         /// <param name="results">Pick results</param>
         /// <returns>Returns true if picked position found</returns>
-        private static bool PickAllNode(PickingQuadTreeNode<T> node, ref PickingRay ray, out PickingResult<T>[] results)
+        private static bool PickAllNode(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T>[] results)
         {
             bool intersect = false;
 
@@ -205,13 +205,13 @@ namespace Engine.Collections.Helpers
             foreach (var child in node.Children)
             {
                 var bbox = child.BoundingBox;
-                var inBox = Collision.RayIntersectsBox(ref ray, ref bbox, out _);
+                var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);
                 if (!inBox)
                 {
                     continue;
                 }
 
-                var inItem = PickAll(child, ref ray, out var thisHits);
+                var inItem = PickAll(child, in ray, out var thisHits);
                 if (!inItem)
                 {
                     continue;

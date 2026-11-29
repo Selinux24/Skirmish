@@ -72,12 +72,12 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public static bool operator ==(Segment left, Segment right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         public static bool operator !=(Segment left, Segment right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -119,7 +119,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Segment other)
+        public readonly bool Equals(in Segment other)
         {
             return NearEqual(this, other);
         }
@@ -127,7 +127,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Segment other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -138,7 +138,7 @@ namespace Engine.Mathematics
             }
 
             var strongValue = (Segment)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>
@@ -148,7 +148,7 @@ namespace Engine.Mathematics
         /// <param name="right">The right segment.</param>
         /// <param name="epsilon">Toleranze epsilon</param>
         /// <returns><c>true</c> if left and right are near another segment, <c>false</c> otherwise</returns>
-        public static bool NearEqual(ref Segment left, ref Segment right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(in Segment left, in Segment right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 Vector3.NearEqual(left.Point1, right.Point1, epsilon) &&
@@ -163,7 +163,7 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if left and right are near another segment, <c>false</c> otherwise</returns>
         public static bool NearEqual(Segment left, Segment right, float epsilon = MathUtils.ZeroTolerance)
         {
-            return NearEqual(ref left, ref right, epsilon);
+            return NearEqual(in left, in right, epsilon);
         }
 
         /// <summary>

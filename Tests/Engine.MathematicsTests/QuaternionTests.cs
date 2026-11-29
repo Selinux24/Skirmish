@@ -324,7 +324,7 @@ namespace Engine.MathematicsTests
         {
             var left = new Quaternion(1f, 2f, 3f, 4f);
             var right = new Quaternion(5f, 6f, 7f, 8f);
-            Quaternion.Add(ref left, ref right, out var result);
+            Quaternion.Add(in left, in right, out var result);
             Assert.AreEqual(Quaternion.Add(left, right), result);
         }
 
@@ -345,7 +345,7 @@ namespace Engine.MathematicsTests
         {
             var left = new Quaternion(5f, 6f, 7f, 8f);
             var right = new Quaternion(1f, 2f, 3f, 4f);
-            Quaternion.Subtract(ref left, ref right, out var result);
+            Quaternion.Subtract(in left, in right, out var result);
             Assert.AreEqual(Quaternion.Subtract(left, right), result);
         }
 
@@ -364,7 +364,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_MultiplyScalar_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(1f, 2f, 3f, 4f);
-            Quaternion.Multiply(ref q, 3f, out var result);
+            Quaternion.Multiply(in q, 3f, out var result);
             Assert.AreEqual(Quaternion.Multiply(q, 3f), result);
         }
 
@@ -374,10 +374,10 @@ namespace Engine.MathematicsTests
             var identity = Quaternion.Identity;
             var q = new Quaternion(1f, 2f, 3f, 4f);
             var result = Quaternion.Multiply(identity, q);
-            Assert.IsTrue(Quaternion.NearEqual(ref result, ref q, 0.001f));
+            Assert.IsTrue(Quaternion.NearEqual(in result, in q, 0.001f));
 
             result = Quaternion.Multiply(q, identity);
-            Assert.IsTrue(Quaternion.NearEqual(ref result, ref q, 0.001f));
+            Assert.IsTrue(Quaternion.NearEqual(in result, in q, 0.001f));
         }
 
         [TestMethod]
@@ -385,7 +385,7 @@ namespace Engine.MathematicsTests
         {
             var left = new Quaternion(1f, 2f, 3f, 4f);
             var right = new Quaternion(5f, 6f, 7f, 8f);
-            Quaternion.Multiply(ref left, ref right, out var result);
+            Quaternion.Multiply(in left, in right, out var result);
             Assert.AreEqual(Quaternion.Multiply(left, right), result);
         }
 
@@ -404,7 +404,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_Negate_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(1f, 2f, 3f, 4f);
-            Quaternion.Negate(ref q, out var result);
+            Quaternion.Negate(in q, out var result);
             Assert.AreEqual(Quaternion.Negate(q), result);
         }
 
@@ -427,7 +427,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_Conjugate_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(1f, 2f, 3f, 4f);
-            Quaternion.Conjugate(ref q, out var result);
+            Quaternion.Conjugate(in q, out var result);
             Assert.AreEqual(Quaternion.Conjugate(q), result);
         }
 
@@ -445,7 +445,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_Invert_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(1f, 2f, 3f, 4f);
-            Quaternion.Invert(ref q, out var result);
+            Quaternion.Invert(in q, out var result);
             Assert.AreEqual(Quaternion.Invert(q), result);
         }
 
@@ -463,7 +463,7 @@ namespace Engine.MathematicsTests
         {
             var q1 = new Quaternion(1f, 2f, 3f, 4f);
             var q2 = new Quaternion(5f, 6f, 7f, 8f);
-            Quaternion.Dot(ref q1, ref q2, out var result);
+            Quaternion.Dot(in q1, in q2, out var result);
             Assert.AreEqual(Quaternion.Dot(q1, q2), result, ZeroTolerance);
         }
 
@@ -480,7 +480,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_Normalize_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(3f, 0f, 0f, 0f);
-            Quaternion.Normalize(ref q, out var result);
+            Quaternion.Normalize(in q, out var result);
             Assert.AreEqual(Quaternion.Normalize(q), result);
         }
 
@@ -508,7 +508,7 @@ namespace Engine.MathematicsTests
             var start = Quaternion.Identity;
             var end = new Quaternion(1f, 0f, 0f, 0f);
             end.Normalize();
-            Quaternion.Lerp(ref start, ref end, 0.5f, out var result);
+            Quaternion.Lerp(in start, in end, 0.5f, out var result);
             Assert.AreEqual(Quaternion.Lerp(start, end, 0.5f), result);
         }
 
@@ -541,9 +541,9 @@ namespace Engine.MathematicsTests
             var start = Quaternion.Identity;
             var end = Quaternion.RotationAxis(Vector3.UnitZ, MathF.PI);
 
-            Quaternion.Slerp(ref start, ref end, 0f, out var s0);
-            Quaternion.Slerp(ref start, ref end, 1f, out var s1);
-            Quaternion.Slerp(ref start, ref end, 0.5f, out var mid);
+            Quaternion.Slerp(in start, in end, 0f, out var s0);
+            Quaternion.Slerp(in start, in end, 1f, out var s1);
+            Quaternion.Slerp(in start, in end, 0.5f, out var mid);
 
             Assert.IsTrue(Quaternion.NearEqual(s0, start));
             Assert.IsTrue(s0.IsNormalized);
@@ -644,7 +644,7 @@ namespace Engine.MathematicsTests
             var q2 = Quaternion.RotationAxis(Vector3.UnitX, MathF.PI / 2);
             var q3 = Quaternion.RotationAxis(Vector3.UnitY, MathF.PI / 2);
             var q4 = Quaternion.RotationAxis(Vector3.UnitZ, MathF.PI / 2);
-            Quaternion.Squad(ref q1, ref q2, ref q3, ref q4, 0.5f, out var result);
+            Quaternion.Squad(in q1, in q2, in q3, in q4, 0.5f, out var result);
             Assert.AreEqual(Quaternion.Squad(q1, q2, q3, q4, 0.5f), result);
         }
 
@@ -683,7 +683,7 @@ namespace Engine.MathematicsTests
             var q1 = Quaternion.Identity;
             var q2 = Quaternion.RotationAxis(Vector3.UnitX, MathF.PI / 2);
             var q3 = Quaternion.RotationAxis(Vector3.UnitY, MathF.PI / 2);
-            Quaternion.Barycentric(ref q1, ref q2, ref q3, 0.5f, 0.25f, out var result);
+            Quaternion.Barycentric(in q1, in q2, in q3, 0.5f, 0.25f, out var result);
             Assert.AreEqual(Quaternion.Barycentric(q1, q2, q3, 0.5f, 0.25f), result);
         }
 
@@ -705,7 +705,7 @@ namespace Engine.MathematicsTests
         {
             var q1 = Quaternion.Identity;
             var q2 = Quaternion.RotationAxis(Vector3.UnitZ, MathF.PI / 3);
-            Quaternion.GetAngle(ref q1, ref q2, out var result);
+            Quaternion.GetAngle(in q1, in q2, out var result);
             Assert.AreEqual(Quaternion.GetAngle(q1, q2), result, ZeroTolerance);
         }
 
@@ -725,7 +725,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_Exponential_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(0.1f, 0.2f, 0.3f, 0.9f);
-            Quaternion.Exponential(ref q, out var result);
+            Quaternion.Exponential(in q, out var result);
             Assert.AreEqual(Quaternion.Exponential(q), result);
         }
 
@@ -740,7 +740,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_Logarithm_RefOut_ReturnsSameResult()
         {
             var q = new Quaternion(0.1f, 0.2f, 0.3f, 0.9f);
-            Quaternion.Logarithm(ref q, out var result);
+            Quaternion.Logarithm(in q, out var result);
             Assert.AreEqual(Quaternion.Logarithm(q), result);
         }
 
@@ -763,7 +763,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_RotationAxis_RefOut_ReturnsSameResult()
         {
             var axis = Vector3.UnitX;
-            Quaternion.RotationAxis(ref axis, MathF.PI / 3, out var result);
+            Quaternion.RotationAxis(in axis, MathF.PI / 3, out var result);
             Assert.AreEqual(Quaternion.RotationAxis(axis, MathF.PI / 3), result);
         }
 
@@ -811,7 +811,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_RotationMatrix_RefOutMatrix4x4_ReturnsSameResult()
         {
             var mat = Matrix4x4.Identity;
-            Quaternion.RotationMatrix(ref mat, out var result);
+            Quaternion.RotationMatrix(in mat, out var result);
             Assert.AreEqual(Quaternion.RotationMatrix(mat), result);
         }
 
@@ -819,7 +819,7 @@ namespace Engine.MathematicsTests
         public void StaticMethod_RotationMatrix_RefOutMatrix3x3_ReturnsSameResult()
         {
             var mat = Matrix3x3.Identity;
-            Quaternion.RotationMatrix(ref mat, out var result);
+            Quaternion.RotationMatrix(in mat, out var result);
             Assert.AreEqual(Quaternion.RotationMatrix(mat), result);
         }
 
@@ -853,7 +853,7 @@ namespace Engine.MathematicsTests
             var eye = new Vector3(0f, 0f, 5f);
             var target = Vector3.Zero;
             var up = Vector3.UnitY;
-            Quaternion.LookAtLH(ref eye, ref target, ref up, out var result);
+            Quaternion.LookAtLH(in eye, in target, in up, out var result);
             Assert.AreEqual(Quaternion.LookAtLH(eye, target, up), result);
         }
 
@@ -873,7 +873,7 @@ namespace Engine.MathematicsTests
             var eye = new Vector3(0f, 0f, -5f);
             var target = Vector3.Zero;
             var up = Vector3.UnitY;
-            Quaternion.LookAtRH(ref eye, ref target, ref up, out var result);
+            Quaternion.LookAtRH(in eye, in target, in up, out var result);
             Assert.AreEqual(Quaternion.LookAtRH(eye, target, up), result);
         }
 
@@ -891,7 +891,7 @@ namespace Engine.MathematicsTests
         {
             var forward = Vector3.UnitZ;
             var up = Vector3.UnitY;
-            Quaternion.RotationLookAtLH(ref forward, ref up, out var result);
+            Quaternion.RotationLookAtLH(in forward, in up, out var result);
             Assert.AreEqual(Quaternion.RotationLookAtLH(forward, up), result);
         }
 
@@ -909,7 +909,7 @@ namespace Engine.MathematicsTests
         {
             var forward = Vector3.UnitZ;
             var up = Vector3.UnitY;
-            Quaternion.RotationLookAtRH(ref forward, ref up, out var result);
+            Quaternion.RotationLookAtRH(in forward, in up, out var result);
             Assert.AreEqual(Quaternion.RotationLookAtRH(forward, up), result);
         }
 
@@ -931,7 +931,7 @@ namespace Engine.MathematicsTests
             var camPos = new Vector3(0f, 0f, 5f);
             var camUp = Vector3.UnitY;
             var camForward = Vector3.UnitZ;
-            Quaternion.BillboardLH(ref objPos, ref camPos, ref camUp, ref camForward, out var result);
+            Quaternion.BillboardLH(in objPos, in camPos, in camUp, in camForward, out var result);
             Assert.AreEqual(Quaternion.BillboardLH(objPos, camPos, camUp, camForward), result);
         }
 
@@ -953,7 +953,7 @@ namespace Engine.MathematicsTests
             var camPos = new Vector3(0f, 0f, -5f);
             var camUp = Vector3.UnitY;
             var camForward = Vector3.UnitZ;
-            Quaternion.BillboardRH(ref objPos, ref camPos, ref camUp, ref camForward, out var result);
+            Quaternion.BillboardRH(in objPos, in camPos, in camUp, in camForward, out var result);
             Assert.AreEqual(Quaternion.BillboardRH(objPos, camPos, camUp, camForward), result);
         }
 
@@ -971,7 +971,7 @@ namespace Engine.MathematicsTests
         {
             var direction = Vector3.UnitZ;
             var up = Vector3.UnitY;
-            Quaternion.RotateFromDirection(ref direction, ref up, out var result);
+            Quaternion.RotateFromDirection(in direction, in up, out var result);
             Assert.AreEqual(Quaternion.RotateFromDirection(direction, up), result);
         }
 
@@ -992,7 +992,7 @@ namespace Engine.MathematicsTests
         {
             var from = Quaternion.Identity;
             var to = Quaternion.RotationAxis(Vector3.UnitZ, MathF.PI / 4);
-            Quaternion.RotateTowards(ref from, ref to, MathF.PI / 2, out var result);
+            Quaternion.RotateTowards(in from, in to, MathF.PI / 2, out var result);
             Assert.AreEqual(Quaternion.RotateTowards(from, to, MathF.PI / 2), result);
         }
 
@@ -1156,7 +1156,7 @@ namespace Engine.MathematicsTests
         {
             var q1 = new Quaternion(1f, 2f, 3f, 4f);
             var q2 = new Quaternion(1f, 2f, 3f, 4f);
-            Assert.IsTrue(q1.Equals(ref q2));
+            Assert.IsTrue(q1.Equals(in q2));
         }
 
         [TestMethod]

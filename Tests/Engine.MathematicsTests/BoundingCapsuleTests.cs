@@ -91,12 +91,12 @@ namespace Engine.MathematicsTests
             var point = new Vector3(1.5f, -2f, 3f);
 
             var refPoint = point;
-            Assert.AreEqual(capsule.Contains(ref refPoint), capsule.Contains(point));
+            Assert.AreEqual(capsule.Contains(in refPoint), capsule.Contains(point));
             Assert.AreEqual(ContainmentType.Contains, capsule.Contains(point));
 
             var outside = new Vector3(1f, -5f, 3f);
             var refOutside = outside;
-            Assert.AreEqual(capsule.Contains(ref refOutside), capsule.Contains(outside));
+            Assert.AreEqual(capsule.Contains(in refOutside), capsule.Contains(outside));
             Assert.AreEqual(ContainmentType.Disjoint, capsule.Contains(outside));
         }
 
@@ -188,7 +188,7 @@ namespace Engine.MathematicsTests
             var differentHeight = new BoundingCapsule(new Vector3(1f, 2f, 3f), 4f, 5.5f);
             var differentCenter = new BoundingCapsule(new Vector3(1.5f, 2f, 3f), 4f, 5f);
 
-            Assert.IsTrue(left.Equals(ref same));
+            Assert.IsTrue(left.Equals(in same));
             Assert.IsTrue(left.Equals(same));
             Assert.IsTrue(left.Equals((object)same));
             Assert.IsTrue(left == same);

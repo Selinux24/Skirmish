@@ -908,13 +908,13 @@ namespace Engine.Modular
                     {
                         var sph = e.Instance.GetBoundingSphere();
 
-                        return sphere.Contains(ref sph) != ContainmentType.Disjoint;
+                        return sphere.Contains(in sph) != ContainmentType.Disjoint;
                     }
                     else
                     {
                         var bbox = e.Instance.GetBoundingBox();
 
-                        return sphere.Contains(ref bbox) != ContainmentType.Disjoint;
+                        return sphere.Contains(in bbox) != ContainmentType.Disjoint;
                     }
                 });
 
@@ -951,13 +951,13 @@ namespace Engine.Modular
                     {
                         var sph = e.Instance.GetBoundingSphere();
 
-                        return frustum.Contains(ref sph) != ContainmentType.Disjoint;
+                        return frustum.Contains(in sph) != ContainmentType.Disjoint;
                     }
                     else
                     {
                         var bbox = e.Instance.GetBoundingBox();
 
-                        return frustum.Contains(ref bbox) != ContainmentType.Disjoint;
+                        return frustum.Contains(in bbox) != ContainmentType.Disjoint;
                     }
                 });
 

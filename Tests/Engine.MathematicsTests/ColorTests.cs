@@ -128,33 +128,33 @@ namespace Engine.MathematicsTests
 
             // Add
             Assert.AreEqual(new Color(150, 150, 175, 150), Color.Add(left, right));
-            Color.Add(ref left, ref right, out var add);
+            Color.Add(in left, in right, out var add);
             Assert.AreEqual(Color.Add(new Color(100, 50, 25, 100), new Color(50, 100, 150, 50)), add);
 
             // Subtract
             var subLeft = new Color(100, 100, 100, 100);
             var subRight = new Color(50, 30, 20, 10);
             Assert.AreEqual(new Color(50, 70, 80, 90), Color.Subtract(subLeft, subRight));
-            Color.Subtract(ref subLeft, ref subRight, out var subtract);
+            Color.Subtract(in subLeft, in subRight, out var subtract);
             Assert.AreEqual(Color.Subtract(new Color(100, 100, 100, 100), new Color(50, 30, 20, 10)), subtract);
 
             // Modulate
             var modLeft = new Color(255, 128, 64, 255);
             var modRight = new Color(128, 255, 128, 128);
             Assert.AreEqual(new Color(128, 128, 32, 128), Color.Modulate(modLeft, modRight));
-            Color.Modulate(ref modLeft, ref modRight, out var modulate);
+            Color.Modulate(in modLeft, in modRight, out var modulate);
             Assert.AreEqual(Color.Modulate(new Color(255, 128, 64, 255), new Color(128, 255, 128, 128)), modulate);
 
             // Scale
             var scaleColor = new Color(100, 150, 200, 50);
             Assert.AreEqual(new Color(200, 44, 144, 100), Color.Scale(scaleColor, 2f));
-            Color.Scale(ref scaleColor, 2f, out var scale);
+            Color.Scale(in scaleColor, 2f, out var scale);
             Assert.AreEqual(Color.Scale(new Color(100, 150, 200, 50), 2f), scale);
 
             // Negate
             var negateColor = new Color(50, 100, 150, 200);
             Assert.AreEqual(new Color(205, 155, 105, 55), Color.Negate(negateColor));
-            Color.Negate(ref negateColor, out var negate);
+            Color.Negate(in negateColor, out var negate);
             Assert.AreEqual(Color.Negate(new Color(50, 100, 150, 200)), negate);
         }
 
@@ -166,19 +166,19 @@ namespace Engine.MathematicsTests
             var clampMin = new Color(0, 0, 0, 0);
             var clampMax = new Color(128, 128, 128, 128);
             Assert.AreEqual(new Color(100, 128, 50, 128), Color.Clamp(clampValue, clampMin, clampMax));
-            Color.Clamp(ref clampValue, ref clampMin, ref clampMax, out var clamp);
+            Color.Clamp(in clampValue, in clampMin, in clampMax, out var clamp);
             Assert.AreEqual(Color.Clamp(new Color(100, 200, 50, 150), new Color(0), new Color(128)), clamp);
 
             // Max
             var maxLeft = new Color(100, 50, 200, 150);
             var maxRight = new Color(50, 150, 100, 50);
             Assert.AreEqual(new Color(100, 150, 200, 150), Color.Max(maxLeft, maxRight));
-            Color.Max(ref maxLeft, ref maxRight, out var max);
+            Color.Max(in maxLeft, in maxRight, out var max);
             Assert.AreEqual(Color.Max(new Color(100, 50, 200, 150), new Color(50, 150, 100, 50)), max);
 
             // Min
             Assert.AreEqual(new Color(50, 50, 100, 50), Color.Min(maxLeft, maxRight));
-            Color.Min(ref maxLeft, ref maxRight, out var min);
+            Color.Min(in maxLeft, in maxRight, out var min);
             Assert.AreEqual(Color.Min(new Color(100, 50, 200, 150), new Color(50, 150, 100, 50)), min);
 
             // Premultiply
@@ -200,10 +200,10 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(end, Color.Lerp(start, end, 1f));
             Assert.AreEqual(new Color(127, 127, 127, 127), Color.Lerp(start, end, 0.5f));
 
-            // Lerp ref/out
+            // Lerp in/out
             var lerpStart = new Color(0, 0, 0, 0);
             var lerpEnd = new Color(255, 255, 255, 255);
-            Color.Lerp(ref lerpStart, ref lerpEnd, 0.5f, out var lerp);
+            Color.Lerp(in lerpStart, in lerpEnd, 0.5f, out var lerp);
             Assert.AreEqual(Color.Lerp(start, end, 0.5f), lerp);
 
             // SmoothStep boundaries
@@ -211,10 +211,10 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(end, Color.SmoothStep(start, end, 1f));
             Assert.AreEqual(new Color(127, 127, 127, 127), Color.SmoothStep(start, end, 0.5f));
 
-            // SmoothStep ref/out
+            // SmoothStep in/out
             var smoothStart = new Color(0, 0, 0, 0);
             var smoothEnd = new Color(255, 255, 255, 255);
-            Color.SmoothStep(ref smoothStart, ref smoothEnd, 0.5f, out var smooth);
+            Color.SmoothStep(in smoothStart, in smoothEnd, 0.5f, out var smooth);
             Assert.AreEqual(Color.SmoothStep(start, end, 0.5f), smooth);
         }
 
@@ -412,9 +412,9 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(left == different);
             Assert.IsTrue(left != different);
 
-            // Equals(ref)
-            Assert.IsTrue(left.Equals(ref equal));
-            Assert.IsFalse(left.Equals(ref different));
+            // Equals(in)
+            Assert.IsTrue(left.Equals(in equal));
+            Assert.IsFalse(left.Equals(in different));
 
             // Equals(Color)
             Assert.IsTrue(left.Equals(equal));
@@ -452,62 +452,62 @@ namespace Engine.MathematicsTests
         [TestMethod]
         public void RefOutOverloads_AreEquivalentToStaticMethods()
         {
-            // All ref/out operations should produce the same result as their static counterparts
+            // All in/out operations should produce the same result as their static counterparts
 
             var left = new Color(100, 50, 25, 100);
             var right = new Color(50, 100, 150, 50);
 
-            Color.Add(ref left, ref right, out var add);
+            Color.Add(in left, in right, out var add);
             Assert.AreEqual(Color.Add(new Color(100, 50, 25, 100), new Color(50, 100, 150, 50)), add);
 
             var subLeft = new Color(100, 100, 100, 100);
             var subRight = new Color(50, 30, 20, 10);
-            Color.Subtract(ref subLeft, ref subRight, out var subtract);
+            Color.Subtract(in subLeft, in subRight, out var subtract);
             Assert.AreEqual(Color.Subtract(new Color(100, 100, 100, 100), new Color(50, 30, 20, 10)), subtract);
 
             var modLeft = new Color(255, 128, 64, 255);
             var modRight = new Color(128, 255, 128, 128);
-            Color.Modulate(ref modLeft, ref modRight, out var modulate);
+            Color.Modulate(in modLeft, in modRight, out var modulate);
             Assert.AreEqual(Color.Modulate(new Color(255, 128, 64, 255), new Color(128, 255, 128, 128)), modulate);
 
             var scaleColor = new Color(100, 150, 200, 50);
-            Color.Scale(ref scaleColor, 2f, out var scale);
+            Color.Scale(in scaleColor, 2f, out var scale);
             Assert.AreEqual(Color.Scale(new Color(100, 150, 200, 50), 2f), scale);
 
             var negateColor = new Color(50, 100, 150, 200);
-            Color.Negate(ref negateColor, out var negate);
+            Color.Negate(in negateColor, out var negate);
             Assert.AreEqual(Color.Negate(new Color(50, 100, 150, 200)), negate);
 
             var clampValue = new Color(100, 200, 50, 150);
             var clampMin = new Color(0, 0, 0, 0);
             var clampMax = new Color(128, 128, 128, 128);
-            Color.Clamp(ref clampValue, ref clampMin, ref clampMax, out var clamp);
+            Color.Clamp(in clampValue, in clampMin, in clampMax, out var clamp);
             Assert.AreEqual(Color.Clamp(new Color(100, 200, 50, 150), new Color(0), new Color(128)), clamp);
 
             var lerpStart = new Color(0, 0, 0, 0);
             var lerpEnd = new Color(255, 255, 255, 255);
-            Color.Lerp(ref lerpStart, ref lerpEnd, 0.5f, out var lerp);
+            Color.Lerp(in lerpStart, in lerpEnd, 0.5f, out var lerp);
             Assert.AreEqual(Color.Lerp(new Color(0, 0, 0, 0), new Color(255, 255, 255, 255), 0.5f), lerp);
 
-            Color.SmoothStep(ref lerpStart, ref lerpEnd, 0.5f, out var smooth);
+            Color.SmoothStep(in lerpStart, in lerpEnd, 0.5f, out var smooth);
             Assert.AreEqual(Color.SmoothStep(new Color(0, 0, 0, 0), new Color(255, 255, 255, 255), 0.5f), smooth);
 
-            Color.Max(ref left, ref right, out var max);
+            Color.Max(in left, in right, out var max);
             Assert.AreEqual(Color.Max(new Color(100, 50, 25, 100), new Color(50, 100, 150, 50)), max);
 
-            Color.Min(ref left, ref right, out var min);
+            Color.Min(in left, in right, out var min);
             Assert.AreEqual(Color.Min(new Color(100, 50, 25, 100), new Color(50, 100, 150, 50)), min);
 
             var contrastColor = new Color(255, 128, 64, 255);
-            Color.AdjustContrast(ref contrastColor, 1.5f, out var contrast);
+            Color.AdjustContrast(in contrastColor, 1.5f, out var contrast);
             Assert.AreEqual(Color.AdjustContrast(new Color(255, 128, 64, 255), 1.5f), contrast);
 
             var satColor = new Color(255, 128, 64, 255);
-            Color.AdjustSaturation(ref satColor, 0.5f, out var sat);
+            Color.AdjustSaturation(in satColor, 0.5f, out var sat);
             Assert.AreEqual(Color.AdjustSaturation(new Color(255, 128, 64, 255), 0.5f), sat);
 
             var premulColor = new Color(255, 128, 64, 255);
-            Color.Premultiply(ref premulColor, out var premul);
+            Color.Premultiply(in premulColor, out var premul);
             Assert.AreEqual(Color.Premultiply(new Color(255, 128, 64, 255)), premul);
         }
     }

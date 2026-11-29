@@ -165,7 +165,7 @@ namespace Engine.MathematicsTests
 
             var sphere = new BoundingSphere(new Vector3(0, 0, 5), 1);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref sphere));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in sphere));
         }
 
         [TestMethod]
@@ -191,7 +191,7 @@ namespace Engine.MathematicsTests
 
             var sphere = new BoundingSphere(new Vector3(0, 0, -100), 1);
 
-            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(ref sphere));
+            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(in sphere));
         }
 
         #endregion
@@ -221,7 +221,7 @@ namespace Engine.MathematicsTests
 
             var box = new BoundingBox(new Vector3(-1, -1, 4), new Vector3(1, 1, 6));
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref box));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in box));
         }
 
         [TestMethod]
@@ -247,7 +247,7 @@ namespace Engine.MathematicsTests
 
             var box = new BoundingBox(new Vector3(0, 0, 15), new Vector3(10, 10, 25));
 
-            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(ref box));
+            Assert.AreEqual(ContainmentType.Disjoint, volume.Contains(in box));
         }
 
         #endregion
@@ -283,7 +283,7 @@ namespace Engine.MathematicsTests
             var nearViewProj = nearView * nearProj;
             var smallFrustum = new BoundingFrustum(nearViewProj);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref smallFrustum));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in smallFrustum));
         }
 
         [TestMethod]
@@ -365,7 +365,7 @@ namespace Engine.MathematicsTests
 
             var other = new IntersectionVolumeSphere(new Vector3(0, 0, 5), 1);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref other));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in other));
         }
 
         [TestMethod]
@@ -408,7 +408,7 @@ namespace Engine.MathematicsTests
 
             var other = new IntersectionVolumeAxisAlignedBox(new Vector3(-1, -1, 4), new Vector3(1, 1, 6));
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref other));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in other));
         }
 
         [TestMethod]
@@ -457,7 +457,7 @@ namespace Engine.MathematicsTests
             var nearViewProj = nearView * nearProj;
             var innerFrustum = new IntersectionVolumeFrustum(new BoundingFrustum(nearViewProj));
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref innerFrustum));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in innerFrustum));
         }
 
         [TestMethod]
@@ -509,7 +509,7 @@ namespace Engine.MathematicsTests
                 new Triangle(new Vector3(-1, -1, 5), new Vector3(1, -1, 5), new Vector3(0, 1, 5))
             ]);
 
-            Assert.AreEqual(ContainmentType.Contains, volume.Contains(ref mesh));
+            Assert.AreEqual(ContainmentType.Contains, volume.Contains(in mesh));
         }
 
         [TestMethod]

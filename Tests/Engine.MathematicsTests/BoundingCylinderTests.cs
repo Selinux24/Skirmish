@@ -100,7 +100,7 @@ namespace Engine.MathematicsTests
             {
                 var point = points[i];
                 Assert.AreEqual(expected[i], cylinder.Contains(point));
-                Assert.AreEqual(cylinder.Contains(point), cylinder.Contains(ref point));
+                Assert.AreEqual(cylinder.Contains(point), cylinder.Contains(in point));
             }
         }
 
@@ -195,7 +195,7 @@ namespace Engine.MathematicsTests
             var differentHeight = new BoundingCylinder(new Vector3(1f, 2f, 3f), 4f, 5.5f);
             var differentCenter = new BoundingCylinder(new Vector3(1.5f, 2f, 3f), 4f, 5f);
 
-            Assert.IsTrue(left.Equals(ref same));
+            Assert.IsTrue(left.Equals(in same));
             Assert.IsTrue(left.Equals(same));
             Assert.IsTrue(left.Equals((object)same));
             Assert.IsTrue(left == same);

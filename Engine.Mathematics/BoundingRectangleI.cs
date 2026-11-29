@@ -101,7 +101,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingRectangleI value)
+        public readonly bool Equals(in BoundingRectangleI value)
         {
             return
                 Minimum == value.Minimum &&
@@ -111,7 +111,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingRectangleI value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -119,7 +119,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingRectangleI) return false;
 
             var strongValue = (BoundingRectangleI)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
     }
 }

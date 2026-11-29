@@ -105,7 +105,7 @@ namespace Engine.Physics
         /// Primary direction of friction for anisotropic friction or random orientation for isotropic friction
         /// </remarks>
         /// <returns>Returns the contact basis matrix</returns>
-        private static Matrix3x3 CalculateContactBasis(ref Vector3 contactNormal)
+        private static Matrix3x3 CalculateContactBasis(in Vector3 contactNormal)
         {
             Vector3 contactTangent1;
             Vector3 contactTangent2;
@@ -160,7 +160,7 @@ namespace Engine.Physics
         /// <param name="penetration">Penetration</param>
         /// <param name="restitution">Restitution</param>
         /// <param name="friction">Friction</param>
-        public bool SetContactData(IRigidBody body1, IRigidBody body2, ref Vector3 position, ref Vector3 normal, float penetration, float restitution, float friction)
+        public bool SetContactData(IRigidBody body1, IRigidBody body2, in Vector3 position, in Vector3 normal, float penetration, float restitution, float friction)
         {
             if (!body1.HasFiniteMass() && !body2.HasFiniteMass())
             {
@@ -206,7 +206,7 @@ namespace Engine.Physics
             }
 
             // Calculate a coordinate axis from the contact point
-            contactToWorld = CalculateContactBasis(ref normal);
+            contactToWorld = CalculateContactBasis(in normal);
 
             // Store the relative position of the contact, with respect to each body
             // & find the relative speed of each body at the moment of collision.
@@ -234,13 +234,13 @@ namespace Engine.Physics
             bodyVelocity += body.LinearVelocity;
 
             // Convert velocity to contact coordinates.
-            Matrix3x3.TransformTranspose(ref contactToWorld, ref bodyVelocity, out var contactVelocity);
+            Matrix3x3.TransformTranspose(in contactToWorld, in bodyVelocity, out var contactVelocity);
 
             // Calculate the amount of velocity available for forces without taking reactions into account.
             var accVelocity = body.LastFrameAcceleration * time;
 
             // Calculate amount of velocity in contact coordinates.
-            Matrix3x3.TransformTranspose(ref contactToWorld, ref accVelocity, out accVelocity);
+            Matrix3x3.TransformTranspose(in contactToWorld, in accVelocity, out accVelocity);
 
             // Acceleration components in the direction of the contact normal are ignored..
             // Only accelerations in the plane are taken into account.
@@ -390,7 +390,7 @@ namespace Engine.Physics
 
                     var inverseInertiaTensor = body.InverseInertiaTensorWorld;
 
-                    inverseInertiaTensor.Transform(ref targetAngularDirection, out var t);
+                    inverseInertiaTensor.Transform(in targetAngularDirection, out var t);
                     angularChange = t * (angularMove / angularInertia);
                 }
 
@@ -408,7 +408,7 @@ namespace Engine.Physics
                 }
 
                 // Apply linear motion
-                Vector3.Multiply(ref normal, linearMove, out var positionChange);
+                Vector3.Multiply(in normal, linearMove, out var positionChange);
                 body.AddPosition(positionChange);
 
                 // Apply the change in orientation
@@ -449,10 +449,10 @@ namespace Engine.Physics
 
                 // Get the angular inertia.
                 var relativeContactPosition = GetRelativeContactPosition(i);
-                Vector3.Cross(ref relativeContactPosition, ref normal, out var angularInertiaWorld);
-                inverseInertiaTensor.Transform(ref angularInertiaWorld, out angularInertiaWorld);
-                Vector3.Cross(ref angularInertiaWorld, ref relativeContactPosition, out angularInertiaWorld);
-                Vector3.Dot(ref angularInertiaWorld, ref normal, out float angularInertia);
+                Vector3.Cross(in relativeContactPosition, in normal, out var angularInertiaWorld);
+                inverseInertiaTensor.Transform(in angularInertiaWorld, out angularInertiaWorld);
+                Vector3.Cross(in angularInertiaWorld, in relativeContactPosition, out angularInertiaWorld);
+                Vector3.Dot(in angularInertiaWorld, in normal, out float angularInertia);
                 float linearInertia = body.InverseMass;
                 if (i == 0)
                 {
@@ -476,7 +476,7 @@ namespace Engine.Physics
         /// <param name="penetrationDirection">Penetration direction</param>
         public void AdjustPosition(Vector3 deltaPosition, int penetrationDirection)
         {
-            Vector3.Dot(ref deltaPosition, ref normal, out float pen);
+            Vector3.Dot(in deltaPosition, in normal, out float pen);
             penetration += pen * penetrationDirection;
         }
 
@@ -528,12 +528,12 @@ namespace Engine.Physics
             }
 
             // Convert momentum to world coordinates
-            contactToWorld.Transform(ref impulseContact, out Vector3 impulse);
+            contactToWorld.Transform(in impulseContact, out Vector3 impulse);
 
             // Divide the impulse into linear components and rotations
-            Vector3.Cross(ref relativeContactPositionsWorld1, ref impulse, out Vector3 impulsiveTorque);
-            inverseInertiaTensor1.Transform(ref impulsiveTorque, out rotationChange1);
-            Vector3.Multiply(ref impulse, body1.InverseMass, out velocityChange1);
+            Vector3.Cross(in relativeContactPositionsWorld1, in impulse, out Vector3 impulsiveTorque);
+            inverseInertiaTensor1.Transform(in impulsiveTorque, out rotationChange1);
+            Vector3.Multiply(in impulse, body1.InverseMass, out velocityChange1);
 
             // Apply the changes to the body
             body1.AddLinearVelocity(velocityChange1);
@@ -542,9 +542,9 @@ namespace Engine.Physics
             if (body2.HasFiniteMass())
             {
                 // Obtain linear and rotational impulses for the second body
-                Vector3.Cross(ref impulse, ref relativeContactPositionsWorld2, out impulsiveTorque);
-                inverseInertiaTensor2.Transform(ref impulsiveTorque, out rotationChange2);
-                Vector3.Multiply(ref impulse, -body2.InverseMass, out velocityChange2);
+                Vector3.Cross(in impulse, in relativeContactPositionsWorld2, out impulsiveTorque);
+                inverseInertiaTensor2.Transform(in impulsiveTorque, out rotationChange2);
+                Vector3.Multiply(in impulse, -body2.InverseMass, out velocityChange2);
 
                 // Apply the changes.
                 body2.AddLinearVelocity(velocityChange2);
@@ -563,23 +563,23 @@ namespace Engine.Physics
             Vector3 impulseContact;
 
             // Calculate a vector showing the change in velocity in world coordinates, for a unit impulse in the direction of the contact normal.
-            Vector3.Cross(ref relativeContactPositionsWorld1, ref normal, out Vector3 deltaVelWorld);
-            inverseInertiaTensor1.Transform(ref deltaVelWorld, out deltaVelWorld);
-            Vector3.Cross(ref deltaVelWorld, ref relativeContactPositionsWorld1, out deltaVelWorld);
+            Vector3.Cross(in relativeContactPositionsWorld1, in normal, out Vector3 deltaVelWorld);
+            inverseInertiaTensor1.Transform(in deltaVelWorld, out deltaVelWorld);
+            Vector3.Cross(in deltaVelWorld, in relativeContactPositionsWorld1, out deltaVelWorld);
 
             // Obtain the variation of the velocity in contact coordinates.
-            Vector3.Dot(ref deltaVelWorld, ref normal, out float deltaVelocity);
+            Vector3.Dot(in deltaVelWorld, in normal, out float deltaVelocity);
 
             // Add the linear component of the velocity variation
             deltaVelocity += body1.InverseMass;
 
             if (body2.HasFiniteMass())
             {
-                Vector3.Cross(ref relativeContactPositionsWorld2, ref normal, out deltaVelWorld);
-                inverseInertiaTensor2.Transform(ref deltaVelWorld, out deltaVelWorld);
-                Vector3.Cross(ref deltaVelWorld, ref relativeContactPositionsWorld2, out deltaVelWorld);
+                Vector3.Cross(in relativeContactPositionsWorld2, in normal, out deltaVelWorld);
+                inverseInertiaTensor2.Transform(in deltaVelWorld, out deltaVelWorld);
+                Vector3.Cross(in deltaVelWorld, in relativeContactPositionsWorld2, out deltaVelWorld);
 
-                Vector3.Dot(ref deltaVelWorld, ref normal, out var v);
+                Vector3.Dot(in deltaVelWorld, in normal, out var v);
                 deltaVelocity += v;
 
                 deltaVelocity += body2.InverseMass;
@@ -605,7 +605,7 @@ namespace Engine.Physics
 
             // The equivalent of the cross product in matrices is multiplication by the skew symmetric matrix.
             // The matrix will be used to convert linear quantities to angular ones.
-            Matrix3x3.SkewSymmetric(ref relativeContactPositionsWorld1, out var impulseToTorque);
+            Matrix3x3.SkewSymmetric(in relativeContactPositionsWorld1, out var impulseToTorque);
 
             // Get the matrix to convert contact impulse to velocity variation in world coordinates.
             var deltaVelWorld = impulseToTorque;
@@ -615,7 +615,7 @@ namespace Engine.Physics
 
             if (body2.HasFiniteMass())
             {
-                Matrix3x3.SkewSymmetric(ref relativeContactPositionsWorld2, out impulseToTorque);
+                Matrix3x3.SkewSymmetric(in relativeContactPositionsWorld2, out impulseToTorque);
 
                 // Calculate the velocity modification matrix
                 var deltaVelWorld2 = impulseToTorque;
@@ -641,7 +641,7 @@ namespace Engine.Physics
             deltaVelocity.M33 += inverseMass;
 
             // Reverse to get the momentum needed per unit of speed.
-            Matrix3x3.Invert(ref deltaVelocity, out var impulseMatrix);
+            Matrix3x3.Invert(in deltaVelocity, out var impulseMatrix);
 
             // Find the velocities to kill.
             var velKill = new Vector3(
@@ -650,7 +650,7 @@ namespace Engine.Physics
                 -velocity.Z);
 
             // Find the momentum to nullify the velocities
-            impulseMatrix.Transform(ref velKill, out var impulseContact);
+            impulseMatrix.Transform(in velKill, out var impulseContact);
 
             // Check for excessive friction
             float planarImpulse = MathF.Sqrt(impulseContact.Y * impulseContact.Y + impulseContact.Z * impulseContact.Z);
@@ -677,7 +677,7 @@ namespace Engine.Physics
         /// <param name="penetrationDirection">Penetration direction</param>
         public void AdjustVelocities(Vector3 deltaVelocity, int penetrationDirection)
         {
-            Matrix3x3.TransformTranspose(ref contactToWorld, ref deltaVelocity, out var v);
+            Matrix3x3.TransformTranspose(in contactToWorld, in deltaVelocity, out var v);
             velocity += v * -penetrationDirection;
         }
 

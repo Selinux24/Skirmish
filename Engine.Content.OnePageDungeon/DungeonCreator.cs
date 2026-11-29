@@ -82,7 +82,7 @@ namespace Engine.Content.OnePageDungeon
                 inflatedCell.Inflate(1, 1);
 
                 //Find neighbors
-                var neis = cells.Where(c => c != cell && inflatedCell.Intersects(ref c));
+                var neis = cells.Where(c => c != cell && inflatedCell.Intersects(in c));
                 if (!neis.Any())
                 {
                     continue;
@@ -296,7 +296,7 @@ namespace Engine.Content.OnePageDungeon
                 }
 
                 var neiRect = r.GetRectangle();
-                return roomRect.Intersects(ref neiRect);
+                return roomRect.Intersects(in neiRect);
             });
 
             if (!neis.Any())
@@ -357,7 +357,7 @@ namespace Engine.Content.OnePageDungeon
                     r1.Inflate(1, 0);
                     r2.Inflate(0, 1);
 
-                    if (two.Intersects(ref r1))
+                    if (two.Intersects(in r1))
                     {
                         //Connection
                         yield return new AssetConnection()
@@ -368,7 +368,7 @@ namespace Engine.Content.OnePageDungeon
                         };
                     }
 
-                    if (two.Intersects(ref r2))
+                    if (two.Intersects(in r2))
                     {
                         //Connection
                         yield return new AssetConnection()

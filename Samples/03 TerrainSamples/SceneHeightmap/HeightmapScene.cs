@@ -850,7 +850,7 @@ namespace TerrainSamples.SceneHeightmap
         {
             for (int i = 0; i < rocks.InstanceCount; i++)
             {
-                if (!GetRandomPoint(posRnd, Vector3.Zero, ref bbox, out var pos))
+                if (!GetRandomPoint(posRnd, Vector3.Zero, in bbox, out var pos))
                 {
                     continue;
                 }
@@ -878,7 +878,7 @@ namespace TerrainSamples.SceneHeightmap
 
             for (int i = 0; i < trees.InstanceCount; i++)
             {
-                if (!GetRandomPoint(posRnd, Vector3.Zero, ref bbox, out var pos))
+                if (!GetRandomPoint(posRnd, Vector3.Zero, in bbox, out var pos))
                 {
                     trees[i].Visible = false;
 
@@ -900,7 +900,7 @@ namespace TerrainSamples.SceneHeightmap
 
             for (int i = 0; i < trees2.InstanceCount; i++)
             {
-                if (!GetRandomPoint(posRnd, Vector3.Zero, ref bbox, out var pos))
+                if (!GetRandomPoint(posRnd, Vector3.Zero, in bbox, out var pos))
                 {
                     trees2[i].Visible = false;
 
@@ -1275,7 +1275,7 @@ namespace TerrainSamples.SceneHeightmap
 
             Vector3 extent = Vector3.One * 20f;
             var bbox = new BoundingBox(position - extent, position + extent);
-            NavigationGraph.UpdateAt(ref bbox, (updateState) =>
+            NavigationGraph.UpdateAt(in bbox, (updateState) =>
             {
                 if (updateState == GraphUpdateStates.Updated)
                 {
@@ -1416,7 +1416,7 @@ namespace TerrainSamples.SceneHeightmap
                     var center = t.Manipulator.Position + (Vector3.Up * bbox.Height * 0.5f);
                     var bc = new BoundingCylinder(center, 1.5f, bbox.Height);
 
-                    NavigationGraph.AddObstacle(ref bc);
+                    NavigationGraph.AddObstacle(in bc);
                 }
             }
         }
@@ -1668,7 +1668,7 @@ namespace TerrainSamples.SceneHeightmap
         }
         private void GenerateDust(Random rnd, BoundingSphere bsph)
         {
-            if (!GetRandomPoint(rnd, Vector3.Zero, ref bsph, out var pos))
+            if (!GetRandomPoint(rnd, Vector3.Zero, in bsph, out var pos))
             {
                 return;
             }

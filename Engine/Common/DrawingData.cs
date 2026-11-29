@@ -327,7 +327,7 @@ namespace Engine.Common
 
             if (!transform.IsIdentity)
             {
-                Vector3.TransformCoordinate(points, ref transform, points);
+                Vector3.TransformCoordinate(points, in transform, points);
             }
 
             return points;
@@ -358,7 +358,7 @@ namespace Engine.Common
 
             if (!transform.IsIdentity)
             {
-                Vector3.TransformCoordinate(points, ref transform, points);
+                Vector3.TransformCoordinate(points, in transform, points);
             }
 
             return points;
@@ -388,7 +388,7 @@ namespace Engine.Common
 
             if (!transform.IsIdentity)
             {
-                triangles = Triangle.Transform(triangles, ref transform);
+                triangles = Triangle.Transform(triangles, in transform);
             }
 
             return [.. triangles];
@@ -419,7 +419,7 @@ namespace Engine.Common
 
             if (!transform.IsIdentity)
             {
-                triangles = Triangle.Transform(triangles, ref transform);
+                triangles = Triangle.Transform(triangles, in transform);
             }
 
             return [.. triangles];

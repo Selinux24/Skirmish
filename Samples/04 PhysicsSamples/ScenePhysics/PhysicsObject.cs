@@ -31,7 +31,7 @@ namespace PhysicsSamples.ScenePhysics
         {
             var tris = model.GetGeometry(true).ToArray();
             var inv = Matrix4x4.Invert(model.Manipulator.GlobalTransform);
-            Triangle.Transform(tris, ref inv, tris);
+            Triangle.Transform(tris, in inv, tris);
 
             return new ConvexMeshCollider(tris);
         }
@@ -110,9 +110,7 @@ namespace PhysicsSamples.ScenePhysics
             var cullingVolume = obj.GetBroadPhaseBounds();
             var collider = colliders[0];
 
-            return Collision.Intersects(cullingVolume, (IntersectionVolumeSphere)collider.BoundingSphere)
-                ? colliders
-                : Array.Empty<ICollider>();
+            return Collision.Intersects(cullingVolume, (IntersectionVolumeSphere)collider.BoundingSphere) ? colliders : [];
         }
         /// <inheritdoc/>
         public ICullingVolume GetBroadPhaseBounds()

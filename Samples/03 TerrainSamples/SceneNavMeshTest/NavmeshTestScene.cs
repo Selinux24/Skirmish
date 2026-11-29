@@ -1069,7 +1069,7 @@ namespace TerrainSamples.SceneNavMeshTest
 
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
 
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1082,7 +1082,7 @@ namespace TerrainSamples.SceneNavMeshTest
             DrawCircle(r.PickingResult.Position, radius, circleColor);
 
             var pPos = r.PickingResult.Position;
-            var pt = NavigationGraph.FindRandomPoint(agent, ref pPos, radius);
+            var pt = NavigationGraph.FindRandomPoint(agent, in pPos, radius);
             if (!pt.HasValue)
             {
                 return;
@@ -1117,7 +1117,7 @@ namespace TerrainSamples.SceneNavMeshTest
 
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
 
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1155,7 +1155,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private void UpdateRasterization()
         {
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1222,7 +1222,7 @@ namespace TerrainSamples.SceneNavMeshTest
 
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
 
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1247,17 +1247,17 @@ namespace TerrainSamples.SceneNavMeshTest
 
             if (create)
             {
-                NavigationGraph.CreateAt(ref tilePosition, NavigationGraphUpdated);
+                NavigationGraph.CreateAt(in tilePosition, NavigationGraphUpdated);
                 return;
             }
 
             if (remove)
             {
-                NavigationGraph.RemoveAt(ref tilePosition, NavigationGraphUpdated);
+                NavigationGraph.RemoveAt(in tilePosition, NavigationGraphUpdated);
                 return;
             }
 
-            NavigationGraph.UpdateAt(ref tilePosition, NavigationGraphUpdated);
+            NavigationGraph.UpdateAt(in tilePosition, NavigationGraphUpdated);
         }
         public void NavigationGraphUpdated(GraphUpdateStates state)
         {
@@ -1298,7 +1298,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private void UpdateObstacleAdd()
         {
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1307,7 +1307,7 @@ namespace TerrainSamples.SceneNavMeshTest
             float h = 1f;
             var center = new Vector3(p.X, p.Y + (h * 0.5f), p.Z);
             var cy = new BoundingCylinder(center, 0.5f, h);
-            int id = NavigationGraph.AddObstacle(ref cy);
+            int id = NavigationGraph.AddObstacle(in cy);
             obstacles.Add(new()
             {
                 Id = id,
@@ -1315,7 +1315,7 @@ namespace TerrainSamples.SceneNavMeshTest
             });
             DrawGraphObstaclesAreasAndConnections();
 
-            NavigationGraph.UpdateAt(ref p);
+            NavigationGraph.UpdateAt(in p);
 
             stateManager.StartState(States.Default);
         }
@@ -1325,14 +1325,14 @@ namespace TerrainSamples.SceneNavMeshTest
 
             foreach (var obs in obstacles)
             {
-                if (obs.Bbox.Intersects(ref ray))
+                if (obs.Bbox.Intersects(in ray))
                 {
                     NavigationGraph.RemoveObstacle(obs.Id);
                     obstacles.Remove(obs);
                     DrawGraphObstaclesAreasAndConnections();
 
                     var center = obs.Obstacle.Center;
-                    NavigationGraph.UpdateAt(ref center);
+                    NavigationGraph.UpdateAt(in center);
 
                     stateManager.StartState(States.Default);
                     break;
@@ -1365,7 +1365,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private void UpdateAreaAdd()
         {
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1393,7 +1393,7 @@ namespace TerrainSamples.SceneNavMeshTest
         {
             Ray ray = GetPickingRay(PickingHullTypes.Perfect);
 
-            var area = areas.Find(a => a.IntersectsRay(ref ray));
+            var area = areas.Find(a => a.IntersectsRay(in ray));
             if (area == null)
             {
                 return;
@@ -1432,7 +1432,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private void UpdateConnectionAdd()
         {
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1467,7 +1467,7 @@ namespace TerrainSamples.SceneNavMeshTest
 
             foreach (var con in connections)
             {
-                if (!con.IntersectsRay(ref ray))
+                if (!con.IntersectsRay(in ray))
                 {
                     continue;
                 }
@@ -1495,7 +1495,7 @@ namespace TerrainSamples.SceneNavMeshTest
             }
 
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1540,7 +1540,7 @@ namespace TerrainSamples.SceneNavMeshTest
             {
                 var startP = start.Value;
                 var endP = end.Value;
-                var path = FindPath(agent, ref startP, ref endP, false);
+                var path = FindPath(agent, in startP, in endP, false);
                 DrawPath(path, pathFindingColorPath);
             }
         }
@@ -1577,7 +1577,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private void UpdateGroupAddAgent()
         {
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1607,7 +1607,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private void UpdateGroupMoveTarget()
         {
             var pRay = GetPickingRay(PickingHullTypes.Perfect);
-            if (!this.PickNearest(ref pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+            if (!this.PickNearest(in pRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
             {
                 return;
             }
@@ -1726,14 +1726,14 @@ namespace TerrainSamples.SceneNavMeshTest
                     var trn = Vector3.Up * h;
 
                     Vector3[] sourcePoly = new Vector3[division.SourcePoly.Length];
-                    Vector3.Add(division.SourcePoly, ref trn, sourcePoly);
+                    Vector3.Add(division.SourcePoly, in trn, sourcePoly);
 
                     DrawPolygon(sourcePoly, srcColor);
 
                     foreach (var (p, poly) in division.DividedPolys.Where(dp => dp.Length >= 3).Select((dp, i) => (i, dp)))
                     {
                         Vector3[] divPoly = new Vector3[poly.Length];
-                        Vector3.Add(poly, ref trn, divPoly);
+                        Vector3.Add(poly, in trn, divPoly);
 
                         var col = p % 2 == 0 ? div1Color : div2Color;
 
