@@ -746,17 +746,19 @@ namespace Engine.Mathematics
             return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return ToString(format, CultureInfo.CurrentCulture);
-        }
-        /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
         {
             return string.Format(
                 formatProvider,
                 Color3Str,
-                Red, Green, Blue);
+                Red.ToString(formatProvider),
+                Green.ToString(formatProvider),
+                Blue.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)

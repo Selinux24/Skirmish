@@ -229,22 +229,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingBoxIStr,
-                Minimum.ToString(),
-                Maximum.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingBoxIStr,
-                Minimum.ToString(format, CultureInfo.CurrentCulture),
-                Maximum.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -252,8 +237,13 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 BoundingBoxIStr,
-                Minimum.ToString(),
-                Maximum.ToString());
+                Minimum.ToString(formatProvider),
+                Maximum.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)

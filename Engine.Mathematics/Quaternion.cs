@@ -1402,23 +1402,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                QuaternionStr,
-                X, Y, Z, W);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                QuaternionStr,
-                X.ToString(format, CultureInfo.CurrentCulture),
-                Y.ToString(format, CultureInfo.CurrentCulture),
-                Z.ToString(format, CultureInfo.CurrentCulture),
-                W.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -1426,7 +1410,15 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 QuaternionStr,
-                X, Y, Z, W);
+                X.ToString(formatProvider),
+                Y.ToString(formatProvider),
+                Z.ToString(formatProvider),
+                W.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)

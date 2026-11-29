@@ -82,19 +82,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                SegmentStr,
-                Point1.ToString(),
-                Point2.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                SegmentStr,
-                Point1.ToString(format, CultureInfo.CurrentCulture),
-                Point2.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -102,12 +90,19 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 SegmentStr,
-                Point1.ToString(),
-                Point2.ToString());
+                Point1.ToString(formatProvider),
+                Point2.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
         {
+            if (format == null) return ToString(formatProvider);
+
             return string.Format(
                 formatProvider,
                 SegmentStr,

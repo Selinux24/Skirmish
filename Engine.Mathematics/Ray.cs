@@ -322,10 +322,10 @@ namespace Engine.Mathematics
         public readonly string ToString(IFormatProvider formatProvider)
         {
             return string.Format(
-                formatProvider ?? CultureInfo.CurrentCulture,
+                formatProvider,
                 RayStr,
-                Position.ToString(),
-                Direction.ToString());
+                Position.ToString(formatProvider),
+                Direction.ToString(formatProvider));
         }
         /// <inheritdoc/>
         public readonly string ToString(string format)
@@ -338,7 +338,7 @@ namespace Engine.Mathematics
             if (format == null) return ToString(formatProvider);
 
             return string.Format(
-                formatProvider ?? CultureInfo.CurrentCulture,
+                formatProvider,
                 RayStr,
                 Position.ToString(format, formatProvider),
                 Direction.ToString(format, formatProvider));

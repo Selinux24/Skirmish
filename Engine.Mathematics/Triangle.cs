@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using System;
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 namespace Engine.Mathematics
@@ -17,6 +18,7 @@ namespace Engine.Mathematics
     [JsonObject(MemberSerialization.OptIn)]
     public struct Triangle(Vector3 point1, Vector3 point2, Vector3 point3) : IEquatable<Triangle>, IRayIntersectable, IVertexList
     {
+        const string TriangleStr = "Vertex1:{0} Vertex2:{1} Vertex3:{2}";
         const string ArrayValidationMessage = "The destination array must be of same length or larger length than the source array.";
 
         /// <summary>
@@ -289,10 +291,10 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="t">Triangle</param>
         /// <param name="p">Point</param>
-        public static Vector3 CalculateBarycenter(ref Triangle t, ref Vector3 p)
+        /// <param name="result">Contains the barycenter</param>
+        public static void CalculateBarycenter(ref Triangle t, ref Vector3 p, out Vector3 result)
         {
-            CalculateBarycenter(ref t.Point1, ref t.Point2, ref t.Point3, ref p, out var res);
-            return res;
+            CalculateBarycenter(ref t.Point1, ref t.Point2, ref t.Point3, ref p, out result);
         }
         /// <summary>
         /// Gets the barycentric coordinates of a triangle, given a reference point
@@ -516,6 +518,7 @@ namespace Engine.Mathematics
         {
             return !left.Equals(ref right);
         }
+
         /// <inheritdoc/>
         public readonly bool Equals(Triangle other)
         {
@@ -532,7 +535,6 @@ namespace Engine.Mathematics
             var strongValue = (Triangle)obj;
             return Equals(ref strongValue);
         }
-
         /// <inheritdoc/>
         public readonly bool Equals(ref Triangle other)
         {
@@ -541,6 +543,7 @@ namespace Engine.Mathematics
                 other.Point2.Equals(Point2) &&
                 other.Point3.Equals(Point3);
         }
+
         /// <inheritdoc/>
         public override readonly int GetHashCode()
         {
@@ -550,7 +553,34 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return $"Vertex 1 {Point1}; Vertex 2 {Point2}; Vertex 3 {Point3};";
+            return ToString(CultureInfo.CurrentCulture);
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(IFormatProvider formatProvider)
+        {
+            return string.Format(
+                formatProvider,
+                TriangleStr,
+                Point1.ToString(formatProvider),
+                Point2.ToString(formatProvider),
+                Point3.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format, IFormatProvider formatProvider)
+        {
+            if (format == null) return ToString(formatProvider);
+
+            return string.Format(
+                formatProvider,
+                TriangleStr,
+                Point1.ToString(format, formatProvider),
+                Point2.ToString(format, formatProvider),
+                Point3.ToString(format, formatProvider));
         }
     }
 }

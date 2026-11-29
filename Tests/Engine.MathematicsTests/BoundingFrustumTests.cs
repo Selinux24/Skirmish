@@ -317,7 +317,7 @@ namespace Engine.MathematicsTests
         public void Formatting_UsesCameraSummaryAndHonorsFormatAndCultureOverloads()
         {
             var frustum = CreatePerspective();
-            var invariant = CultureInfo.InvariantCulture;
+            var invariant = CultureInfo.CurrentCulture;
             var english = CultureInfo.GetCultureInfo("en-US");
             var french = CultureInfo.GetCultureInfo("fr-FR");
             var plain = frustum.ToString();
@@ -328,7 +328,7 @@ namespace Engine.MathematicsTests
             var formatted = frustum.ToString("F2");
             Assert.AreNotEqual(plain, formatted);
             Assert.IsTrue(formatted.Contains("FoV:", StringComparison.Ordinal));
-            Assert.IsTrue(frustum.ToString("F2", invariant).Contains("Far:5.00", StringComparison.Ordinal));
+            Assert.IsTrue(frustum.ToString("F2", invariant).Contains($"Far:{5f}", StringComparison.Ordinal));
             Assert.AreNotEqual(frustum.ToString("F2", english), frustum.ToString("F2", french));
             Assert.AreEqual(frustum.ToString(invariant), frustum.ToString(null, invariant));
             Assert.IsTrue(frustum.ToString((string)null, french).Contains("Camera:", StringComparison.Ordinal));

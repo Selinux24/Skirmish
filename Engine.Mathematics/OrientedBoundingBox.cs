@@ -353,22 +353,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                OrientedBoundingBoxStr,
-                Extents.ToString(),
-                Transformation.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                OrientedBoundingBoxStr,
-                Extents.ToString(format, CultureInfo.CurrentCulture),
-                Transformation.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -376,8 +361,13 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 OrientedBoundingBoxStr,
-                Extents.ToString(),
-                Transformation.ToString());
+                Extents.ToString(formatProvider),
+                Transformation.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)

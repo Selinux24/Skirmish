@@ -544,12 +544,12 @@ namespace Engine.Mathematics
         public readonly string ToString(IFormatProvider formatProvider)
         {
             return string.Format(
-                formatProvider ?? CultureInfo.CurrentCulture,
+                formatProvider,
                 RectIStr,
-                X.ToString(),
-                Y.ToString(),
-                Width.ToString(),
-                Height.ToString());
+                X.ToString(formatProvider),
+                Y.ToString(formatProvider),
+                Width.ToString(formatProvider),
+                Height.ToString(formatProvider));
         }
         /// <inheritdoc/>
         public readonly string ToString(string format)
@@ -562,7 +562,7 @@ namespace Engine.Mathematics
             if (format == null) ToString(formatProvider);
 
             return string.Format(
-                formatProvider ?? CultureInfo.CurrentCulture,
+                formatProvider,
                 RectIStr,
                 X.ToString(format, formatProvider),
                 Y.ToString(format, formatProvider),

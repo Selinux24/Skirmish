@@ -161,6 +161,7 @@ namespace Engine.Mathematics
                 MathUtils.NearEqual(Length, other.Length) &&
                 PickingParams == other.PickingParams;
         }
+      
         /// <inheritdoc/>
         public override readonly int GetHashCode()
         {

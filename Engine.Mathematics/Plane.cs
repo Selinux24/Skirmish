@@ -748,24 +748,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                PlaneStr,
-                Normal.X,
-                Normal.Y,
-                Normal.Z,
-                D);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                PlaneStr,
-                Normal.X.ToString(format, CultureInfo.CurrentCulture),
-                Normal.Y.ToString(format, CultureInfo.CurrentCulture),
-                Normal.Z.ToString(format, CultureInfo.CurrentCulture),
-                D.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -773,10 +756,15 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 PlaneStr,
-                Normal.X,
-                Normal.Y,
-                Normal.Z,
-                D);
+                Normal.X.ToString(formatProvider),
+                Normal.Y.ToString(formatProvider),
+                Normal.Z.ToString(formatProvider),
+                D.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)

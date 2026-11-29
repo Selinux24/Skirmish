@@ -586,24 +586,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override string ToString()
         {
-            var camParams = GetCameraParams();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingFrustumStr,
-                camParams.ToString());
-        }
-        /// <inheritdoc/>
-        public string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            var camParams = GetCameraParams();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingFrustumStr,
-                camParams.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public string ToString(IFormatProvider formatProvider)
@@ -613,7 +596,12 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 BoundingFrustumStr,
-                camParams.ToString());
+                camParams.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public string ToString(string format, IFormatProvider formatProvider)
