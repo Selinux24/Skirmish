@@ -167,7 +167,7 @@ namespace Engine.Mathematics
         /// <param name="world">The world matrix.</param>
         public readonly Vector3 Project(in Vector3 source, in Matrix4x4 projection, in Matrix4x4 view, in Matrix4x4 world)
         {
-            Matrix4x4 worldViewProjection = Matrix4x4.Multiply(Matrix4x4.Multiply(world, view), projection);
+            var worldViewProjection = world * view * projection;
             return Project(source, worldViewProjection);
         }
         /// <summary>
@@ -204,7 +204,7 @@ namespace Engine.Mathematics
         /// <returns>The unprojected vector.</returns>
         public readonly Vector3 Unproject(Vector3 source, Matrix4x4 projection, Matrix4x4 view, Matrix4x4 world)
         {
-            Matrix4x4 worldViewProjection = Matrix4x4.Multiply(Matrix4x4.Multiply(world, view), projection);
+            var worldViewProjection = world * view * projection;
             return Unproject(source, worldViewProjection);
         }
         /// <summary>
@@ -232,6 +232,20 @@ namespace Engine.Mathematics
             return source;
         }
 
+        /// <summary>
+        /// Converts a screen space point into a corresponding point in 2D screen space.
+        /// </summary>
+        /// <param name="source">The vector to project.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="view">The view matrix.</param>
+        /// <param name="world">The world matrix.</param>
+        /// <param name="isInsideScreen">Returns true if the resulting point is inside the screen</param>
+        /// <returns>The unprojected vector.</returns>
+        public readonly Vector2 UnprojectToScreen(Vector3 source, Matrix4x4 projection, Matrix4x4 view, Matrix4x4 world, out bool isInsideScreen)
+        {
+            var worldViewProjection = world * view * projection;
+            return UnprojectToScreen(source, worldViewProjection, out isInsideScreen);
+        }
         /// <summary>
         /// Converts a screen space point into a corresponding point in 2D screen space.
         /// </summary>
