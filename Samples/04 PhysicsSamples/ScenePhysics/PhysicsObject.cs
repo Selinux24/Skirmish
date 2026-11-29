@@ -31,7 +31,7 @@ namespace PhysicsSamples.ScenePhysics
         {
             var tris = model.GetGeometry(true).ToArray();
             var inv = Matrix4x4.Invert(model.Manipulator.GlobalTransform);
-            tris = Triangle.Transform(tris, inv);
+            Triangle.Transform(tris, ref inv, tris);
 
             return new ConvexMeshCollider(tris);
         }

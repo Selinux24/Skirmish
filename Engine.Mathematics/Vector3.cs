@@ -1397,6 +1397,8 @@ namespace Engine.Mathematics
             ArgumentNullException.ThrowIfNull(destination);
             if (destination.Length < source.Length) throw new ArgumentOutOfRangeException(nameof(destination), ArrayValidationMessage);
 
+            if (source.Length == 0) return;
+
             float x = rotation.X + rotation.X;
             float y = rotation.Y + rotation.Y;
             float z = rotation.Z + rotation.Z;
@@ -1410,22 +1412,22 @@ namespace Engine.Mathematics
             float yz = rotation.Y * z;
             float zz = rotation.Z * z;
 
-            float num1 = (1.0f - yy) - zz;
+            float num1 = 1.0f - yy - zz;
             float num2 = xy - wz;
             float num3 = xz + wy;
             float num4 = xy + wz;
-            float num5 = (1.0f - xx) - zz;
+            float num5 = 1.0f - xx - zz;
             float num6 = yz - wx;
             float num7 = xz - wy;
             float num8 = yz + wx;
-            float num9 = (1.0f - xx) - yy;
+            float num9 = 1.0f - xx - yy;
 
             for (int i = 0; i < source.Length; ++i)
             {
                 destination[i] = new(
-                    ((source[i].X * num1) + (source[i].Y * num2)) + (source[i].Z * num3),
-                    ((source[i].X * num4) + (source[i].Y * num5)) + (source[i].Z * num6),
-                    ((source[i].X * num7) + (source[i].Y * num8)) + (source[i].Z * num9));
+                    (source[i].X * num1) + (source[i].Y * num2) + (source[i].Z * num3),
+                    (source[i].X * num4) + (source[i].Y * num5) + (source[i].Z * num6),
+                    (source[i].X * num7) + (source[i].Y * num8) + (source[i].Z * num9));
             }
         }
         /// <summary>

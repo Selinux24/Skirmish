@@ -388,7 +388,7 @@ namespace Engine.Common
 
             if (!transform.IsIdentity)
             {
-                triangles = Triangle.Transform(triangles, transform);
+                triangles = Triangle.Transform(triangles, ref transform);
             }
 
             return [.. triangles];
@@ -419,7 +419,7 @@ namespace Engine.Common
 
             if (!transform.IsIdentity)
             {
-                triangles = Triangle.Transform(triangles, transform);
+                triangles = Triangle.Transform(triangles, ref transform);
             }
 
             return [.. triangles];
