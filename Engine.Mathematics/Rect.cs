@@ -241,10 +241,10 @@ namespace Engine.Mathematics
 
         /// <summary>Determines whether this rectangle contains a specified Point.</summary>
         /// <param name="value">The Point to evaluate.</param>
-        /// <param name="result">[OutAttribute] true if the specified Point is contained within this rectangle; false otherwise.</param>
-        public readonly void Contains(ref Vector2 value, out bool result)
+        /// <returns><c>true</c> if <see cref="Vector2"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(ref Vector2 value)
         {
-            result = (value.X >= Left && value.X <= Right && value.Y >= Top && value.Y <= Bottom);
+            return value.X >= Left && value.X <= Right && value.Y >= Top && value.Y <= Bottom;
         }
         /// <summary>
         /// Checks, if specified <see cref="Vector2"/> is inside <see cref="Rect"/>.
@@ -253,15 +253,14 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="Vector2"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(Vector2 vector)
         {
-            Contains(ref vector, out var result);
-            return result;
+            return Contains(ref vector);
         }
         /// <summary>Determines whether this rectangle contains a specified Point.</summary>
         /// <param name="value">The Point to evaluate.</param>
-        /// <param name="result">[OutAttribute] true if the specified Point is contained within this rectangle; false otherwise.</param>
-        public readonly void Contains(ref Vector2I value, out bool result)
+        /// <returns><c>true</c> if <see cref="Vector2I"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(ref Vector2I value)
         {
-            result = (value.X >= Left && value.X <= Right && value.Y >= Top && value.Y <= Bottom);
+            return value.X >= Left && value.X <= Right && value.Y >= Top && value.Y <= Bottom;
         }
         /// <summary>
         /// Checks, if specified <see cref="Vector2I"/> is inside <see cref="Rect"/>.
@@ -270,17 +269,16 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="Vector2I"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(Vector2I vector)
         {
-            Contains(ref vector, out var result);
-            return result;
+            return Contains(ref vector);
         }
         /// <summary>
         /// Checks, if specified <see cref="System.Drawing.PointF"/> is inside <see cref="Rect"/>.
         /// </summary>
         /// <param name="point">Coordinate <see cref="System.Drawing.PointF"/>.</param>
         /// <returns><c>true</c> if <see cref="System.Drawing.PointF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
-        public readonly void Contains(ref System.Drawing.PointF point, out bool result)
+        public readonly bool Contains(ref System.Drawing.PointF point)
         {
-            result = Contains(point.X, point.Y);
+            return Contains(point.X, point.Y);
         }
         /// <summary>
         /// Checks, if specified <see cref="System.Drawing.PointF"/> is inside <see cref="Rect"/>.
@@ -289,17 +287,16 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="System.Drawing.PointF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.PointF point)
         {
-            Contains(ref point, out bool result);
-            return result;
+            return Contains(ref point);
         }
         /// <summary>
         /// Checks, if specified <see cref="System.Drawing.Point"/> is inside <see cref="Rect"/>.
         /// </summary>
         /// <param name="point">Coordinate <see cref="System.Drawing.Point"/>.</param>
         /// <returns><c>true</c> if <see cref="System.Drawing.Point"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
-        public readonly void Contains(ref System.Drawing.Point point, out bool result)
+        public readonly bool Contains(ref System.Drawing.Point point)
         {
-            result = Contains(point.X, point.Y);
+            return Contains(point.X, point.Y);
         }
         /// <summary>
         /// Checks, if specified <see cref="System.Drawing.Point"/> is inside <see cref="Rect"/>.
@@ -308,65 +305,64 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="System.Drawing.Point"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.Point point)
         {
-            Contains(ref point, out bool result);
-            return result;
+            return Contains(ref point);
         }
-
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
-        /// <param name="result">[OutAttribute] On exit, is true if this rectangle entirely contains the specified rectangle, or false if not.</param>
-        public readonly void Contains(ref Rect value, out bool result)
+        /// <returns><c>true</c> if <see cref="Rect"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(ref Rect value)
         {
-            result = (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
+        /// <returns><c>true</c> if <see cref="Rect"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(Rect value)
         {
-            Contains(ref value, out bool result);
-            return result;
+            return Contains(ref value);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
-        /// <param name="result">[OutAttribute] On exit, is true if this rectangle entirely contains the specified rectangle, or false if not.</param>
-        public readonly void Contains(ref RectI value, out bool result)
+        /// <returns><c>true</c> if <see cref="RectI"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(ref RectI value)
         {
-            result = (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
+        /// <returns><c>true</c> if <see cref="RectI"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(RectI value)
         {
-            Contains(ref value, out bool result);
-            return result;
+            return Contains(ref value);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
-        public readonly void Contains(ref System.Drawing.RectangleF value, out bool result)
+        /// <returns><c>true</c> if <see cref="System.Drawing.RectangleF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(ref System.Drawing.RectangleF value)
         {
-            result = (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
+        /// <returns><c>true</c> if <see cref="System.Drawing.RectangleF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.RectangleF value)
         {
-            Contains(ref value, out bool result);
-            return result;
+            return Contains(ref value);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
-        public readonly void Contains(ref System.Drawing.Rectangle value, out bool result)
+        /// <returns><c>true</c> if <see cref="System.Drawing.Rectangle"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(ref System.Drawing.Rectangle value)
         {
-            result = (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
+        /// <returns><c>true</c> if <see cref="System.Drawing.Rectangle"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.Rectangle value)
         {
-            Contains(ref value, out bool result);
-            return result;
+            return Contains(ref value);
         }
-
         /// <summary>
         /// Checks, if specified point is inside <see cref="Rect"/>.
         /// </summary>
@@ -375,7 +371,7 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if point is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(float x, float y)
         {
-            return (x >= Left && x <= Right && y >= Top && y <= Bottom);
+            return (x >= Left) && (x <= Right) && (y >= Top) && (y <= Bottom);
         }
         /// <summary>
         /// Checks, if specified point is inside <see cref="Rect"/>.
@@ -385,24 +381,24 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if point is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(int x, int y)
         {
-            return (x >= Left && x <= Right && y >= Top && y <= Bottom);
+            return (x >= Left) && (x <= Right) && (y >= Top) && (y <= Bottom);
         }
 
         /// <summary>
         /// Determines whether a specified rectangle intersects with this rectangle.
         /// </summary>
         /// <param name="value">The rectangle to evaluate</param>
-        /// <param name="result">[OutAttribute] true if the specified rectangle intersects with this one; false otherwise.</param>
-        public readonly void Intersects(ref Rect value, out bool result)
+        /// <returns>Returns true if the specified rectangle intersects with this rectangle.</returns>
+        public readonly bool Intersects(ref Rect value)
         {
-            result = (value.X < Right) && (X < value.Right) && (value.Y < Bottom) && (Y < value.Bottom);
+            return (value.X < Right) && (X < value.Right) && (value.Y < Bottom) && (Y < value.Bottom);
         }
         /// <summary>Determines whether a specified rectangle intersects with this rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
+        /// <returns>Returns true if the specified rectangle intersects with this rectangle.</returns>
         public readonly bool Intersects(Rect value)
         {
-            Intersects(ref value, out bool result);
-            return result;
+            return Intersects(ref value);
         }
         /// <summary>Creates a rectangle defining the area where one rectangle overlaps with another rectangle.</summary>
         /// <param name="value1">The first rectangle to compare.</param>
@@ -442,16 +438,6 @@ namespace Engine.Mathematics
         /// <param name="a">First rectangle.</param>
         /// <param name="b">Second rectangle.</param>
         /// <returns>The intersection area.</returns>
-        public static float ComputeIntersectionArea(Rect a, Rect b)
-        {
-            return ComputeIntersectionArea(ref a, ref b);
-        }
-        /// <summary>
-        /// Computes the intersection area of two rectangles.
-        /// </summary>
-        /// <param name="a">First rectangle.</param>
-        /// <param name="b">Second rectangle.</param>
-        /// <returns>The intersection area.</returns>
         public static float ComputeIntersectionArea(ref Rect a, ref Rect b)
         {
             float ax1 = a.X;
@@ -465,6 +451,16 @@ namespace Engine.Mathematics
             float by2 = b.Bottom;
 
             return ComputeIntersectionArea(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2);
+        }
+        /// <summary>
+        /// Computes the intersection area of two rectangles.
+        /// </summary>
+        /// <param name="a">First rectangle.</param>
+        /// <param name="b">Second rectangle.</param>
+        /// <returns>The intersection area.</returns>
+        public static float ComputeIntersectionArea(Rect a, Rect b)
+        {
+            return ComputeIntersectionArea(ref a, ref b);
         }
         /// <summary>
         /// Computes the intersection area of two rectangles.
@@ -601,8 +597,13 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
+            return ToString(CultureInfo.CurrentCulture);
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(IFormatProvider formatProvider)
+        {
             return string.Format(
-                CultureInfo.CurrentCulture,
+                formatProvider ?? CultureInfo.CurrentCulture,
                 RectStr,
                 X.ToString(),
                 Y.ToString(),
@@ -612,30 +613,15 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public readonly string ToString(string format)
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                RectStr,
-                X.ToString(format, CultureInfo.CurrentCulture),
-                Y.ToString(format, CultureInfo.CurrentCulture),
-                Width.ToString(format, CultureInfo.CurrentCulture),
-                Height.ToString(format, CultureInfo.CurrentCulture));
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(IFormatProvider formatProvider)
-        {
-            return string.Format(
-                formatProvider,
-                RectStr,
-                X.ToString(),
-                Y.ToString(),
-                Width.ToString(),
-                Height.ToString());
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
         {
+            if (format == null) ToString(formatProvider);
+
             return string.Format(
-                formatProvider,
+                formatProvider ?? CultureInfo.CurrentCulture,
                 RectStr,
                 X.ToString(format, formatProvider),
                 Y.ToString(format, formatProvider),
@@ -650,13 +636,24 @@ namespace Engine.Mathematics
         /// <param name="b">The second Rect structure to compare.</param>
         /// <param name="epsilon">The tolerance for equality.</param>
         /// <returns>true if the two structures are equal; otherwise, false.</returns>
-        public static bool NearEqual(Rect a, Rect b, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Rect a, ref Rect b, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 MathUtils.WithinEpsilon(a.Left, b.Left, epsilon) &&
                 MathUtils.WithinEpsilon(a.Right, b.Right, epsilon) &&
                 MathUtils.WithinEpsilon(a.Top, b.Top, epsilon) &&
                 MathUtils.WithinEpsilon(a.Bottom, b.Bottom, epsilon);
+        }
+        /// <summary>
+        /// Gets whether the two Rect structures are equal.
+        /// </summary>
+        /// <param name="a">The first Rect structure to compare.</param>
+        /// <param name="b">The second Rect structure to compare.</param>
+        /// <param name="epsilon">The tolerance for equality.</param>
+        /// <returns>true if the two structures are equal; otherwise, false.</returns>
+        public static bool NearEqual(Rect a, Rect b, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref a, ref b, epsilon);
         }
     }
 }

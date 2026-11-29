@@ -8,7 +8,7 @@ namespace Engine.MathematicsTests
 {
     [ExcludeFromCodeCoverage]
     [TestClass]
-    [OSCondition(OperatingSystems.Windows)] 
+    [OSCondition(OperatingSystems.Windows)]
     public sealed class RectTests
     {
         public TestContext TestContext { get; set; }
@@ -295,6 +295,17 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(new Vector2(30f, 40f), rect.BottomRight);
         }
 
+        [TestMethod]
+        public void CornerProperties_AreComputedCorrectly_WithZeroDimensions()
+        {
+            var rect = new Rect(10f, 20f, 0f, 0f);
+
+            Assert.AreEqual(new Vector2(10f, 20f), rect.TopLeft);
+            Assert.AreEqual(new Vector2(10f, 20f), rect.TopRight); // Width is 0
+            Assert.AreEqual(new Vector2(10f, 20f), rect.BottomLeft); // Height is 0
+            Assert.AreEqual(new Vector2(10f, 20f), rect.BottomRight);
+        }
+
         #endregion
 
         #region Center Property
@@ -340,6 +351,19 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(new Vector2(30f, -20f), vertices[1]); // Top Right
             Assert.AreEqual(new Vector2(30f, 40f), vertices[2]); // Bottom Right
             Assert.AreEqual(new Vector2(-10f, 40f), vertices[3]); // Bottom Left
+        }
+
+        [TestMethod]
+        public void GetVertices_ReturnsCorrectOrder_WithZeroDimensions()
+        {
+            var rect = new Rect(50f, 50f, 0f, 0f);
+            var vertices = rect.GetVertices();
+
+            Assert.HasCount(4, vertices);
+            Assert.AreEqual(new Vector2(50f, 50f), vertices[0]); // Top Left
+            Assert.AreEqual(new Vector2(50f, 50f), vertices[1]); // Top Right (same as left)
+            Assert.AreEqual(new Vector2(50f, 50f), vertices[2]); // Bottom Right (same as top)
+            Assert.AreEqual(new Vector2(50f, 50f), vertices[3]); // Bottom Left (all same)
         }
 
         #endregion
@@ -436,6 +460,42 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(18f, rect.Height); // 30 + (-6) * 2 = 18
         }
 
+        [TestMethod]
+        public void Inflate_Method_WithDifferentValues()
+        {
+            var rect = new Rect(50f, 75f, 40f, 50f);
+            rect.Inflate(10f, 15f);
+
+            // X decreases by horizontalAmount, Y decreases by verticalAmount
+            Assert.AreEqual(40f, rect.X); // 50 - 10
+            Assert.AreEqual(60f, rect.Y); // 75 - 15
+
+            // Width increases by 2 * horizontalAmount, Height by 2 * verticalAmount
+            Assert.AreEqual(60f, rect.Width); // 40 + 2*10 = 60
+            Assert.AreEqual(80f, rect.Height); // 50 + 2*15 = 80
+        }
+
+        #endregion
+
+        #region Inflate Method with Two Parameters
+
+        [TestMethod]
+        public void Inflate_WithTwoParameters_DifferentValues()
+        {
+            var rect = new Rect(25f, 35f, 45f, 65f);
+            // Call with explicit two parameters - different amounts for each axis
+            float amountX = 10f;
+            float amountY = 15f;
+
+            // Note: The actual implementation uses rect.Inflate(float horizontalAmount, float verticalAmount)
+            rect.Inflate(amountX, amountY);
+
+            Assert.AreEqual(15f, rect.X); // 25 - 10
+            Assert.AreEqual(20f, rect.Y); // 35 - 15
+            Assert.AreEqual(65f, rect.Width); // 45 + 10 * 2 = 65
+            Assert.AreEqual(95f, rect.Height); // 65 + 15 * 2 = 95
+        }
+
         #endregion
 
         #region Contains Methods
@@ -445,14 +505,32 @@ namespace Engine.MathematicsTests
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
 
-            Assert.IsTrue(rect.Contains(new Vector2(20f, 30f))); // Inside
-            Assert.IsFalse(rect.Contains(new Vector2(5f, 15f))); // Outside (left)
-            Assert.IsFalse(rect.Contains(new Vector2(70f, 40f))); // Outside (right)
-            Assert.IsFalse(rect.Contains(new Vector2(10f, 60f))); // Outside (bottom)
-            Assert.IsTrue(rect.Contains(new Vector2(10f, 20f))); // On left edge
-            Assert.IsTrue(rect.Contains(new Vector2(60f, 20f))); // On right edge
-            Assert.IsTrue(rect.Contains(new Vector2(10f, 50f))); // On bottom edge
-            Assert.IsTrue(rect.Contains(new Vector2(60f, 50f))); // On top-right corner
+            var v1 = new Vector2(20f, 30f);
+            var v2 = new Vector2(5f, 15f);
+            var v3 = new Vector2(70f, 40f);
+            var v4 = new Vector2(10f, 60f);
+            var v5 = new Vector2(10f, 20f);
+            var v6 = new Vector2(60f, 20f);
+            var v7 = new Vector2(10f, 50f);
+            var v8 = new Vector2(60f, 50f);
+
+            Assert.IsTrue(rect.Contains(v1)); // Inside
+            Assert.IsFalse(rect.Contains(v2)); // Outside (left)
+            Assert.IsFalse(rect.Contains(v3)); // Outside (right)
+            Assert.IsFalse(rect.Contains(v4)); // Outside (bottom)
+            Assert.IsTrue(rect.Contains(v5)); // On left edge
+            Assert.IsTrue(rect.Contains(v6)); // On right edge
+            Assert.IsTrue(rect.Contains(v7)); // On bottom edge
+            Assert.IsTrue(rect.Contains(v8)); // On top-right corner
+
+            Assert.IsTrue(rect.Contains(ref v1)); // Inside
+            Assert.IsFalse(rect.Contains(ref v2)); // Outside (left)
+            Assert.IsFalse(rect.Contains(ref v3)); // Outside (right)
+            Assert.IsFalse(rect.Contains(ref v4)); // Outside (bottom)
+            Assert.IsTrue(rect.Contains(ref v5)); // On left edge
+            Assert.IsTrue(rect.Contains(ref v6)); // On right edge
+            Assert.IsTrue(rect.Contains(ref v7)); // On bottom edge
+            Assert.IsTrue(rect.Contains(ref v8)); // On top-right corner
         }
 
         [TestMethod]
@@ -460,8 +538,14 @@ namespace Engine.MathematicsTests
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
 
-            Assert.IsTrue(rect.Contains(new Vector2I(20, 30))); // Inside
-            Assert.IsFalse(rect.Contains(new Vector2I(5, 15))); // Outside (left)
+            var v1 = new Vector2I(20, 30);
+            var v2 = new Vector2I(5, 15);
+
+            Assert.IsTrue(rect.Contains(v1)); // Inside
+            Assert.IsFalse(rect.Contains(v2)); // Outside (left)
+
+            Assert.IsTrue(rect.Contains(ref v1)); // Inside
+            Assert.IsFalse(rect.Contains(ref v2)); // Outside (left)
         }
 
         [TestMethod]
@@ -469,8 +553,14 @@ namespace Engine.MathematicsTests
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
 
-            Assert.IsTrue(rect.Contains(new System.Drawing.PointF(20f, 30f))); // Inside
-            Assert.IsFalse(rect.Contains(new System.Drawing.PointF(5f, 15f))); // Outside (left)
+            var p1 = new System.Drawing.PointF(20f, 30f);
+            var p2 = new System.Drawing.PointF(5f, 15f);
+
+            Assert.IsTrue(rect.Contains(p1)); // Inside
+            Assert.IsFalse(rect.Contains(p2)); // Outside (left)
+
+            Assert.IsTrue(rect.Contains(ref p1)); // Inside
+            Assert.IsFalse(rect.Contains(ref p2)); // Outside (left)
         }
 
         [TestMethod]
@@ -478,8 +568,14 @@ namespace Engine.MathematicsTests
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
 
-            Assert.IsTrue(rect.Contains(new System.Drawing.Point(20, 30))); // Inside
-            Assert.IsFalse(rect.Contains(new System.Drawing.Point(5, 15))); // Outside (left)
+            var p1 = new System.Drawing.Point(20, 30);
+            var p2 = new System.Drawing.Point(5, 15);
+
+            Assert.IsTrue(rect.Contains(p1)); // Inside
+            Assert.IsFalse(rect.Contains(p2)); // Outside (left)
+
+            Assert.IsTrue(rect.Contains(ref p1)); // Inside
+            Assert.IsFalse(rect.Contains(ref p2)); // Outside (left)
         }
 
         [TestMethod]
@@ -505,11 +601,31 @@ namespace Engine.MathematicsTests
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
             var innerRect = new Rect(20f, 30f, 10f, 10f);
+            var largerRect = new Rect(0f, 0f, 60f, 40f);
 
             Assert.IsTrue(rect.Contains(innerRect)); // Inner is contained in outer
-
-            var largerRect = new Rect(0f, 0f, 60f, 40f);
+            Assert.IsTrue(rect.Contains(innerRect)); // Inner is contained in outer
             Assert.IsFalse(rect.Contains(largerRect)); // Outer contains rect but not vice versa
+
+            Assert.IsTrue(rect.Contains(ref innerRect)); // Inner is contained in outer
+            Assert.IsTrue(rect.Contains(ref innerRect)); // Inner is contained in outer
+            Assert.IsFalse(rect.Contains(ref largerRect)); // Outer contains rect but not vice versa
+        }
+
+        [TestMethod]
+        public void Contains_Method_WithRectI()
+        {
+            var rect = new Rect(10f, 20f, 50f, 30f);
+            var innerRect = new RectI(20, 30, 10, 10);
+            var largerRect = new RectI(0, 0, 60, 40);
+
+            Assert.IsTrue(rect.Contains(innerRect)); // Inner is contained in outer
+            Assert.IsTrue(rect.Contains(innerRect)); // Inner is contained in outer
+            Assert.IsFalse(rect.Contains(largerRect)); // Outer contains rect but not vice versa
+
+            Assert.IsTrue(rect.Contains(ref innerRect)); // Inner is contained in outer
+            Assert.IsTrue(rect.Contains(ref innerRect)); // Inner is contained in outer
+            Assert.IsFalse(rect.Contains(ref largerRect)); // Outer contains rect but not vice versa
         }
 
         [TestMethod]
@@ -519,6 +635,7 @@ namespace Engine.MathematicsTests
             var systemRect = new System.Drawing.RectangleF(20f, 30f, 10f, 10f);
 
             Assert.IsTrue(rect.Contains(systemRect)); // Inner is contained in outer
+            Assert.IsTrue(rect.Contains(ref systemRect)); // Inner is contained in outer
         }
 
         [TestMethod]
@@ -528,6 +645,25 @@ namespace Engine.MathematicsTests
             var systemRect = new System.Drawing.Rectangle(20, 30, 10, 10);
 
             Assert.IsTrue(rect.Contains(systemRect)); // Inner is contained in outer
+            Assert.IsTrue(rect.Contains(ref systemRect)); // Inner is contained in outer
+        }
+
+        [TestMethod]
+        public void Contains_Method_BoundaryValues()
+        {
+            var rect = new Rect(10f, 20f, 50f, 30f);
+
+            // Test exact boundary values
+            Assert.IsTrue(rect.Contains(new Vector2(10f, 20f))); // Top-left corner
+            Assert.IsTrue(rect.Contains(new Vector2(60f, 20f))); // Top-right corner
+            Assert.IsTrue(rect.Contains(new Vector2(10f, 50f))); // Bottom-left corner
+            Assert.IsTrue(rect.Contains(new Vector2(60f, 50f))); // Bottom-right corner
+
+            // Test just outside boundaries (with floating point tolerance)
+            Assert.IsFalse(rect.Contains(new Vector2(9.999f, 20f))); // Just left of left edge
+            Assert.IsFalse(rect.Contains(new Vector2(60.001f, 20f))); // Just right of right edge
+            Assert.IsTrue(rect.Contains(new Vector2(10f, 49.999f))); // Within range (implementation uses direct comparison)
+            Assert.IsFalse(rect.Contains(new Vector2(60f, 50.001f))); // Just below bottom edge
         }
 
         #endregion
@@ -538,7 +674,9 @@ namespace Engine.MathematicsTests
         public void Intersects_Method_WithSameRectangle()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
+
             Assert.IsTrue(rect.Intersects(rect)); // Should intersect with itself
+            Assert.IsTrue(rect.Intersects(ref rect)); // Should intersect with itself
         }
 
         [TestMethod]
@@ -548,6 +686,7 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(30f, 30f, 40f, 20f); // Overlaps with rect1
 
             Assert.IsTrue(rect1.Intersects(rect2));
+            Assert.IsTrue(rect1.Intersects(ref rect2));
         }
 
         [TestMethod]
@@ -557,6 +696,7 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(70f, 40f, 20f, 10f); // Completely to the right of rect1
 
             Assert.IsFalse(rect1.Intersects(rect2));
+            Assert.IsFalse(rect1.Intersects(ref rect2));
         }
 
         [TestMethod]
@@ -566,6 +706,46 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(60f, 50f, 20f, 10f); // Starts exactly where rect1 ends
 
             Assert.IsFalse(rect1.Intersects(rect2)); // Touching edges don't count as intersecting (implementation uses < not <=)
+            Assert.IsFalse(rect1.Intersects(ref rect2)); // Touching edges don't count as intersecting (implementation uses < not <=)
+        }
+
+        [TestMethod]
+        public void Intersects_Method_WithZeroWidthRectangle()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f); // X: [10, 60], Y: [20, 50]
+            // A zero-width rectangle at X=30 has Left=30, Right=30 (same as left)
+            // For intersection with strict inequality (<):
+            // value.X < Right && X < value.Right => 30 < 60 && 10 < 30 = TRUE && TRUE = TRUE!
+            var zeroWidthRect = new Rect(30f, 30f, 0f, 20f);
+
+            Assert.IsTrue(rect1.Intersects(zeroWidthRect)); // They share a line segment in Y direction
+            Assert.IsTrue(rect1.Intersects(ref zeroWidthRect)); // They share a line segment in Y direction
+        }
+
+        [TestMethod]
+        public void Intersects_Method_WithNegativeCoordinates()
+        {
+            var rect1 = new Rect(-50f, -30f, 40f, 20f); // X: [-50, -10], Y: [-30, -10]
+            var rect2 = new Rect(-20f, -10f, 30f, 10f); // X: [-20, 10], Y: [-10, 0]
+
+            // With strict inequality (<), touching at edge Y=-10 doesn't count as intersection
+            // rect1.Y < value.Bottom && value.Y < rect1.Bottom => -30 < 0 && -10 < -10 = FALSE && TRUE = FALSE!
+
+            Assert.IsFalse(rect1.Intersects(rect2)); // Only touch at edge, no actual overlap with strict inequality
+            Assert.IsFalse(rect1.Intersects(ref rect2)); // Only touch at edge, no actual overlap with strict inequality
+        }
+
+        [TestMethod]
+        public void Intersects_Method_WithLargeAndSmallRectangles()
+        {
+            var largeRect = new Rect(-1e6f, -1e6f, 1e6f, 1e6f); // X: [-1e6, 0], Y: [-1e6, 0]
+            var smallRect = new Rect(0f, 0f, 10f, 10f); // X: [0, 10], Y: [0, 10]
+
+            // With strict inequality (<), touching at edge doesn't count as intersection
+            // largeRect against smallRect: value.X < Right && X < value.Right => 0 < 0 && -1e6 < 0 = FALSE && TRUE = FALSE!
+
+            Assert.IsFalse(largeRect.Intersects(smallRect)); // Only touch at point (0,0), no actual overlap with strict inequality
+            Assert.IsFalse(largeRect.Intersects(ref smallRect)); // Only touch at point (0,0), no actual overlap with strict inequality
         }
 
         #endregion
@@ -579,7 +759,12 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(30f, 30f, 40f, 20f); // X: 30-70, Y: 30-50
 
             Rect.Intersect(ref rect1, ref rect2, out Rect result);
+            Assert.AreEqual(30f, result.Left); // Max of 10 and 30
+            Assert.AreEqual(30f, result.Top); // Max of 20 and 30
+            Assert.AreEqual(60f, result.Right); // Min of 60 and 70 (rect1's right edge)
+            Assert.AreEqual(50f, result.Bottom); // Min of 50 and 50
 
+            result = Rect.Intersect(rect1, rect2);
             Assert.AreEqual(30f, result.Left); // Max of 10 and 30
             Assert.AreEqual(30f, result.Top); // Max of 20 and 30
             Assert.AreEqual(60f, result.Right); // Min of 60 and 70 (rect1's right edge)
@@ -593,7 +778,9 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(70f, 40f, 20f, 10f);
 
             Rect.Intersect(ref rect1, ref rect2, out Rect result);
+            Assert.AreEqual(Rect.Empty.Left, result.Left); // Should be Empty
 
+            result = Rect.Intersect(rect1, rect2);
             Assert.AreEqual(Rect.Empty.Left, result.Left); // Should be Empty
         }
 
@@ -604,7 +791,9 @@ namespace Engine.MathematicsTests
             var smallRect = new Rect(20f, 30f, 10f, 10f);
 
             Rect.Intersect(ref largeRect, ref smallRect, out Rect result);
+            Assert.AreEqual(smallRect, result); // Should return the smaller one
 
+            result = Rect.Intersect(largeRect, smallRect);
             Assert.AreEqual(smallRect, result); // Should return the smaller one
         }
 
@@ -615,11 +804,45 @@ namespace Engine.MathematicsTests
             var largeRect = new Rect(0f, 0f, 100f, 100f);
 
             Rect.Intersect(ref rect1, ref largeRect, out Rect result);
-
             Assert.AreEqual(rect1.Left, result.Left);
             Assert.AreEqual(rect1.Top, result.Top);
             Assert.AreEqual(rect1.Right, result.Right);
             Assert.AreEqual(rect1.Bottom, result.Bottom);
+
+            result = Rect.Intersect(rect1, largeRect);
+            Assert.AreEqual(rect1.Left, result.Left);
+            Assert.AreEqual(rect1.Top, result.Top);
+            Assert.AreEqual(rect1.Right, result.Right);
+            Assert.AreEqual(rect1.Bottom, result.Bottom);
+        }
+
+        [TestMethod]
+        public void StaticIntersect_WithZeroWidth()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var zeroRect = new Rect(30f, 30f, 0f, 20f);
+
+            Rect.Intersect(ref rect1, ref zeroRect, out Rect result);
+            Assert.AreEqual(Rect.Empty.Left, result.Left); // Should be Empty (no overlap)
+
+            result = Rect.Intersect(rect1, zeroRect);
+            Assert.AreEqual(Rect.Empty.Left, result.Left); // Should be Empty (no overlap)
+        }
+
+        [TestMethod]
+        public void StaticIntersect_WithNegativeCoordinates()
+        {
+            var rect1 = new Rect(-50f, -30f, 40f, 20f); // X: -50 to -10, Y: -30 to -10
+            var rect2 = new Rect(-20f, -10f, 30f, 10f); // X: -20 to 10, Y: -10 to 0
+
+            // Intersection X: max(-50,-20)=-20 to min(-10,10)=-10 -> width = 10
+            // Intersection Y: max(-30,-10)=-10 to min(-10,0)=-10 -> height = 0
+            // Since height is 0 (they only touch at a line), the result should be empty
+            Rect.Intersect(ref rect1, ref rect2, out Rect result);
+            Assert.AreEqual(Rect.Empty.Left, result.Left); // Should be Empty due to zero height overlap
+
+            result = Rect.Intersect(rect1, rect2);
+            Assert.AreEqual(Rect.Empty.Left, result.Left); // Should be Empty due to zero height overlap
         }
 
         #endregion
@@ -644,8 +867,8 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(60f, rect1.Right); // 10 + 50
             Assert.AreEqual(50f, rect1.Bottom); // 20 + 30
 
-            var result = Rect.ComputeIntersectionArea(rect1, rect2);
-            Assert.AreEqual(600f, result, 0.0001f);
+            Assert.AreEqual(600f, Rect.ComputeIntersectionArea(rect1, rect2));
+            Assert.AreEqual(600f, Rect.ComputeIntersectionArea(ref rect1, ref rect2));
         }
 
         [TestMethod]
@@ -653,7 +876,8 @@ namespace Engine.MathematicsTests
         {
             var rect1 = new Rect(10f, 20f, 50f, 30f); // X: 10-60, Y: 20-50
             var rect2 = new Rect(70f, 40f, 20f, 10f); // X: 70-90, Y: 40-50
-            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(rect1, rect2), 0.0001f);
+            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(rect1, rect2));
+            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(ref rect1, ref rect2));
         }
 
         [TestMethod]
@@ -673,8 +897,31 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(40f, smallRect.Bottom); // 30 + 10
 
             // Intersection should be the smaller rectangle itself (10 * 10 = 100)
-            var result = Rect.ComputeIntersectionArea(largeRect, smallRect);
-            Assert.AreEqual(100f, result, 0.0001f);
+            Assert.AreEqual(100f, Rect.ComputeIntersectionArea(largeRect, smallRect));
+            Assert.AreEqual(100f, Rect.ComputeIntersectionArea(ref largeRect, ref smallRect));
+        }
+
+        [TestMethod]
+        public void ComputeIntersectionArea_WithZeroDimensions()
+        {
+            // When one rectangle has zero width or height, the intersection area should be zero
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var zeroWidthRect = new Rect(30f, 30f, 0f, 20f);
+
+            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(rect1, zeroWidthRect));
+            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(ref rect1, ref zeroWidthRect));
+        }
+
+        [TestMethod]
+        public void ComputeIntersectionArea_WithNegativeCoordinates()
+        {
+            var rect1 = new Rect(-50f, -30f, 40f, 20f); // X: -50 to -10, Y: -30 to -10
+            var rect2 = new Rect(-20f, -10f, 30f, 10f); // X: -20 to 10, Y: -10 to 0
+
+            // Intersection X: max(-50, -20)=-20 to min(-10, 10)=-10 -> width = 10
+            // Intersection Y: max(-30, -10)=-10 to min(-10, 0)=-10 -> height = 0
+            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(rect1, rect2));
+            Assert.AreEqual(0f, Rect.ComputeIntersectionArea(ref rect1, ref rect2));
         }
 
         #endregion
@@ -688,7 +935,12 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(70f, 40f, 20f, 10f); // X: 70-90, Y: 40-50
 
             Rect.Union(ref rect1, ref rect2, out Rect result);
+            Assert.AreEqual(10f, result.Left); // Min of 10 and 70
+            Assert.AreEqual(20f, result.Top); // Min of 20 and 40
+            Assert.AreEqual(90f, result.Right); // Max of 60 and 90
+            Assert.AreEqual(50f, result.Bottom); // Max of 50 and 50
 
+            result = Rect.Union(rect1, rect2);
             Assert.AreEqual(10f, result.Left); // Min of 10 and 70
             Assert.AreEqual(20f, result.Top); // Min of 20 and 40
             Assert.AreEqual(90f, result.Right); // Max of 60 and 90
@@ -702,7 +954,9 @@ namespace Engine.MathematicsTests
             var smallRect = new Rect(20f, 30f, 10f, 10f);
 
             Rect.Union(ref largeRect, ref smallRect, out Rect result);
+            Assert.AreEqual(largeRect, result); // Should return the larger one
 
+            result = Rect.Union(largeRect, smallRect);
             Assert.AreEqual(largeRect, result); // Should return the larger one
         }
 
@@ -713,11 +967,36 @@ namespace Engine.MathematicsTests
             var rect2 = new Rect(30f, 30f, 40f, 20f); // X: 30-70, Y: 30-50
 
             Rect.Union(ref rect1, ref rect2, out Rect result);
-
             Assert.AreEqual(10f, result.Left); // Min of 10 and 30
             Assert.AreEqual(20f, result.Top); // Min of 20 and 30
             Assert.AreEqual(70f, result.Right); // Max of 60 and 70
             Assert.AreEqual(50f, result.Bottom); // Max of 50 and 50
+
+            result = Rect.Union(rect1, rect2);
+            Assert.AreEqual(10f, result.Left); // Min of 10 and 30
+            Assert.AreEqual(20f, result.Top); // Min of 20 and 30
+            Assert.AreEqual(70f, result.Right); // Max of 60 and 70
+            Assert.AreEqual(50f, result.Bottom); // Max of 50 and 50
+        }
+
+        [TestMethod]
+        public void Union_Method_WithZeroDimensions()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var zeroRect = new Rect(30f, 30f, 0f, 20f);
+
+            // The union should still be determined by the non-zero rectangle
+            Rect.Union(ref rect1, ref zeroRect, out Rect result);
+            Assert.AreEqual(10f, result.Left);
+            Assert.AreEqual(20f, result.Top);
+            Assert.AreEqual(60f, result.Right);
+            Assert.AreEqual(50f, result.Bottom);
+
+            result = Rect.Union(rect1, zeroRect);
+            Assert.AreEqual(10f, result.Left);
+            Assert.AreEqual(20f, result.Top);
+            Assert.AreEqual(60f, result.Right);
+            Assert.AreEqual(50f, result.Bottom);
         }
 
         #endregion
@@ -728,10 +1007,6 @@ namespace Engine.MathematicsTests
         public void Scale_Method_WithPositiveScale()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
-            Rect result = Rect.Scale(rect, 2f);
-
-            Assert.AreEqual(-15f, result.Left); // (10 - 25) = -15
-            Assert.AreEqual(result.Width + result.Left, result.Right); // Width + Left should equal Right
 
             float width = rect.Width * 2f;
             float height = rect.Height * 2f;
@@ -741,6 +1016,17 @@ namespace Engine.MathematicsTests
             float left = rect.Left - (dWidth * 0.5f); // 10 - 25 = -15
             float top = rect.Top - (dHeight * 0.5f); // 20 - 15 = 5
 
+            Rect result = Rect.Scale(rect, 2f);
+            Assert.AreEqual(-15f, result.Left); // (10 - 25) = -15
+            Assert.AreEqual(result.Width + result.Left, result.Right); // Width + Left should equal Right
+            Assert.AreEqual(left, result.Left);
+            Assert.AreEqual(top, result.Top);
+            Assert.AreEqual(width, result.Width);
+            Assert.AreEqual(height, result.Height);
+
+            Rect.Scale(ref rect, 2f, out result);
+            Assert.AreEqual(-15f, result.Left); // (10 - 25) = -15
+            Assert.AreEqual(result.Width + result.Left, result.Right); // Width + Left should equal Right
             Assert.AreEqual(left, result.Left);
             Assert.AreEqual(top, result.Top);
             Assert.AreEqual(width, result.Width);
@@ -751,7 +1037,6 @@ namespace Engine.MathematicsTests
         public void Scale_Method_WithNegativeScale()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
-            Rect result = Rect.Scale(rect, -1f);
 
             float width = rect.Width * (-1f); // -50
             float height = rect.Height * (-1f); // -30
@@ -761,8 +1046,65 @@ namespace Engine.MathematicsTests
             float left = rect.Left - (dWidth * 0.5f); // 10 - (-50) = 60
             float top = rect.Top - (dHeight * 0.5f); // 20 - (-30) = 50
 
+            Rect result = Rect.Scale(rect, -1f);
             Assert.AreEqual(left, result.Left);
             Assert.AreEqual(top, result.Top);
+            Assert.AreEqual(width, result.Width);
+            Assert.AreEqual(height, result.Height);
+
+            Rect.Scale(ref rect, -1f, out result);
+            Assert.AreEqual(left, result.Left);
+            Assert.AreEqual(top, result.Top);
+            Assert.AreEqual(width, result.Width);
+            Assert.AreEqual(height, result.Height);
+        }
+
+        [TestMethod]
+        public void Scale_Method_WithZeroScale()
+        {
+            var rect = new Rect(10f, 20f, 50f, 30f);
+
+            // scale=0 means width and height become 0 (point at center)
+            // dWidth = 0 - 50 = -50, left = 10 - (-50 * 0.5) = 10 + 25 = 35
+            // Calculation: dWidth = 0 - 50 = -50, so left = 10 - (-50 * 0.5) = 35
+            //         dHeight = 0 - 30 = -30, so top = 20 - (-30 * 0.5) = 35
+
+            Rect result = Rect.Scale(rect, 0f);
+            Assert.AreEqual(35f, result.Left); // Original left + half of -dWidth (center)
+            Assert.AreEqual(35f, result.Right); // Same as left since width is 0
+            Assert.AreEqual(35f, result.Top); // Original top + half of -dHeight = 20 + 15 = 35
+            Assert.AreEqual(35f, result.Bottom); // Same as top since height is 0
+            Assert.AreEqual(35f, result.Top);
+            Assert.AreEqual(35f, result.Bottom);
+
+            Rect.Scale(ref rect, 0f, out result);
+            Assert.AreEqual(35f, result.Left); // Original left + half of -dWidth (center)
+            Assert.AreEqual(35f, result.Right); // Same as left since width is 0
+            Assert.AreEqual(35f, result.Top); // Original top + half of -dHeight = 20 + 15 = 35
+            Assert.AreEqual(35f, result.Bottom); // Same as top since height is 0
+            Assert.AreEqual(35f, result.Top);
+            Assert.AreEqual(35f, result.Bottom);
+        }
+
+        [TestMethod]
+        public void Scale_Method_WithVeryLargeScale()
+        {
+            var rect = new Rect(10f, 20f, 50f, 30f);
+
+            float width = rect.Width * 100f; // 5000
+            float height = rect.Height * 100f; // 3000
+            float dWidth = width - rect.Width; // 4950
+            float dHeight = height - rect.Height; // 2970
+
+            Rect result = Rect.Scale(rect, 100f);
+            Assert.AreEqual(10f - (dWidth * 0.5f), result.Left);
+            Assert.AreEqual(20f - (dHeight * 0.5f), result.Top);
+            Assert.AreEqual(width, result.Width);
+            Assert.AreEqual(height, result.Height);
+
+            Rect.Scale(ref rect, 100f, out result);
+            Assert.AreEqual(10f - (dWidth * 0.5f), result.Left);
+            Assert.AreEqual(20f - (dHeight * 0.5f), result.Top);
             Assert.AreEqual(width, result.Width);
             Assert.AreEqual(height, result.Height);
         }
@@ -770,6 +1112,30 @@ namespace Engine.MathematicsTests
         #endregion
 
         #region Equals and Equality Operators
+
+        [TestMethod]
+        public void Equality_WithSameRectangle()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var rect2 = new Rect(10f, 20f, 50f, 30f);
+
+            bool equals = rect1 == rect2;
+            bool distinct = rect1 != rect2;
+            Assert.IsTrue(equals);
+            Assert.IsFalse(distinct);
+        }
+
+        [TestMethod]
+        public void Equality_WithDifferentRectangle()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var rect2 = new Rect(15f, 25f, 60f, 40f);
+
+            bool equals = rect1 == rect2;
+            bool distinct = rect1 != rect2;
+            Assert.IsFalse(equals);
+            Assert.IsTrue(distinct);
+        }
 
         [TestMethod]
         public void Equals_WithSameRectangle()
@@ -795,12 +1161,14 @@ namespace Engine.MathematicsTests
         [TestMethod]
         public void Equals_WithNearEqualValues()
         {
-            var epsilon = 0.01f;
+            var epsilon = 0.1f;
             var rect1 = new Rect(10f, 20f, 50f, 30f);
-            var rect2 = new Rect(10.01f, 20.01f, 50.01f, 30.01f);
+            // Use values that are clearly within epsilon difference (e.g., 0.05 < 0.1)
+            var rect2 = new Rect(10.05f, 20.05f, 50.05f, 30.05f);
 
-            // The difference is exactly equal to epsilon (0.01), which may not be considered "within" epsilon
-            Assert.IsFalse(Rect.NearEqual(rect1, rect2, epsilon)); // WithinEpsilon might require strict inequality
+            // Difference is exactly half of epsilon (0.05), which should be considered equal
+            Assert.IsTrue(Rect.NearEqual(rect1, rect2, epsilon));
+            Assert.IsTrue(Rect.NearEqual(ref rect1, ref rect2, epsilon));
         }
 
         [TestMethod]
@@ -809,7 +1177,9 @@ namespace Engine.MathematicsTests
             var rect1 = new Rect(10f, 20f, 50f, 30f);
             var rect2 = new Rect(11f, 21f, 51f, 31f);
 
-            Assert.IsFalse(Rect.NearEqual(rect1, rect2, 0.5f)); // Difference is larger than epsilon
+            // Difference is exactly 1.0 which should NOT be considered equal with epsilon of 0.5
+            Assert.IsFalse(Rect.NearEqual(rect1, rect2, 0.5f));
+            Assert.IsFalse(Rect.NearEqual(ref rect1, ref rect2, 0.5f));
         }
 
         [TestMethod]
@@ -895,6 +1265,17 @@ namespace Engine.MathematicsTests
             Assert.Contains("Y:-", output);
         }
 
+        [TestMethod]
+        public void ToString_Method_WithZeroDimensions()
+        {
+            var rect = new Rect(5f, 10f, 0f, 0f);
+            string output = rect.ToString();
+
+            Assert.IsNotNull(output);
+            // Should show zero dimensions - check both formats since the format depends on culture
+            Assert.IsTrue(string.IsNullOrEmpty(output) || output.Contains("Width:0") || output.Contains("Width: 0"));
+        }
+
         #endregion
 
         #region Implicit and Explicit Conversions
@@ -903,7 +1284,7 @@ namespace Engine.MathematicsTests
         public void ImplicitConversion_ToRectI()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
-            var rectInt = (Engine.Mathematics.RectI)rect;
+            RectI rectInt = rect;
 
             Assert.AreEqual(10, rectInt.X);
             Assert.AreEqual(20, rectInt.Y);
@@ -933,6 +1314,18 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(20f, systemRect.Y);
             Assert.AreEqual(50f, systemRect.Width);
             Assert.AreEqual(30f, systemRect.Height);
+        }
+
+        [TestMethod]
+        public void ExplicitConversion_ToSystemDrawingRectangle_WithNegativeValues()
+        {
+            var rect = new Rect(-10f, -20f, 40f, 60f);
+            var systemRect = (System.Drawing.Rectangle)rect;
+
+            Assert.AreEqual(-10, systemRect.X);
+            Assert.AreEqual(-20, systemRect.Y);
+            Assert.AreEqual(40, systemRect.Width);
+            Assert.AreEqual(60, systemRect.Height);
         }
 
         #endregion
@@ -985,6 +1378,60 @@ namespace Engine.MathematicsTests
             Assert.IsTrue(largeRect.Contains(new Vector2(0f, 0f)));
         }
 
+        [TestMethod]
+        public void NegativeCoordinates_Containing()
+        {
+            var rect = new Rect(-50f, -30f, 40f, 20f);
+
+            Assert.IsTrue(rect.Contains(new Vector2(-10f, -10f))); // Inside negative coordinates
+            Assert.IsFalse(rect.Contains(new Vector2(60f, 60f))); // Outside positive coordinates
+        }
+
+        [TestMethod]
+        public void NearEqual_WithDefaultEpsilon()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            // Default epsilon is ZeroTolerance (1e-6), so differences of 0.001 should NOT be near equal
+            var rect2 = new Rect(10.001f, 20.001f, 50.001f, 30.001f);
+
+            Assert.IsFalse(Rect.NearEqual(rect1, rect2));
+            Assert.IsFalse(Rect.NearEqual(ref rect1, ref rect2));
+        }
+
+        [TestMethod]
+        public void NearEqual_WithLargerEpsilon()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var rect2 = new Rect(15.0f, 25.0f, 60.0f, 40.0f);
+
+            // Differences: X=5 (within epsilon), Y=5 (within epsilon), Width=10 (> epsilon)
+            // Since width difference exceeds epsilon, they should NOT be near equal
+            Assert.IsFalse(Rect.NearEqual(rect1, rect2, 5f));
+            Assert.IsFalse(Rect.NearEqual(ref rect1, ref rect2, 5f));
+        }
+
+        [TestMethod]
+        public void NearEqual_WithSmallerEpsilon()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var rect2 = new Rect(14.9f, 24.9f, 59.9f, 39.9f);
+
+            // Width difference is 9.9 which exceeds epsilon of 5
+            Assert.IsFalse(Rect.NearEqual(rect1, rect2, 5f));
+            Assert.IsFalse(Rect.NearEqual(ref rect1, ref rect2, 5f));
+        }
+
+        [TestMethod]
+        public void NearEqual_WithVerySmallEpsilon()
+        {
+            var rect1 = new Rect(10f, 20f, 50f, 30f);
+            var rect2 = new Rect(14.999f, 24.999f, 59.999f, 39.999f);
+
+            // Width difference is 9.999 which exceeds epsilon of 6
+            Assert.IsFalse(Rect.NearEqual(rect1, rect2, 6f));
+            Assert.IsFalse(Rect.NearEqual(ref rect1, ref rect2, 6f));
+        }
+
         #endregion
 
         #region Floating Point Precision
@@ -1005,6 +1452,31 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(rect.Contains(new Vector2(60.001f, 20f))); // Just right of right edge
             Assert.IsTrue(rect.Contains(new Vector2(10f, 49.999f))); // Within range (implementation uses direct comparison)
             Assert.IsFalse(rect.Contains(new Vector2(60f, 50.001f))); // Just below bottom edge
+        }
+
+        [TestMethod]
+        public void Contains_WithInfiniteRectangle()
+        {
+            var infiniteRect = Rect.Infinite;
+
+            // Use very large but valid float values for infinity testing
+            Assert.IsTrue(infiniteRect.Contains(new Vector2(float.MinValue, float.MinValue))); // Very negative point
+            Assert.IsTrue(infiniteRect.Contains(new Vector2(float.MaxValue, float.MaxValue))); // Very positive point
+        }
+
+        [TestMethod]
+        public void Contains_WithZeroDimensions()
+        {
+            var zeroWidthRect = new Rect(50f, 20f, 0f, 30f);
+            var zeroHeightRect = new Rect(10f, 20f, 50f, 0f);
+
+            // Zero width rectangle contains points on its vertical line
+            Assert.IsTrue(zeroWidthRect.Contains(new Vector2(50f, 40f))); // On the line
+            Assert.IsFalse(zeroWidthRect.Contains(new Vector2(49.999f, 40f))); // Just left
+
+            // Zero height rectangle contains points on its horizontal line
+            Assert.IsTrue(zeroHeightRect.Contains(new Vector2(30f, 20f))); // On the line
+            Assert.IsFalse(zeroHeightRect.Contains(new Vector2(30f, 19.999f))); // Just above
         }
 
         #endregion
