@@ -2,6 +2,7 @@ using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace Engine.MathematicsTests
 {
@@ -915,6 +916,19 @@ namespace Engine.MathematicsTests
         }
 
         [TestMethod]
+        public void OperatorUnaryPlus_Vector_ReturnsCorrectVector()
+        {
+            // Arrange & Act
+            var vector = new Vector3I(-5, -10, -15);
+            var result = +vector;
+
+            // Assert
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-10, result.Y);
+            Assert.AreEqual(-15, result.Z);
+        }
+
+        [TestMethod]
         public void OperatorNegate_Vector_ReturnsCorrectNegation()
         {
             // Arrange & Act
@@ -977,22 +991,44 @@ namespace Engine.MathematicsTests
         public void ToString_Method_CustomFormat_ReturnsCorrectString()
         {
             // Arrange & Act
-            var vector = new Vector3I(5, 10, 15);
-            string result = vector.ToString("{0,3} {1,3} {2,3}");
+            int x = 5;
+            int y = 10;
+            int z = 15;
+            var vector = new Vector3I(x, y, z);
+            var culture = CultureInfo.InvariantCulture;
 
             // Assert
-            Assert.AreEqual("   5  10  15", result);
+            string result = vector.ToString();
+            Assert.AreEqual($"X:{x} Y:{y} Z:{z}", result);
+            result = vector.ToString("F2");
+            Assert.AreEqual($"X:{x:F2} Y:{y:F2} Z:{z:F2}", result);
+
+            result = vector.ToString(culture);
+            Assert.AreEqual($"X:{x.ToString(culture)} Y:{y.ToString(culture)} Z:{z.ToString(culture)}", result);
+            result = vector.ToString("F2", culture);
+            Assert.AreEqual($"X:{x.ToString("F2", culture)} Y:{y.ToString("F2", culture)} Z:{z.ToString("F2", culture)}", result);
         }
 
         [TestMethod]
         public void ToString_Method_CustomFormatWithNegative_ReturnsCorrectString()
         {
             // Arrange & Act
-            var vector = new Vector3I(-5, -10, 15);
-            string result = vector.ToString("{0,3} {1,3} {2,3}");
+            int x = -5;
+            int y = -10;
+            int z = -15;
+            var vector = new Vector3I(x, y, z);
+            var culture = CultureInfo.InvariantCulture;
 
             // Assert
-            Assert.AreEqual("  -5 -10  15", result);
+            string result = vector.ToString();
+            Assert.AreEqual($"X:{x} Y:{y} Z:{z}", result);
+            result = vector.ToString("F2");
+            Assert.AreEqual($"X:{x:F2} Y:{y:F2} Z:{z:F2}", result);
+
+            result = vector.ToString(culture);
+            Assert.AreEqual($"X:{x.ToString(culture)} Y:{y.ToString(culture)} Z:{z.ToString(culture)}", result);
+            result = vector.ToString("F2", culture);
+            Assert.AreEqual($"X:{x.ToString("F2", culture)} Y:{y.ToString("F2", culture)} Z:{z.ToString("F2", culture)}", result);
         }
 
         [TestMethod]
