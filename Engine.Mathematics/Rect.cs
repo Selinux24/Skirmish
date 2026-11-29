@@ -19,6 +19,7 @@
 // THE SOFTWARE.
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -203,19 +204,19 @@ namespace Engine.Mathematics
 
         /// <summary>Changes the position of the rectangle.</summary>
         /// <param name="amount">The values to adjust the position of the rectangle by.</param>
-        public void Offset(System.Drawing.PointF amount)
+        public void Offset(ref System.Drawing.PointF amount)
         {
             Offset(amount.X, amount.Y);
         }
         /// <summary>Changes the position of the rectangle.</summary>
         /// <param name="amount">The values to adjust the position of the rectangle by.</param>
-        public void Offset(System.Drawing.Point amount)
+        public void Offset(ref System.Drawing.Point amount)
         {
             Offset(amount.X, amount.Y);
         }
         /// <summary>Changes the position of the rectangle.</summary>
         /// <param name="amount">The values to adjust the position of the rectangle by.</param>
-        public void Offset(Vector2 amount)
+        public void Offset(ref Vector2 amount)
         {
             Offset(amount.X, amount.Y);
         }
@@ -244,32 +245,32 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="Vector2"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(ref Vector2 value)
         {
-            return value.X >= Left && value.X <= Right && value.Y >= Top && value.Y <= Bottom;
+            return Contains(value.X, value.Y);
         }
         /// <summary>
         /// Checks, if specified <see cref="Vector2"/> is inside <see cref="Rect"/>.
         /// </summary>
-        /// <param name="vector">Coordinate <see cref="Vector2"/>.</param>
+        /// <param name="value">Coordinate <see cref="Vector2"/>.</param>
         /// <returns><c>true</c> if <see cref="Vector2"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
-        public readonly bool Contains(Vector2 vector)
+        public readonly bool Contains(Vector2 value)
         {
-            return Contains(ref vector);
+            return Contains(value.X, value.Y);
         }
         /// <summary>Determines whether this rectangle contains a specified Point.</summary>
         /// <param name="value">The Point to evaluate.</param>
         /// <returns><c>true</c> if <see cref="Vector2I"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(ref Vector2I value)
         {
-            return value.X >= Left && value.X <= Right && value.Y >= Top && value.Y <= Bottom;
+            return Contains(value.X, value.Y);
         }
         /// <summary>
         /// Checks, if specified <see cref="Vector2I"/> is inside <see cref="Rect"/>.
         /// </summary>
-        /// <param name="vector">Coordinate <see cref="Vector2I"/>.</param>
+        /// <param name="value">Coordinate <see cref="Vector2I"/>.</param>
         /// <returns><c>true</c> if <see cref="Vector2I"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
-        public readonly bool Contains(Vector2I vector)
+        public readonly bool Contains(Vector2I value)
         {
-            return Contains(ref vector);
+            return Contains(value.X, value.Y);
         }
         /// <summary>
         /// Checks, if specified <see cref="System.Drawing.PointF"/> is inside <see cref="Rect"/>.
@@ -287,7 +288,7 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="System.Drawing.PointF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.PointF point)
         {
-            return Contains(ref point);
+            return Contains(point.X, point.Y);
         }
         /// <summary>
         /// Checks, if specified <see cref="System.Drawing.Point"/> is inside <see cref="Rect"/>.
@@ -305,63 +306,63 @@ namespace Engine.Mathematics
         /// <returns><c>true</c> if <see cref="System.Drawing.Point"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.Point point)
         {
-            return Contains(ref point);
+            return Contains(point.X, point.Y);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="Rect"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(ref Rect value)
         {
-            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="Rect"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(Rect value)
         {
-            return Contains(ref value);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="RectI"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(ref RectI value)
         {
-            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="RectI"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(RectI value)
         {
-            return Contains(ref value);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="System.Drawing.RectangleF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(ref System.Drawing.RectangleF value)
         {
-            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="System.Drawing.RectangleF"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.RectangleF value)
         {
-            return Contains(ref value);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="System.Drawing.Rectangle"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(ref System.Drawing.Rectangle value)
         {
-            return (X <= value.X) && (value.Right <= Right) && (Y <= value.Y) && (value.Bottom <= Bottom);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
         /// <param name="value">The rectangle to evaluate.</param>
         /// <returns><c>true</c> if <see cref="System.Drawing.Rectangle"/> is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(System.Drawing.Rectangle value)
         {
-            return Contains(ref value);
+            return Contains(value.Left, value.Top, value.Right, value.Bottom);
         }
         /// <summary>
         /// Checks, if specified point is inside <see cref="Rect"/>.
@@ -382,6 +383,26 @@ namespace Engine.Mathematics
         public readonly bool Contains(int x, int y)
         {
             return (x >= Left) && (x <= Right) && (y >= Top) && (y <= Bottom);
+        }
+        /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
+        /// <param name="left">Left</param>
+        /// <param name="top">Top</param>
+        /// <param name="right">Right</param>
+        /// <param name="bottom">Bottom</param>
+        /// <returns><c>true</c> if rectangle is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(float left, float top, float right, float bottom)
+        {
+            return (Left <= left) && (right <= Right) && (Top <= top) && (bottom <= Bottom);
+        }
+        /// <summary>Determines whether this rectangle entirely contains a specified rectangle.</summary>
+        /// <param name="left">Left</param>
+        /// <param name="top">Top</param>
+        /// <param name="right">Right</param>
+        /// <param name="bottom">Bottom</param>
+        /// <returns><c>true</c> if rectangle is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        public readonly bool Contains(int left, int top, int right, int bottom)
+        {
+            return (Left <= left) && (right <= Right) && (Top <= top) && (bottom <= Bottom);
         }
 
         /// <summary>

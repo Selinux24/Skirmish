@@ -374,7 +374,8 @@ namespace Engine.MathematicsTests
         public void Offset_Method_WithPointF()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
-            rect.Offset(new System.Drawing.PointF(5f, 3f));
+            var p = new System.Drawing.PointF(5f, 3f);
+            rect.Offset(ref p);
 
             Assert.AreEqual(15f, rect.X); // 10 + 5
             Assert.AreEqual(23f, rect.Y); // 20 + 3
@@ -384,7 +385,8 @@ namespace Engine.MathematicsTests
         public void Offset_Method_WithPoint()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
-            rect.Offset(new System.Drawing.Point(7, 4));
+            var p = new System.Drawing.Point(7, 4);
+            rect.Offset(ref p);
 
             Assert.AreEqual(17f, rect.X); // 10 + 7
             Assert.AreEqual(24f, rect.Y); // 20 + 4
@@ -394,7 +396,8 @@ namespace Engine.MathematicsTests
         public void Offset_Method_WithVector2()
         {
             var rect = new Rect(10f, 20f, 50f, 30f);
-            rect.Offset(new Vector2(8f, 6f));
+            var v = new Vector2(8f, 6f);
+            rect.Offset(ref v);
 
             Assert.AreEqual(18f, rect.X); // 10 + 8
             Assert.AreEqual(26f, rect.Y); // 20 + 6
@@ -585,6 +588,9 @@ namespace Engine.MathematicsTests
 
             Assert.IsTrue(rect.Contains(20f, 30f)); // Inside
             Assert.IsFalse(rect.Contains(5f, 15f)); // Outside (left)
+
+            Assert.IsTrue(rect.Contains(20f, 30f, 40f, 20f)); // Inside
+            Assert.IsFalse(rect.Contains(5f, 15f, 60f, 40f)); // Outside
         }
 
         [TestMethod]
@@ -594,6 +600,9 @@ namespace Engine.MathematicsTests
 
             Assert.IsTrue(rect.Contains(20, 30)); // Inside
             Assert.IsFalse(rect.Contains(5, 15)); // Outside (left)
+
+            Assert.IsTrue(rect.Contains(20, 30, 40, 20)); // Inside
+            Assert.IsFalse(rect.Contains(5, 15, 60, 40)); // Outside
         }
 
         [TestMethod]

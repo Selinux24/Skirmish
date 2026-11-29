@@ -511,13 +511,13 @@ namespace TerrainSamples.SceneGrid
         {
             Vector2 mouse = new(Game.Input.MousePosition.X, Game.Input.MousePosition.Y);
 
-            bool overMinimap = minimapArea.Contains(mouse);
+            bool overMinimap = minimapArea.Contains(ref mouse);
             if (overMinimap)
             {
                 return PointerStates.Minimap;
             }
 
-            bool overGame = gameArea.Contains(mouse);
+            bool overGame = gameArea.Contains(ref mouse);
             if (overGame)
             {
                 return PointerStates.Game;

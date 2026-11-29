@@ -189,13 +189,13 @@ namespace Engine.Mathematics
 
         /// <summary>Changes the position of the rectangle.</summary>
         /// <param name="amount">The values to adjust the position of the rectangle by.</param>
-        public void Offset(System.Drawing.Point amount)
+        public void Offset(ref System.Drawing.Point amount)
         {
             Offset(amount.X, amount.Y);
         }
         /// <summary>Changes the position of the rectangle.</summary>
         /// <param name="amount">The values to adjust the position of the rectangle by.</param>
-        public void Offset(Vector2I amount)
+        public void Offset(ref Vector2I amount)
         {
             Offset(amount.X, amount.Y);
         }
@@ -304,7 +304,7 @@ namespace Engine.Mathematics
         /// <param name="top">Top</param>
         /// <param name="right">Right</param>
         /// <param name="bottom">Bottom</param>
-        /// <returns><c>true</c> if rectangle is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        /// <returns><c>true</c> if rectangle is inside <see cref="RectI"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(float left, float top, float right, float bottom)
         {
             return (Left <= left) && (right <= Right) && (Top <= top) && (bottom <= Bottom);
@@ -314,7 +314,7 @@ namespace Engine.Mathematics
         /// <param name="top">Top</param>
         /// <param name="right">Right</param>
         /// <param name="bottom">Bottom</param>
-        /// <returns><c>true</c> if rectangle is inside <see cref="Rect"/>, otherwise <c>false</c>.</returns>
+        /// <returns><c>true</c> if rectangle is inside <see cref="RectI"/>, otherwise <c>false</c>.</returns>
         public readonly bool Contains(int left, int top, int right, int bottom)
         {
             return (Left <= left) && (right <= Right) && (Top <= top) && (bottom <= Bottom);

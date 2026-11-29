@@ -244,7 +244,7 @@ namespace Engine.PathFinding.RecastNavigation
 
             for (int i = imin + 1; i < imax; ++i)
             {
-                bounds = Rect.Union(bounds, items[i].Bounds);
+                Rect.Union(ref bounds, ref items[i].Bounds, out bounds);
             }
 
             return bounds;

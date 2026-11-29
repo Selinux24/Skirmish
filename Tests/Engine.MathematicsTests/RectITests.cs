@@ -337,7 +337,8 @@ namespace Engine.MathematicsTests
         public void Offset_Method_WithPoint()
         {
             var rect = new RectI(10, 20, 50, 30);
-            rect.Offset(new System.Drawing.Point(7, 4));
+            var p = new System.Drawing.Point(7, 4);
+            rect.Offset(ref p);
 
             Assert.AreEqual(17, rect.X); // 10 + 7
             Assert.AreEqual(24, rect.Y); // 20 + 4
@@ -347,7 +348,8 @@ namespace Engine.MathematicsTests
         public void Offset_Method_WithVector2I()
         {
             var rect = new RectI(10, 20, 50, 30);
-            rect.Offset(new Vector2I(7, 4));
+            var v = new Vector2I(7, 4);
+            rect.Offset(ref v);
 
             Assert.AreEqual(17, rect.X); // 10 + 7
             Assert.AreEqual(24, rect.Y); // 20 + 4
