@@ -59,9 +59,10 @@ namespace Engine.Mathematics
         /// </summary>
         public Segment(Vector3[] points)
         {
-            if (points?.Length != 2)
+            ArgumentNullException.ThrowIfNull(points);
+            if (points.Length != 2)
             {
-                throw new ArgumentOutOfRangeException(nameof(points), "A segment must contains two defined points.");
+                throw new ArgumentException("A segment must contains two defined points.", nameof(points));
             }
 
             Point1 = points[0];
@@ -147,11 +148,22 @@ namespace Engine.Mathematics
         /// <param name="right">The right segment.</param>
         /// <param name="epsilon">Toleranze epsilon</param>
         /// <returns><c>true</c> if left and right are near another segment, <c>false</c> otherwise</returns>
-        public static bool NearEqual(Segment left, Segment right, float epsilon = MathUtils.ZeroTolerance)
+        public static bool NearEqual(ref Segment left, ref Segment right, float epsilon = MathUtils.ZeroTolerance)
         {
             return
                 Vector3.NearEqual(left.Point1, right.Point1, epsilon) &&
                 Vector3.NearEqual(left.Point2, right.Point2, epsilon);
+        }
+        /// <summary>
+        /// Tests whether one segment is near another segment.
+        /// </summary>
+        /// <param name="left">The left segment.</param>
+        /// <param name="right">The right segment.</param>
+        /// <param name="epsilon">Toleranze epsilon</param>
+        /// <returns><c>true</c> if left and right are near another segment, <c>false</c> otherwise</returns>
+        public static bool NearEqual(Segment left, Segment right, float epsilon = MathUtils.ZeroTolerance)
+        {
+            return NearEqual(ref left, ref right, epsilon);
         }
 
         /// <summary>
