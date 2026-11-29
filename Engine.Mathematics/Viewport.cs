@@ -292,7 +292,15 @@ namespace Engine.Mathematics
             return projected.XY;
         }
 
-
+        /// <summary>
+        /// Computes the display area
+        /// </summary>
+        /// <param name="scaling">Viewport scaling</param>
+        /// <param name="backBufferWidth">Backbuffer width</param>
+        /// <param name="backBufferHeight">Backbuffer height</param>
+        /// <param name="outputWidth">Output width</param>
+        /// <param name="outputHeight">Output height</param>
+        /// <returns>Returns the display area</returns>
         public static RectI ComputeDisplayArea(ViewportScaling scaling, int backBufferWidth, int backBufferHeight, int outputWidth, int outputHeight)
         {
             switch (scaling)
@@ -326,8 +334,7 @@ namespace Engine.Mathematics
                         (int)MathF.Max(0, offsetX),
                         (int)MathF.Max(0, offsetY),
                         (int)MathF.Min(outputWidth, scaledWidth),
-                        (int)MathF.Min(outputHeight, scaledHeight)
-                        );
+                        (int)MathF.Min(outputHeight, scaledHeight));
                 }
 
                 case ViewportScaling.None:
@@ -336,7 +343,12 @@ namespace Engine.Mathematics
                     return new RectI(0, 0, Math.Min(backBufferWidth, outputWidth), Math.Min(backBufferHeight, outputHeight));
             }
         }
-
+        /// <summary>
+        /// Computes the title safe area
+        /// </summary>
+        /// <param name="backBufferWidth">Backbuffer width</param>
+        /// <param name="backBufferHeight">Backbuffer height</param>
+        /// <returns>Returns the title safe area</returns>
         public static RectI ComputeTitleSafeArea(int backBufferWidth, int backBufferHeight)
         {
             float safew = (backBufferWidth + 19.0f) / 20.0f;
