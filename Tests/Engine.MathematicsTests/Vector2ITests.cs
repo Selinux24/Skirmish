@@ -143,6 +143,36 @@ namespace Engine.MathematicsTests
         }
 
         [TestMethod]
+        public void IsZero_Property_WithNegativeComponents_ReturnsCorrectValue()
+        {
+            // Arrange & Act
+            var zero = new Vector2I(-5, -3);
+
+            // Assert
+            Assert.IsFalse(zero.IsZero);
+        }
+
+        [TestMethod]
+        public void IsZero_Property_OneXOneY_ReturnsCorrectValue()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(0, 1);
+
+            // Assert
+            Assert.IsFalse(vector.IsZero);
+        }
+
+        [TestMethod]
+        public void IsZero_Property_NonZeroComponents_ReturnsCorrectValue()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-7, -42);
+
+            // Assert
+            Assert.IsFalse(vector.IsZero);
+        }
+
+        [TestMethod]
         public void IndexProperty_GetXComponent_ReturnsCorrectValue()
         {
             // Arrange & Act
@@ -283,6 +313,56 @@ namespace Engine.MathematicsTests
         }
 
         [TestMethod]
+        public void IndexProperty_GetNegativeValue_ReturnsCorrectValue()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-10, -20);
+            int xValue;
+
+            // Assert - Verify access is valid with negative values
+            xValue = vector[0];
+            Assert.AreEqual(-10, xValue);
+        }
+
+        [TestMethod]
+        public void IndexProperty_SetNegativeXComponent_ReturnsCorrectValue()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(5, 6);
+            int newValue = -99;
+
+            // Assert - Verify initial values
+            Assert.AreEqual(5, vector.X);
+            Assert.AreEqual(6, vector.Y);
+
+            // Modify X component with negative value
+            vector[0] = newValue;
+
+            // Assert - Verify new value
+            Assert.AreEqual(newValue, vector.X);
+            Assert.AreEqual(6, vector.Y);
+        }
+
+        [TestMethod]
+        public void IndexProperty_SetNegativeYComponent_ReturnsCorrectValue()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-5, 6);
+            int newValue = -99;
+
+            // Assert - Verify initial values
+            Assert.AreEqual(-5, vector.X);
+            Assert.AreEqual(6, vector.Y);
+
+            // Modify Y component with negative value
+            vector[1] = newValue;
+
+            // Assert - Verify new value
+            Assert.AreEqual(-5, vector.X);
+            Assert.AreEqual(newValue, vector.Y);
+        }
+
+        [TestMethod]
         public void ConstructorSingleValue_WithNegativeNumber_ValidInput()
         {
             // Arrange & Act
@@ -325,9 +405,17 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var left = new Vector2I(3, 4);
             var right = new Vector2I(5, -6);
-            var result = Vector2I.Add(left, right);
 
             // Assert
+            var result = left + right;
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(-2, result.Y);
+
+            result = Vector2I.Add(left, right);
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(-2, result.Y);
+
+            Vector2I.Add(ref left, ref right, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(-2, result.Y);
         }
@@ -338,9 +426,16 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var vector = new Vector2I(5, 10);
             int scalar = 3;
-            var result = vector + scalar;
 
-            // Assert
+            var result = vector + scalar;
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(13, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(13, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(13, result.Y);
         }
@@ -351,9 +446,9 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             int scalar = 2;
             var vector = new Vector2I(7, -4);
-            var result = scalar + vector;
 
             // Assert
+            var result = scalar + vector;
             Assert.AreEqual(9, result.X);
             Assert.AreEqual(-2, result.Y);
         }
@@ -364,9 +459,16 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var left = new Vector2I(10, -5);
             var right = new Vector2I(3, 7);
-            var result = left - right;
 
-            // Assert
+            var result = left - right;
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(-12, result.Y);
+
+            result = Vector2I.Subtract(left, right);
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(-12, result.Y);
+
+            Vector2I.Subtract(ref left, ref right, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(-12, result.Y);
         }
@@ -377,9 +479,16 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var vector = new Vector2I(8, 4);
             int scalar = 3;
-            var result = vector - scalar;
 
-            // Assert
+            var result = vector - scalar;
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(1, result.Y);
+
+            result = Vector2I.Subtract(vector, scalar);
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(1, result.Y);
+
+            Vector2I.Subtract(ref vector, scalar, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(1, result.Y);
         }
@@ -390,9 +499,17 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             int scalar = 2;
             var vector = new Vector2I(-5, -3);
-            var result = scalar - vector;
 
             // Assert: scalar (2) - vector (-5, -3) = [7, 5]
+            var result = scalar - vector;
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(5, result.Y);
+
+            result = Vector2I.Subtract(scalar, vector);
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(5, result.Y);
+
+            Vector2I.Subtract(scalar, ref vector, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(5, result.Y);
         }
@@ -402,9 +519,13 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(-8, 3);
-            var result = Vector2I.Negate(vector);
 
             // Assert: -(-8, 3) = (8, -3)
+            var result = Vector2I.Negate(vector);
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(-3, result.Y);
+
+            Vector2I.Negate(ref vector, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(-3, result.Y);
         }
@@ -414,9 +535,13 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = Vector2I.Zero;
-            var result = Vector2I.Negate(vector);
 
             // Assert: -0 = 0
+            var result = Vector2I.Negate(vector);
+            Assert.AreEqual(0, result.X);
+            Assert.AreEqual(0, result.Y);
+
+            Vector2I.Negate(ref vector, out result);
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
         }
@@ -426,9 +551,13 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(-5, -8);
-            var result = Vector2I.Abs(vector);
 
             // Assert: abs(-5) = 5, abs(-8) = 8
+            var result = Vector2I.Abs(vector);
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(8, result.Y);
+
+            Vector2I.Abs(ref vector, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(8, result.Y);
         }
@@ -438,9 +567,13 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(3, 7);
-            var result = Vector2I.Abs(vector);
 
             // Assert: abs(3) = 3, abs(7) = 7 (unchanged)
+            var result = Vector2I.Abs(vector);
+            Assert.AreEqual(3, result.X);
+            Assert.AreEqual(7, result.Y);
+
+            Vector2I.Abs(ref vector, out result);
             Assert.AreEqual(3, result.X);
             Assert.AreEqual(7, result.Y);
         }
@@ -450,9 +583,13 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = Vector2I.Zero;
-            var result = Vector2I.Abs(vector);
 
             // Assert: abs(0) = 0
+            var result = Vector2I.Abs(vector);
+            Assert.AreEqual(0, result.X);
+            Assert.AreEqual(0, result.Y);
+
+            Vector2I.Abs(ref vector, out result);
             Assert.AreEqual(0, result.X);
             Assert.AreEqual(0, result.Y);
         }
@@ -463,11 +600,125 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var left = new Vector2I(-3, 5);
             var right = new Vector2I(7, -2);
-            var result = Vector2I.Max(left, right);
 
             // Assert: max(-3, 7) = 7, max(5, -2) = 5
+            var result = Vector2I.Max(left, right);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(5, result.Y);
+
+            Vector2I.Max(ref left, ref right, out result);
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(5, result.Y);
+        }
+
+        [TestMethod]
+        public void StaticMax_WhenVectorsAreEqual_ReturnsSameVector()
+        {
+            // Arrange & Act
+            var left = new Vector2I(3, 4);
+            var right = new Vector2I(3, 4);
+
+            // Assert: max(3, 3) = 3, max(4, 4) = 4
+            var result = Vector2I.Max(left, right);
+            Assert.AreEqual(3, result.X);
+            Assert.AreEqual(4, result.Y);
+
+            Vector2I.Max(ref left, ref right, out result);
+            Assert.AreEqual(3, result.X);
+            Assert.AreEqual(4, result.Y);
+        }
+
+        [TestMethod]
+        public void StaticMax_WhenLeftHasZeroComponents_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = Vector2I.Zero;
+            var right = new Vector2I(-5, -3);
+
+            // Assert: max(0, -5) = 0 (positive), max(0, -3) = 0 (positive)
+            var result = Vector2I.Max(left, right);
+            Assert.AreEqual(0, result.X);
+            Assert.AreEqual(0, result.Y);
+
+            Vector2I.Max(ref left, ref right, out result);
+            Assert.AreEqual(0, result.X);
+            Assert.AreEqual(0, result.Y);
+        }
+
+        [TestMethod]
+        public void StaticMin_WhenVectorsAreEqual_ReturnsSameVector()
+        {
+            // Arrange & Act
+            var left = new Vector2I(-3, 4);
+            var right = new Vector2I(-3, 4);
+
+            // Assert: min(-3, -3) = -3, min(4, 4) = 4
+            var result = Vector2I.Min(left, right);
+            Assert.AreEqual(-3, result.X);
+            Assert.AreEqual(4, result.Y);
+
+            Vector2I.Min(ref left, ref right, out result);
+            Assert.AreEqual(-3, result.X);
+            Assert.AreEqual(4, result.Y);
+        }
+
+        [TestMethod]
+        public void StaticMin_WhenRightHasZeroComponents_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = new Vector2I(-5, -3);
+            var right = Vector2I.Zero;
+
+            // Assert: min(-5, 0) = -5 (negative), min(-3, 0) = -3 (negative)
+            var result = Vector2I.Min(left, right);
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-3, result.Y);
+
+            Vector2I.Min(ref left, ref right, out result);
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-3, result.Y);
+        }
+
+        [TestMethod]
+        public void StaticSubtract_WithMaxAndMinValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = new Vector2I(int.MaxValue, int.MinValue);
+            var right = new Vector2I(10, -5);
+
+            // Assert: (maxValue-10, minValue+5)
+            var result = left - right;
+            Assert.AreEqual(int.MaxValue - 10, result.X);
+            Assert.AreEqual(int.MinValue + 5, result.Y);
+
+            result = Vector2I.Subtract(left, right);
+            Assert.AreEqual(int.MaxValue - 10, result.X);
+            Assert.AreEqual(int.MinValue + 5, result.Y);
+
+            Vector2I.Subtract(ref left, ref right, out result);
+            Assert.AreEqual(int.MaxValue - 10, result.X);
+            Assert.AreEqual(int.MinValue + 5, result.Y);
+        }
+
+        [TestMethod]
+        public void StaticSubtract_VectorAndMaxScalar_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(100, 200);
+            int scalar = int.MaxValue;
+
+            // Assert: (100-maxValue, 200-maxValue)
+            var result = vector - scalar;
+            Assert.AreEqual(100 - scalar, result.X);
+            Assert.AreEqual(200 - scalar, result.Y);
+
+            result = Vector2I.Subtract(vector, scalar);
+            Assert.AreEqual(100 - scalar, result.X);
+            Assert.AreEqual(200 - scalar, result.Y);
+
+            Vector2I.Subtract(ref vector, scalar, out result);
+            Assert.AreEqual(100 - scalar, result.X);
+            Assert.AreEqual(200 - scalar, result.Y);
         }
 
         [TestMethod]
@@ -476,9 +727,13 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var left = new Vector2I(-3, 8);
             var right = new Vector2I(1, -4);
-            var result = Vector2I.Min(left, right);
 
             // Assert: min(-3, 1) = -3, min(8, -4) = -4
+            var result = Vector2I.Min(left, right);
+            Assert.AreEqual(-3, result.X);
+            Assert.AreEqual(-4, result.Y);
+
+            Vector2I.Min(ref left, ref right, out result);
             Assert.AreEqual(-3, result.X);
             Assert.AreEqual(-4, result.Y);
         }
@@ -508,16 +763,225 @@ namespace Engine.MathematicsTests
         }
 
         [TestMethod]
+        public void UnaryMinusOperator_WithNegativeComponents_ReturnsCorrectNegation()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-5, -10);
+            var result = -vector;
+
+            // Assert: negation of (-5, -10) is (5, 10)
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(10, result.Y);
+        }
+
+        [TestMethod]
         public void BinaryPlusOperator_TwoVectors_ReturnsCorrectSum()
         {
             // Arrange & Act
             var left = new Vector2I(5, 10);
             var right = new Vector2I(3, -4);
-            var result = left + right;
 
             // Assert: (5+3, 10-4) = (8, 6)
+            var result = left + right;
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(6, result.Y);
+
+            result = Vector2I.Add(left, right);
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(6, result.Y);
+
+            Vector2I.Add(ref left, ref right, out result);
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(6, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_WithLargeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(100, -500);
+            int scalar = 5;
+
+            // Assert: (100+5, -500+5)
+            var result = vector + scalar;
+            Assert.AreEqual(105, result.X);
+            Assert.AreEqual(-495, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(105, result.X);
+            Assert.AreEqual(-495, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(105, result.X);
+            Assert.AreEqual(-495, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_MixedSigns_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(100, -500);
+            int scalar = 7;
+
+            // Assert: (100+7, -500+7)
+            var result = vector + scalar;
+            Assert.AreEqual(107, result.X);
+            Assert.AreEqual(-493, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(107, result.X);
+            Assert.AreEqual(-493, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(107, result.X);
+            Assert.AreEqual(-493, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_NegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-100, -500);
+            int scalar = 7;
+
+            // Assert: (-100+7, -500+7)
+            var result = vector + scalar;
+            Assert.AreEqual(-93, result.X);
+            Assert.AreEqual(-493, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(-93, result.X);
+            Assert.AreEqual(-493, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(-93, result.X);
+            Assert.AreEqual(-493, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_AllNegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-10, -20);
+            int scalar = 5;
+
+            // Assert: (-10+5, -20+5) = (-5, -15)
+            var result = vector + scalar;
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-15, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-15, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-15, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_AllPositiveValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(10, 20);
+            int scalar = 5;
+
+            // Assert: (10+5, 20+5) = (15, 25)
+            var result = vector + scalar;
+            Assert.AreEqual(15, result.X);
+            Assert.AreEqual(25, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(15, result.X);
+            Assert.AreEqual(25, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(15, result.X);
+            Assert.AreEqual(25, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_WithZeroValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(0, 0);
+            int scalar = 7;
+
+            // Assert: (0+7, 0+7) = (7, 7)
+            var result = vector + scalar;
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(7, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(7, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(7, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_WithMaxMinValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(int.MaxValue / 2, int.MinValue / 2);
+            int scalar = 1;
+
+            // Assert: (maxValue/2+1, minValue/2+1)
+            var result = vector + scalar;
+            Assert.AreEqual(int.MaxValue / 2 + 1, result.X);
+            Assert.AreEqual(int.MinValue / 2 + 1, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(int.MaxValue / 2 + 1, result.X);
+            Assert.AreEqual(int.MinValue / 2 + 1, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(int.MaxValue / 2 + 1, result.X);
+            Assert.AreEqual(int.MinValue / 2 + 1, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryPlusOperator_VectorAndScalar_AllMaxValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(5000, 6000);
+            int scalar = 10;
+
+            // Assert: (5000+10, 6000+10) = (5010, 6010)
+            var result = vector + scalar;
+            Assert.AreEqual(5010, result.X);
+            Assert.AreEqual(6010, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(5010, result.X);
+            Assert.AreEqual(6010, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
+            Assert.AreEqual(5010, result.X);
+            Assert.AreEqual(6010, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_VectorAndScalar_AllMaxValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(5000, 6000);
+            int scalar = -10;
+
+            // Assert: (5000-(-10), 6000-(-10)) = (5010, 6010)
+            var result = vector - scalar;
+            Assert.AreEqual(5010, result.X);
+            Assert.AreEqual(6010, result.Y);
+
+            result = Vector2I.Subtract(vector, scalar);
+            Assert.AreEqual(5010, result.X);
+            Assert.AreEqual(6010, result.Y);
+
+            Vector2I.Subtract(ref vector, scalar, out result);
+            Assert.AreEqual(5010, result.X);
+            Assert.AreEqual(6010, result.Y);
         }
 
         [TestMethod]
@@ -526,9 +990,17 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var left = new Vector2I(10, -5);
             var right = new Vector2I(3, 7);
-            var result = left - right;
 
             // Assert: (10-3, -5-7) = (7, -12)
+            var result = left - right;
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(-12, result.Y);
+
+            result = Vector2I.Subtract(left, right);
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(-12, result.Y);
+
+            Vector2I.Subtract(ref left, ref right, out result);
             Assert.AreEqual(7, result.X);
             Assert.AreEqual(-12, result.Y);
         }
@@ -539,9 +1011,17 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var vector = new Vector2I(8, 4);
             int scalar = 3;
-            var result = vector - scalar;
 
             // Assert: (8-3, 4-3) = (5, 1)
+            var result = vector - scalar;
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(1, result.Y);
+
+            result = Vector2I.Subtract(vector, scalar);
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(1, result.Y);
+
+            Vector2I.Subtract(ref vector, scalar, out result);
             Assert.AreEqual(5, result.X);
             Assert.AreEqual(1, result.Y);
         }
@@ -596,9 +1076,17 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var vector = new Vector2I(5, 10);
             int scalar = 3;
-            var result = vector + scalar;
 
             // Assert: (5+3, 10+3) = (8, 13)
+            var result = vector + scalar;
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(13, result.Y);
+
+            result = Vector2I.Add(vector, scalar);
+            Assert.AreEqual(8, result.X);
+            Assert.AreEqual(13, result.Y);
+
+            Vector2I.Add(ref vector, scalar, out result);
             Assert.AreEqual(8, result.X);
             Assert.AreEqual(13, result.Y);
         }
@@ -609,11 +1097,222 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var vector = new Vector2I(5, 10);
             int scalar = 3;
-            var result = vector - scalar;
 
             // Assert: (5-3, 10-3) = (2, 7)
+            var result = vector - scalar;
             Assert.AreEqual(2, result.X);
             Assert.AreEqual(7, result.Y);
+
+            result = Vector2I.Subtract(vector, scalar);
+            Assert.AreEqual(2, result.X);
+            Assert.AreEqual(7, result.Y);
+
+            Vector2I.Subtract(ref vector, scalar, out result);
+            Assert.AreEqual(2, result.X);
+            Assert.AreEqual(7, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_VectorAndScalar_NegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-5, -10);
+            int scalar = 3;
+
+            // Assert: (-5-3, -10-3) = (-8, -13)
+            var result = vector - scalar;
+            Assert.AreEqual(-8, result.X);
+            Assert.AreEqual(-13, result.Y);
+
+            result = Vector2I.Subtract(vector, scalar);
+            Assert.AreEqual(-8, result.X);
+            Assert.AreEqual(-13, result.Y);
+
+            Vector2I.Subtract(ref vector, scalar, out result);
+            Assert.AreEqual(-8, result.X);
+            Assert.AreEqual(-13, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_RefVectorAndScalar_NegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(-5, -10);
+            int scalar = 3;
+
+            // Assert: (-5-3, -10-3) = (-8, -13)
+            Vector2I.Subtract(ref vector, scalar, out var resultRef);
+            Assert.AreEqual(-8, resultRef.X);
+            Assert.AreEqual(-13, resultRef.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_RefVectorAndScalar_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(5, 10);
+            int scalar = 7;
+
+            // Assert: (5-7, 10-7) = (-2, 3)
+            Vector2I.Subtract(ref vector, scalar, out var resultRef);
+            Assert.AreEqual(-2, resultRef.X);
+            Assert.AreEqual(3, resultRef.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_ScalarAndVector_NegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            int scalar = -5;
+            var vector = new Vector2I(10, 20);
+
+            // Assert: (-5-10, -5-20) = (-15, -25)
+            var result = scalar - vector;
+            Assert.AreEqual(-15, result.X);
+            Assert.AreEqual(-25, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_RefScalarAndVector_NegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            int scalar = 7;
+            var vectorRef = new Vector2I(3, -8);
+
+            // Assert: (7-3, 7-(-8)) = (4, 15)
+            Vector2I.Subtract(scalar, ref vectorRef, out var resultRef);
+            Assert.AreEqual(4, resultRef.X);
+            Assert.AreEqual(15, resultRef.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_RefScalarAndVector_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            int scalar = 7;
+            var vectorRef = new Vector2I(3, 8);
+
+            // Assert: (7-3, 7-8) = (4, -1)
+            Vector2I.Subtract(scalar, ref vectorRef, out var resultRef);
+            Assert.AreEqual(4, resultRef.X);
+            Assert.AreEqual(-1, resultRef.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_VectorAndScalar_WithZeroValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(0, 0);
+            int scalar = 7;
+
+            // Assert: (0-7, 0-7) = (-7, -7)
+            var result = vector - scalar;
+            Assert.AreEqual(-7, result.X);
+            Assert.AreEqual(-7, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_VectorAndScalar_WithNegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(0, 0);
+            int scalar = -7;
+
+            // Assert: (0-(-7), 0-(-7)) = (7, 7)
+            var result = vector - scalar;
+            Assert.AreEqual(7, result.X);
+            Assert.AreEqual(7, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_RefVectorAndScalar_WithZeroValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var vector = new Vector2I(0, 0);
+            int scalar = 5;
+
+            // Assert: (0-5, 0-5) = (-5, -5)
+            Vector2I.Subtract(ref vector, scalar, out var resultRef);
+            Assert.AreEqual(-5, resultRef.X);
+            Assert.AreEqual(-5, resultRef.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_ScalarAndVector_PositiveValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            int scalar = 10;
+            var vector = new Vector2I(5, 15);
+
+            // Assert: (10-5, 10-15) = (5, -5)
+            var result = scalar - vector;
+            Assert.AreEqual(5, result.X);
+            Assert.AreEqual(-5, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_TwoVectors_WithExtremeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = new Vector2I(int.MaxValue, int.MinValue);
+            var right = new Vector2I(100, -50);
+
+            // Assert: (maxValue-100, minValue+50)
+            var result = left - right;
+            Assert.AreEqual(int.MaxValue - 100, result.X);
+            Assert.AreEqual(int.MinValue + 50, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_TwoVectors_Equal_ReturnsZeroVector()
+        {
+            // Arrange & Act
+            var left = new Vector2I(5, 10);
+            var right = new Vector2I(5, 10);
+
+            // Assert: (5-5, 10-10) = (0, 0)
+            var result = left - right;
+            Assert.AreEqual(0, result.X);
+            Assert.AreEqual(0, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_TwoVectors_NegativeValues_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = new Vector2I(-10, -20);
+            var right = new Vector2I(-5, -8);
+
+            // Assert: (-10-(-5), -20-(-8)) = (-5, -12)
+            var result = left - right;
+            Assert.AreEqual(-5, result.X);
+            Assert.AreEqual(-12, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_TwoVectors_MixedSigns_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = new Vector2I(10, -5);
+            var right = new Vector2I(-8, 3);
+
+            // Assert: (10-(-8), -5-3) = (18, -8)
+            var result = left - right;
+            Assert.AreEqual(18, result.X);
+            Assert.AreEqual(-8, result.Y);
+        }
+
+        [TestMethod]
+        public void BinaryMinusOperator_TwoVectors_WithZeroComponents_ReturnsCorrectResult()
+        {
+            // Arrange & Act
+            var left = new Vector2I(0, 5);
+            var right = new Vector2I(-3, 0);
+
+            // Assert: (0-(-3), 5-0) = (3, 5)
+            var result = left - right;
+            Assert.AreEqual(3, result.X);
+            Assert.AreEqual(5, result.Y);
         }
 
         [TestMethod]
@@ -624,6 +1323,7 @@ namespace Engine.MathematicsTests
             var vector2 = new Vector2I(3, 7);
 
             // Assert: two different vectors should not be equal via Equals method
+            Assert.IsFalse(vector1.Equals(ref vector2));
             Assert.IsFalse(vector1.Equals(vector2));
         }
 
@@ -652,10 +1352,9 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(15, -8);
-            string result;
 
             // Assert
-            result = vector.ToString();
+            string result = vector.ToString();
             Assert.Contains("X:", result);
             Assert.Contains("Y:", result);
             Assert.AreEqual(15, int.Parse(result.Split(' ')[0].Split(':')[1]));
@@ -667,11 +1366,12 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(3, -7);
-            string result;
 
             // Assert: Use integer values with custom format (F1 adds one decimal place)
-            result = vector.ToString("F1");
-            Assert.AreEqual("X:3,0 Y:-7,0", result);
+            string result = vector.ToString("F1");
+            Assert.AreEqual($"X:{3f:F1} Y:{-7f:F1}", result);
+            result = vector.ToString("F1", CultureInfo.CurrentCulture);
+            Assert.AreEqual($"X:{3f:F1} Y:{-7f:F1}", result);
         }
 
         [TestMethod]
@@ -680,10 +1380,9 @@ namespace Engine.MathematicsTests
             // Arrange & Act
             var vector = new Vector2I(10, 20);
             CultureInfo invariantCulture = CultureInfo.InvariantCulture;
-            string result;
 
             // Assert
-            result = vector.ToString(invariantCulture);
+            string result = vector.ToString(invariantCulture);
             Assert.AreEqual("X:10 Y:20", result);
         }
 
@@ -692,10 +1391,9 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(5, 3);
-            string description;
 
             // Assert: GetDescription uses semicolon separator with no decimals
-            description = vector.GetDescription();
+            string description = vector.GetDescription();
             Assert.AreEqual("X:5; Y:3", description);
         }
 
@@ -704,10 +1402,9 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(-10, -20);
-            string description;
 
             // Assert: GetDescription uses semicolon separator with no decimals
-            description = vector.GetDescription();
+            string description = vector.GetDescription();
             Assert.AreEqual("X:-10; Y:-20", description);
         }
 
@@ -716,10 +1413,9 @@ namespace Engine.MathematicsTests
         {
             // Arrange & Act
             var vector = new Vector2I(5, 10);
-            int hash;
 
             // Assert: two identical vectors should have the same hash code
-            hash = vector.GetHashCode();
+            int hash = vector.GetHashCode();
             var anotherVector = new Vector2I(5, 10);
             Assert.AreEqual(hash, anotherVector.GetHashCode());
         }
