@@ -264,7 +264,7 @@ namespace TerrainSamples.SceneCrowds
             Camera.NearPlaneDistance = near;
             Camera.FarPlaneDistance = far;
 
-            var nmsettings = BuildSettings.Default;
+            var nmsettings = BuildSettings.CreateDefault();
             nmsettings.CellSize = 0.5f;
             nmsettings.CellHeight = 1f;
             nmsettings.PartitionType = SamplePartitionTypes.Layers;

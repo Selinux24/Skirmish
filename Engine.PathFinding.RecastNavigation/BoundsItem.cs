@@ -17,7 +17,7 @@ namespace Engine.PathFinding.RecastNavigation
         public Rect Bounds;
 
         /// <inheritdoc/>
-        public override string ToString()
+        public override readonly string ToString()
         {
             return $"Index {Index}; Min {Bounds.TopLeft}; Max {Bounds.BottomRight};";
         }

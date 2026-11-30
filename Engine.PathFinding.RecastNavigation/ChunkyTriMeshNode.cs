@@ -10,15 +10,15 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// First index
         /// </summary>
-        public int Index { get; set; }
+        public int Index;
         /// <summary>
         /// Triangle count
         /// </summary>
-        public int Count { get; set; }
+        public int Count;
         /// <summary>
         /// Node Bounds
         /// </summary>
-        public Rect Bounds { get; set; }
+        public Rect Bounds;
 
         /// <summary>
         /// Gets the text representation of the instance

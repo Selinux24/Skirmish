@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation
 {
@@ -89,66 +88,7 @@ namespace Engine.PathFinding.RecastNavigation
                 return 0;
             }
         }
-        /// <summary>
-        /// Axis
-        /// </summary>
-        enum Axis
-        {
-            /// <summary>
-            /// X Axis
-            /// </summary>
-            X,
-            /// <summary>
-            /// Y Axis
-            /// </summary>
-            Y,
-        }
 
-        /// <summary>
-        /// Creates a new chunky mesh
-        /// </summary>
-        /// <param name="triangles">Triangles</param>
-        /// <param name="trisPerChunk">Triangles per chunk</param>
-        /// <returns>The resulting chunky mesh</returns>
-        public static ChunkyTriMesh Build(IEnumerable<Triangle> triangles, int trisPerChunk = 256)
-        {
-            if (triangles?.Any() != true)
-            {
-                return null;
-            }
-
-            // Build tree
-            var items = new List<BoundsItem>(triangles.Count());
-
-            foreach (var t in triangles)
-            {
-                var bbox = BoundingBox.FromPoints([.. t.GetVertices()]);
-
-                items.Add(new BoundsItem
-                {
-                    Index = items.Count,
-                    Bounds = bbox.GetRectangleXZ(),
-                });
-            }
-
-            int maxNodes = (triangles.Count() + trisPerChunk - 1) / trisPerChunk * 4;
-
-            var data = new SubdivideData
-            {
-                MaxNodes = maxNodes,
-                TrisPerChunk = trisPerChunk,
-                Items = [.. items],
-            };
-
-            Subdivide(0, items.Count, data);
-
-            return new ChunkyTriMesh
-            {
-                triangles = [.. triangles],
-                nodes = [.. data.Nodes],
-                triangleIndices = [.. data.OutTris]
-            };
-        }
         /// <summary>
         /// Subdivide items
         /// </summary>
@@ -190,7 +130,7 @@ namespace Engine.PathFinding.RecastNavigation
             else
             {
                 // Split
-                Axis axis = LongestAxis(bounds);
+                Axis axis = Rect.LongestAxis(in bounds);
                 if (axis == Axis.X)
                 {
                     // Sort along x-axis
@@ -217,21 +157,6 @@ namespace Engine.PathFinding.RecastNavigation
             }
         }
         /// <summary>
-        /// Gets the longest axis
-        /// </summary>
-        /// <param name="bounds">Bounds</param>
-        /// <returns>Returns the longest axis</returns>
-        private static Axis LongestAxis(Rect bounds)
-        {
-            Vector2 bmin = bounds.TopLeft;
-            Vector2 bmax = bounds.BottomRight;
-
-            float x = bmax.X - bmin.X;
-            float y = bmax.Y - bmin.Y;
-
-            return y > x ? Axis.Y : Axis.X;
-        }
-        /// <summary>
         /// Gets the extents of the specified item list
         /// </summary>
         /// <param name="items">Item list</param>
@@ -253,15 +178,60 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Triangle list
         /// </summary>
-        private IEnumerable<Triangle> triangles;
+        private readonly Triangle[] triangles;
         /// <summary>
         /// Chunk triangle indices
         /// </summary>
-        private IEnumerable<int> triangleIndices;
+        private readonly int[] triangleIndices;
         /// <summary>
         /// Chunk nodes
         /// </summary>
-        private ChunkyTriMeshNode[] nodes;
+        private readonly ChunkyTriMeshNode[] nodes;
+
+        /// <summary>
+        /// Creates a new chunky mesh
+        /// </summary>
+        /// <param name="triangles">Triangles</param>
+        /// <param name="trisPerChunk">Triangles per chunk</param>
+        /// <returns>The resulting chunky mesh</returns>
+        public ChunkyTriMesh(Triangle[] triangles, int trisPerChunk = 256)
+        {
+            ArgumentNullException.ThrowIfNull(triangles);
+
+            if (triangles.Length == 0)
+            {
+                throw new ArgumentException("Must specify a list of triangles.", nameof(triangles));
+            }
+
+            // Build tree
+            var items = new List<BoundsItem>(triangles.Length);
+
+            foreach (var t in triangles)
+            {
+                var bbox = BoundingBox.FromPoints([.. t.GetVertices()]);
+
+                items.Add(new BoundsItem
+                {
+                    Index = items.Count,
+                    Bounds = bbox.GetRectangleXZ(),
+                });
+            }
+
+            int maxNodes = (triangles.Length + trisPerChunk - 1) / trisPerChunk * 4;
+
+            var data = new SubdivideData
+            {
+                MaxNodes = maxNodes,
+                TrisPerChunk = trisPerChunk,
+                Items = [.. items],
+            };
+
+            Subdivide(0, items.Count, data);
+
+            this.triangles = [.. triangles];
+            nodes = [.. data.Nodes];
+            triangleIndices = [.. data.OutTris];
+        }
 
         /// <summary>
         /// Gets all the triangles in the mesh
@@ -269,7 +239,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the triangle list</returns>
         public Triangle[] GetTriangles()
         {
-            return triangles?.ToArray() ?? [];
+            return [.. triangles];
         }
         /// <summary>
         /// Gets the triangles in the specified node
@@ -287,27 +257,19 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the triangles in the specified node</returns>
         public Triangle[] GetTriangles(ChunkyTriMeshNode node)
         {
-            if (node.Index < 0)
-            {
-                return [];
-            }
+            if (node.Index < 0) return [];
 
             var tris = GetTriangles();
-            if (tris.Length == 0)
+            if (tris.Length == 0) return [];
+
+            ArraySegment<int> segment = new(triangleIndices, node.Index, node.Count);
+
+            Triangle[] res = new Triangle[segment.Count];
+            for (int i = 0; i < segment.Count; i++)
             {
-                return [];
+                res[i] = tris[segment[i]];
             }
-
-            var indices = triangleIndices.Skip(node.Index).Take(node.Count);
-
-            var res = new List<Triangle>();
-
-            foreach (var index in indices)
-            {
-                res.Add(tris[index]);
-            }
-
-            return [.. res];
+            return res;
         }
 
         /// <summary>
@@ -315,7 +277,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <returns>Returns a list of indices</returns>
-        public int[] GetChunksOverlappingRect(BoundingBox bbox)
+        public int[] GetChunksOverlappingRect(in BoundingBox bbox)
         {
             var ids = new List<int>();
 
@@ -327,7 +289,7 @@ namespace Engine.PathFinding.RecastNavigation
             while (i < nodes.Length)
             {
                 var node = nodes[i];
-                bool overlap = Utils.OverlapRect(bmin, bmax, node.Bounds);
+                bool overlap = Utils.OverlapRect(in bmin, in bmax, in node.Bounds);
                 bool isLeafNode = node.Index >= 0;
 
                 if (isLeafNode && overlap)

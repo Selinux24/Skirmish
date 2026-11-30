@@ -80,7 +80,7 @@ namespace TerrainSamples.SceneNavMeshTest
         private Model debugGeometry = null;
         private InputGeometry nminput = null;
         private readonly Player agent = new();
-        private readonly BuildSettings nmsettings = BuildSettings.Default;
+        private readonly BuildSettings nmsettings = BuildSettings.CreateDefault();
 
         private readonly GroupManager<CrowdAgentSettings> crowdManager = new();
         private Crowd crowd;

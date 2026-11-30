@@ -19,7 +19,6 @@
 // THE SOFTWARE.
 
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -472,6 +471,31 @@ namespace Engine.Mathematics
         {
             Scale(in rectangle, scale, out var result);
             return result;
+        }
+
+        /// <summary>
+        /// Gets the longest axis
+        /// </summary>
+        /// <param name="rect">Rectangle</param>
+        /// <returns>Returns the longest axis</returns>
+        public static Axis LongestAxis(in RectI rect)
+        {
+            var bmin = rect.TopLeft;
+            var bmax = rect.BottomRight;
+
+            float x = bmax.X - bmin.X;
+            float y = bmax.Y - bmin.Y;
+
+            return y > x ? Axis.Y : Axis.X;
+        }
+        /// <summary>
+        /// Gets the longest axis
+        /// </summary>
+        /// <param name="rect">Rectangle</param>
+        /// <returns>Returns the longest axis</returns>
+        public static Axis LongestAxis(RectI rect)
+        {
+            return LongestAxis(in rect);
         }
 
         /// <inheritdoc/>

@@ -448,7 +448,7 @@ namespace TerrainSamples.SceneSkybox
             var nvInput = new InputGeometry(GetTrianglesForNavigationGraph);
 
             //Configure de navigation mesh build settings
-            var nvSettings = BuildSettings.Default;
+            var nvSettings = BuildSettings.CreateDefault();
             nvSettings.TileSize = 16;
             nvSettings.CellSize = 0.05f;
             nvSettings.CellHeight = 0.02f;

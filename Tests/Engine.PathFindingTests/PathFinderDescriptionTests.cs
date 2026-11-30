@@ -112,7 +112,7 @@ namespace Engine.PathFindingTests
         [TestMethod()]
         public void BuildNavmeshZeroTest()
         {
-            var settings = BuildSettings.Default;
+            var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => { return zeroPlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
@@ -134,7 +134,7 @@ namespace Engine.PathFindingTests
         [TestMethod()]
         public void BuildNavmeshOneTest()
         {
-            var settings = BuildSettings.Default;
+            var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => { return hOnePlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
@@ -156,7 +156,7 @@ namespace Engine.PathFindingTests
         [TestMethod()]
         public void BuildNavmeshTwoTest()
         {
-            var settings = BuildSettings.Default;
+            var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => { return hTwoPlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
@@ -178,7 +178,7 @@ namespace Engine.PathFindingTests
         [TestMethod()]
         public void BuildNavmeshSceneryTest()
         {
-            var settings = BuildSettings.Default;
+            var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => { return sceneryTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
@@ -200,7 +200,7 @@ namespace Engine.PathFindingTests
         [TestMethod()]
         public void BuildNavmeshInclinedTest()
         {
-            var settings = BuildSettings.Default;
+            var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => { return inclinedPlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentInclined]);

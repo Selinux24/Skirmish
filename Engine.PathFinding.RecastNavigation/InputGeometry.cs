@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using Engine.PathFinding.RecastNavigation.Detour;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -39,7 +38,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="triangles">Triangle list</param>
         /// <param name="progressCallback">Optional progress callback</param>
         /// <returns>Returns the new graph</returns>
-        private Graph Create(PathFinderSettings settings, AgentType[] agentTypes, IEnumerable<Triangle> triangles, Action<float> progressCallback)
+        private Graph Create(PathFinderSettings settings, AgentType[] agentTypes, Triangle[] triangles, Action<float> progressCallback)
         {
             var buildSettings = settings as BuildSettings;
             ArgumentNullException.ThrowIfNull(buildSettings);
@@ -47,7 +46,8 @@ namespace Engine.PathFinding.RecastNavigation
             var agentList = agentTypes?.Cast<GraphAgentType>().ToArray() ?? [];
             ArgumentOutOfRangeException.ThrowIfZero(agentList.Length);
 
-            if (!triangles.Any())
+            ArgumentNullException.ThrowIfNull(triangles);
+            if (triangles.Length == 0)
             {
                 return new()
                 {
@@ -57,7 +57,7 @@ namespace Engine.PathFinding.RecastNavigation
             }
 
             // Prepare input data
-            ChunkyMesh = ChunkyTriMesh.Build(triangles);
+            ChunkyMesh = new(triangles);
 
             // Create graph
             var graph = new Graph()
@@ -87,12 +87,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// <inheritdoc/>
         public override async Task RefreshAsync(PathFinderSettings settings)
         {
-            ChunkyMesh = ChunkyTriMesh.Build(await GetTrianglesAsync(settings.Bounds));
+            ChunkyMesh = new(await GetTrianglesAsync(settings.Bounds));
         }
         /// <inheritdoc/>
         public override void Refresh(PathFinderSettings settings)
         {
-            ChunkyMesh = ChunkyTriMesh.Build(GetTriangles(settings.Bounds));
+            ChunkyMesh = new(GetTriangles(settings.Bounds));
         }
 
         /// <inheritdoc/>
@@ -121,7 +121,7 @@ namespace Engine.PathFinding.RecastNavigation
             var graph = await GraphFile.FromGraphFileAsync(file, this);
 
             // Initialize the input data
-            ChunkyMesh = ChunkyTriMesh.Build(await GetTrianglesAsync(graph.Settings.Bounds));
+            ChunkyMesh = new(await GetTrianglesAsync(graph.Settings.Bounds));
 
             return graph;
         }
@@ -141,7 +141,7 @@ namespace Engine.PathFinding.RecastNavigation
             var graph = GraphFile.FromGraphFile(file, this);
 
             // Initialize the input data
-            ChunkyMesh = ChunkyTriMesh.Build(GetTriangles(graph.Settings.Bounds));
+            ChunkyMesh = new(GetTriangles(graph.Settings.Bounds));
 
             return graph;
         }

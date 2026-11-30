@@ -1182,7 +1182,7 @@ namespace TerrainSamples.SceneHeightmap
             agent.MaxSlope = 45;
 
             //Navigation settings
-            var nmsettings = BuildSettings.Default;
+            var nmsettings = BuildSettings.CreateDefault();
 
             //Rasterization
             nmsettings.CellSize = MathF.Min(1f, agent.Radius);

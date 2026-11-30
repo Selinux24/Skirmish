@@ -44,7 +44,7 @@ namespace Engine.PathFindingTests
 
             agentDefault = new GraphAgentType() { Radius = rDefault, Height = hOne * 0.5f };
 
-            var settings = BuildSettings.Default;
+            var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => { return zeroPlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);

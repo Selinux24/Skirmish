@@ -558,6 +558,31 @@ namespace Engine.Mathematics
             return result;
         }
 
+        /// <summary>
+        /// Gets the longest axis
+        /// </summary>
+        /// <param name="rect">Rectangle</param>
+        /// <returns>Returns the longest axis</returns>
+        public static Axis LongestAxis(in Rect rect)
+        {
+            var bmin = rect.TopLeft;
+            var bmax = rect.BottomRight;
+
+            float x = bmax.X - bmin.X;
+            float y = bmax.Y - bmin.Y;
+
+            return y > x ? Axis.Y : Axis.X;
+        }
+        /// <summary>
+        /// Gets the longest axis
+        /// </summary>
+        /// <param name="rect">Rectangle</param>
+        /// <returns>Returns the longest axis</returns>
+        public static Axis LongestAxis(Rect rect)
+        {
+            return LongestAxis(in rect);
+        }
+
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(in Rect other)

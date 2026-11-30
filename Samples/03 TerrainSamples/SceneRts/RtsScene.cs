@@ -902,7 +902,7 @@ namespace TerrainSamples.SceneRts
 
             Parallel.ForEach(actionList, options, a => a());
 
-            var navSettings = BuildSettings.Default;
+            var navSettings = BuildSettings.CreateDefault();
             var nvInput = new InputGeometry(GetTrianglesForNavigationGraph);
 
             PathFinderDescription = new(navSettings, nvInput, [walkerAgentType, tankAgentType]);

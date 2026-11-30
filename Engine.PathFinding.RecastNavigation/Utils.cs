@@ -913,7 +913,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="amax">A maximum rectangle point</param>
         /// <param name="bounds">Bounds</param>
         /// <returns>Returns true if rectangles overlap</returns>
-        public static bool OverlapRect(Vector2 amin, Vector2 amax, Rect bounds)
+        public static bool OverlapRect(in Vector2 amin, in Vector2 amax, in Rect bounds)
         {
             return
                 !(amin.X > bounds.BottomRight.X || amax.X < bounds.TopLeft.X) &&

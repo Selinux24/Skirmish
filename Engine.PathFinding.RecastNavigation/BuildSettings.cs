@@ -11,13 +11,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Default settings
         /// </summary>
-        public static BuildSettings Default
-        {
-            get
-            {
-                return new();
-            }
-        }
+        public static BuildSettings CreateDefault() => new();
 
         /// <summary>
         /// Cell size

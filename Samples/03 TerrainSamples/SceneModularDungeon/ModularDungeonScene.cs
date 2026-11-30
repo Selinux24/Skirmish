@@ -592,7 +592,7 @@ namespace TerrainSamples.SceneModularDungeon
         private void InitializeEnvironment()
         {
             //Navigation settings
-            var nmsettings = BuildSettings.Default;
+            var nmsettings = BuildSettings.CreateDefault();
 
             //Rasterization
             nmsettings.CellSize = 0.2f;
