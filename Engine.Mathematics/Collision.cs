@@ -1123,7 +1123,7 @@ namespace Engine.Mathematics
 
             //Calculate the V parameter of the intersection point.
             Vector3.Cross(in dist, in edge1, out Vector3 distCrossEdge1);
-            Vector3.Dot(in dist, in distCrossEdge1, out float triangleV);
+            Vector3.Dot(in dir, in distCrossEdge1, out float triangleV);
             triangleV *= inversedeterminant;
 
             //Make sure it is inside the triangle.

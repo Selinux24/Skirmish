@@ -500,7 +500,7 @@ namespace Engine.MathematicsTests
         [TestMethod]
         public void Intersects_Triangle_SkewedTriangle()
         {
-            var ray = new Ray(new Vector3(0f, 0f, 0f), new Vector3(1f, 1f, 1f));
+            var ray = new Ray(new Vector3(0f, 0f, 0f), Vector3.Normalize(new Vector3(0f, -1f, 1f)));
             var v1 = new Vector3(-2f, -2f, 2f);
             var v2 = new Vector3(2f, -2f, 2f);
             var v3 = new Vector3(0f, 2f, 2f);
