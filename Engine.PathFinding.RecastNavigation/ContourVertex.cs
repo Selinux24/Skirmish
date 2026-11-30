@@ -58,7 +58,7 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <inheritdoc/>
-        public readonly bool Equals(ref ContourVertex other)
+        public readonly bool Equals(in ContourVertex other)
         {
             if (other.X == X && other.Y == Y && other.Z == Z)
             {
@@ -70,7 +70,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <inheritdoc/>
         public readonly bool Equals(ContourVertex other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -81,7 +81,7 @@ namespace Engine.PathFinding.RecastNavigation
             }
 
             ContourVertex other = (ContourVertex)obj;
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly int GetHashCode()
@@ -97,12 +97,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// <inheritdoc/>
         public static bool operator ==(ContourVertex left, ContourVertex right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         public static bool operator !=(ContourVertex left, ContourVertex right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
     }
 }

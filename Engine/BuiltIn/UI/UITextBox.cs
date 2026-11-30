@@ -149,7 +149,7 @@ namespace Engine.BuiltIn.UI
                 return;
             }
 
-            if (!EvaluateSize(ref copy, Size))
+            if (!EvaluateSize(in copy, Size))
             {
                 return;
             }
@@ -201,13 +201,13 @@ namespace Engine.BuiltIn.UI
             {
                 //Removes the new line string
                 int nl = Environment.NewLine.Length;
-                currText = currText.Remove(currText.Length - nl, nl);
+                currText = currText[..^nl];
 
                 return true;
             }
 
             //Removes the last character
-            currText = currText.Remove(currText.Length - 1, 1);
+            currText = currText[..^1];
 
             return true;
         }
@@ -251,7 +251,7 @@ namespace Engine.BuiltIn.UI
         /// <param name="currText">Current text</param>
         /// <param name="size">Maximum size</param>
         /// <returns>Returns true if the text changes</returns>
-        private static bool EvaluateSize(ref string currText, int size)
+        private static bool EvaluateSize(in string currText, int size)
         {
             if (size <= 0)
             {

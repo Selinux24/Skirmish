@@ -459,8 +459,11 @@ namespace Engine.BuiltIn.UI
         /// <param name="dc">Device context</param>
         private void WriteBuffers(IEngineDeviceContext dc)
         {
-            bool vertsWrited = Game.WriteVertexBuffer(dc, vertexBuffer, sentenceDescriptor.Vertices.Take((int)sentenceDescriptor.VertexCount).ToArray());
-            bool idxWrited = Game.WriteIndexBuffer(dc, indexBuffer, sentenceDescriptor.Indices.Take((int)sentenceDescriptor.IndexCount).ToArray());
+            VertexFont[] vBuffer = [.. sentenceDescriptor.Vertices.Take((int)sentenceDescriptor.VertexCount)];
+            uint[] iBuffer = [.. sentenceDescriptor.Indices.Take((int)sentenceDescriptor.IndexCount)];
+
+            bool vertsWrited = Game.WriteVertexBuffer(dc, vertexBuffer, vBuffer);
+            bool idxWrited = Game.WriteIndexBuffer(dc, indexBuffer, iBuffer);
             if (!vertsWrited || !idxWrited)
             {
                 return;

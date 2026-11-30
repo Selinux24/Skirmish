@@ -222,7 +222,7 @@ namespace Engine.Animation
                     time + offset1, animations[clipIndex1].Animations,
                     time + offset2, animations[clipIndex2].Animations,
                     factor,
-                    ref res);
+                    res);
             }
 
             return res;
