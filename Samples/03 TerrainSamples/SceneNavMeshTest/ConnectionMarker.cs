@@ -1,26 +1,27 @@
-﻿namespace TerrainSamples.SceneNavMeshTest
-{
-    using Engine.Mathematics;
+﻿using Engine.Mathematics;
 
+namespace TerrainSamples.SceneNavMeshTest
+{
     struct ConnectionMarker
     {
-        public int Id { get; set; }
-        public Vector3 From { get; set; }
-        public Vector3 To { get; set; }
-        public float Radius { get; set; }
-        public bool BiDirectional { get; set; }
+        public int Id;
+        public Vector3 From;
+        public Vector3 To;
+        public float Radius;
+        public bool BiDirectional;
 
-        public readonly bool IntersectsRay(Ray ray)
+        public readonly bool IntersectsRay(in Ray ray)
         {
-            var from = From;
             var up = Vector3.Up;
-            if (Collision.RayIntersectsCircle3D(ref ray, ref from, ref up, Radius, out _, out _))
+
+            var from = From;
+            if (Collision.RayIntersectsCircle3D(in ray, in from, in up, Radius, out _, out _))
             {
                 return true;
             }
 
             var to = To;
-            if (Collision.RayIntersectsCircle3D(ref ray, ref to, ref up, Radius, out _, out _))
+            if (Collision.RayIntersectsCircle3D(in ray, in to, in up, Radius, out _, out _))
             {
                 return true;
             }

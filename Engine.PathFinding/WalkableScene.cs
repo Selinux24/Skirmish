@@ -56,7 +56,7 @@ namespace Engine.PathFinding
                 transformable.Manipulator.UpdateInternals(true);
             }
 
-            return pickable.GetGeometry(GeometryTypes.PathFinding);
+            return pickable.GetGeometry(PickingMode.PathFinding);
         }
         /// <summary>
         /// Gets the new agent position when target position is walkable
@@ -98,7 +98,7 @@ namespace Engine.PathFinding
         {
             //Find nearest ground position
             Vector3 finalPosition;
-            if (FindNearestGroundPosition(ref targetPosition, out PickingResult<Triangle> nearestResult))
+            if (FindNearestGroundPosition(in targetPosition, out PickingResult<Triangle> nearestResult))
             {
                 //Use nearest ground position found
                 finalPosition = nearestResult.Position;
@@ -333,7 +333,7 @@ namespace Engine.PathFinding
                 return null;
             }
 
-            var (From, To) = LocatePathEndpoints(ref from, ref to, useGround);
+            var (From, To) = LocatePathEndpoints(in from, in to, useGround);
 
             var path = await NavigationGraph.FindPathAsync(agent, From, To);
 
@@ -354,16 +354,16 @@ namespace Engine.PathFinding
         /// <param name="to">End point</param>
         /// <param name="useGround">Find nearest real ground position for "from" and "to" parameters, and all path results</param>
         /// <returns>Return path if exists</returns>
-        public PathFindingPath FindPath(AgentType agent, ref Vector3 from, ref Vector3 to, bool useGround = false)
+        public PathFindingPath FindPath(AgentType agent, in Vector3 from, in Vector3 to, bool useGround = false)
         {
             if (NavigationGraph?.Initialized != true)
             {
                 return null;
             }
 
-            var (From, To) = LocatePathEndpoints(ref from, ref to, useGround);
+            var (From, To) = LocatePathEndpoints(in from, in to, useGround);
 
-            var path = NavigationGraph.FindPath(agent, ref From, ref To);
+            var path = NavigationGraph.FindPath(agent, in From, in To);
 
             Game.Logger.WriteTrace(this, $"FindPath path result: {path.Length} nodes.");
 
@@ -381,7 +381,7 @@ namespace Engine.PathFinding
         /// <param name="to">To position</param>
         /// <param name="useGround">Find nearest real ground position for "from" and "to" parameters, and all path results</param>
         /// <returns>Returns the navigation end point positions</returns>
-        private (Vector3 From, Vector3 To) LocatePathEndpoints(ref Vector3 from, ref Vector3 to, bool useGround)
+        private (Vector3 From, Vector3 To) LocatePathEndpoints(in Vector3 from, in Vector3 to, bool useGround)
         {
             Vector3 groundFrom = from;
             Vector3 groundTo = to;
@@ -393,11 +393,11 @@ namespace Engine.PathFinding
 
             Game.Logger.WriteTrace(this, $"FindPathAsync looking for nearest ground end-point positions {from} -> {to}.");
 
-            if (FindNearestGroundPosition(ref from, out PickingResult<Triangle> rFrom))
+            if (FindNearestGroundPosition(in from, out PickingResult<Triangle> rFrom))
             {
                 groundFrom = rFrom.Position;
             }
-            if (FindNearestGroundPosition(ref to, out PickingResult<Triangle> rTo))
+            if (FindNearestGroundPosition(in to, out PickingResult<Triangle> rTo))
             {
                 groundTo = rTo.Position;
             }
@@ -423,7 +423,7 @@ namespace Engine.PathFinding
 
                 for (int i = 0; i < positions.Length; i++)
                 {
-                    if (FindNearestGroundPosition<Triangle>(ref positions[i], out var r))
+                    if (FindNearestGroundPosition<Triangle>(in positions[i], out var r))
                     {
                         positions[i] = r.Position;
                         normals[i] = r.Primitive.Normal;
@@ -453,7 +453,7 @@ namespace Engine.PathFinding
                 return true;
             }
 
-            return NavigationGraph.IsWalkable(agent, ref position, distanceThreshold, out nearest);
+            return NavigationGraph.IsWalkable(agent, in position, distanceThreshold, out nearest);
         }
         /// <summary>
         /// Gets final position for agents walking over the ground if exists
@@ -518,27 +518,27 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="cylinder">Cylinder</param>
         /// <returns>Returns the obstacle Id</returns>
-        public int AddObstacle(ref BoundingCylinder cylinder)
+        public int AddObstacle(in BoundingCylinder cylinder)
         {
-            return NavigationGraph?.AddObstacle(ref cylinder) ?? -1;
+            return NavigationGraph?.AddObstacle(in cylinder) ?? -1;
         }
         /// <summary>
         /// Adds AABB obstacle
         /// </summary>
         /// <param name="bbox">AABB</param>
         /// <returns>Returns the obstacle Id</returns>
-        public int AddObstacle(ref BoundingBox bbox)
+        public int AddObstacle(in BoundingBox bbox)
         {
-            return NavigationGraph?.AddObstacle(ref bbox) ?? -1;
+            return NavigationGraph?.AddObstacle(in bbox) ?? -1;
         }
         /// <summary>
         /// Adds OBB obstacle
         /// </summary>
         /// <param name="obb">OBB</param>
         /// <returns>Returns the obstacle Id</returns>
-        public int AddObstacle(ref OrientedBoundingBox obb)
+        public int AddObstacle(in OrientedBoundingBox obb)
         {
-            return NavigationGraph?.AddObstacle(ref obb) ?? -1;
+            return NavigationGraph?.AddObstacle(in obb) ?? -1;
         }
         /// <summary>
         /// Removes obstable by id
@@ -565,7 +565,7 @@ namespace Engine.PathFinding
             await PathFinderDescription.RefreshAsync();
 
             // Update navigation graph
-            NavigationGraph?.UpdateAt(ref position, callback);
+            NavigationGraph?.UpdateAt(in position, callback);
         }
         /// <summary>
         /// Updates the graph at positions in the specified list
@@ -595,13 +595,13 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="position">Position</param>
         /// <param name="callback">Updating callback</param>
-        public void UpdateGraph(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void UpdateGraph(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             // Refresh source geometry
             PathFinderDescription?.Refresh();
 
             // Update navigation graph
-            NavigationGraph?.UpdateAt(ref position, callback);
+            NavigationGraph?.UpdateAt(in position, callback);
         }
         /// <summary>
         /// Updates the graph at positions in the specified list
@@ -634,7 +634,7 @@ namespace Engine.PathFinding
             // Gets the complete ground bounds
             var bbox = GetBoundingBox(SceneObjectUsages.Ground);
 
-            if (GetRandomPoint(rnd, offset, ref bbox, out var p))
+            if (GetRandomPoint(rnd, offset, in bbox, out var p))
             {
                 point = p;
 
@@ -653,7 +653,7 @@ namespace Engine.PathFinding
         /// <param name="bbox">Bounding box</param>
         /// <param name="point">Returns a position over the ground</param>
         /// <returns>Returns true if a position were found</returns>
-        public bool GetRandomPoint(Random rnd, Vector3 offset, ref BoundingBox bbox, out Vector3 point)
+        public bool GetRandomPoint(Random rnd, Vector3 offset, in BoundingBox bbox, out Vector3 point)
         {
             if (bbox.Size == Vector3.Zero)
             {
@@ -686,7 +686,7 @@ namespace Engine.PathFinding
         /// <param name="bsph">Bounding sphere</param>
         /// <param name="point">Returns a position over the ground</param>
         /// <returns>Returns true if a position were found</returns>
-        public bool GetRandomPoint(Random rnd, Vector3 offset, ref BoundingSphere bsph, out Vector3 point)
+        public bool GetRandomPoint(Random rnd, Vector3 offset, in BoundingSphere bsph, out Vector3 point)
         {
             if (MathUtils.IsZero(bsph.Radius))
             {

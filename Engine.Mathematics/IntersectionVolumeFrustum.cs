@@ -13,8 +13,7 @@ namespace Engine.Mathematics
         /// <summary>
         /// Internal volume
         /// </summary>
-        private BoundingFrustum frustum = frustum;
-
+        public BoundingFrustum Frustum = frustum;
         /// <inheritdoc/>
         public Vector3 Position { get; private set; } = frustum.GetCameraParams().Position;
         /// <summary>
@@ -32,31 +31,82 @@ namespace Engine.Mathematics
         }
 
         /// <inheritdoc/>
-        public ContainmentType Contains(BoundingSphere sphere)
+        public readonly ContainmentType Contains(in BoundingSphere sphere)
         {
-            return Collision.FrustumContainsSphere(ref frustum, ref sphere);
+            return Collision.FrustumContainsSphere(in Frustum, in sphere);
         }
         /// <inheritdoc/>
-        public ContainmentType Contains(BoundingBox bbox)
+        public readonly ContainmentType Contains(BoundingSphere sphere)
         {
-            return Collision.FrustumContainsBox(ref frustum, ref bbox);
+            return Contains(in sphere);
         }
         /// <inheritdoc/>
-        public ContainmentType Contains(BoundingFrustum frustum)
+        public readonly ContainmentType Contains(in BoundingBox bbox)
         {
-            return Collision.FrustumContainsFrustum(ref this.frustum, ref frustum);
+            return Collision.FrustumContainsBox(in Frustum, in bbox);
         }
         /// <inheritdoc/>
-        public ContainmentType Contains(Triangle[] mesh)
+        public readonly ContainmentType Contains(BoundingBox bbox)
         {
-            return Collision.FrustumContainsMesh(ref frustum, mesh);
+            return Contains(in bbox);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(in BoundingFrustum frustum)
+        {
+            return Collision.FrustumContainsFrustum(in Frustum, in frustum);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(BoundingFrustum frustum)
+        {
+            return Contains(in frustum);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(Triangle[] mesh)
+        {
+            return Collision.FrustumContainsMesh(in Frustum, mesh);
         }
 
         /// <inheritdoc/>
-        public static implicit operator BoundingFrustum(IntersectionVolumeFrustum value)
+        public readonly ContainmentType Contains(in IntersectionVolumeSphere sphere)
         {
-            return value.frustum;
+            return Contains(in sphere.Sphere);
         }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(IntersectionVolumeSphere sphere)
+        {
+            return Contains(in sphere.Sphere);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(in IntersectionVolumeAxisAlignedBox bbox)
+        {
+            return Contains(in bbox.BBox);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(IntersectionVolumeAxisAlignedBox bbox)
+        {
+            return Contains(in bbox.BBox);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(in IntersectionVolumeFrustum frustum)
+        {
+            return Contains(in frustum.Frustum);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(IntersectionVolumeFrustum frustum)
+        {
+            return Contains(in frustum.Frustum);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(in IntersectionVolumeMesh mesh)
+        {
+            return Contains(mesh.Mesh);
+        }
+        /// <inheritdoc/>
+        public readonly ContainmentType Contains(IntersectionVolumeMesh mesh)
+        {
+            return Contains(mesh.Mesh);
+        }
+
         /// <inheritdoc/>
         public static implicit operator IntersectionVolumeFrustum(BoundingFrustum value)
         {

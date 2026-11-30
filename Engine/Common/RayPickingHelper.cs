@@ -15,7 +15,7 @@ namespace Engine.Common
         /// <param name="obj">Object to test</param>
         /// <param name="ray">Ray</param>
         /// <returns>Returns true if the test results in contact</returns>
-        private static bool Test<T>(IRayPickable<T> obj, ref PickingRay ray) where T : IRayIntersectable
+        private static bool Test<T>(IRayPickable<T> obj, in PickingRay ray) where T : IRayIntersectable
         {
             if (ray.PickingParams == PickingHullTypes.None)
             {
@@ -25,7 +25,7 @@ namespace Engine.Common
 
             bool testGeom = ray.PickingParams.HasFlag(PickingHullTypes.Geometry);
 
-            bool coarseInt = TestCoarse(obj, ref ray);
+            bool coarseInt = TestCoarse(obj, in ray);
             if (!coarseInt || !testGeom)
             {
                 //Halt here
@@ -41,10 +41,10 @@ namespace Engine.Common
         /// <param name="obj">Object to test</param>
         /// <param name="ray">Ray</param>
         /// <returns>Returns true if the coarse test results in contact</returns>
-        private static bool TestCoarse<T>(IRayPickable<T> obj, ref PickingRay ray) where T : IRayIntersectable
+        private static bool TestCoarse<T>(IRayPickable<T> obj, in PickingRay ray) where T : IRayIntersectable
         {
             var bsph = obj.GetBoundingSphere();
-            return Collision.RayIntersectsSphere(ref ray, ref bsph, out _);
+            return Collision.RayIntersectsSphere(in ray, in bsph, out _);
         }
 
         /// <summary>
@@ -55,20 +55,20 @@ namespace Engine.Common
         /// <param name="ray">Picking ray</param>
         /// <param name="result">Picking result</param>
         /// <returns>Returns true if intersection position found</returns>
-        public static bool PickFirst<T>(IRayPickable<T> obj, ref PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
+        public static bool PickFirst<T>(IRayPickable<T> obj, in PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
         {
             bool testGeom = ray.PickingParams.HasFlag(PickingHullTypes.Geometry);
 
-            bool intersects = Test(obj, ref ray);
+            bool intersects = Test(obj, in ray);
             if (!intersects || !testGeom)
             {
                 result = PickingResult<T>.Empty;
                 return intersects;
             }
 
-            var triangles = obj.GetGeometry(GeometryTypes.Picking);
+            var triangles = obj.GetGeometry(PickingMode.Picking);
 
-            return PickFirstFromList(triangles, ref ray, out result);
+            return PickFirstFromList(triangles, in ray, out result);
         }
 
         /// <summary>
@@ -79,11 +79,11 @@ namespace Engine.Common
         /// <param name="ray">Picking ray</param>
         /// <param name="results">Picking results</param>
         /// <returns>Returns true if intersection position found</returns>
-        public static bool PickAll<T>(IRayPickable<T> obj, ref PickingRay ray, out PickingResult<T>[] results) where T : IRayIntersectable
+        public static bool PickAll<T>(IRayPickable<T> obj, in PickingRay ray, out PickingResult<T>[] results) where T : IRayIntersectable
         {
             bool testGeom = ray.PickingParams.HasFlag(PickingHullTypes.Geometry);
 
-            bool intersects = Test(obj, ref ray);
+            bool intersects = Test(obj, in ray);
             if (!intersects || !testGeom)
             {
                 results = [];
@@ -91,9 +91,9 @@ namespace Engine.Common
                 return intersects;
             }
 
-            var triangles = obj.GetGeometry(GeometryTypes.Picking);
+            var triangles = obj.GetGeometry(PickingMode.Picking);
 
-            return PickAllFromlist(triangles, ref ray, out results);
+            return PickAllFromlist(triangles, in ray, out results);
         }
 
         /// <summary>
@@ -104,9 +104,9 @@ namespace Engine.Common
         /// <param name="ray">Picking ray</param>
         /// <param name="result">Picking result</param>
         /// <returns>Returns true if intersection position found</returns>
-        public static bool PickNearest<T>(IRayPickable<T> obj, ref PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
+        public static bool PickNearest<T>(IRayPickable<T> obj, in PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
         {
-            if (!PickAll(obj, ref ray, out var results))
+            if (!PickAll(obj, in ray, out var results))
             {
                 result = PickingResult<T>.Empty;
                 return false;
@@ -131,11 +131,11 @@ namespace Engine.Common
         /// <param name="ray">Picking ray</param>
         /// <param name="result">Picking result</param>
         /// <returns>Returns true if intersection position found</returns>
-        public static bool PickFirstFromList<T>(T[] collection, ref PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
+        public static bool PickFirstFromList<T>(T[] collection, in PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
         {
             foreach (var intersectable in collection)
             {
-                if (!intersectable.Intersects(ref ray, out var pos, out var d))
+                if (!intersectable.Intersects(in ray, out var pos, out var d))
                 {
                     continue;
                 }
@@ -155,7 +155,7 @@ namespace Engine.Common
         /// <param name="ray">Picking ray</param>
         /// <param name="result">Picking result</param>
         /// <returns>Returns true if intersection position found</returns>
-        public static bool PickAllFromlist<T>(T[] collection, ref PickingRay ray, out PickingResult<T>[] results) where T : IRayIntersectable
+        public static bool PickAllFromlist<T>(T[] collection, in PickingRay ray, out PickingResult<T>[] results) where T : IRayIntersectable
         {
             if (collection.Length == 0)
             {
@@ -170,7 +170,7 @@ namespace Engine.Common
             foreach (var intersectable in collection)
             {
                 //Tests the intersection
-                var intersects = intersectable.Intersects(ref ray, out var pos, out var d);
+                var intersects = intersectable.Intersects(in ray, out var pos, out var d);
                 if (!intersects)
                 {
                     //No intersection found
@@ -198,9 +198,9 @@ namespace Engine.Common
         /// <param name="ray">Picking ray</param>
         /// <param name="result">Picking result</param>
         /// <returns>Returns true if intersection position found</returns>
-        public static bool PickNearestFromList<T>(T[] collection, ref PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
+        public static bool PickNearestFromList<T>(T[] collection, in PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
         {
-            if (!PickAllFromlist(collection, ref ray, out var results))
+            if (!PickAllFromlist(collection, in ray, out var results))
             {
                 result = PickingResult<T>.Empty;
                 return false;

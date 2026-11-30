@@ -223,15 +223,15 @@ namespace Engine.MathematicsTests
         public void ArrayOperations_InvalidDestinationAndNullInputs_ThrowExpectedExceptions()
         {
             var zeroVector = Vector3.Zero;
-            Assert.ThrowsExactly<ArgumentNullException>(() => Vector3.Add(null, ref zeroVector, null));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Vector3.Add(null, in zeroVector, null));
 
             Vector3[] source = [Vector3.One];
             Vector3[] shortDestination = [];
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector3.Add(source, ref zeroVector, shortDestination));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector3.Add(source, in zeroVector, shortDestination));
 
             Vector3[] destination = new Vector3[1];
             var oneVector = Vector3.One;
-            Vector3.Add(source, ref oneVector, destination);
+            Vector3.Add(source, in oneVector, destination);
             Assert.AreEqual(new Vector3(2f, 2f, 2f), destination[0]);
         }
         [TestMethod]
@@ -240,21 +240,21 @@ namespace Engine.MathematicsTests
             var left = new Vector3(6f, 4f, 2f);
             var right = new Vector3(2f, 2f, 2f);
 
-            Vector3.Add(ref left, ref right, out var add); Assert.AreEqual(new Vector3(8f, 6f, 4f), add);
-            Vector3.Add(ref left, 1f, out var addScalar); Assert.AreEqual(new Vector3(7f, 5f, 3f), addScalar);
-            Vector3.Subtract(ref left, ref right, out var subtract); Assert.AreEqual(new Vector3(4f, 2f, 0f), subtract);
-            Vector3.Subtract(ref left, 2f, out var subtractScalar); Assert.AreEqual(new Vector3(4f, 2f, 0f), subtractScalar);
-            Vector3.Subtract(10f, ref right, out var subtractLeft); Assert.AreEqual(new Vector3(8f, 8f, 8f), subtractLeft);
+            Vector3.Add(in left, in right, out var add); Assert.AreEqual(new Vector3(8f, 6f, 4f), add);
+            Vector3.Add(in left, 1f, out var addScalar); Assert.AreEqual(new Vector3(7f, 5f, 3f), addScalar);
+            Vector3.Subtract(in left, in right, out var subtract); Assert.AreEqual(new Vector3(4f, 2f, 0f), subtract);
+            Vector3.Subtract(in left, 2f, out var subtractScalar); Assert.AreEqual(new Vector3(4f, 2f, 0f), subtractScalar);
+            Vector3.Subtract(10f, in right, out var subtractLeft); Assert.AreEqual(new Vector3(8f, 8f, 8f), subtractLeft);
 
-            Vector3.Multiply(ref left, 2f, out var multiplyScalar); Assert.AreEqual(new Vector3(12f, 8f, 4f), multiplyScalar);
-            Vector3.Multiply(ref left, ref right, out var multiply); Assert.AreEqual(new Vector3(12f, 8f, 4f), multiply);
-            Vector3.Divide(ref left, 2f, out var divideScalar); Assert.AreEqual(new Vector3(3f, 2f, 1f), divideScalar);
-            Vector3.Divide(12f, ref right, out var divideLeft); Assert.AreEqual(new Vector3(6f, 6f, 6f), divideLeft);
-            Vector3.Divide(ref left, ref right, out var divide); Assert.AreEqual(new Vector3(3f, 2f, 1f), divide);
+            Vector3.Multiply(in left, 2f, out var multiplyScalar); Assert.AreEqual(new Vector3(12f, 8f, 4f), multiplyScalar);
+            Vector3.Multiply(in left, in right, out var multiply); Assert.AreEqual(new Vector3(12f, 8f, 4f), multiply);
+            Vector3.Divide(in left, 2f, out var divideScalar); Assert.AreEqual(new Vector3(3f, 2f, 1f), divideScalar);
+            Vector3.Divide(12f, in right, out var divideLeft); Assert.AreEqual(new Vector3(6f, 6f, 6f), divideLeft);
+            Vector3.Divide(in left, in right, out var divide); Assert.AreEqual(new Vector3(3f, 2f, 1f), divide);
 
-            Vector3.Distance(ref left, ref right, out float distance); Assert.AreEqual(MathF.Sqrt(20f), distance, 0.0001f);
-            Vector3.DistanceSquared(ref left, ref right, out float distanceSquared); Assert.AreEqual(20f, distanceSquared);
-            Vector3.Dot(ref left, ref right, out float dot); Assert.AreEqual(24f, dot);
+            Vector3.Distance(in left, in right, out float distance); Assert.AreEqual(MathF.Sqrt(20f), distance, 0.0001f);
+            Vector3.DistanceSquared(in left, in right, out float distanceSquared); Assert.AreEqual(20f, distanceSquared);
+            Vector3.Dot(in left, in right, out float dot); Assert.AreEqual(24f, dot);
         }
 
         [TestMethod]
@@ -263,69 +263,69 @@ namespace Engine.MathematicsTests
             Vector3[] source = [new Vector3(2f, 4f, 6f), new Vector3(1f, 3f, 5f)];
             var scalar = new Vector3(1f, 1f, 1f);
 
-            var addDestination = new Vector3[2]; Vector3.Add(source, ref scalar, addDestination);
+            var addDestination = new Vector3[2]; Vector3.Add(source, in scalar, addDestination);
             Assert.AreSequenceEqual([new(3f, 5f, 7f), new(2f, 4f, 6f)], addDestination);
 
-            var subtractDestination = new Vector3[2]; Vector3.Subtract(source, ref scalar, subtractDestination);
+            var subtractDestination = new Vector3[2]; Vector3.Subtract(source, in scalar, subtractDestination);
             Assert.AreSequenceEqual([new(1f, 3f, 5f), new(0f, 2f, 4f)], subtractDestination);
 
-            var multiplyDestination = new Vector3[2]; Vector3.Multiply(source, ref scalar, multiplyDestination);
+            var multiplyDestination = new Vector3[2]; Vector3.Multiply(source, in scalar, multiplyDestination);
             Assert.AreSequenceEqual([new(2f, 4f, 6f), new(1f, 3f, 5f)], multiplyDestination);
 
-            var divideDestination = new Vector3[2]; Vector3.Divide(source, ref scalar, divideDestination);
+            var divideDestination = new Vector3[2]; Vector3.Divide(source, in scalar, divideDestination);
             Assert.AreSequenceEqual(source, divideDestination);
 
             var identity = Matrix4x4.Identity;
             Vector4[] transformed4 = new Vector4[2];
-            Vector3.Transform(source, ref identity, transformed4);
+            Vector3.Transform(source, in identity, transformed4);
             Assert.AreEqual(2f, transformed4[0].X); Assert.AreEqual(4f, transformed4[0].Y); Assert.AreEqual(6f, transformed4[0].Z);
 
             Vector3[] coordinateDestination = new Vector3[2];
-            Vector3.TransformCoordinate(source, ref identity, coordinateDestination);
+            Vector3.TransformCoordinate(source, in identity, coordinateDestination);
             Assert.AreSequenceEqual(source, coordinateDestination);
 
             Vector3[] normalDestination = new Vector3[2];
-            Vector3.TransformNormal(source, ref identity, normalDestination);
+            Vector3.TransformNormal(source, in identity, normalDestination);
             Assert.AreSequenceEqual(source, normalDestination);
 
-            Assert.ThrowsExactly<ArgumentNullException>(() => Vector3.Subtract(null, ref scalar, new Vector3[1]));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector3.Multiply(source, ref scalar, new Vector3[1]));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Vector3.Subtract(null, in scalar, new Vector3[1]));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Vector3.Multiply(source, in scalar, new Vector3[1]));
         }
 
         [TestMethod]
         public void NormalizeCrossClampLerpAndMinMax_ReturnExpectedValues()
         {
             var source = new Vector3(3f, 4f, 0f);
-            Vector3.Normalize(ref source, out var normalized); Assert.AreEqual(new Vector3(0.6f, 0.8f, 0f), normalized);
+            Vector3.Normalize(in source, out var normalized); Assert.AreEqual(new Vector3(0.6f, 0.8f, 0f), normalized);
 
             var left = new Vector3(1f, 0f, 0f); var right = new Vector3(0f, 1f, 0f);
-            Vector3.Cross(ref left, ref right, out var cross); Assert.AreEqual(Vector3.UnitZ, cross);
+            Vector3.Cross(in left, in right, out var cross); Assert.AreEqual(Vector3.UnitZ, cross);
 
             var min = Vector3.Zero; var max = Vector3.One;
-            Vector3.Clamp(ref source, ref min, ref max, out var clamp); Assert.AreEqual(new Vector3(1f, 1f, 0f), clamp);
-            Vector3.Lerp(ref left, ref right, 0.5f, out var lerp); Assert.AreEqual(new Vector3(0.5f, 0.5f, 0f), lerp);
-            Vector3.Lerp(ref left, ref right, new Vector3(0f, 0.5f, 1f), out var lerpVector);
+            Vector3.Clamp(in source, in min, in max, out var clamp); Assert.AreEqual(new Vector3(1f, 1f, 0f), clamp);
+            Vector3.Lerp(in left, in right, 0.5f, out var lerp); Assert.AreEqual(new Vector3(0.5f, 0.5f, 0f), lerp);
+            Vector3.Lerp(in left, in right, new Vector3(0f, 0.5f, 1f), out var lerpVector);
             Assert.AreEqual(new Vector3(1f, 0.5f, 0f), lerpVector);
-            Vector3.SmoothStep(ref left, ref right, 0.5f, out var smooth); Assert.AreEqual(new Vector3(0.5f, 0.5f, 0f), smooth);
+            Vector3.SmoothStep(in left, in right, 0.5f, out var smooth); Assert.AreEqual(new Vector3(0.5f, 0.5f, 0f), smooth);
 
-            Vector3.Min(ref left, ref right, out var minimum); Assert.AreEqual(Vector3.Zero, minimum);
-            Vector3.Max(ref left, ref right, out var maximum); Assert.AreEqual(new Vector3(1f, 1f, 0f), maximum);
+            Vector3.Min(in left, in right, out var minimum); Assert.AreEqual(Vector3.Zero, minimum);
+            Vector3.Max(in left, in right, out var maximum); Assert.AreEqual(new Vector3(1f, 1f, 0f), maximum);
         }
 
         [TestMethod]
         public void CatmullRomHermiteAndBarycentric_ReturnExpectedInterpolation()
         {
             var p1 = Vector3.Zero; var p2 = Vector3.UnitY; var p3 = Vector3.UnitX + Vector3.UnitY; var p4 = Vector3.UnitX;
-            Vector3.CatmullRom(ref p1, ref p2, ref p3, ref p4, 0.5f, out var catmull);
+            Vector3.CatmullRom(in p1, in p2, in p3, in p4, 0.5f, out var catmull);
             Assert.AreEqual(new Vector3(0.5f, 1.125f, 0f), catmull);
             Assert.AreEqual(p2, Vector3.CatmullRom(p1, p2, p3, p4, 0f));
 
             var tangent1 = Vector3.UnitX; var tangent2 = Vector3.UnitX;
-            Vector3.Hermite(ref p1, ref tangent1, ref p1, ref tangent2, 0f, out var hermite); Assert.AreEqual(p1, hermite);
+            Vector3.Hermite(in p1, in tangent1, in p1, in tangent2, 0f, out var hermite); Assert.AreEqual(p1, hermite);
             Assert.AreEqual(p1, Vector3.Hermite(p1, tangent1, p1, tangent2, 0f));
 
             var v1 = Vector3.Zero; var v2 = Vector3.UnitX; var v3 = Vector3.UnitY;
-            Vector3.Barycentric(ref v1, ref v2, ref v3, 0.5f, 0.25f, out var barycentric);
+            Vector3.Barycentric(in v1, in v2, in v3, 0.5f, 0.25f, out var barycentric);
             Assert.AreEqual(new Vector3(0.5f, 0.25f, 0f), barycentric);
         }
 
@@ -350,20 +350,20 @@ namespace Engine.MathematicsTests
         {
             var vector = Vector3.UnitX; var identityQuaternion = Quaternion.Identity;
             Assert.AreEqual(vector, Vector3.Transform(vector, identityQuaternion));
-            Vector3.Transform(ref vector, ref identityQuaternion, out var quaternionResult); Assert.AreEqual(vector, quaternionResult);
+            Vector3.Transform(in vector, in identityQuaternion, out var quaternionResult); Assert.AreEqual(vector, quaternionResult);
 
             Vector3[] quaternionSource = [Vector3.UnitX, Vector3.UnitY];
             var quaternionDestination = new Vector3[2];
-            Vector3.Transform(quaternionSource, ref identityQuaternion, quaternionDestination);
+            Vector3.Transform(quaternionSource, in identityQuaternion, quaternionDestination);
             Assert.AreSequenceEqual(quaternionSource, quaternionDestination);
 
             var identity = Matrix4x4.Identity; var matrix3 = Matrix3x3.Identity;
             Assert.AreEqual(vector, Vector3.Transform(vector, matrix3));
-            Vector3.Transform(ref vector, ref matrix3, out var matrix3Result); Assert.AreEqual(vector, matrix3Result);
+            Vector3.Transform(in vector, in matrix3, out var matrix3Result); Assert.AreEqual(vector, matrix3Result);
 
             Assert.AreEqual(new Vector4(1f, 0f, 0f, 1f), Vector3.Transform(vector, identity));
-            Vector3.Transform(ref vector, ref identity, out Vector4 matrix4Result); Assert.AreEqual(new Vector4(1f, 0f, 0f, 1f), matrix4Result);
-            Vector3.Transform(ref vector, ref identity, out Vector3 matrix3Vector); Assert.AreEqual(vector, matrix3Vector);
+            Vector3.Transform(in vector, in identity, out Vector4 matrix4Result); Assert.AreEqual(new Vector4(1f, 0f, 0f, 1f), matrix4Result);
+            Vector3.Transform(in vector, in identity, out Vector3 matrix3Vector); Assert.AreEqual(vector, matrix3Vector);
 
             var translated = Matrix4x4.Translation(10f, 0f, 0f);
             Assert.AreEqual(new Vector3(11f, 0f, 0f), Vector3.TransformCoordinate(vector, translated));
@@ -375,19 +375,19 @@ namespace Engine.MathematicsTests
         {
             var identity = Matrix4x4.Identity; var point = new Vector3(2f, 3f, 4f);
             var projected = Vector3.Project(point, 10f, 20f, 100f, 50f, 0f, 1f, identity);
-            Vector3.Project(ref point, 10f, 20f, 100f, 50f, 0f, 1f, ref identity, out var projectedRef);
+            Vector3.Project(in point, 10f, 20f, 100f, 50f, 0f, 1f, in identity, out var projectedRef);
             Assert.AreEqual(projected, projectedRef);
 
             var vectorOnAxis = new Vector3(2f, 0f, 0f); var projectedOntoAxis = Vector3.Project(vectorOnAxis, Vector3.UnitX);
             Assert.AreEqual(Vector3.UnitX, projectedOntoAxis);
 
             var unprojected = Vector3.Unproject(projected, 10f, 20f, 100f, 50f, 0f, 1f, identity);
-            Vector3.Unproject(ref projected, 10f, 20f, 100f, 50f, 0f, 1f, ref identity, out var unprojectedRef);
+            Vector3.Unproject(in projected, 10f, 20f, 100f, 50f, 0f, 1f, in identity, out var unprojectedRef);
             Assert.AreEqual(unprojected, unprojectedRef);
 
             var reflected = Vector3.Reflect(Vector3.UnitX, Vector3.Up);
             var unitX = Vector3.UnitX; var up = Vector3.Up;
-            Vector3.Reflect(ref unitX, ref up, out var reflectedRef); Assert.AreEqual(reflected, reflectedRef);
+            Vector3.Reflect(in unitX, in up, out var reflectedRef); Assert.AreEqual(reflected, reflectedRef);
         }
 
         [TestMethod]
@@ -395,7 +395,7 @@ namespace Engine.MathematicsTests
         {
             var up = Vector3.Up; var right = Vector3.Right;
             Assert.AreEqual(MathUtils.PiOver2, Vector3.AngleSigned(up, right), 0.0001f);
-            Vector3.AngleSigned(ref right, ref up, out float signedRef); Assert.AreEqual(MathUtils.PiOver2, signedRef, 0.0001f);
+            Vector3.AngleSigned(in right, in up, out float signedRef); Assert.AreEqual(MathUtils.PiOver2, signedRef, 0.0001f);
 
             Vector3.AnglesFromVector(new Vector3(1f, 0f, 1f), out float yaw, out float pitch);
             Assert.AreEqual(MathUtils.PiOver2, yaw, 0.0001f); Assert.AreEqual(MathUtils.PiOver4, pitch, 0.0001f);
@@ -416,25 +416,25 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(new Vector2(3.75f, -2.5f), vector.ZY);
 
             var equal = new Vector3(1.25f, -2.5f, 3.75f);
-            Assert.IsTrue(vector.Equals(ref equal)); Assert.IsTrue(vector.Equals(equal)); Assert.IsTrue(vector.Equals((object)equal));
+            Assert.IsTrue(vector.Equals(in equal)); Assert.IsTrue(vector.Equals(equal)); Assert.IsTrue(vector.Equals((object)equal));
             Assert.IsFalse(vector.Equals((object)"vector"));
             Assert.IsTrue(Vector3.NearEqual(vector, equal));
-            Assert.IsTrue(Vector3.NearEqual(vector, equal, new Vector3(0.001f, 0.001f, 0.001f)));
+            Assert.IsTrue(Vector3.NearEqual(vector, equal, 0.001f));
         }
 
         [TestMethod]
         public void RemainingPublicOverloadsAndSwizzles_AreCovered()
         {
             var negative = new Vector3(-2f, 3f, -4f);
-            Vector3.Negate(ref negative, out var negated); Assert.AreEqual(new Vector3(2f, -3f, 4f), negated);
-            Vector3.Abs(ref negative, out var absolute); Assert.AreEqual(new Vector3(2f, 3f, 4f), absolute);
+            Vector3.Negate(in negative, out var negated); Assert.AreEqual(new Vector3(2f, -3f, 4f), negated);
+            Vector3.Abs(in negative, out var absolute); Assert.AreEqual(new Vector3(2f, 3f, 4f), absolute);
 
             var direction = new Vector3(2f, 0f, 0f); var point = new Vector3(1f, 2f, 3f);
-            Vector3.Project(ref direction, ref point, out var projectedPoint);
+            Vector3.Project(in direction, in point, out var projectedPoint);
             Assert.AreEqual(new Vector3(1f, 0f, 0f), projectedPoint);
 
             var right = Vector3.Right; var up = Vector3.Up;
-            Vector3.AngleSigned(ref right, ref up, ref up, out float signedRef);
+            Vector3.AngleSigned(in right, in up, in up, out float signedRef);
             Assert.AreEqual(MathUtils.PiOver2, signedRef, 0.0001f);
 
             var vector = new Vector3(2f, 3f, 4f);
@@ -467,6 +467,110 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(Vector3.SizeInBytes, System.Runtime.InteropServices.Marshal.SizeOf<Vector3>());
             Assert.IsTrue(new Vector3(float.PositiveInfinity, 0f, 0f).IsInfinity);
             Assert.IsTrue(new Vector3(float.NaN, 0f, 0f).IsNaN);
+        }
+
+        [TestMethod]
+        public void CalculateNormalLH_TriangleInXYPlane_ReturnsPositiveZ()
+        {
+            var p1 = new Vector3(0, 0, 0);
+            var p2 = new Vector3(1, 0, 0);
+            var p3 = new Vector3(0, 1, 0);
+
+            Vector3.CalculateNormalLH(in p1, in p2, in p3, out Vector3 normal);
+
+            Assert.IsTrue(Vector3.NearEqual(normal, Vector3.ForwardLH), $"Expected ({Vector3.ForwardLH}), got ({normal})");
+        }
+        [TestMethod]
+        public void CalculateNormalLH_ArbitraryTriangle_ReturnsCorrectNormal()
+        {
+            var p1 = new Vector3(0, 0, 0);
+            var p2 = new Vector3(1, 1, 0);
+            var p3 = new Vector3(0, 1, 1);
+
+            Vector3.CalculateNormalLH(in p1, in p2, in p3, out Vector3 normal);
+
+            var expected = new Vector3(1, -1, 1);
+            expected.Normalize();
+
+            Assert.IsTrue(Vector3.NearEqual(in normal, in expected), $"Expected ({expected}), got ({normal})");
+        }
+
+        [TestMethod]
+        public void CalculateNormalRH_TriangleInXYPlane_ReturnsNegativeZ()
+        {
+            var p1 = new Vector3(0, 0, 0);
+            var p2 = new Vector3(1, 0, 0);
+            var p3 = new Vector3(0, 1, 0);
+
+            Vector3.CalculateNormalRH(in p1, in p2, in p3, out Vector3 normal);
+
+            Assert.IsTrue(Vector3.NearEqual(normal, Vector3.BackwardLH), $"Expected ({Vector3.BackwardLH}), got ({normal})");
+        }
+        [TestMethod]
+        public void CalculateNormalRH_ArbitraryTriangle_ReturnsCorrectNormal()
+        {
+            var p1 = new Vector3(0, 0, 0);
+            var p2 = new Vector3(1, 1, 0);
+            var p3 = new Vector3(0, 1, 1);
+
+            Vector3.CalculateNormalRH(in p1, in p2, in p3, out Vector3 normal);
+
+            var expected = new Vector3(-1, 1, -1);
+            expected.Normalize();
+
+            Assert.IsTrue(Vector3.NearEqual(in normal, in expected), $"Expected ({expected}), got ({normal})");
+        }
+
+        [TestMethod]
+        public void CalculateNormalLH_CollinearPoints_ReturnsNaN()
+        {
+            var p1 = new Vector3(0, 0, 0);
+            var p2 = new Vector3(1, 1, 1);
+            var p3 = new Vector3(2, 2, 2);
+
+            Vector3.CalculateNormalLH(in p1, in p2, in p3, out Vector3 normal);
+
+            // La implementación actual no valida longitud cero antes de normalizar, 
+            // por lo que devuelve NaN. Esta prueba documenta dicho comportamiento.
+            Assert.IsTrue(float.IsNaN(normal.X) && float.IsNaN(normal.Y) && float.IsNaN(normal.Z),
+                "NaN was expected for collinear points due to division by zero during normalization.");
+        }
+
+        [TestMethod]
+        public void CalculateNormalRH_CollinearPoints_ReturnsNaN()
+        {
+            var p1 = new Vector3(0, 0, 0);
+            var p2 = new Vector3(1, 1, 1);
+            var p3 = new Vector3(2, 2, 2);
+
+            Vector3.CalculateNormalRH(in p1, in p2, in p3, out Vector3 normal);
+
+            Assert.IsTrue(float.IsNaN(normal.X) && float.IsNaN(normal.Y) && float.IsNaN(normal.Z),
+                "NaN was expected for collinear points due to division by zero during normalization.");
+        }
+
+        [TestMethod]
+        public void NearEquals_ExpectedBehavior()
+        {
+            float epsilon = 0.0001f;
+
+            Vector3 a = new(1f, 2f, 3f);
+            Vector3 b = a + 0.00001f;
+
+            Vector3 delta0 = new(epsilon);
+            Vector3 delta1 = new(epsilon, 0f, 0f);
+            Vector3 delta2 = new(0f, epsilon, 0f);
+            Vector3 delta3 = new(0f, 0f, epsilon);
+
+            Assert.IsTrue(Vector3.NearEqual(a, b, delta0));
+            Assert.IsFalse(Vector3.NearEqual(a, b, delta1));
+            Assert.IsFalse(Vector3.NearEqual(a, b, delta2));
+            Assert.IsFalse(Vector3.NearEqual(a, b, delta3));
+
+            Assert.IsTrue(Vector3.NearEqual(in a, in b, in delta0));
+            Assert.IsFalse(Vector3.NearEqual(in a, in b, in delta1));
+            Assert.IsFalse(Vector3.NearEqual(in a, in b, in delta2));
+            Assert.IsFalse(Vector3.NearEqual(in a, in b, in delta3));
         }
     }
 }

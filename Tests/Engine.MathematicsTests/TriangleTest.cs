@@ -87,13 +87,13 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(t1 == t2);
             Assert.IsFalse(t1.Equals(t2));
             Assert.IsFalse(t1.Equals((object)t2));
-            Assert.IsFalse(t1.Equals(ref t2));
+            Assert.IsFalse(t1.Equals(in t2));
 
             Assert.IsTrue(t2 == t3);
             Assert.IsFalse(t2 != t3);
             Assert.IsTrue(t2.Equals(t3));
             Assert.IsTrue(t2.Equals((object)t3));
-            Assert.IsTrue(t2.Equals(ref t3));
+            Assert.IsTrue(t2.Equals(in t3));
         }
         [TestMethod()]
         public void ReverseNormalTest()
@@ -178,6 +178,28 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(inc45, t45.GetInclination());
             Assert.AreEqual(inc90, t90.GetInclination());
         }
+        [TestMethod()]
+        public void GetVertexTest()
+        {
+            var tri = new Triangle(Vector3.UnitX, Vector3.UnitZ, -Vector3.UnitX);
+            var v0 = tri.GetVertex(0);
+            var v1 = tri.GetVertex(1);
+            var v2 = tri.GetVertex(2);
+            Assert.AreEqual(Vector3.UnitX, v0);
+            Assert.AreEqual(Vector3.UnitZ, v1);
+            Assert.AreEqual(-Vector3.UnitX, v2);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => tri.GetVertex(-1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => tri.GetVertex(3));
+        }
+        [TestMethod()]
+        public void GetBoundsTest()
+        {
+            var tri = new Triangle(Vector3.UnitX, Vector3.UnitZ, -Vector3.UnitX);
+            var b = tri.GetBounds();
+            Assert.AreEqual(ContainmentType.Contains, b.Contains(Vector3.UnitX));
+            Assert.AreEqual(ContainmentType.Contains, b.Contains(Vector3.UnitZ));
+            Assert.AreEqual(ContainmentType.Contains, b.Contains(-Vector3.UnitX));
+        }
 
         [TestMethod()]
         public void PointsTest()
@@ -205,6 +227,158 @@ namespace Engine.MathematicsTests
         }
 
         [TestMethod()]
+        public void GetEdgeSegmentsTest()
+        {
+            Triangle t1 = new(p1, p2, p3);
+            var segments = t1.GetEdgeSegments();
+
+            Assert.HasCount(3, segments);
+            Assert.AreEqual(new Segment(p2, p1), segments[0]);
+            Assert.AreEqual(new Segment(p3, p2), segments[1]);
+            Assert.AreEqual(new Segment(p1, p3), segments[2]);
+        }
+
+        [TestMethod()]
+        public void IntersectsTest()
+        {
+            Triangle t1 = new(p1, p2, p3);
+
+            // Test ray from above (Y=4) pointing toward the triangle plane (Y=0)
+            // Normal is +Y, so direction should have negative Y component to face away from normal side
+            var ray1 = new PickingRay(new Vector3(0.5f, 4f, 0.5f), new Vector3(0f, -1f, 0f), PickingHullTypes.None, float.MaxValue);
+            Assert.IsTrue(t1.Intersects(in ray1));
+
+            // Test ray positioned behind triangle pointing away from it - should not intersect  
+            var ray2 = new PickingRay(c * 10f, Vector3.Zero);
+            Assert.IsFalse(t1.Intersects(in ray2));
+        }
+
+        [TestMethod()]
+        public void IntersectsWithDistanceTest()
+        {
+            Triangle t1 = new(p1, p2, p3);
+
+            // Test ray from negative Y pointing toward the triangle plane (Y=0)
+            // The normal is +Y, and FacingOnly requires direction to face away from normal side
+            // So we need direction with negative Y component to pass VectorFacingTriangle check
+            var ray1 = new PickingRay(new Vector3(0f, -2f, 0f), Vector3.UnitY, PickingHullTypes.None, float.MaxValue);
+            bool intersects1 = t1.Intersects(in ray1, out float distance1);
+            Assert.IsTrue(intersects1);
+            // Distance should be from (0,-2,0) to the triangle plane Y=0, which is 2.0
+            Assert.AreEqual(2f, distance1, 0.01f);
+
+            // Test ray from far away in opposite direction - should not intersect
+            var ray2 = new PickingRay(c * 10f, Vector3.Zero);
+            bool intersects2 = t1.Intersects(in ray2);
+            Assert.IsFalse(intersects2);
+        }
+
+        [TestMethod()]
+        public void IntersectsWithPointAndDistanceTest()
+        {
+            Triangle t1 = new(p1, p2, p3);
+
+            // Test ray from negative Y pointing toward the triangle plane (Y=0)
+            var ray1 = new PickingRay(new Vector3(0f, -2f, 0f), Vector3.UnitY, PickingHullTypes.None, float.MaxValue);
+            bool intersects1 = t1.Intersects(in ray1, out Vector3 point1, out float distance1);
+            Assert.IsTrue(intersects1);
+            // Distance should be from (0,-2,0) to the triangle plane Y=0, which is 2.0
+            Assert.AreEqual(2f, distance1, 0.01f);
+            // Point should be at intersection on Y axis: (0,0,0) since ray starts at (0,-2,0) and goes +Y direction for distance 2
+            Assert.AreEqual(0f, point1.X, delta);
+            Assert.AreEqual(0f, point1.Y, delta);
+            Assert.AreEqual(0f, point1.Z, delta);
+
+            // Test ray from far away in opposite direction - should not intersect
+            var ray2 = new PickingRay(c * 10f, Vector3.Zero);
+            bool intersects2 = t1.Intersects(in ray2);
+            Assert.IsFalse(intersects2);
+        }
+
+        [TestMethod()]
+        public void CalculateBarycenterTest()
+        {
+            // Test with points that form a proper triangle (not collinear)
+            var a = new Vector3(0f, 0f, 0f);    // Origin
+            var b = new Vector3(1f, 0f, 0f);     // On X axis
+            var cPoint = new Vector3(0f, 1f, 0f); // On Y axis  
+            var tri = new Triangle(a, b, cPoint);
+
+            // Test with point at vertex a - should give (1, 0, 0)
+            var result = Triangle.CalculateBarycenter(a, b, cPoint, a);
+            Assert.AreEqual(1.0f, result.X, delta);
+            Assert.AreEqual(0f, result.Y, delta);
+            Assert.AreEqual(0f, result.Z, delta);
+            Triangle.CalculateBarycenter(in a, in b, in cPoint, in a, out result);
+            Assert.AreEqual(1.0f, result.X, delta);
+            Assert.AreEqual(0f, result.Y, delta);
+            Assert.AreEqual(0f, result.Z, delta);
+            result = Triangle.CalculateBarycenter(tri, a);
+            Assert.AreEqual(1.0f, result.X, delta);
+            Assert.AreEqual(0f, result.Y, delta);
+            Assert.AreEqual(0f, result.Z, delta);
+            Triangle.CalculateBarycenter(in tri, in a, out result);
+            Assert.AreEqual(1.0f, result.X, delta);
+            Assert.AreEqual(0f, result.Y, delta);
+            Assert.AreEqual(0f, result.Z, delta);
+
+            // Test with point at vertex b - should give (0, 1, 0)  
+            result = Triangle.CalculateBarycenter(a, b, cPoint, b);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(1.0f, result.Y, delta); // v=1 for point at vertex b
+            Assert.AreEqual(0.0f, result.Z, delta);
+            Triangle.CalculateBarycenter(in a, in b, in cPoint, in b, out result);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(1.0f, result.Y, delta); // v=1 for point at vertex b
+            Assert.AreEqual(0.0f, result.Z, delta);
+            result = Triangle.CalculateBarycenter(tri, b);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(1.0f, result.Y, delta); // v=1 for point at vertex b
+            Assert.AreEqual(0.0f, result.Z, delta);
+            Triangle.CalculateBarycenter(in tri, in b, out result);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(1.0f, result.Y, delta); // v=1 for point at vertex b
+            Assert.AreEqual(0.0f, result.Z, delta);
+
+            // Test with point at vertex c - should give (0, 0, 1)  
+            result = Triangle.CalculateBarycenter(a, b, cPoint, cPoint);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(0.0f, result.Y, delta);
+            Assert.AreEqual(1.0f, result.Z, delta);
+            Triangle.CalculateBarycenter(in a, in b, in cPoint, in cPoint, out result);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(0.0f, result.Y, delta);
+            Assert.AreEqual(1.0f, result.Z, delta);
+            result = Triangle.CalculateBarycenter(tri, cPoint);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(0.0f, result.Y, delta);
+            Assert.AreEqual(1.0f, result.Z, delta);
+            Triangle.CalculateBarycenter(in tri, in cPoint, out result);
+            Assert.AreEqual(0.0f, result.X, delta);
+            Assert.AreEqual(0.0f, result.Y, delta);
+            Assert.AreEqual(1.0f, result.Z, delta);
+
+            // Test with point outside the triangle - should return values that may be negative or zero
+            var pOutside = new Vector3(-1f, -1f, 0f);
+            result = Triangle.CalculateBarycenter(a, b, cPoint, pOutside);
+            Assert.AreEqual(3f, result.X, delta);
+            Assert.AreEqual(-1f, result.Y, delta);
+            Assert.AreEqual(-1f, result.Z, delta);
+            Triangle.CalculateBarycenter(in a, in b, in cPoint, in pOutside, out result);
+            Assert.AreEqual(3f, result.X, delta);
+            Assert.AreEqual(-1f, result.Y, delta);
+            Assert.AreEqual(-1f, result.Z, delta);
+            result = Triangle.CalculateBarycenter(tri, pOutside);
+            Assert.AreEqual(3f, result.X, delta);
+            Assert.AreEqual(-1f, result.Y, delta);
+            Assert.AreEqual(-1f, result.Z, delta);
+            Triangle.CalculateBarycenter(in tri, in pOutside, out result);
+            Assert.AreEqual(3f, result.X, delta);
+            Assert.AreEqual(-1f, result.Y, delta);
+            Assert.AreEqual(-1f, result.Z, delta);
+        }
+
+        [TestMethod()]
         public void ProjectToVectorTest()
         {
             Triangle t1 = new(p1, p2, p3);
@@ -214,11 +388,37 @@ namespace Engine.MathematicsTests
             Vector3 vOne = Vector3.One;
             float prOne = 2.3094f;
 
-            var dx = t1.ProjectToVector(vx);
-            var dy = t1.ProjectToVector(vy);
-            var dz = t1.ProjectToVector(vz);
-            var dOne = t1.ProjectToVector(vOne);
+            var dx = t1.ProjectToVector(in vx);
+            var dy = t1.ProjectToVector(in vy);
+            var dz = t1.ProjectToVector(in vz);
+            var dOne = t1.ProjectToVector(in vOne);
+            AssertProjection(dx, dy, dz, dOne, prOne);
 
+            dx = t1.ProjectToVector(vx);
+            dy = t1.ProjectToVector(vy);
+            dz = t1.ProjectToVector(vz);
+            dOne = t1.ProjectToVector(vOne);
+            AssertProjection(dx, dy, dz, dOne, prOne);
+
+            vx = -vx;
+            vy = -vy;
+            vz = -vz;
+            vOne = -vOne;
+
+            dx = t1.ProjectToVector(in vx);
+            dy = t1.ProjectToVector(in vy);
+            dz = t1.ProjectToVector(in vz);
+            dOne = t1.ProjectToVector(in vOne);
+            AssertProjection(dx, dy, dz, dOne, prOne);
+
+            dx = t1.ProjectToVector(vx);
+            dy = t1.ProjectToVector(vy);
+            dz = t1.ProjectToVector(vz);
+            dOne = t1.ProjectToVector(vOne);
+            AssertProjection(dx, dy, dz, dOne, prOne);
+        }
+        private static void AssertProjection(Vector3 dx, Vector3 dy, Vector3 dz, Vector3 dOne, float prOne)
+        {
             Assert.AreEqual(new Vector3(2, 0, 0), dx);
             Assert.AreEqual(2, dx.Length());
 
@@ -232,26 +432,70 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(1.3333f, dOne.Y, delta);
             Assert.AreEqual(1.3333f, dOne.Z, delta);
             Assert.AreEqual(prOne, dOne.Length(), delta);
+        }
 
+        [TestMethod()]
+        public void TransformTest()
+        {
+            var trn = Matrix4x4.Translation(Vector3.Up);
+            Triangle[] tris =
+            [
+                new(new(1.0f, 2.0f, 3.0f), new(4.0f, 5.0f, 6.0f), new(7.0f, 8.0f, 9.0f)),
+                new(new(1.2f, 2.2f, 3.2f), new(4.2f, 5.2f, 6.2f), new(7.2f, 8.2f, 9.2f)),
+                new(new(1.4f, 2.4f, 3.4f), new(4.4f, 5.4f, 6.4f), new(7.4f, 8.4f, 9.4f)),
+            ];
 
-            dx = t1.ProjectToVector(-vx);
-            dy = t1.ProjectToVector(-vy);
-            dz = t1.ProjectToVector(-vz);
-            dOne = t1.ProjectToVector(-vOne);
+            var res = Triangle.Transform(tris, trn);
+            Assert.AreSequenceEqual(tris.Select(t => new Triangle(t.Point1 + Vector3.Up, t.Point2 + Vector3.Up, t.Point3 + Vector3.Up)), res);
 
-            Assert.AreEqual(new Vector3(2, 0, 0), dx);
-            Assert.AreEqual(2, dx.Length());
+            res = new Triangle[3];
+            Triangle.Transform(tris, trn, res);
+            Assert.AreSequenceEqual(tris.Select(t => new Triangle(t.Point1 + Vector3.Up, t.Point2 + Vector3.Up, t.Point3 + Vector3.Up)), res);
 
-            Assert.AreEqual(new Vector3(0, 0, 0), dy);
-            Assert.AreEqual(0, dy.Length());
+            res = Triangle.Transform(tris, in trn);
+            Assert.AreSequenceEqual(tris.Select(t => new Triangle(t.Point1 + Vector3.Up, t.Point2 + Vector3.Up, t.Point3 + Vector3.Up)), res);
 
-            Assert.AreEqual(new Vector3(0, 0, 2), dz);
-            Assert.AreEqual(2, dz.Length());
+            res = new Triangle[3];
+            Triangle.Transform(tris, in trn, res);
+            Assert.AreSequenceEqual(tris.Select(t => new Triangle(t.Point1 + Vector3.Up, t.Point2 + Vector3.Up, t.Point3 + Vector3.Up)), res);
 
-            Assert.AreEqual(1.3333f, dOne.X, delta);
-            Assert.AreEqual(1.3333f, dOne.Y, delta);
-            Assert.AreEqual(1.3333f, dOne.Z, delta);
-            Assert.AreEqual(prOne, dOne.Length(), delta);
+            Assert.ThrowsExactly<ArgumentNullException>(() => Triangle.Transform(null, in trn, res));
+            Assert.ThrowsExactly<ArgumentNullException>(() => Triangle.Transform(tris, in trn, null));
+
+            res = new Triangle[2];
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Triangle.Transform(tris, in trn, res));
+
+            Triangle.Transform(in tris[0], in trn, out var resTri);
+            Assert.AreEqual(tris[0].Point1 + Vector3.UnitY, resTri.Point1);
+            Assert.AreEqual(tris[0].Point2 + Vector3.UnitY, resTri.Point2);
+            Assert.AreEqual(tris[0].Point3 + Vector3.UnitY, resTri.Point3);
+
+            resTri = Triangle.Transform(tris[0], trn);
+            Assert.AreEqual(tris[0].Point1 + Vector3.UnitY, resTri.Point1);
+            Assert.AreEqual(tris[0].Point2 + Vector3.UnitY, resTri.Point2);
+            Assert.AreEqual(tris[0].Point3 + Vector3.UnitY, resTri.Point3);
+        }
+
+        [TestMethod()]
+        public void ReverseNormalTests()
+        {
+            Vector3[] triPoints = [new(1, 2, 3), new(3, 4, 5), new(7, 8, 9)];
+            var revPoints = Triangle.ReverseNormal(triPoints);
+            Assert.AreEqual(triPoints[0], revPoints[0]);
+            Assert.AreEqual(triPoints[1], revPoints[2]);
+            Assert.AreEqual(triPoints[2], revPoints[1]);
+
+            Triangle tri = new(triPoints);
+            var rev = Triangle.ReverseNormal([tri]);
+            Assert.AreEqual(tri.Point1, rev[0].Point1);
+            Assert.AreEqual(tri.Point2, rev[0].Point3);
+            Assert.AreEqual(tri.Point3, rev[0].Point2);
+
+            uint[] triIdx = [0, 1, 2];
+            var revIdx = Triangle.ReverseNormal(triIdx);
+            Assert.AreEqual(triIdx[0], revIdx[0]);
+            Assert.AreEqual(triIdx[1], revIdx[2]);
+            Assert.AreEqual(triIdx[2], revIdx[1]);
         }
     }
 }

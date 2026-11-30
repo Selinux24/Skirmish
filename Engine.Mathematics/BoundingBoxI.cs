@@ -169,7 +169,7 @@ namespace Engine.Mathematics
         /// <param name="value1">The first box to merge.</param>
         /// <param name="value2">The second box to merge.</param>
         /// <param name="result">When the method completes, contains the newly constructed bounding box.</param>
-        public static void Merge(ref BoundingBoxI value1, ref BoundingBoxI value2, out BoundingBoxI result)
+        public static void Merge(in BoundingBoxI value1, in BoundingBoxI value2, out BoundingBoxI result)
         {
             result.Minimum = Vector3I.Min(value1.Minimum, value2.Minimum);
             result.Maximum = Vector3I.Max(value1.Maximum, value2.Maximum);
@@ -229,22 +229,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingBoxIStr,
-                Minimum.ToString(),
-                Maximum.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingBoxIStr,
-                Minimum.ToString(format, CultureInfo.CurrentCulture),
-                Maximum.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -252,8 +237,13 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 BoundingBoxIStr,
-                Minimum.ToString(),
-                Maximum.ToString());
+                Minimum.ToString(formatProvider),
+                Maximum.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -275,7 +265,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingBoxI value)
+        public readonly bool Equals(in BoundingBoxI value)
         {
             return
                 Minimum == value.Minimum &&
@@ -285,7 +275,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingBoxI value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -293,7 +283,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingBoxI) return false;
 
             var strongValue = (BoundingBoxI)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
     }
 }

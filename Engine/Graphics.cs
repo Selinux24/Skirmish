@@ -272,7 +272,7 @@ namespace Engine
         {
             bool isDisplayHDR10 = false;
 
-            var windowBounds = form.RenderRectangle;
+            RectI windowBounds = form.RenderRectangle;
 
             IDXGIOutput bestOutput = default;
             long bestIntersectArea = -1;
@@ -285,7 +285,8 @@ namespace Engine
                     var r = output.Description.DesktopCoordinates;
 
                     // Compute the intersection.
-                    int intersectArea = RectI.ComputeIntersectionArea(windowBounds, r.ToRectI());
+                    RectI rect = r.ToRectI();
+                    int intersectArea = RectI.ComputeIntersectionArea(in windowBounds, in rect);
                     if (intersectArea > bestIntersectArea)
                     {
                         bestOutput = output;

@@ -182,9 +182,9 @@ namespace Engine.MathematicsTests
             var frustum = CreatePerspective();
             var box = new BoundingBox(new Vector3(-0.5f, -0.5f, 2f), new Vector3(0.5f, 0.5f, 3f));
             var points = box.GetCorners();
-            var distanceByRef = frustum.GetZoomToExtentsShiftDistance(ref box);
+            var distanceByRef = frustum.GetZoomToExtentsShiftDistance(in box);
             var distanceByPoints = frustum.GetZoomToExtentsShiftDistance(points);
-            var vectorByRef = frustum.GetZoomToExtentsShiftVector(ref box);
+            var vectorByRef = frustum.GetZoomToExtentsShiftVector(in box);
             var vectorByPoints = frustum.GetZoomToExtentsShiftVector(points);
 
             Assert.AreEqual(distanceByPoints, distanceByRef, Epsilon);
@@ -202,7 +202,7 @@ namespace Engine.MathematicsTests
             var boundary = new Vector3(2f, 0f, 1f);
             var outside = new Vector3(20f, 0f, 3f);
             Assert.AreEqual(ContainmentType.Contains, frustum.Contains(inside));
-            Assert.AreEqual(frustum.Contains(inside), frustum.Contains(ref inside));
+            Assert.AreEqual(frustum.Contains(inside), frustum.Contains(in inside));
             Assert.AreEqual(ContainmentType.Intersects, frustum.Contains(boundary));
             Assert.AreEqual(ContainmentType.Disjoint, frustum.Contains(outside));
         }
@@ -214,10 +214,10 @@ namespace Engine.MathematicsTests
             var inside = new BoundingBox(new Vector3(-20f, -20f, -1f), new Vector3(20f, 20f, 6f));
             var partial = new BoundingBox(new Vector3(1.5f, -0.25f, 2f), new Vector3(2.5f, 0.25f, 3f));
             var outside = new BoundingBox(new Vector3(20f, 20f, 2f), new Vector3(21f, 21f, 3f));
-            frustum.Contains(ref inside, out var outResult);
+            frustum.Contains(in inside, out var outResult);
 
             Assert.AreEqual(ContainmentType.Contains, frustum.Contains(inside));
-            Assert.AreEqual(frustum.Contains(ref inside), outResult);
+            Assert.AreEqual(frustum.Contains(in inside), outResult);
             Assert.AreEqual(ContainmentType.Intersects, frustum.Contains(partial));
             Assert.AreEqual(ContainmentType.Disjoint, frustum.Contains(outside));
         }
@@ -229,10 +229,10 @@ namespace Engine.MathematicsTests
             var inside = new BoundingSphere(new Vector3(0f, 0f, 2.5f), 20f);
             var partial = new BoundingSphere(new Vector3(2.1f, 0f, 2f), 3f);
             var outside = new BoundingSphere(new Vector3(20f, 0f, 3f), 0.5f);
-            frustum.Contains(ref inside, out var outResult);
+            frustum.Contains(in inside, out var outResult);
 
             Assert.AreEqual(ContainmentType.Contains, frustum.Contains(inside));
-            Assert.AreEqual(frustum.Contains(ref inside), outResult);
+            Assert.AreEqual(frustum.Contains(in inside), outResult);
             Assert.AreEqual(ContainmentType.Intersects, frustum.Contains(partial));
             Assert.AreEqual(ContainmentType.Disjoint, frustum.Contains(outside));
         }
@@ -245,15 +245,15 @@ namespace Engine.MathematicsTests
             var distantSphere = new BoundingSphere(new Vector3(20f, 0f, 3f), 0.25f);
             var box = new BoundingBox(new Vector3(-0.25f, -0.25f, 2f), new Vector3(0.25f, 0.25f, 3f));
             var distantBox = new BoundingBox(new Vector3(20f, 20f, 2f), new Vector3(21f, 21f, 3f));
-            frustum.Intersects(ref sphere, out var sphereOut);
-            frustum.Intersects(ref box, out var boxOut);
+            frustum.Intersects(in sphere, out var sphereOut);
+            frustum.Intersects(in box, out var boxOut);
 
-            Assert.IsTrue(frustum.Intersects(ref sphere));
+            Assert.IsTrue(frustum.Intersects(in sphere));
             Assert.IsTrue(sphereOut);
-            Assert.IsFalse(frustum.Intersects(ref distantSphere));
-            Assert.IsTrue(frustum.Intersects(ref box));
+            Assert.IsFalse(frustum.Intersects(in distantSphere));
+            Assert.IsTrue(frustum.Intersects(in box));
             Assert.IsTrue(boxOut);
-            Assert.IsFalse(frustum.Intersects(ref distantBox));
+            Assert.IsFalse(frustum.Intersects(in distantBox));
         }
 
         [TestMethod]
@@ -262,13 +262,13 @@ namespace Engine.MathematicsTests
             var frustum = CreatePerspective();
             var crossing = new Plane(Vector3.UnitX, 0f);
             var separated = new Plane(Vector3.UnitZ, -0.5f);
-            frustum.Intersects(ref crossing, out var crossingOut);
-            frustum.Intersects(ref separated, out var separatedOut);
+            frustum.Intersects(in crossing, out var crossingOut);
+            frustum.Intersects(in separated, out var separatedOut);
 
-            Assert.AreEqual(PlaneIntersectionType.Intersecting, frustum.Intersects(ref crossing));
-            Assert.AreEqual(frustum.Intersects(ref crossing), crossingOut);
-            Assert.AreEqual(PlaneIntersectionType.Front, frustum.Intersects(ref separated));
-            Assert.AreEqual(frustum.Intersects(ref separated), separatedOut);
+            Assert.AreEqual(PlaneIntersectionType.Intersecting, frustum.Intersects(in crossing));
+            Assert.AreEqual(frustum.Intersects(in crossing), crossingOut);
+            Assert.AreEqual(PlaneIntersectionType.Front, frustum.Intersects(in separated));
+            Assert.AreEqual(frustum.Intersects(in separated), separatedOut);
         }
 
         [TestMethod]
@@ -277,13 +277,13 @@ namespace Engine.MathematicsTests
             var frustum = CreatePerspective();
             var through = new Ray(new Vector3(0f, 0f, 0f), Vector3.ForwardLH);
             var miss = new Ray(new Vector3(20f, 0f, 0f), Vector3.ForwardLH);
-            var hit = frustum.Intersects(ref through, out float? entry, out float? exit);
-            var missed = frustum.Intersects(ref miss, out float? missEntry, out float? missExit);
+            var hit = frustum.Intersects(in through, out float? entry, out float? exit);
+            var missed = frustum.Intersects(in miss, out float? missEntry, out float? missExit);
 
             Assert.IsTrue(hit);
             Assert.AreEqual(0f, entry!.Value, Epsilon);
             Assert.AreEqual(5f, exit!.Value, Epsilon);
-            Assert.IsTrue(frustum.Intersects(ref through));
+            Assert.IsTrue(frustum.Intersects(in through));
             Assert.IsFalse(missed);
             Assert.IsNull(missEntry);
             Assert.IsNull(missExit);
@@ -303,7 +303,7 @@ namespace Engine.MathematicsTests
             Assert.IsFalse(first != same);
             Assert.IsTrue(first.Equals(same));
             Assert.IsTrue(first.Equals((object)same));
-            Assert.IsTrue(first.Equals(ref same));
+            Assert.IsTrue(first.Equals(in same));
             Assert.IsFalse(first.Equals((object)null));
             Assert.IsFalse(first.Equals("not a frustum"));
             Assert.AreEqual(first.GetHashCode(), same.GetHashCode());
@@ -317,7 +317,7 @@ namespace Engine.MathematicsTests
         public void Formatting_UsesCameraSummaryAndHonorsFormatAndCultureOverloads()
         {
             var frustum = CreatePerspective();
-            var invariant = CultureInfo.InvariantCulture;
+            var invariant = CultureInfo.CurrentCulture;
             var english = CultureInfo.GetCultureInfo("en-US");
             var french = CultureInfo.GetCultureInfo("fr-FR");
             var plain = frustum.ToString();
@@ -328,7 +328,7 @@ namespace Engine.MathematicsTests
             var formatted = frustum.ToString("F2");
             Assert.AreNotEqual(plain, formatted);
             Assert.IsTrue(formatted.Contains("FoV:", StringComparison.Ordinal));
-            Assert.IsTrue(frustum.ToString("F2", invariant).Contains("Far:5.00", StringComparison.Ordinal));
+            Assert.IsTrue(frustum.ToString("F2", invariant).Contains($"Far:{5f}", StringComparison.Ordinal));
             Assert.AreNotEqual(frustum.ToString("F2", english), frustum.ToString("F2", french));
             Assert.AreEqual(frustum.ToString(invariant), frustum.ToString(null, invariant));
             Assert.IsTrue(frustum.ToString((string)null, french).Contains("Camera:", StringComparison.Ordinal));

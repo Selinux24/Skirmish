@@ -42,14 +42,29 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
+            return ToString(CultureInfo.CurrentCulture);
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(IFormatProvider formatProvider)
+        {
             return string.Format(
-                CultureInfo.CurrentCulture,
+                formatProvider,
                 CamParamsStr,
-                ZNear, ZFar, AspectRatio, FOV);
+                ZNear.ToString(formatProvider),
+                ZFar.ToString(formatProvider),
+                AspectRatio.ToString(formatProvider),
+                FOV.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
         {
+            if (format == null) return ToString(formatProvider);
+
             return string.Format(
                 formatProvider,
                 CamParamsStr,

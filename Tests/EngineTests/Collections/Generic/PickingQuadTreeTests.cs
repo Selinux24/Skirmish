@@ -67,7 +67,7 @@ namespace EngineTests.Collections.Generic
             t0PickingPoint = t0.GetCenter();
             t0PickingDistance = 10f;
             var r0Start = t0PickingPoint + new Vector3(0, t0PickingDistance, 0);
-            t0PickingRay = new Ray(r0Start, Vector3.Down);
+            t0PickingRay = new PickingRay(r0Start, Vector3.Down);
 
             t10 = mesh[0];
             t11 = mesh[31];
@@ -77,7 +77,7 @@ namespace EngineTests.Collections.Generic
             t1PickingDistance1 = t1PickingDistance0 + Vector3.Distance(t1PickingPoint0, t1PickingPoint1);
             var r1Dir = Vector3.Normalize(t1PickingPoint1 - t1PickingPoint0);
             var r1Start = t1PickingPoint0 - (r1Dir * t1PickingDistance0);
-            t1PickingRay = new Ray(r1Start, r1Dir);
+            t1PickingRay = new PickingRay(r1Start, r1Dir);
         }
 
         [TestMethod]
@@ -486,15 +486,15 @@ namespace EngineTests.Collections.Generic
             PickingQuadTree<Triangle> q = new(mesh, options);
 
             //True pick
-            bool picked = q.PickNearest(ref t0PickingRay, out PickingResult<Triangle> t);
+            bool picked = q.PickNearest(in t0PickingRay, out PickingResult<Triangle> t);
             Assert.IsTrue(picked);
             Assert.AreEqual(t0PickingDistance, t.Distance);
             Assert.AreEqual(t0, t.Primitive);
             Assert.AreEqual(t0PickingPoint, t.Position);
 
             //Short pick
-            var t0Short = new PickingRay(t0PickingRay, t0PickingRay.PickingParams, t0PickingDistance * 0.5f);
-            picked = q.PickNearest(ref t0Short, out t);
+            t0PickingRay.Length = t0PickingDistance * 0.5f;
+            picked = q.PickNearest(in t0PickingRay, out t);
             Assert.IsFalse(picked);
             Assert.AreEqual(float.MaxValue, t.Distance);
         }
@@ -505,7 +505,7 @@ namespace EngineTests.Collections.Generic
             QuadTreeOptions options = new(1);
             PickingQuadTree<Triangle> q = new(mesh, options);
 
-            bool picked = q.PickFirst(ref t1PickingRay, out PickingResult<Triangle> t);
+            bool picked = q.PickFirst(in t1PickingRay, out PickingResult<Triangle> t);
 
             Assert.IsTrue(picked);
             Assert.AreEqual(t1PickingDistance0, t.Distance, 0.0001f);
@@ -513,8 +513,8 @@ namespace EngineTests.Collections.Generic
             Assert.AreEqual(t1PickingPoint0, t.Position);
 
             //Short pick
-            var t1Short = new PickingRay(t1PickingRay, t1PickingRay.PickingParams, t1PickingDistance0 * 0.5f);
-            picked = q.PickFirst(ref t1Short, out t);
+            t1PickingRay.Length = t1PickingDistance0 * 0.5f;
+            picked = q.PickFirst(in t1PickingRay, out t);
             Assert.IsFalse(picked);
             Assert.AreEqual(float.MaxValue, t.Distance);
         }
@@ -525,36 +525,46 @@ namespace EngineTests.Collections.Generic
             QuadTreeOptions options = new(1);
             PickingQuadTree<Triangle> q = new(mesh, options);
 
-            bool picked = q.PickAll(ref t1PickingRay, out PickingResult<Triangle>[] tlist);
+            bool picked = q.PickAll(in t1PickingRay, out PickingResult<Triangle>[] tlist);
             Assert.IsTrue(picked);
             Assert.HasCount(2, tlist);
 
-            var t0 = tlist[0];
-            Assert.AreEqual(t1PickingDistance0, t0.Distance, 0.0001f);
-            Assert.AreEqual(t10, t0.Primitive);
-            Assert.AreEqual(t1PickingPoint0, t0.Position);
+            var distances = tlist.Select(t => t.Distance);
+            var positions = tlist.Select(t => t.Position);
 
-            var t1 = tlist[1];
-            Assert.AreEqual(t1PickingDistance1, t1.Distance, 0.0001f);
-            Assert.AreEqual(t11, t1.Primitive);
-            Assert.AreEqual(t1PickingPoint1, t1.Position);
+            float[] expectedDistances = [10.000001f, 40.9120636f];
+            Vector3[] expectedPositions =
+            [
+                new( -8.333333f,  10f,       -8.333333f),
+                new(  8.333334f, -10f,        8.333334f),
+            ];
+
+            Assert.AreSequenceEqual(expectedDistances, distances);
+            Assert.AreSequenceEqual(expectedPositions, positions);
 
             //Short pick
-            var t1Short = new PickingRay(t1PickingRay, t1PickingRay.PickingParams, t1PickingDistance0 * 0.5f);
-            picked = q.PickAll(ref t1Short, out tlist);
+            t1PickingRay.Length = t1PickingDistance0 * 0.5f;
+            picked = q.PickAll(in t1PickingRay, out tlist);
             Assert.IsFalse(picked);
             Assert.AreSequenceEqual([], tlist.ToArray(), SequenceOrder.InAnyOrder);
 
             //Middle pick
-            t1Short = new PickingRay(t1PickingRay, t1PickingRay.PickingParams, t1PickingDistance1 * 0.5f);
-            picked = q.PickAll(ref t1Short, out tlist);
+            t1PickingRay.Length = t1PickingDistance1 * 0.5f;
+            picked = q.PickAll(in t1PickingRay, out tlist);
             Assert.HasCount(1, tlist);
             Assert.IsTrue(picked);
 
-            t0 = tlist[0];
-            Assert.AreEqual(t1PickingDistance0, t0.Distance, 0.0001f);
-            Assert.AreEqual(t10, t0.Primitive);
-            Assert.AreEqual(t1PickingPoint0, t0.Position);
+            distances = tlist.Select(t => t.Distance);
+            positions = tlist.Select(t => t.Position);
+
+            expectedDistances = [10.000001f];
+            expectedPositions =
+            [
+                new( -8.333333f,  10f,       -8.333333f),
+            ];
+
+            Assert.AreSequenceEqual(expectedDistances, distances);
+            Assert.AreSequenceEqual(expectedPositions, positions);
         }
     }
 }

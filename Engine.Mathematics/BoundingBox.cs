@@ -297,9 +297,9 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="ray">The ray to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray)
+        public readonly bool Intersects(in Ray ray)
         {
-            return Collision.RayIntersectsBox(ref ray, ref this, out float _);
+            return Collision.RayIntersectsBox(in ray, in this, out float _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
@@ -308,9 +308,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray, out float distance)
+        public readonly bool Intersects(in Ray ray, out float distance)
         {
-            return Collision.RayIntersectsBox(ref ray, ref this, out distance);
+            return Collision.RayIntersectsBox(in ray, in this, out distance);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
@@ -319,54 +319,54 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray, out Vector3 point)
+        public readonly bool Intersects(in Ray ray, out Vector3 point)
         {
-            return Collision.RayIntersectsBox(ref ray, ref this, out _, out point);
+            return Collision.RayIntersectsBox(in ray, in this, out _, out point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Plane"/>.
         /// </summary>
         /// <param name="plane">The plane to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public PlaneIntersectionType Intersects(ref Plane plane)
+        public readonly PlaneIntersectionType Intersects(in Plane plane)
         {
-            return Collision.PlaneIntersectsBox(ref plane, ref this);
+            return Collision.PlaneIntersectsBox(in plane, in this);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingBox box)
+        public readonly bool Intersects(in BoundingBox box)
         {
-            return Collision.BoxIntersectsBox(ref this, ref box);
+            return Collision.BoxIntersectsBox(in this, in box);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(BoundingBox box)
+        public readonly bool Intersects(BoundingBox box)
         {
-            return Intersects(ref box);
+            return Intersects(in box);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingSphere sphere)
+        public readonly bool Intersects(in BoundingSphere sphere)
         {
-            return Collision.BoxIntersectsSphere(ref this, ref sphere);
+            return Collision.BoxIntersectsSphere(in this, in sphere);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(BoundingSphere sphere)
+        public readonly bool Intersects(BoundingSphere sphere)
         {
-            return Intersects(ref sphere);
+            return Intersects(in sphere);
         }
 
         /// <summary>
@@ -374,54 +374,54 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public ContainmentType Contains(ref Vector3 point)
+        public readonly ContainmentType Contains(in Vector3 point)
         {
-            return Collision.BoxContainsPoint(ref this, ref point);
+            return Collision.BoxContainsPoint(in this, in point);
         }
         /// <summary>
         /// Determines whether the current objects contains a point.
         /// </summary>
         /// <param name="point">The point to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public ContainmentType Contains(Vector3 point)
+        public readonly ContainmentType Contains(Vector3 point)
         {
-            return Contains(ref point);
+            return Contains(in point);
         }
         /// <summary>
         /// Determines whether the current objects contains a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public ContainmentType Contains(ref BoundingBox box)
+        public readonly ContainmentType Contains(in BoundingBox box)
         {
-            return Collision.BoxContainsBox(ref this, ref box);
+            return Collision.BoxContainsBox(in this, in box);
         }
         /// <summary>
         /// Determines whether the current objects contains a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public ContainmentType Contains(BoundingBox box)
+        public readonly ContainmentType Contains(BoundingBox box)
         {
-            return Contains(ref box);
+            return Contains(in box);
         }
         /// <summary>
         /// Determines whether the current objects contains a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public ContainmentType Contains(ref BoundingSphere sphere)
+        public readonly ContainmentType Contains(in BoundingSphere sphere)
         {
-            return Collision.BoxContainsSphere(ref this, ref sphere);
+            return Collision.BoxContainsSphere(in this, in sphere);
         }
         /// <summary>
         /// Determines whether the current objects contains a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public ContainmentType Contains(BoundingSphere sphere)
+        public readonly ContainmentType Contains(BoundingSphere sphere)
         {
-            return Contains(ref sphere);
+            return Contains(in sphere);
         }
 
         /// <summary>
@@ -462,7 +462,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="sphere">The sphere that will designate the extents of the box.</param>
         /// <param name="result">When the method completes, contains the newly constructed bounding box.</param>
-        public static void FromSphere(ref BoundingSphere sphere, out BoundingBox result)
+        public static void FromSphere(in BoundingSphere sphere, out BoundingBox result)
         {
             result.Minimum = new Vector3(sphere.Center.X - sphere.Radius, sphere.Center.Y - sphere.Radius, sphere.Center.Z - sphere.Radius);
             result.Maximum = new Vector3(sphere.Center.X + sphere.Radius, sphere.Center.Y + sphere.Radius, sphere.Center.Z + sphere.Radius);
@@ -486,7 +486,7 @@ namespace Engine.Mathematics
         /// <param name="value1">The first box to merge.</param>
         /// <param name="value2">The second box to merge.</param>
         /// <param name="result">When the method completes, contains the newly constructed bounding box.</param>
-        public static void Merge(ref BoundingBox value1, ref BoundingBox value2, out BoundingBox result)
+        public static void Merge(in BoundingBox value1, in BoundingBox value2, out BoundingBox result)
         {
             result.Minimum = Vector3.Min(value1.Minimum, value2.Minimum);
             result.Maximum = Vector3.Max(value1.Maximum, value2.Maximum);
@@ -788,34 +788,19 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(BoundingBox left, BoundingBox right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(BoundingBox left, BoundingBox right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingBoxStr,
-                Minimum.ToString(),
-                Maximum.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingBoxStr,
-                Minimum.ToString(format, CultureInfo.CurrentCulture),
-                Maximum.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -823,8 +808,13 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 BoundingBoxStr,
-                Minimum.ToString(),
-                Maximum.ToString());
+                Minimum.ToString(formatProvider),
+                Maximum.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -846,7 +836,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingBox value)
+        public readonly bool Equals(in BoundingBox value)
         {
             return NearEqual(this, value);
         }
@@ -854,7 +844,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingBox value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -862,7 +852,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingBox) return false;
 
             var strongValue = (BoundingBox)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

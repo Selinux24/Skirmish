@@ -185,7 +185,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to add.</param>
         /// <param name="right">The second vector to add.</param>
         /// <param name="result">When the method completes, contains the sum of the two vectors.</param>
-        public static void Add(ref Vector4I left, ref Vector4I right, out Vector4I result)
+        public static void Add(in Vector4I left, in Vector4I right, out Vector4I result)
         {
             result = new(left.X + right.X, left.Y + right.Y, left.Z + right.Z, left.W + right.W);
         }
@@ -197,7 +197,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two vectors.</returns>
         public static Vector4I Add(Vector4I left, Vector4I right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -206,7 +206,7 @@ namespace Engine.Mathematics
         /// <param name="left">The input vector</param>
         /// <param name="right">The scalar value to be added to elements</param>
         /// <param name="result">The vector with added scalar for each element.</param>
-        public static void Add(ref Vector4I left, int right, out Vector4I result)
+        public static void Add(in Vector4I left, int right, out Vector4I result)
         {
             result = new(left.X + right, left.Y + right, left.Z + right, left.W + right);
         }
@@ -218,7 +218,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector4I Add(Vector4I left, int right)
         {
-            Add(ref left, right, out var result);
+            Add(in left, right, out var result);
             return result;
         }
 
@@ -228,7 +228,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first vector to subtract.</param>
         /// <param name="right">The second vector to subtract.</param>
         /// <param name="result">When the method completes, contains the difference of the two vectors.</param>
-        public static void Subtract(ref Vector4I left, ref Vector4I right, out Vector4I result)
+        public static void Subtract(in Vector4I left, in Vector4I right, out Vector4I result)
         {
             result = new(left.X - right.X, left.Y - right.Y, left.Z - right.Z, left.W - right.W);
         }
@@ -240,7 +240,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two vectors.</returns>
         public static Vector4I Subtract(Vector4I left, Vector4I right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -249,7 +249,7 @@ namespace Engine.Mathematics
         /// <param name="left">The input vector</param>
         /// <param name="right">The scalar value to be subtraced from elements</param>
         /// <param name="result">The vector with subtracted scalar for each element.</param>
-        public static void Subtract(ref Vector4I left, int right, out Vector4I result)
+        public static void Subtract(in Vector4I left, int right, out Vector4I result)
         {
             result = new(left.X - right, left.Y - right, left.Z - right, left.W - right);
         }
@@ -261,7 +261,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtracted scalar for each element.</returns>
         public static Vector4I Subtract(Vector4I left, int right)
         {
-            Subtract(ref left, right, out var result);
+            Subtract(in left, right, out var result);
             return result;
         }
         /// <summary>
@@ -270,7 +270,7 @@ namespace Engine.Mathematics
         /// <param name="left">The scalar value to be subtraced from elements</param>
         /// <param name="right">The input vector.</param>
         /// <param name="result">The vector with subtracted scalar for each element.</param>
-        public static void Subtract(int left, ref Vector4I right, out Vector4I result)
+        public static void Subtract(int left, in Vector4I right, out Vector4I result)
         {
             result = new(left - right.X, left - right.Y, left - right.Z, left - right.W);
         }
@@ -282,7 +282,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtracted scalar for each element.</returns>
         public static Vector4I Subtract(int left, Vector4I right)
         {
-            Subtract(left, ref right, out var result);
+            Subtract(left, in right, out var result);
             return result;
         }
 
@@ -291,7 +291,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The vector to negate.</param>
         /// <param name="result">When the method completes, contains a vector facing in the opposite direction.</param>
-        public static void Negate(ref Vector4I value, out Vector4I result)
+        public static void Negate(in Vector4I value, out Vector4I result)
         {
             result = new(-value.X, -value.Y, -value.Z, -value.W);
         }
@@ -302,7 +302,7 @@ namespace Engine.Mathematics
         /// <returns>A vector facing in the opposite direction.</returns>
         public static Vector4I Negate(Vector4I value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -312,7 +312,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source vector.</param>
         /// <param name="right">The second source vector.</param>
         /// <param name="result">When the method completes, contains an new vector composed of the largest components of the source vectors.</param>
-        public static void Max(ref Vector4I left, ref Vector4I right, out Vector4I result)
+        public static void Max(in Vector4I left, in Vector4I right, out Vector4I result)
         {
             result.X = (left.X > right.X) ? left.X : right.X;
             result.Y = (left.Y > right.Y) ? left.Y : right.Y;
@@ -327,7 +327,7 @@ namespace Engine.Mathematics
         /// <returns>A vector containing the largest components of the source vectors.</returns>
         public static Vector4I Max(Vector4I left, Vector4I right)
         {
-            Max(ref left, ref right, out var result);
+            Max(in left, in right, out var result);
             return result;
         }
 
@@ -337,7 +337,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source vector.</param>
         /// <param name="right">The second source vector.</param>
         /// <param name="result">When the method completes, contains an new vector composed of the smallest components of the source vectors.</param>
-        public static void Min(ref Vector4I left, ref Vector4I right, out Vector4I result)
+        public static void Min(in Vector4I left, in Vector4I right, out Vector4I result)
         {
             result.X = (left.X < right.X) ? left.X : right.X;
             result.Y = (left.Y < right.Y) ? left.Y : right.Y;
@@ -352,7 +352,7 @@ namespace Engine.Mathematics
         /// <returns>A vector containing the smallest components of the source vectors.</returns>
         public static Vector4I Min(Vector4I left, Vector4I right)
         {
-            Min(ref left, ref right, out var result);
+            Min(in left, in right, out var result);
             return result;
         }
 
@@ -364,7 +364,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two vectors.</returns>
         public static Vector4I operator +(Vector4I left, Vector4I right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -384,7 +384,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two vectors.</returns>
         public static Vector4I operator -(Vector4I left, Vector4I right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -394,7 +394,7 @@ namespace Engine.Mathematics
         /// <returns>A vector facing in the opposite direction.</returns>
         public static Vector4I operator -(Vector4I value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -405,7 +405,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector4I operator +(Vector4I value, int scalar)
         {
-            Add(ref value, scalar, out var result);
+            Add(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -416,7 +416,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with added scalar for each element.</returns>
         public static Vector4I operator +(int scalar, Vector4I value)
         {
-            Add(ref value, scalar, out var result);
+            Add(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -427,7 +427,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtraced scalar from each element.</returns>
         public static Vector4I operator -(Vector4I value, int scalar)
         {
-            Subtract(ref value, scalar, out var result);
+            Subtract(in value, scalar, out var result);
             return result;
         }
         /// <summary>
@@ -438,7 +438,7 @@ namespace Engine.Mathematics
         /// <returns>The vector with subtraced scalar from each element.</returns>
         public static Vector4I operator -(int scalar, Vector4I value)
         {
-            Subtract(scalar, ref value, out var result);
+            Subtract(scalar, in value, out var result);
             return result;
         }
 
@@ -446,35 +446,19 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Vector4I left, Vector4I right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Vector4I left, Vector4I right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                Vector4IStr,
-                X, Y, Z, W);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                Vector4IStr,
-                X.ToString(format, CultureInfo.CurrentCulture),
-                Y.ToString(format, CultureInfo.CurrentCulture),
-                Z.ToString(format, CultureInfo.CurrentCulture),
-                W.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -482,7 +466,15 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 Vector4IStr,
-                X, Y, Z, W);
+                X.ToString(formatProvider),
+                Y.ToString(formatProvider),
+                Z.ToString(formatProvider),
+                W.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -506,7 +498,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Vector4I other)
+        public readonly bool Equals(in Vector4I other)
         {
             return
                 X == other.X &&
@@ -518,7 +510,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Vector4I other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -526,7 +518,7 @@ namespace Engine.Mathematics
             if (obj is not Vector4I) return false;
 
             var strongValue = (Vector4I)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

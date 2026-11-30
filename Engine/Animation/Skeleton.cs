@@ -217,7 +217,7 @@ namespace Engine.Animation
 
             UpdateTransforms(Root);
 
-            ApplyTranforms(ref transforms);
+            ApplyTranforms(transforms);
 
             return transforms;
         }
@@ -230,19 +230,19 @@ namespace Engine.Animation
         /// <param name="animations2">Second joint animation set</param>
         /// <param name="factor">Interpolation factor</param>
         /// <param name="transforms">Returns the transforms list of the pose at specified time</param>
-        public void GetPoseAtTime(float time1, JointAnimation[] animations1, float time2, JointAnimation[] animations2, float factor, ref Matrix4x4[] transforms)
+        public void GetPoseAtTime(float time1, JointAnimation[] animations1, float time2, JointAnimation[] animations2, float factor, Matrix4x4[] transforms)
         {
             BuildTransforms(Root, time1, animations1, time2, animations2, factor);
 
             UpdateTransforms(Root);
 
-            ApplyTranforms(ref transforms);
+            ApplyTranforms(transforms);
         }
         /// <summary>
         /// Applies joint transforms
         /// </summary>
         /// <param name="transforms">Returns the transforms list of the pose</param>
-        private void ApplyTranforms(ref Matrix4x4[] transforms)
+        private void ApplyTranforms(Matrix4x4[] transforms)
         {
             if (boneNames.Count == 0)
             {

@@ -326,9 +326,9 @@ namespace Engine.Mathematics
             }
 
             //Next, remove any point transform and set points to origin
-            Matrix4x4.Invert(ref transform, out var inv);
+            Matrix4x4.Invert(in transform, out var inv);
             Vector3[] trPoints = new Vector3[points.Length];
-            Vector3.TransformCoordinate(points, ref inv, trPoints);
+            Vector3.TransformCoordinate(points, in inv, trPoints);
             var obb = new OrientedBoundingBox(trPoints);
 
             //Apply the original transform to OBB
@@ -341,34 +341,19 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(OrientedBoundingBox left, OrientedBoundingBox right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(OrientedBoundingBox left, OrientedBoundingBox right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                OrientedBoundingBoxStr,
-                Extents.ToString(),
-                Transformation.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                OrientedBoundingBoxStr,
-                Extents.ToString(format, CultureInfo.CurrentCulture),
-                Transformation.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -376,8 +361,13 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 OrientedBoundingBoxStr,
-                Extents.ToString(),
-                Transformation.ToString());
+                Extents.ToString(formatProvider),
+                Transformation.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -399,7 +389,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref OrientedBoundingBox value)
+        public readonly bool Equals(in OrientedBoundingBox value)
         {
             return
                 Extents == value.Extents &&
@@ -409,7 +399,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(OrientedBoundingBox value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -417,7 +407,7 @@ namespace Engine.Mathematics
             if (obj is not OrientedBoundingBox) return false;
 
             var strongValue = (OrientedBoundingBox)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
     }
 }

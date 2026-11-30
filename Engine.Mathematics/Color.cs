@@ -33,15 +33,19 @@ namespace Engine.Mathematics
     [JsonObject(MemberSerialization.OptIn)]
     public partial struct Color : IEquatable<Color>, IFormattable
     {
+        private const float FloatToInt = 255f;
+        private const float IntToFloat = 1f / FloatToInt;
         private const string ColorStr = "A:{0} R:{1} G:{2} B:{3}";
+        private const string ComponentsColorStr = "There must be four and only four input values for Color.";
+        private const string IndexRangeStr = "Indices for Color run from 0 to 3, inclusive.";
 
         private static byte FloatToByte(float component)
         {
-            return IntToByte((int)(component * 255.0f));
+            return UIntToByte((uint)(component * 255f));
         }
-        private static byte IntToByte(int value)
+        private static byte UIntToByte(uint value)
         {
-            if(value < 0) return 0;
+            if (value < 0) return 0;
 
             return (byte)Math.Min(value, 255);
         }
@@ -82,7 +86,7 @@ namespace Engine.Mathematics
                 1 => G,
                 2 => B,
                 3 => A,
-                _ => throw new ArgumentOutOfRangeException(nameof(index), "Indices for Color run from 0 to 3, inclusive."),
+                _ => throw new ArgumentOutOfRangeException(nameof(index), IndexRangeStr),
             };
             set
             {
@@ -92,7 +96,7 @@ namespace Engine.Mathematics
                     case 1: G = value; break;
                     case 2: B = value; break;
                     case 3: A = value; break;
-                    default: throw new ArgumentOutOfRangeException(nameof(index), "Indices for Color run from 0 to 3, inclusive.");
+                    default: throw new ArgumentOutOfRangeException(nameof(index), IndexRangeStr);
                 }
             }
         }
@@ -109,18 +113,12 @@ namespace Engine.Mathematics
         /// Initializes a new instance of the <see cref="Color"/> struct.
         /// </summary>
         /// <param name="rgba">A packed integer containing all four color components in RGBA order.</param>
-        public Color(int rgba)
-            : this((uint)rgba) { }
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Color"/> struct.
-        /// </summary>
-        /// <param name="rgba">A packed integer containing all four color components in RGBA order.</param>
         public Color(uint rgba)
         {
-            A = (byte)((rgba >> 24) & 255);
-            B = (byte)((rgba >> 16) & 255);
-            G = (byte)((rgba >> 8) & 255);
-            R = (byte)(rgba & 255);
+            R = (byte)((rgba >> 24) & 255);
+            G = (byte)((rgba >> 16) & 255);
+            B = (byte)((rgba >> 8) & 255);
+            A = (byte)(rgba & 255);
         }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
@@ -130,6 +128,14 @@ namespace Engine.Mathematics
         {
             A = R = G = B = FloatToByte(value);
         }
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Color"/> struct.  Alpha is set to 255.
+        /// </summary>
+        /// <param name="red">The red component of the color.</param>
+        /// <param name="green">The green component of the color.</param>
+        /// <param name="blue">The blue component of the color.</param>
+        public Color(byte red, byte green, byte blue)
+            : this(red, green, blue, (byte)255) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
         /// </summary>
@@ -145,13 +151,13 @@ namespace Engine.Mathematics
             A = alpha;
         }
         /// <summary>
-        /// Initializes a new instance of the <see cref="Color"/> struct.  Alpha is set to 255.
+        /// Initializes a new instance of the <see cref="Color"/> struct.  Alpha is set to 255.  Passed values are clamped within byte range.
         /// </summary>
         /// <param name="red">The red component of the color.</param>
         /// <param name="green">The green component of the color.</param>
         /// <param name="blue">The blue component of the color.</param>
-        public Color(byte red, byte green, byte blue)
-            : this(red, green, blue, (byte)255) { }
+        public Color(int red, int green, int blue)
+            : this((uint)red, (uint)green, (uint)blue, 255u) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.  Passed values are clamped within byte range.
         /// </summary>
@@ -160,20 +166,37 @@ namespace Engine.Mathematics
         /// <param name="blue">The blue component of the color.</param>
         /// <param name="alpha">The alpha component of the color</param>
         public Color(int red, int green, int blue, int alpha)
-        {
-            R = IntToByte(red);
-            G = IntToByte(green);
-            B = IntToByte(blue);
-            A = IntToByte(alpha);
-        }
+            : this((uint)red, (uint)green, (uint)blue, (uint)alpha) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.  Alpha is set to 255.  Passed values are clamped within byte range.
         /// </summary>
         /// <param name="red">The red component of the color.</param>
         /// <param name="green">The green component of the color.</param>
         /// <param name="blue">The blue component of the color.</param>
-        public Color(int red, int green, int blue)
-            : this(red, green, blue, 255) { }
+        public Color(uint red, uint green, uint blue)
+            : this(red, green, blue, 255u) { }
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Color"/> struct.  Passed values are clamped within byte range.
+        /// </summary>
+        /// <param name="red">The red component of the color.</param>
+        /// <param name="green">The green component of the color.</param>
+        /// <param name="blue">The blue component of the color.</param>
+        /// <param name="alpha">The alpha component of the color</param>
+        public Color(uint red, uint green, uint blue, uint alpha)
+        {
+            R = UIntToByte(red);
+            G = UIntToByte(green);
+            B = UIntToByte(blue);
+            A = UIntToByte(alpha);
+        }
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Color"/> struct.  Alpha is set to 255.
+        /// </summary>
+        /// <param name="red">The red component of the color.</param>
+        /// <param name="green">The green component of the color.</param>
+        /// <param name="blue">The blue component of the color.</param>
+        public Color(float red, float green, float blue)
+            : this(red, green, blue, 1f) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
         /// </summary>
@@ -189,42 +212,24 @@ namespace Engine.Mathematics
             A = FloatToByte(alpha);
         }
         /// <summary>
-        /// Initializes a new instance of the <see cref="Color"/> struct.  Alpha is set to 255.
-        /// </summary>
-        /// <param name="red">The red component of the color.</param>
-        /// <param name="green">The green component of the color.</param>
-        /// <param name="blue">The blue component of the color.</param>
-        public Color(float red, float green, float blue)
-            : this(red, green, blue, 1.0f) { }
-        /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
         /// </summary>
         /// <param name="value">The red, green, blue, and alpha components of the color.</param>
         public Color(Vector4 value)
-        {
-            R = FloatToByte(value.X);
-            G = FloatToByte(value.Y);
-            B = FloatToByte(value.Z);
-            A = FloatToByte(value.W);
-        }
+            : this(value.X, value.Y, value.Z, value.W) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
         /// </summary>
         /// <param name="value">The red, green, and blue components of the color.</param>
         /// <param name="alpha">The alpha component of the color.</param>
         public Color(Vector3 value, float alpha)
-        {
-            R = FloatToByte(value.X);
-            G = FloatToByte(value.Y);
-            B = FloatToByte(value.Z);
-            A = FloatToByte(alpha);
-        }
+            : this(value.X, value.Y, value.Z, alpha) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct. Alpha is set to 255.
         /// </summary>
         /// <param name="value">The red, green, and blue components of the color.</param>
         public Color(Vector3 value)
-            : this(value, 1.0f) { }
+            : this(value.X, value.Y, value.Z, 1f) { }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
         /// </summary>
@@ -234,7 +239,7 @@ namespace Engine.Mathematics
         public Color(byte[] values)
         {
             ArgumentNullException.ThrowIfNull(values);
-            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), "There must be four and only four input values for Color.");
+            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), ComponentsColorStr);
 
             R = values[0];
             G = values[1];
@@ -250,12 +255,28 @@ namespace Engine.Mathematics
         public Color(int[] values)
         {
             ArgumentNullException.ThrowIfNull(values);
-            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), "There must be four and only four input values for Color.");
+            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), ComponentsColorStr);
 
-            R = IntToByte(values[0]);
-            G = IntToByte(values[1]);
-            B = IntToByte(values[2]);
-            A = IntToByte(values[3]);
+            R = UIntToByte((uint)values[0]);
+            G = UIntToByte((uint)values[1]);
+            B = UIntToByte((uint)values[2]);
+            A = UIntToByte((uint)values[3]);
+        }
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Color"/> struct.
+        /// </summary>
+        /// <param name="values">The values to assign to the alpha, red, green, and blue components of the color. This must be an array with four elements.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="values"/> is <c>null</c>.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="values"/> contains more or less than four elements.</exception>
+        public Color(uint[] values)
+        {
+            ArgumentNullException.ThrowIfNull(values);
+            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), ComponentsColorStr);
+
+            R = UIntToByte(values[0]);
+            G = UIntToByte(values[1]);
+            B = UIntToByte(values[2]);
+            A = UIntToByte(values[3]);
         }
         /// <summary>
         /// Initializes a new instance of the <see cref="Color"/> struct.
@@ -266,7 +287,7 @@ namespace Engine.Mathematics
         public Color(float[] values)
         {
             ArgumentNullException.ThrowIfNull(values);
-            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), "There must be four and only four input values for Color.");
+            if (values.Length != 4) throw new ArgumentOutOfRangeException(nameof(values), ComponentsColorStr);
 
             R = FloatToByte(values[0]);
             G = FloatToByte(values[1]);
@@ -280,13 +301,12 @@ namespace Engine.Mathematics
         /// <returns>The Hue-Saturation-Brightness (HSB) brightness for this <see cref="Color"/></returns>
         public readonly float GetBrightness()
         {
-            float r = R / 255.0f;
-            float g = G / 255.0f;
-            float b = B / 255.0f;
+            float r = R * IntToFloat;
+            float g = G * IntToFloat;
+            float b = B * IntToFloat;
 
-            float max, min;
-
-            max = r; min = r;
+            float max = r;
+            float min = r;
 
             if (g > max) max = g;
             if (b > max) max = b;
@@ -294,7 +314,7 @@ namespace Engine.Mathematics
             if (g < min) min = g;
             if (b < min) min = b;
 
-            return (max + min) / 2;
+            return (max + min) * 0.5f;
         }
         /// <summary>
         /// Gets the hue.
@@ -304,15 +324,12 @@ namespace Engine.Mathematics
         {
             if (R == G && G == B) return 0; // 0 makes as good an UNDEFINED value as any
 
-            float r = R / 255.0f;
-            float g = G / 255.0f;
-            float b = B / 255.0f;
+            float r = R * IntToFloat;
+            float g = G * IntToFloat;
+            float b = B * IntToFloat;
 
-            float max, min;
-            float delta;
-            float hue = 0.0f;
-
-            max = r; min = r;
+            float max = r;
+            float min = r;
 
             if (g > max) max = g;
             if (b > max) max = b;
@@ -320,25 +337,26 @@ namespace Engine.Mathematics
             if (g < min) min = g;
             if (b < min) min = b;
 
-            delta = max - min;
+            float delta = 1f / (max - min);
 
+            float hue = 0f;
             if (MathUtils.NearEqual(r, max))
             {
-                hue = (g - b) / delta;
+                hue = (g - b) * delta;
             }
             else if (MathUtils.NearEqual(g, max))
             {
-                hue = 2 + (b - r) / delta;
+                hue = 2 + (b - r) * delta;
             }
             else if (MathUtils.NearEqual(b, max))
             {
-                hue = 4 + (r - g) / delta;
+                hue = 4 + (r - g) * delta;
             }
-            hue *= 60;
+            hue *= 60f;
 
-            if (hue < 0.0f)
+            if (hue < 0f)
             {
-                hue += 360.0f;
+                hue += 360f;
             }
             return hue;
         }
@@ -348,14 +366,12 @@ namespace Engine.Mathematics
         /// <returns>The Hue-Saturation-Brightness (HSB) saturation for this <see cref="Color"/></returns>
         public readonly float GetSaturation()
         {
-            float r = R / 255.0f;
-            float g = G / 255.0f;
-            float b = B / 255.0f;
+            float r = R * IntToFloat;
+            float g = G * IntToFloat;
+            float b = B * IntToFloat;
 
-            float max, min;
-            float l, s = 0;
-
-            max = r; min = r;
+            float max = r;
+            float min = r;
 
             if (g > max) max = g;
             if (b > max) max = b;
@@ -364,9 +380,10 @@ namespace Engine.Mathematics
             if (b < min) min = b;
 
             // if max == min, then there is no color and the saturation is zero.
+            float s = 0;
             if (!MathUtils.NearEqual(max, min))
             {
-                l = (max + min) / 2;
+                float l = (max + min) / 2;
 
                 if (l <= .5)
                 {
@@ -386,7 +403,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first color to add.</param>
         /// <param name="right">The second color to add.</param>
         /// <param name="result">When the method completes, completes the sum of the two colors.</param>
-        public static void Add(ref Color left, ref Color right, out Color result)
+        public static void Add(in Color left, in Color right, out Color result)
         {
             result.A = (byte)(left.A + right.A);
             result.R = (byte)(left.R + right.R);
@@ -401,7 +418,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two colors.</returns>
         public static Color Add(Color left, Color right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
 
@@ -411,7 +428,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first color to subtract.</param>
         /// <param name="right">The second color to subtract.</param>
         /// <param name="result">WHen the method completes, contains the difference of the two colors.</param>
-        public static void Subtract(ref Color left, ref Color right, out Color result)
+        public static void Subtract(in Color left, in Color right, out Color result)
         {
             result.A = (byte)(left.A - right.A);
             result.R = (byte)(left.R - right.R);
@@ -426,7 +443,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two colors.</returns>
         public static Color Subtract(Color left, Color right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
 
@@ -436,12 +453,12 @@ namespace Engine.Mathematics
         /// <param name="left">The first color to modulate.</param>
         /// <param name="right">The second color to modulate.</param>
         /// <param name="result">When the method completes, contains the modulated color.</param>
-        public static void Modulate(ref Color left, ref Color right, out Color result)
+        public static void Modulate(in Color left, in Color right, out Color result)
         {
-            result.A = (byte)(left.A * right.A / 255f);
-            result.R = (byte)(left.R * right.R / 255f);
-            result.G = (byte)(left.G * right.G / 255f);
-            result.B = (byte)(left.B * right.B / 255f);
+            result.A = (byte)(left.A * right.A * IntToFloat);
+            result.R = (byte)(left.R * right.R * IntToFloat);
+            result.G = (byte)(left.G * right.G * IntToFloat);
+            result.B = (byte)(left.B * right.B * IntToFloat);
         }
         /// <summary>
         /// Modulates two colors.
@@ -451,7 +468,7 @@ namespace Engine.Mathematics
         /// <returns>The modulated color.</returns>
         public static Color Modulate(Color left, Color right)
         {
-            Modulate(ref left, ref right, out var result);
+            Modulate(in left, in right, out var result);
             return result;
         }
 
@@ -461,7 +478,7 @@ namespace Engine.Mathematics
         /// <param name="value">The color to scale.</param>
         /// <param name="scale">The amount by which to scale.</param>
         /// <param name="result">When the method completes, contains the scaled color.</param>
-        public static void Scale(ref Color value, float scale, out Color result)
+        public static void Scale(in Color value, float scale, out Color result)
         {
             result.A = (byte)(value.A * scale);
             result.R = (byte)(value.R * scale);
@@ -476,7 +493,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled color.</returns>
         public static Color Scale(Color value, float scale)
         {
-            Scale(ref value, scale, out var result);
+            Scale(in value, scale, out var result);
             return result;
         }
 
@@ -485,7 +502,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The color to negate.</param>
         /// <param name="result">When the method completes, contains the negated color.</param>
-        public static void Negate(ref Color value, out Color result)
+        public static void Negate(in Color value, out Color result)
         {
             result.A = (byte)(255 - value.A);
             result.R = (byte)(255 - value.R);
@@ -499,7 +516,7 @@ namespace Engine.Mathematics
         /// <returns>The negated color.</returns>
         public static Color Negate(Color value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
 
@@ -510,7 +527,7 @@ namespace Engine.Mathematics
         /// <param name="min">The minimum value.</param>
         /// <param name="max">The maximum value.</param>
         /// <param name="result">When the method completes, contains the clamped value.</param>
-        public static void Clamp(ref Color value, ref Color min, ref Color max, out Color result)
+        public static void Clamp(in Color value, in Color min, in Color max, out Color result)
         {
             byte alpha = value.A;
             alpha = (alpha > max.A) ? max.A : alpha;
@@ -539,7 +556,7 @@ namespace Engine.Mathematics
         /// <returns>The clamped value.</returns>
         public static Color Clamp(Color value, Color min, Color max)
         {
-            Clamp(ref value, ref min, ref max, out var result);
+            Clamp(in value, in min, in max, out var result);
             return result;
         }
 
@@ -548,7 +565,7 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="value">The non-premultiplied value.</param>
         /// <param name="result">The premultiplied result.</param>
-        public static void Premultiply(ref Color value, out Color result)
+        public static void Premultiply(in Color value, out Color result)
         {
             var a = value.A / (255f * 255f);
             result.A = value.A;
@@ -563,7 +580,7 @@ namespace Engine.Mathematics
         /// <returns>The premultiplied result.</returns>
         public static Color Premultiply(Color value)
         {
-            Premultiply(ref value, out var result);
+            Premultiply(in value, out var result);
             return result;
         }
 
@@ -572,36 +589,13 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="color">A packed integer containing all four color components in BGRA order</param>
         /// <returns>A color.</returns>
-        public static Color FromBgra(int color)
-        {
-            return new(
-                (byte)((color >> 16) & 255),
-                (byte)((color >> 8) & 255),
-                (byte)(color & 255),
-                (byte)((color >> 24) & 255));
-        }
-        /// <summary>
-        /// Converts the color from a packed BGRA integer.
-        /// </summary>
-        /// <param name="color">A packed integer containing all four color components in BGRA order</param>
-        /// <returns>A color.</returns>
         public static Color FromBgra(uint color)
         {
-            return FromBgra(unchecked((int)color));
-        }
-
-        /// <summary>
-        /// Converts the color from a packed ABGR integer.
-        /// </summary>
-        /// <param name="color">A packed integer containing all four color components in ABGR order</param>
-        /// <returns>A color.</returns>
-        public static Color FromAbgr(int color)
-        {
             return new(
-                (byte)(color >> 24),
-                (byte)(color >> 16),
-                (byte)(color >> 8),
-                (byte)color);
+                (byte)((color >> 8) & 255), //B
+                (byte)((color >> 16) & 255), //G
+                (byte)((color >> 24) & 255), //R
+                (byte)(color & 255)); //A
         }
         /// <summary>
         /// Converts the color from a packed ABGR integer.
@@ -610,17 +604,11 @@ namespace Engine.Mathematics
         /// <returns>A color.</returns>
         public static Color FromAbgr(uint color)
         {
-            return FromAbgr(unchecked((int)color));
-        }
-
-        /// <summary>
-        /// Converts the color from a packed BGRA integer.
-        /// </summary>
-        /// <param name="color">A packed integer containing all four color components in RGBA order</param>
-        /// <returns>A color.</returns>
-        public static Color FromRgba(int color)
-        {
-            return new(color);
+            return new(
+                (byte)(color & 255), //A
+                (byte)((color >> 8) & 255), //B
+                (byte)((color >> 16) & 255), //G
+                (byte)((color >> 24) & 255)); //R
         }
         /// <summary>
         /// Converts the color from a packed BGRA integer.
@@ -642,7 +630,7 @@ namespace Engine.Mathematics
         /// <remarks>
         /// Passing <paramref name="amount"/> a value of 0 will cause <paramref name="start"/> to be returned; a value of 1 will cause <paramref name="end"/> to be returned. 
         /// </remarks>
-        public static void Lerp(ref Color start, ref Color end, float amount, out Color result)
+        public static void Lerp(in Color start, in Color end, float amount, out Color result)
         {
             result.R = (byte)float.Lerp(start.R, end.R, amount);
             result.G = (byte)float.Lerp(start.G, end.G, amount);
@@ -661,7 +649,7 @@ namespace Engine.Mathematics
         /// </remarks>
         public static Color Lerp(Color start, Color end, float amount)
         {
-            Lerp(ref start, ref end, amount, out var result);
+            Lerp(in start, in end, amount, out var result);
             return result;
         }
 
@@ -672,10 +660,10 @@ namespace Engine.Mathematics
         /// <param name="end">End color.</param>
         /// <param name="amount">Value between 0 and 1 indicating the weight of <paramref name="end"/>.</param>
         /// <param name="result">When the method completes, contains the cubic interpolation of the two colors.</param>
-        public static void SmoothStep(ref Color start, ref Color end, float amount, out Color result)
+        public static void SmoothStep(in Color start, in Color end, float amount, out Color result)
         {
             amount = MathUtils.SmoothStep(amount);
-            Lerp(ref start, ref end, amount, out result);
+            Lerp(in start, in end, amount, out result);
         }
         /// <summary>
         /// Performs a cubic interpolation between two colors.
@@ -686,7 +674,7 @@ namespace Engine.Mathematics
         /// <returns>The cubic interpolation of the two colors.</returns>
         public static Color SmoothStep(Color start, Color end, float amount)
         {
-            SmoothStep(ref start, ref end, amount, out var result);
+            SmoothStep(in start, in end, amount, out var result);
             return result;
         }
 
@@ -696,7 +684,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source color.</param>
         /// <param name="right">The second source color.</param>
         /// <param name="result">When the method completes, contains an new color composed of the largest components of the source colors.</param>
-        public static void Max(ref Color left, ref Color right, out Color result)
+        public static void Max(in Color left, in Color right, out Color result)
         {
             result.A = (left.A > right.A) ? left.A : right.A;
             result.R = (left.R > right.R) ? left.R : right.R;
@@ -711,7 +699,7 @@ namespace Engine.Mathematics
         /// <returns>A color containing the largest components of the source colors.</returns>
         public static Color Max(Color left, Color right)
         {
-            Max(ref left, ref right, out var result);
+            Max(in left, in right, out var result);
             return result;
         }
 
@@ -721,7 +709,7 @@ namespace Engine.Mathematics
         /// <param name="left">The first source color.</param>
         /// <param name="right">The second source color.</param>
         /// <param name="result">When the method completes, contains an new color composed of the smallest components of the source colors.</param>
-        public static void Min(ref Color left, ref Color right, out Color result)
+        public static void Min(in Color left, in Color right, out Color result)
         {
             result.A = (left.A < right.A) ? left.A : right.A;
             result.R = (left.R < right.R) ? left.R : right.R;
@@ -736,7 +724,7 @@ namespace Engine.Mathematics
         /// <returns>A color containing the smallest components of the source colors.</returns>
         public static Color Min(Color left, Color right)
         {
-            Min(ref left, ref right, out var result);
+            Min(in left, in right, out var result);
             return result;
         }
 
@@ -746,12 +734,12 @@ namespace Engine.Mathematics
         /// <param name="value">The color whose contrast is to be adjusted.</param>
         /// <param name="contrast">The amount by which to adjust the contrast.</param>
         /// <param name="result">When the method completes, contains the adjusted color.</param>
-        public static void AdjustContrast(ref Color value, float contrast, out Color result)
+        public static void AdjustContrast(in Color value, float contrast, out Color result)
         {
             result.A = value.A;
-            result.R = FloatToByte(0.5f + contrast * (value.R / 255.0f - 0.5f));
-            result.G = FloatToByte(0.5f + contrast * (value.G / 255.0f - 0.5f));
-            result.B = FloatToByte(0.5f + contrast * (value.B / 255.0f - 0.5f));
+            result.R = FloatToByte(0.5f + contrast * (value.R * IntToFloat - 0.5f));
+            result.G = FloatToByte(0.5f + contrast * (value.G * IntToFloat - 0.5f));
+            result.B = FloatToByte(0.5f + contrast * (value.B * IntToFloat - 0.5f));
         }
         /// <summary>
         /// Adjusts the contrast of a color.
@@ -761,7 +749,7 @@ namespace Engine.Mathematics
         /// <returns>The adjusted color.</returns>
         public static Color AdjustContrast(Color value, float contrast)
         {
-            AdjustContrast(ref value, contrast, out var result);
+            AdjustContrast(in value, contrast, out var result);
             return result;
         }
 
@@ -771,14 +759,17 @@ namespace Engine.Mathematics
         /// <param name="value">The color whose saturation is to be adjusted.</param>
         /// <param name="saturation">The amount by which to adjust the saturation.</param>
         /// <param name="result">When the method completes, contains the adjusted color.</param>
-        public static void AdjustSaturation(ref Color value, float saturation, out Color result)
+        public static void AdjustSaturation(in Color value, float saturation, out Color result)
         {
-            float grey = value.R / 255.0f * 0.2125f + value.G / 255.0f * 0.7154f + value.B / 255.0f * 0.0721f;
+            float grey =
+                value.R * IntToFloat * 0.2125f +
+                value.G * IntToFloat * 0.7154f +
+                value.B * IntToFloat * 0.0721f;
 
             result.A = value.A;
-            result.R = FloatToByte(grey + saturation * (value.R / 255.0f - grey));
-            result.G = FloatToByte(grey + saturation * (value.G / 255.0f - grey));
-            result.B = FloatToByte(grey + saturation * (value.B / 255.0f - grey));
+            result.R = FloatToByte(grey + saturation * (value.R * IntToFloat - grey));
+            result.G = FloatToByte(grey + saturation * (value.G * IntToFloat - grey));
+            result.B = FloatToByte(grey + saturation * (value.B * IntToFloat - grey));
         }
         /// <summary>
         /// Adjusts the saturation of a color.
@@ -788,7 +779,7 @@ namespace Engine.Mathematics
         /// <returns>The adjusted color.</returns>
         public static Color AdjustSaturation(Color value, float saturation)
         {
-            AdjustSaturation(ref value, saturation, out var result);
+            AdjustSaturation(in value, saturation, out var result);
             return result;
         }
 
@@ -800,7 +791,7 @@ namespace Engine.Mathematics
         /// <returns>The sum of the two colors.</returns>
         public static Color operator +(Color left, Color right)
         {
-            Add(ref left, ref right, out var result);
+            Add(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -820,7 +811,7 @@ namespace Engine.Mathematics
         /// <returns>The difference of the two colors.</returns>
         public static Color operator -(Color left, Color right)
         {
-            Subtract(ref left, ref right, out var result);
+            Subtract(in left, in right, out var result);
             return result;
         }
         /// <summary>
@@ -830,7 +821,7 @@ namespace Engine.Mathematics
         /// <returns>A negated color.</returns>
         public static Color operator -(Color value)
         {
-            Negate(ref value, out var result);
+            Negate(in value, out var result);
             return result;
         }
         /// <summary>
@@ -841,7 +832,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled color.</returns>
         public static Color operator *(float scale, Color value)
         {
-            Scale(ref value, scale, out var result);
+            Scale(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -852,7 +843,7 @@ namespace Engine.Mathematics
         /// <returns>The scaled color.</returns>
         public static Color operator *(Color value, float scale)
         {
-            Scale(ref value, scale, out var result);
+            Scale(in value, scale, out var result);
             return result;
         }
         /// <summary>
@@ -863,7 +854,7 @@ namespace Engine.Mathematics
         /// <returns>The modulated color.</returns>
         public static Color operator *(Color left, Color right)
         {
-            Modulate(ref left, ref right, out var result);
+            Modulate(in left, in right, out var result);
             return result;
         }
 
@@ -871,13 +862,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Color left, Color right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Color left, Color right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -888,7 +879,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public static explicit operator Color(Vector3 value)
         {
-            return new(value.X, value.Y, value.Z, 1.0f);
+            return new(value.X, value.Y, value.Z, 1f);
         }
         /// <inheritdoc/>
         public static implicit operator Color3(Color value)
@@ -898,7 +889,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public static explicit operator Color(Color3 value)
         {
-            return new(value.Red, value.Green, value.Blue, 1.0f);
+            return new(value.Red, value.Green, value.Blue, 1f);
         }
 
         /// <inheritdoc/>
@@ -939,17 +930,20 @@ namespace Engine.Mathematics
             return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return ToString(format, CultureInfo.CurrentCulture);
-        }
-        /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
         {
             return string.Format(
                 formatProvider,
                 ColorStr,
-                A, R, G, B);
+                A.ToString(formatProvider),
+                R.ToString(formatProvider),
+                G.ToString(formatProvider),
+                B.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -973,7 +967,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Color other)
+        public readonly bool Equals(in Color other)
         {
             return
                 R == other.R &&
@@ -985,7 +979,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Color other)
         {
-            return Equals(ref other);
+            return Equals(in other);
         }
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
@@ -993,32 +987,19 @@ namespace Engine.Mathematics
             if (obj is not Color) return false;
 
             var strongValue = (Color)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>
         /// Converts the color into a packed integer.
         /// </summary>
         /// <returns>A packed integer containing all four color components.</returns>
-        public readonly int ToBgra()
+        public readonly uint ToBgra()
         {
-            int value = B;
-            value |= G << 8;
-            value |= R << 16;
-            value |= A << 24;
-
-            return value;
-        }
-        /// <summary>
-        /// Converts the color into a packed integer.
-        /// </summary>
-        /// <returns>A packed integer containing all four color components.</returns>
-        public readonly int ToRgba()
-        {
-            int value = R;
-            value |= G << 8;
-            value |= B << 16;
-            value |= A << 24;
+            uint value = A;
+            value |= (uint)R << 8;
+            value |= (uint)G << 16;
+            value |= (uint)B << 24;
 
             return value;
         }
@@ -1026,12 +1007,25 @@ namespace Engine.Mathematics
         /// Converts the color into a packed integer.
         /// </summary>
         /// <returns>A packed integer containing all four color components.</returns>
-        public readonly int ToAbgr()
+        public readonly uint ToRgba()
         {
-            int value = A;
-            value |= B << 8;
-            value |= G << 16;
-            value |= R << 24;
+            uint value = A;
+            value |= (uint)B << 8;
+            value |= (uint)G << 16;
+            value |= (uint)R << 24;
+
+            return value;
+        }
+        /// <summary>
+        /// Converts the color into a packed integer.
+        /// </summary>
+        /// <returns>A packed integer containing all four color components.</returns>
+        public readonly uint ToAbgr()
+        {
+            uint value = R;
+            value |= (uint)G << 8;
+            value |= (uint)B << 16;
+            value |= (uint)A << 24;
 
             return value;
         }
@@ -1042,9 +1036,9 @@ namespace Engine.Mathematics
         public readonly Vector3 ToVector3()
         {
             return new(
-                R / 255.0f,
-                G / 255.0f,
-                B / 255.0f);
+                R * IntToFloat,
+                G * IntToFloat,
+                B * IntToFloat);
         }
         /// <summary>
         /// Converts the color into a three component color.
@@ -1053,9 +1047,9 @@ namespace Engine.Mathematics
         public readonly Color3 ToColor3()
         {
             return new(
-                R / 255.0f,
-                G / 255.0f,
-                B / 255.0f);
+                R * IntToFloat,
+                G * IntToFloat,
+                B * IntToFloat);
         }
         /// <summary>
         /// Converts the color into a four component vector.
@@ -1064,10 +1058,10 @@ namespace Engine.Mathematics
         public readonly Vector4 ToVector4()
         {
             return new(
-                R / 255.0f,
-                G / 255.0f,
-                B / 255.0f,
-                A / 255.0f);
+                R * IntToFloat,
+                G * IntToFloat,
+                B * IntToFloat,
+                A * IntToFloat);
         }
         /// <summary>
         /// Convert this instance to a <see cref="Color4"/>
@@ -1075,7 +1069,11 @@ namespace Engine.Mathematics
         /// <returns>The result of the conversion.</returns>
         public readonly Color4 ToColor4()
         {
-            return new(R / 255.0f, G / 255.0f, B / 255.0f, A / 255.0f);
+            return new(
+                R * IntToFloat,
+                G * IntToFloat,
+                B * IntToFloat,
+                A * IntToFloat);
         }
         /// <summary>
         /// Creates an array containing the elements of the color.

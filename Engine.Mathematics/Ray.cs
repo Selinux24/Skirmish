@@ -81,18 +81,18 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Vector3 point)
+        public readonly bool Intersects(in Vector3 point)
         {
-            return Collision.RayIntersectsPoint(ref this, ref point);
+            return Collision.RayIntersectsPoint(in this, in point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
         /// </summary>
         /// <param name="ray">The ray to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray)
+        public readonly bool Intersects(in Ray ray)
         {
-            return Collision.RayIntersectsRay(ref this, ref ray, out Vector3 _);
+            return Collision.RayIntersectsRay(in this, in ray, out Vector3 _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Ray"/>.
@@ -101,18 +101,18 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Ray ray, out Vector3 point)
+        public readonly bool Intersects(in Ray ray, out Vector3 point)
         {
-            return Collision.RayIntersectsRay(ref this, ref ray, out point);
+            return Collision.RayIntersectsRay(in this, in ray, out point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Plane"/>.
         /// </summary>
         /// <param name="plane">The plane to test</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Plane plane)
+        public readonly bool Intersects(in Plane plane)
         {
-            return Collision.RayIntersectsPlane(ref this, ref plane, out float _);
+            return Collision.RayIntersectsPlane(in this, in plane, out float _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Plane"/>.
@@ -121,9 +121,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Plane plane, out float distance)
+        public readonly bool Intersects(in Plane plane, out float distance)
         {
-            return Collision.RayIntersectsPlane(ref this, ref plane, out distance);
+            return Collision.RayIntersectsPlane(in this, in plane, out distance);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="Plane"/>.
@@ -132,9 +132,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Plane plane, out Vector3 point)
+        public readonly bool Intersects(in Plane plane, out Vector3 point)
         {
-            return Collision.RayIntersectsPlane(ref this, ref plane, out _, out point);
+            return Collision.RayIntersectsPlane(in this, in plane, out _, out point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a triangle.
@@ -143,9 +143,9 @@ namespace Engine.Mathematics
         /// <param name="vertex2">The second vertex of the triangle to test.</param>
         /// <param name="vertex3">The third vertex of the triangle to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3)
+        public readonly bool Intersects(in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3)
         {
-            return Collision.RayIntersectsTriangle(ref this, ref vertex1, ref vertex2, ref vertex3, out float _);
+            return Collision.RayIntersectsTriangle(in this, in vertex1, in vertex2, in vertex3, out float _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a triangle.
@@ -156,9 +156,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out float distance)
+        public readonly bool Intersects(in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out float distance)
         {
-            return Collision.RayIntersectsTriangle(ref this, ref vertex1, ref vertex2, ref vertex3, out distance);
+            return Collision.RayIntersectsTriangle(in this, in vertex1, in vertex2, in vertex3, out distance);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a triangle.
@@ -169,27 +169,27 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref Vector3 vertex1, ref Vector3 vertex2, ref Vector3 vertex3, out Vector3 point)
+        public readonly bool Intersects(in Vector3 vertex1, in Vector3 vertex2, in Vector3 vertex3, out Vector3 point)
         {
-            return Collision.RayIntersectsTriangle(ref this, ref vertex1, ref vertex2, ref vertex3, out _, out point);
+            return Collision.RayIntersectsTriangle(in this, in vertex1, in vertex2, in vertex3, out _, out point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingBox box)
+        public readonly bool Intersects(in BoundingBox box)
         {
-            return Collision.RayIntersectsBox(ref this, ref box, out float _);
+            return Collision.RayIntersectsBox(in this, in box, out float _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
         /// </summary>
         /// <param name="box">The box to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(BoundingBox box)
+        public readonly bool Intersects(BoundingBox box)
         {
-            return Intersects(ref box);
+            return Intersects(in box);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
@@ -198,9 +198,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingBox box, out float distance)
+        public readonly bool Intersects(in BoundingBox box, out float distance)
         {
-            return Collision.RayIntersectsBox(ref this, ref box, out distance);
+            return Collision.RayIntersectsBox(in this, in box, out distance);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingBox"/>.
@@ -209,27 +209,27 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingBox box, out Vector3 point)
+        public readonly bool Intersects(in BoundingBox box, out Vector3 point)
         {
-            return Collision.RayIntersectsBox(ref this, ref box, out _, out point);
+            return Collision.RayIntersectsBox(in this, in box, out _, out point);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingSphere sphere)
+        public readonly bool Intersects(in BoundingSphere sphere)
         {
-            return Collision.RayIntersectsSphere(ref this, ref sphere, out float _);
+            return Collision.RayIntersectsSphere(in this, in sphere, out float _);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
         /// </summary>
         /// <param name="sphere">The sphere to test.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(BoundingSphere sphere)
+        public readonly bool Intersects(BoundingSphere sphere)
         {
-            return Intersects(ref sphere);
+            return Intersects(in sphere);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
@@ -238,9 +238,9 @@ namespace Engine.Mathematics
         /// <param name="distance">When the method completes, contains the distance of the intersection,
         /// or 0 if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingSphere sphere, out float distance)
+        public readonly bool Intersects(in BoundingSphere sphere, out float distance)
         {
-            return Collision.RayIntersectsSphere(ref this, ref sphere, out distance);
+            return Collision.RayIntersectsSphere(in this, in sphere, out distance);
         }
         /// <summary>
         /// Determines if there is an intersection between the current object and a <see cref="BoundingSphere"/>.
@@ -250,9 +250,9 @@ namespace Engine.Mathematics
         /// <param name="point">When the method completes, contains the point of intersection,
         /// or <see cref="Vector3.Zero"/> if there was no intersection.</param>
         /// <returns>Whether the two objects intersected.</returns>
-        public bool Intersects(ref BoundingSphere sphere, out float distance, out Vector3 point)
+        public readonly bool Intersects(in BoundingSphere sphere, out float distance, out Vector3 point)
         {
-            return Collision.RayIntersectsSphere(ref this, ref sphere, out distance, out point);
+            return Collision.RayIntersectsSphere(in this, in sphere, out distance, out point);
         }
 
         /// <summary>
@@ -275,15 +275,19 @@ namespace Engine.Mathematics
         /// <returns>Resulting <see cref="Ray"/>.</returns>
         public static Ray GetPickRay(int x, int y, Viewport viewport, Matrix4x4 worldViewProjection)
         {
-            var nearPoint = Vector3.Unproject(
-                new(x, y, 0), viewport.X, viewport.Y,
-                viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
-                worldViewProjection);
+            var v0 = new Vector3(x, y, 0);
+            Vector3.Unproject(
+                in v0,
+                viewport.X, viewport.Y, viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
+                in worldViewProjection,
+                out var nearPoint);
 
-            var farPoint = Vector3.Unproject(
-                new(x, y, 1), viewport.X, viewport.Y,
-                viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
-                worldViewProjection);
+            var v2 = new Vector3(x, y, 1);
+            Vector3.Unproject(
+                in v2,
+                viewport.X, viewport.Y, viewport.Width, viewport.Height, viewport.MinDepth, viewport.MaxDepth,
+                in worldViewProjection,
+                out var farPoint);
 
             var direction = Vector3.Normalize(farPoint - nearPoint);
 
@@ -294,13 +298,13 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Ray left, Ray right)
         {
-            return left.Equals(ref right);
+            return left.Equals(in right);
         }
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Ray left, Ray right)
         {
-            return !left.Equals(ref right);
+            return !left.Equals(in right);
         }
 
         /// <inheritdoc/>
@@ -312,20 +316,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                RayStr,
-                Position.ToString(),
-                Direction.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                RayStr,
-                Position.ToString(format, CultureInfo.CurrentCulture),
-                Direction.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -333,12 +324,19 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 RayStr,
-                Position.ToString(),
-                Direction.ToString());
+                Position.ToString(formatProvider),
+                Direction.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
         {
+            if (format == null) return ToString(formatProvider);
+
             return string.Format(
                 formatProvider,
                 RayStr,
@@ -347,8 +345,16 @@ namespace Engine.Mathematics
         }
 
         /// <inheritdoc/>
+        public override readonly bool Equals(object obj)
+        {
+            if (obj is not Ray) return false;
+
+            var strongValue = (Ray)obj;
+            return Equals(in strongValue);
+        }
+        /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref Ray value)
+        public readonly bool Equals(in Ray value)
         {
             return NearEqual(this, value);
         }
@@ -356,15 +362,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(Ray value)
         {
-            return Equals(ref value);
-        }
-        /// <inheritdoc/>
-        public override readonly bool Equals(object obj)
-        {
-            if (obj is not Ray) return false;
-
-            var strongValue = (Ray)obj;
-            return Equals(ref strongValue);
+            return Equals(in value);
         }
 
         /// <summary>

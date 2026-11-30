@@ -1097,8 +1097,8 @@ namespace TerrainSamples.SceneRts
 
             // Set position
             var pos = heliport.Manipulator.Position;
-            var ray = GetTopDownRay(ref pos, PickingHullTypes.Geometry);
-            if (this.PickNearest(ref ray, sceneryUsage, out ScenePickingResult<Triangle> r))
+            var ray = GetTopDownRay(in pos, PickingHullTypes.Geometry);
+            if (this.PickNearest(in ray, sceneryUsage, out ScenePickingResult<Triangle> r))
             {
                 helicopter.Manipulator.SetPosition(r.PickingResult.Position);
                 helicopter.Manipulator.SetNormal(r.PickingResult.Primitive.Normal);
@@ -1167,14 +1167,14 @@ namespace TerrainSamples.SceneRts
         private void StartTanks()
         {
             var ray1 = GetTopDownRay(-60, -60, PickingHullTypes.Geometry);
-            if (this.PickNearest(ref ray1, SceneObjectUsages.Ground, out ScenePickingResult<Triangle> r1))
+            if (this.PickNearest(in ray1, SceneObjectUsages.Ground, out ScenePickingResult<Triangle> r1))
             {
                 tankP1.Manipulator.SetPosition(r1.PickingResult.Position);
                 tankP1.Manipulator.SetNormal(r1.PickingResult.Primitive.Normal);
             }
 
             var ray2 = GetTopDownRay(-70, 70, PickingHullTypes.Geometry);
-            if (this.PickNearest(ref ray2, SceneObjectUsages.Ground, out ScenePickingResult<Triangle> r2))
+            if (this.PickNearest(in ray2, SceneObjectUsages.Ground, out ScenePickingResult<Triangle> r2))
             {
                 tankP2.Manipulator.SetPosition(r2.PickingResult.Position);
                 tankP2.Manipulator.SetNormal(r2.PickingResult.Primitive.Normal);
@@ -1235,7 +1235,7 @@ namespace TerrainSamples.SceneRts
             //Adjust check-points
             for (int i = 0; i < t1CheckPoints.Length; i++)
             {
-                if (FindNearestGroundPosition(ref t1CheckPoints[i], out PickingResult<Triangle> r))
+                if (FindNearestGroundPosition(in t1CheckPoints[i], out PickingResult<Triangle> r))
                 {
                     t1CheckPoints[i] = r.Position;
                 }
@@ -1243,7 +1243,7 @@ namespace TerrainSamples.SceneRts
 
             for (int i = 0; i < t2CheckPoints.Length; i++)
             {
-                if (FindNearestGroundPosition(ref t2CheckPoints[i], out PickingResult<Triangle> r))
+                if (FindNearestGroundPosition(in t2CheckPoints[i], out PickingResult<Triangle> r))
                 {
                     t2CheckPoints[i] = r.Position;
                 }
@@ -1473,7 +1473,7 @@ namespace TerrainSamples.SceneRts
 
             if (Game.Input.MouseButtonJustReleased(MouseButtons.Left))
             {
-                bool picked = this.PickNearest<Triangle>(ref pickingRay, SceneObjectUsages.Agent, out var agent);
+                bool picked = this.PickNearest<Triangle>(in pickingRay, SceneObjectUsages.Agent, out var agent);
                 if (picked)
                 {
                     followTarget = agent.SceneObject;
@@ -1538,7 +1538,7 @@ namespace TerrainSamples.SceneRts
             {
                 terrainPointDrawer.Clear();
 
-                if (this.PickNearest(ref pickingRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
+                if (this.PickNearest(in pickingRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r))
                 {
                     DEBUGPickingPosition(r.PickingResult.Position);
                 }
@@ -1669,7 +1669,7 @@ namespace TerrainSamples.SceneRts
         }
         private void UpdateCursor(PickingRay pickingRay)
         {
-            if (!walkMode && terrain.PickNearest(ref pickingRay, out PickingResult<Triangle> r))
+            if (!walkMode && terrain.PickNearest(in pickingRay, out PickingResult<Triangle> r))
             {
                 cursor3D.Manipulator.SetPosition(r.Position);
             }
@@ -1778,13 +1778,13 @@ namespace TerrainSamples.SceneRts
         }
         private void DrawTankPath(PickingRay pickingRay)
         {
-            var picked = this.PickNearest(ref pickingRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r);
+            var picked = this.PickNearest(in pickingRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r);
             if (picked)
             {
                 var t1Position = tankP1.Manipulator.Position;
 
                 var pPos = r.PickingResult.Position;
-                var result = FindPath(tankAgentType, ref t1Position, ref pPos);
+                var result = FindPath(tankAgentType, in t1Position, in pPos);
                 if (result != null)
                 {
                     DEBUGDrawPath(result.Positions, Color.Red);
@@ -1793,7 +1793,7 @@ namespace TerrainSamples.SceneRts
         }
         private void UpdateTankPath(PickingRay pickingRay)
         {
-            var picked = this.PickNearest(ref pickingRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r);
+            var picked = this.PickNearest(in pickingRay, SceneObjectUsages.None, out ScenePickingResult<Triangle> r);
             if (picked)
             {
                 Task.Run(async () =>
@@ -2353,8 +2353,8 @@ namespace TerrainSamples.SceneRts
 
             List<Triangle> tris =
             [
-                .. tree1.GetInstances().SelectMany(i => i.GetGeometry(GeometryTypes.PathFinding)),
-                .. tree2.GetInstances().SelectMany(i => i.GetGeometry(GeometryTypes.PathFinding)),
+                .. tree1.GetInstances().SelectMany(i => i.GetGeometry(PickingMode.PathFinding)),
+                .. tree2.GetInstances().SelectMany(i => i.GetGeometry(PickingMode.PathFinding)),
             ];
 
             List<Line3D> lines =

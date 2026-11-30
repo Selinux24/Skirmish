@@ -65,10 +65,10 @@ namespace Engine.PhysicsTests
 
             var obb = box1.OrientedBoundingBox;
 
-            Collision.ClosestPointInBox(ref contactsWith2[0].Position, ref obb, out var pointInBox2);
+            Collision.ClosestPointInBox(in contactsWith2[0].Position, in obb, out var pointInBox2);
             Assert.AreEqual(contactsWith2[0].Position, pointInBox2);
 
-            Collision.ClosestPointInBox(ref contactsWith3[0].Position, ref obb, out var pointInBox3);
+            Collision.ClosestPointInBox(in contactsWith3[0].Position, in obb, out var pointInBox3);
             Assert.AreEqual(contactsWith3[0].Position, pointInBox3);
         }
     }

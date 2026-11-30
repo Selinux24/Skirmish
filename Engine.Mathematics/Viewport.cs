@@ -167,7 +167,7 @@ namespace Engine.Mathematics
         /// <param name="world">The world matrix.</param>
         public readonly Vector3 Project(in Vector3 source, in Matrix4x4 projection, in Matrix4x4 view, in Matrix4x4 world)
         {
-            Matrix4x4 worldViewProjection = Matrix4x4.Multiply(Matrix4x4.Multiply(world, view), projection);
+            var worldViewProjection = world * view * projection;
             return Project(source, worldViewProjection);
         }
         /// <summary>
@@ -204,7 +204,7 @@ namespace Engine.Mathematics
         /// <returns>The unprojected vector.</returns>
         public readonly Vector3 Unproject(Vector3 source, Matrix4x4 projection, Matrix4x4 view, Matrix4x4 world)
         {
-            Matrix4x4 worldViewProjection = Matrix4x4.Multiply(Matrix4x4.Multiply(world, view), projection);
+            var worldViewProjection = world * view * projection;
             return Unproject(source, worldViewProjection);
         }
         /// <summary>
@@ -232,6 +232,20 @@ namespace Engine.Mathematics
             return source;
         }
 
+        /// <summary>
+        /// Converts a screen space point into a corresponding point in 2D screen space.
+        /// </summary>
+        /// <param name="source">The vector to project.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="view">The view matrix.</param>
+        /// <param name="world">The world matrix.</param>
+        /// <param name="isInsideScreen">Returns true if the resulting point is inside the screen</param>
+        /// <returns>The unprojected vector.</returns>
+        public readonly Vector2 UnprojectToScreen(Vector3 source, Matrix4x4 projection, Matrix4x4 view, Matrix4x4 world, out bool isInsideScreen)
+        {
+            var worldViewProjection = world * view * projection;
+            return UnprojectToScreen(source, worldViewProjection, out isInsideScreen);
+        }
         /// <summary>
         /// Converts a screen space point into a corresponding point in 2D screen space.
         /// </summary>
@@ -292,7 +306,15 @@ namespace Engine.Mathematics
             return projected.XY;
         }
 
-
+        /// <summary>
+        /// Computes the display area
+        /// </summary>
+        /// <param name="scaling">Viewport scaling</param>
+        /// <param name="backBufferWidth">Backbuffer width</param>
+        /// <param name="backBufferHeight">Backbuffer height</param>
+        /// <param name="outputWidth">Output width</param>
+        /// <param name="outputHeight">Output height</param>
+        /// <returns>Returns the display area</returns>
         public static RectI ComputeDisplayArea(ViewportScaling scaling, int backBufferWidth, int backBufferHeight, int outputWidth, int outputHeight)
         {
             switch (scaling)
@@ -326,8 +348,7 @@ namespace Engine.Mathematics
                         (int)MathF.Max(0, offsetX),
                         (int)MathF.Max(0, offsetY),
                         (int)MathF.Min(outputWidth, scaledWidth),
-                        (int)MathF.Min(outputHeight, scaledHeight)
-                        );
+                        (int)MathF.Min(outputHeight, scaledHeight));
                 }
 
                 case ViewportScaling.None:
@@ -336,7 +357,12 @@ namespace Engine.Mathematics
                     return new RectI(0, 0, Math.Min(backBufferWidth, outputWidth), Math.Min(backBufferHeight, outputHeight));
             }
         }
-
+        /// <summary>
+        /// Computes the title safe area
+        /// </summary>
+        /// <param name="backBufferWidth">Backbuffer width</param>
+        /// <param name="backBufferHeight">Backbuffer height</param>
+        /// <returns>Returns the title safe area</returns>
         public static RectI ComputeTitleSafeArea(int backBufferWidth, int backBufferHeight)
         {
             float safew = (backBufferWidth + 19.0f) / 20.0f;

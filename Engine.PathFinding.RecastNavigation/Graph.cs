@@ -128,7 +128,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="bbox">Bounding box</param>
         /// <returns>Returns a list of tiles</returns>
-        private List<(int x, int y)> LookupTiles(ref BoundingBox bbox)
+        private List<(int x, int y)> LookupTiles(in BoundingBox bbox)
         {
             var points = bbox.GetVertices();
 
@@ -240,7 +240,7 @@ namespace Engine.PathFinding.RecastNavigation
             return null;
         }
         /// <inheritdoc/>
-        public Vector3? FindRandomPoint(AgentType agent, ref Vector3 position, float radius)
+        public Vector3? FindRandomPoint(AgentType agent, in Vector3 position, float radius)
         {
             var query = CreateAgentQuery(agent);
             if (query == null)
@@ -282,7 +282,7 @@ namespace Engine.PathFinding.RecastNavigation
             return [.. GetNodes(agent).OfType<T>()];
         }
         /// <inheritdoc/>
-        public IGraphNode FindNode(AgentType agent, ref Vector3 point)
+        public IGraphNode FindNode(AgentType agent, in Vector3 point)
         {
             var graphQuery = GetAgentQueryFactory(agent);
             if (graphQuery == null)
@@ -293,9 +293,9 @@ namespace Engine.PathFinding.RecastNavigation
             return GraphNode.FindNode(graphQuery.NavMesh, point);
         }
         /// <inheritdoc/>
-        public T FindNode<T>(AgentType agent, ref Vector3 point) where T : IGraphNode
+        public T FindNode<T>(AgentType agent, in Vector3 point) where T : IGraphNode
         {
-            var node = FindNode(agent, ref point);
+            var node = FindNode(agent, in point);
             if (node is T gNode)
             {
                 return gNode;
@@ -304,7 +304,7 @@ namespace Engine.PathFinding.RecastNavigation
             return default;
         }
         /// <inheritdoc/>
-        public Vector3[] FindPath(AgentType agent, ref Vector3 from, ref Vector3 to)
+        public Vector3[] FindPath(AgentType agent, in Vector3 from, in Vector3 to)
         {
             var query = CreateAgentQuery(agent);
             if (query == null)
@@ -326,15 +326,15 @@ namespace Engine.PathFinding.RecastNavigation
         /// <inheritdoc/>
         public async Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to)
         {
-            return await Task.Run(() => FindPath(agent, ref from, ref to));
+            return await Task.Run(() => FindPath(agent, in from, in to));
         }
         /// <inheritdoc/>
-        public bool IsWalkable(AgentType agent, ref Vector3 position, float distanceThreshold)
+        public bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold)
         {
-            return IsWalkable(agent, ref position, distanceThreshold, out _);
+            return IsWalkable(agent, in position, distanceThreshold, out _);
         }
         /// <inheritdoc/>
-        public bool IsWalkable(AgentType agent, ref Vector3 position, float distanceThreshold, out Vector3? nearest)
+        public bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold, out Vector3? nearest)
         {
             nearest = null;
 
@@ -363,14 +363,14 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <inheritdoc/>
-        public void CreateAt(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void CreateAt(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             CreateAt(LookupTiles([position]), callback);
         }
         /// <inheritdoc/>
-        public void CreateAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null)
+        public void CreateAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null)
         {
-            CreateAt(LookupTiles(ref bbox), callback);
+            CreateAt(LookupTiles(in bbox), callback);
         }
         /// <inheritdoc/>
         public void CreateAt(Vector3[] positions, Action<GraphUpdateStates> callback = null)
@@ -400,14 +400,14 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <inheritdoc/>
-        public void UpdateAt(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void UpdateAt(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             UpdateAt(LookupTiles([position]), callback);
         }
         /// <inheritdoc/>
-        public void UpdateAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null)
+        public void UpdateAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null)
         {
-            UpdateAt(LookupTiles(ref bbox), callback);
+            UpdateAt(LookupTiles(in bbox), callback);
         }
         /// <inheritdoc/>
         public void UpdateAt(Vector3[] positions, Action<GraphUpdateStates> callback = null)
@@ -437,14 +437,14 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <inheritdoc/>
-        public void RemoveAt(ref Vector3 position, Action<GraphUpdateStates> callback = null)
+        public void RemoveAt(in Vector3 position, Action<GraphUpdateStates> callback = null)
         {
             RemoveAt(LookupTiles([position]), callback);
         }
         /// <inheritdoc/>
-        public void RemoveAt(ref BoundingBox bbox, Action<GraphUpdateStates> callback = null)
+        public void RemoveAt(in BoundingBox bbox, Action<GraphUpdateStates> callback = null)
         {
-            RemoveAt(LookupTiles(ref bbox), callback);
+            RemoveAt(LookupTiles(in bbox), callback);
         }
         /// <inheritdoc/>
         public void RemoveAt(Vector3[] positions, Action<GraphUpdateStates> callback = null)
@@ -503,17 +503,17 @@ namespace Engine.PathFinding.RecastNavigation
             return o.Id;
         }
         /// <inheritdoc/>
-        public int AddObstacle(ref BoundingCylinder cylinder)
+        public int AddObstacle(in BoundingCylinder cylinder)
         {
             return AddObstacle(new ObstacleCylinder(cylinder));
         }
         /// <inheritdoc/>
-        public int AddObstacle(ref BoundingBox bbox)
+        public int AddObstacle(in BoundingBox bbox)
         {
             return AddObstacle(new ObstacleBox(bbox));
         }
         /// <inheritdoc/>
-        public int AddObstacle(ref OrientedBoundingBox obb)
+        public int AddObstacle(in OrientedBoundingBox obb)
         {
             return AddObstacle(new ObstacleOrientedBox(obb));
         }

@@ -170,11 +170,11 @@ namespace Engine.MathematicsTests
             box5 = new IntersectionVolumeAxisAlignedBox(bbox5.Minimum, bbox5.Maximum);
 
 
-            tmesh1 = [.. GeometryUtil.ComputeTriangleList(box1)];
-            tmesh2 = [.. GeometryUtil.ComputeTriangleList(box2)];
-            tmesh3 = [.. GeometryUtil.ComputeTriangleList(box3)];
-            tmesh4 = [.. GeometryUtil.ComputeTriangleList(box4)];
-            tmesh5 = [.. GeometryUtil.ComputeTriangleList(box5)];
+            tmesh1 = [.. GeometryUtil.ComputeTriangleList(box1.BBox)];
+            tmesh2 = [.. GeometryUtil.ComputeTriangleList(box2.BBox)];
+            tmesh3 = [.. GeometryUtil.ComputeTriangleList(box3.BBox)];
+            tmesh4 = [.. GeometryUtil.ComputeTriangleList(box4.BBox)];
+            tmesh5 = [.. GeometryUtil.ComputeTriangleList(box5.BBox)];
 
             mesh1 = new IntersectionVolumeMesh(tmesh1);
             mesh2 = new IntersectionVolumeMesh(tmesh2);
@@ -459,10 +459,10 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectableSphereComparerTest()
         {
-            bool res1 = bsph1 == sph1;
-            bool res2 = sph1 == bsph1;
-            bool res3 = bsph1 == sph2;
-            bool res4 = sph1 == bsph2;
+            bool res1 = bsph1 == sph1.Sphere;
+            bool res2 = sph1.Sphere == bsph1;
+            bool res3 = bsph1 == sph2.Sphere;
+            bool res4 = sph1.Sphere == bsph2;
 
             Assert.IsTrue(res1);
             Assert.IsTrue(res2);
@@ -477,10 +477,10 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectableBoxComparerTest()
         {
-            bool res1 = bbox1 == box1;
-            bool res2 = box1 == bbox1;
-            bool res3 = bbox1 == box2;
-            bool res4 = box1 == bbox2;
+            bool res1 = bbox1 == box1.BBox;
+            bool res2 = box1.BBox == bbox1;
+            bool res3 = bbox1 == box2.BBox;
+            bool res4 = box1.BBox == bbox2;
 
             Assert.IsTrue(res1);
             Assert.IsTrue(res2);
@@ -495,10 +495,10 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectableMeshComparerTest()
         {
-            Assert.AreSequenceEqual(tmesh1, mesh1.GetTriangles());
-            Assert.AreSequenceEqual(mesh1.GetTriangles(), tmesh1);
-            Assert.AreNotSequenceEqual(tmesh1, mesh2.GetTriangles());
-            Assert.AreNotSequenceEqual(mesh1.GetTriangles(), tmesh2);
+            Assert.AreSequenceEqual(tmesh1, mesh1.Mesh);
+            Assert.AreSequenceEqual(mesh1.Mesh, tmesh1);
+            Assert.AreNotSequenceEqual(tmesh1, mesh2.Mesh);
+            Assert.AreNotSequenceEqual(mesh1.Mesh, tmesh2);
 
             Assert.AreEqual(new IntersectionVolumeMesh(tmesh1), mesh1);
             Assert.AreEqual(mesh1, new IntersectionVolumeMesh(tmesh1));
@@ -508,10 +508,10 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectableFrustumComparerTest()
         {
-            bool res1 = frustum1 == bfrustum1;
-            bool res2 = frustum1 == bfrustum1;
-            bool res3 = bfrustum1 == frustum2;
-            bool res4 = frustum1 == bfrustum2;
+            bool res1 = frustum1.Frustum == bfrustum1;
+            bool res2 = frustum1.Frustum == bfrustum1;
+            bool res3 = bfrustum1 == frustum2.Frustum;
+            bool res4 = frustum1.Frustum == bfrustum2;
 
             Assert.IsTrue(res1);
             Assert.IsTrue(res2);
@@ -529,21 +529,21 @@ namespace Engine.MathematicsTests
         {
             var sph = new IntersectionVolumeSphere(bsph1);
 
-            Assert.AreEqual(bsph1, (BoundingSphere)sph);
+            Assert.AreEqual(bsph1, sph.Sphere);
         }
         [TestMethod()]
         public void IntersectableBoxConstructorTest()
         {
             var box = new IntersectionVolumeAxisAlignedBox(bbox1);
 
-            Assert.AreEqual(bbox1, (BoundingBox)box);
+            Assert.AreEqual(bbox1, box.BBox);
         }
         [TestMethod()]
         public void IntersectableMeshConstructorTest()
         {
             var mesh = new IntersectionVolumeMesh(tmesh1);
 
-            Assert.AreSequenceEqual(tmesh1, mesh.GetTriangles());
+            Assert.AreSequenceEqual(tmesh1, mesh.Mesh);
         }
         [TestMethod()]
         public void IntersectableMeshBadConstructorTest()
@@ -554,21 +554,21 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectsSphereBoxTest1()
         {
-            var res = sph1.Contains(bbox1);
+            var res = sph1.Contains(in bbox1);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void IntersectsSphereBoxTest2()
         {
-            var res = sph1.Contains(bbox2);
+            var res = sph1.Contains(in bbox2);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void IntersectsSphereBoxTest3()
         {
-            var res = sph1.Contains(bbox3);
+            var res = sph1.Contains(in bbox3);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -576,21 +576,21 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectsSphereSphereTest1()
         {
-            var res = sph1.Contains(sph1);
+            var res = sph1.Contains(in sph1);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void IntersectsSphereSphereTest2()
         {
-            var res = sph1.Contains(sph2);
+            var res = sph1.Contains(in sph2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void IntersectsSphereSphereTest3()
         {
-            var res = sph1.Contains(sph3);
+            var res = sph1.Contains(in sph3);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -620,14 +620,14 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectsSphereFrustumTest1()
         {
-            var res = sph1.Contains(frustum1);
+            var res = sph1.Contains(in frustum1);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void IntersectsSphereFrustumTest2()
         {
-            var res = sph1.Contains(frustum3);
+            var res = sph1.Contains(in frustum3);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -635,21 +635,21 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectsBoxBoxTest1()
         {
-            var res = box1.Contains(bbox1);
+            var res = box1.Contains(in bbox1);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void IntersectsBoxBoxTest2()
         {
-            var res = box1.Contains(bbox2);
+            var res = box1.Contains(in bbox2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void IntersectsBoxBoxTest3()
         {
-            var res = box1.Contains(bbox3);
+            var res = box1.Contains(in bbox3);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -657,21 +657,21 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectsBoxSphereTest1()
         {
-            var res = box1.Contains(sph1_1);
+            var res = box1.Contains(in sph1_1);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void IntersectsBoxSphereTest2()
         {
-            var res = box1.Contains(sph2);
+            var res = box1.Contains(in sph2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void IntersectsBoxSphereTest3()
         {
-            var res = box1.Contains(sph3);
+            var res = box1.Contains(in sph3);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -701,14 +701,14 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void IntersectsBoxFrustumTest1()
         {
-            var res = box1.Contains(frustum1);
+            var res = box1.Contains(in frustum1);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void IntersectsBoxFrustumTest2()
         {
-            var res = box1.Contains(frustum3);
+            var res = box1.Contains(in frustum3);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -716,35 +716,35 @@ namespace Engine.MathematicsTests
         public void CollisionClosestPointFamilies_CoverPointPlaneBoxSphereAndSegment()
         {
             var plane = new Plane(Vector3.UnitY, 0f); var point = new Vector3(2f, 3f, -1f);
-            Collision.ClosestPointPlanePoint(ref plane, ref point, out var planePoint); Assert.AreEqual(new Vector3(2f, 0f, -1f), planePoint);
+            Collision.ClosestPointPlanePoint(in plane, in point, out var planePoint); Assert.AreEqual(new Vector3(2f, 0f, -1f), planePoint);
 
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f)); var outside = new Vector3(3f, -2f, 4f);
-            Collision.ClosestPointBoxPoint(ref box, ref outside, out var boxPoint); Assert.AreEqual(new Vector3(1f, -1f, 1f), boxPoint);
+            Collision.ClosestPointBoxPoint(in box, in outside, out var boxPoint); Assert.AreEqual(new Vector3(1f, -1f, 1f), boxPoint);
 
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
-            _ = new BoundingSphere(new Vector3(6f, 0f, 0f), 2f); Collision.ClosestPointSpherePoint(ref sphere, ref outside, out var spherePoint);
+            _ = new BoundingSphere(new Vector3(6f, 0f, 0f), 2f); Collision.ClosestPointSpherePoint(in sphere, in outside, out var spherePoint);
             Assert.AreEqual(2f, spherePoint.Length(), 0.0001f);
 
             var p1 = Vector3.Zero; var p2 = new Vector3(2f, 0f, 0f); var segmentPoint = new Vector3(3f, 4f, 0f);
-            Collision.ClosestPointInSegment(ref p1, ref p2, ref segmentPoint, out float segmentDistance, out var segmentPointResult);
+            Collision.ClosestPointInSegment(in p1, in p2, in segmentPoint, out float segmentDistance, out var segmentPointResult);
             Assert.AreEqual(6f, segmentDistance, 0.0001f); Assert.AreEqual(p2, segmentPointResult);
 
             var ray = new Ray(Vector3.Zero, Vector3.UnitX); var rayPoint = new Vector3(3f, 4f, 0f);
-            Collision.ClosestPointInRay(ref ray, ref rayPoint, out float rayDistance, out var rayPointResult);
+            Collision.ClosestPointInRay(in ray, in rayPoint, out float rayDistance, out var rayPointResult);
             Assert.AreEqual(MathF.Sqrt(20f), rayDistance, 0.0001f); Assert.AreEqual(Vector3.UnitX, rayPointResult);
         }
 
         [TestMethod]
         public void CollisionDistanceFamilies_PointAndShapeDistances()
         {
-            var plane = new Plane(Vector3.UnitY, 0f); var point = new Vector3(0f, 5f, 0f); Assert.AreEqual(5f, Collision.DistancePlanePoint(ref plane, ref point));
+            var plane = new Plane(Vector3.UnitY, 0f); var point = new Vector3(0f, 5f, 0f); Assert.AreEqual(5f, Collision.DistancePlanePoint(in plane, in point));
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f)); var outside = new Vector3(3f, 0f, 0f);
             var boxPoint = Vector3.Zero;
-            Assert.AreEqual(0f, Collision.DistanceBoxPoint(ref box, ref boxPoint)); Assert.AreEqual(2f, Collision.DistanceBoxPoint(ref box, ref outside)); Assert.AreEqual(0f, Collision.DistanceBoxBox(ref box, ref box));
+            Assert.AreEqual(0f, Collision.DistanceBoxPoint(in box, in boxPoint)); Assert.AreEqual(2f, Collision.DistanceBoxPoint(in box, in outside)); Assert.AreEqual(0f, Collision.DistanceBoxBox(in box, in box));
             var sphere = new BoundingSphere(Vector3.Zero, 2f);
             var sphere2 = new BoundingSphere(new Vector3(6f, 0f, 0f), 2f); var spherePoint = Vector3.Zero;
-            Assert.AreEqual(0f, Collision.DistanceSpherePoint(ref sphere, ref spherePoint)); Assert.AreEqual(1f, Collision.DistanceSpherePoint(ref sphere, ref outside));
-            Assert.AreEqual(2f, Collision.DistanceSphereSphere(ref sphere, ref sphere2));
+            Assert.AreEqual(0f, Collision.DistanceSpherePoint(in sphere, in spherePoint)); Assert.AreEqual(1f, Collision.DistanceSpherePoint(in sphere, in outside));
+            Assert.AreEqual(2f, Collision.DistanceSphereSphere(in sphere, in sphere2));
         }
 
         [TestMethod]
@@ -752,25 +752,25 @@ namespace Engine.MathematicsTests
         {
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var point = new Vector3(2f, 0f, 0f);
-            Assert.IsTrue(Collision.RayIntersectsPoint(ref ray, ref point));
+            Assert.IsTrue(Collision.RayIntersectsPoint(in ray, in point));
 
             var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f));
-            Assert.IsTrue(Collision.RayIntersectsSegment(ref ray, ref segment, out float sd, out var sp));
+            Assert.IsTrue(Collision.RayIntersectsSegment(in ray, in segment, out float sd, out var sp));
             Assert.AreEqual(2f, sd, 0.0001f);
             Assert.AreEqual(new Vector3(2f, 0f, 0f), sp);
 
             var plane = new Plane(Vector3.UnitX, 2f);
-            Assert.IsTrue(Collision.RayIntersectsPlane(ref ray, ref plane, out float pd, out var pp));
+            Assert.IsTrue(Collision.RayIntersectsPlane(in ray, in plane, out float pd, out var pp));
             Assert.AreEqual(2f, pd, 0.0001f);
             Assert.AreEqual(new Vector3(2f, 0f, 0f), pp);
 
             plane = new Plane(Vector3.UnitX, -2f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref ray, ref plane, out pd, out pp));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in ray, in plane, out pd, out pp));
             Assert.AreEqual(float.MaxValue, pd, 0.0001f);
             Assert.AreEqual(new Vector3(0f, 0f, 0f), pp);
 
             var sphere = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f);
-            Assert.IsTrue(Collision.RayIntersectsSphere(ref ray, ref sphere, out float sphd, out var sphp));
+            Assert.IsTrue(Collision.RayIntersectsSphere(in ray, in sphere, out float sphd, out var sphp));
             Assert.AreEqual(3f, sphd, 0.0001f);
             Assert.AreEqual(new Vector3(3f, 0f, 0f), sphp);
         }
@@ -780,18 +780,18 @@ namespace Engine.MathematicsTests
         {
             var tri = new Triangle(new Vector3(-1f, -1f, 0f), new Vector3(1f, -1f, 0f), new Vector3(0f, 1f, 0f));
             var ray = new Ray(new Vector3(0f, 0f, -1f), Vector3.UnitZ);
-            Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref tri, out float td, out var tp));
+            Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in tri, out float td, out var tp));
             Assert.AreEqual(1f, td, 0.0001f);
             Assert.AreEqual(Vector3.Zero, tp);
 
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f));
-            Assert.IsTrue(Collision.RayIntersectsBox(ref ray, ref box, out float bd, out var bp));
+            Assert.IsTrue(Collision.RayIntersectsBox(in ray, in box, out float bd, out var bp));
             Assert.AreEqual(0f, bd, 0.0001f);
             Assert.AreEqual(new Vector3(0f, 0f, -1f), bp);
 
             var circleCenter = Vector3.Zero;
             var circleNormal = Vector3.UnitZ;
-            Assert.IsTrue(Collision.RayIntersectsCircle3D(ref ray, ref circleCenter, ref circleNormal, 1f, out float cd, out var cp));
+            Assert.IsTrue(Collision.RayIntersectsCircle3D(in ray, in circleCenter, in circleNormal, 1f, out float cd, out var cp));
             Assert.AreEqual(1f, cd, 0.0001f);
             Assert.AreEqual(Vector3.Zero, cp);
         }
@@ -800,43 +800,43 @@ namespace Engine.MathematicsTests
         public void CollisionSegmentAndPointContainmentFamilies()
         {
             var box = new BoundingBox(new Vector3(-1f), new Vector3(1f)); var boxPoint = Vector3.Zero; var outsidePoint = new Vector3(2f, 0f, 0f); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f));
-            Assert.IsTrue(Collision.SegmentIntersectsBox(ref segment, ref box, out float bd, out var bp)); Assert.AreEqual(1f, bd, 0.0001f); Assert.AreEqual(new Vector3(-1f, 0f, 0f), bp);
-            Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsPoint(ref box, ref boxPoint)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsPoint(ref box, ref outsidePoint));
-            var sphere = new BoundingSphere(Vector3.Zero, 1f); var spherePoint = Vector3.Zero; Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsPoint(ref sphere, ref spherePoint)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsPoint(ref sphere, ref outsidePoint));
+            Assert.IsTrue(Collision.SegmentIntersectsBox(in segment, in box, out float bd, out var bp)); Assert.AreEqual(1f, bd, 0.0001f); Assert.AreEqual(new Vector3(-1f, 0f, 0f), bp);
+            Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsPoint(in box, in boxPoint)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsPoint(in box, in outsidePoint));
+            var sphere = new BoundingSphere(Vector3.Zero, 1f); var spherePoint = Vector3.Zero; Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsPoint(in sphere, in spherePoint)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsPoint(in sphere, in outsidePoint));
         }
 
-        [TestMethod] public void Collision_Overload_004_ClosestPointPointTriangle() { var p = new Vector3(0.5f, 0.5f, 2f); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Collision.ClosestPointPointTriangle(ref p, ref a, ref b, ref c, out var q); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
-        [TestMethod] public void Collision_Overload_005_ClosestPointPlanePoint() { var plane = new Plane(Vector3.UnitY, 0f); var p = new Vector3(2f, 3f, -1f); Collision.ClosestPointPlanePoint(ref plane, ref p, out var q); AssertVector(new Vector3(2f, 0f, -1f), q); }
-        [TestMethod] public void Collision_Overload_006_ClosestPointBoxPoint() { var box = CoverageBox(); var p = new Vector3(2f, 0f, 0f); Collision.ClosestPointBoxPoint(ref box, ref p, out var q); AssertVector(Vector3.UnitX, q); }
-        [TestMethod] public void Collision_Overload_007_ClosestPointSpherePoint() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var p = new Vector3(3f, 0f, 0f); Collision.ClosestPointSpherePoint(ref sphere, ref p, out var q); AssertVector(Vector3.UnitX, q); }
-        [TestMethod] public void Collision_Overload_008_ClosestPointSphereSphere() { var a = new BoundingSphere(Vector3.Zero, 1f); var b = new BoundingSphere(new Vector3(4f, 0f, 0f), 2f); Collision.ClosestPointSphereSphere(ref a, ref b, out var q); AssertVector(Vector3.UnitX, q); }
-        [TestMethod] public void Collision_Overload_009_ClosestPointInRay() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var p = new Vector3(0.5f, 2f, 0f); Collision.ClosestPointInRay(ref ray, ref p, out var q); AssertVector(new Vector3(0.5f, 0f, 0f), q); }
-        [TestMethod] public void Collision_Overload_010_ClosestPointInRay() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var p = new Vector3(0.5f, 2f, 0f); Collision.ClosestPointInRay(ref ray, ref p, out float d, out var q); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0f, 0f), q); }
-        [TestMethod] public void Collision_Overload_011_ClosestPointInSegment() { var a = new Vector3(-1f, 0f, 0f); var b = Vector3.UnitX; var p = new Vector3(0f, 2f, 0f); Collision.ClosestPointInSegment(ref a, ref b, ref p, out var q); AssertVector(Vector3.Zero, q); }
+        [TestMethod] public void Collision_Overload_004_ClosestPointPointTriangle() { var p = new Vector3(0.5f, 0.5f, 2f); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Collision.ClosestPointPointTriangle(in p, in a, in b, in c, out var q); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
+        [TestMethod] public void Collision_Overload_005_ClosestPointPlanePoint() { var plane = new Plane(Vector3.UnitY, 0f); var p = new Vector3(2f, 3f, -1f); Collision.ClosestPointPlanePoint(in plane, in p, out var q); AssertVector(new Vector3(2f, 0f, -1f), q); }
+        [TestMethod] public void Collision_Overload_006_ClosestPointBoxPoint() { var box = CoverageBox(); var p = new Vector3(2f, 0f, 0f); Collision.ClosestPointBoxPoint(in box, in p, out var q); AssertVector(Vector3.UnitX, q); }
+        [TestMethod] public void Collision_Overload_007_ClosestPointSpherePoint() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var p = new Vector3(3f, 0f, 0f); Collision.ClosestPointSpherePoint(in sphere, in p, out var q); AssertVector(Vector3.UnitX, q); }
+        [TestMethod] public void Collision_Overload_008_ClosestPointSphereSphere() { var a = new BoundingSphere(Vector3.Zero, 1f); var b = new BoundingSphere(new Vector3(4f, 0f, 0f), 2f); Collision.ClosestPointSphereSphere(in a, in b, out var q); AssertVector(Vector3.UnitX, q); }
+        [TestMethod] public void Collision_Overload_009_ClosestPointInRay() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var p = new Vector3(0.5f, 2f, 0f); Collision.ClosestPointInRay(in ray, in p, out var q); AssertVector(new Vector3(0.5f, 0f, 0f), q); }
+        [TestMethod] public void Collision_Overload_010_ClosestPointInRay() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var p = new Vector3(0.5f, 2f, 0f); Collision.ClosestPointInRay(in ray, in p, out float d, out var q); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0f, 0f), q); }
+        [TestMethod] public void Collision_Overload_011_ClosestPointInSegment() { var a = new Vector3(-1f, 0f, 0f); var b = Vector3.UnitX; var p = new Vector3(0f, 2f, 0f); Collision.ClosestPointInSegment(in a, in b, in p, out var q); AssertVector(Vector3.Zero, q); }
         [TestMethod]
         public void Collision_Overload_012_ClosestPointInSegment()
         {
             var a = new Vector3(-1f, 0f, 0f);
             var b = Vector3.UnitX;
             var p = new Vector3(0f, 2f, 0f);
-            Collision.ClosestPointInSegment(ref a, ref b, ref p, out float t, out var q);
+            Collision.ClosestPointInSegment(in a, in b, in p, out float t, out var q);
             Assert.AreEqual(0.5f, t, 1e-5f);
             AssertVector(Vector3.Zero, q);
         }
-        [TestMethod] public void Collision_Overload_013_ClosestPointInSegment() { var segment = new Segment(new Vector3(-1f, 0f, 0f), Vector3.UnitX); var p = new Vector3(0f, 2f, 0f); Collision.ClosestPointInSegment(ref segment, ref p, out var q); AssertVector(Vector3.Zero, q); }
-        [TestMethod] public void Collision_Overload_014_ClosestPointInSegment() { var segment = new Segment(new Vector3(-1f, 0f, 0f), Vector3.UnitX); var p = new Vector3(0f, 2f, 0f); Collision.ClosestPointInSegment(ref segment, ref p, out float t, out var q); Assert.AreEqual(0.5f, t, 1e-5f); AssertVector(Vector3.Zero, q); }
-        [TestMethod] public void Collision_Overload_015_ClosestPointInBox() { var box = CoverageBox(); var p = new Vector3(2f, 0f, 0f); Collision.ClosestPointInBox(ref p, ref box, out var q); AssertVector(Vector3.UnitX, q); }
-        [TestMethod] public void Collision_Overload_016_ClosestPointInBox() { var obb = new OrientedBoundingBox(new Vector3(-1f), Vector3.One); var p = new Vector3(2f, 0f, 0f); Collision.ClosestPointInBox(ref p, ref obb, out var q); AssertVector(Vector3.UnitX, q); }
-        [TestMethod] public void Collision_Overload_017_ClosestPointInBox() { var p = new Vector3(2f, 0f, 0f); var center = Vector3.Zero; var extents = Vector3.One; var transform = Matrix4x4.Identity; Collision.ClosestPointInBox(ref p, ref center, ref extents, ref transform, out var q); AssertVector(Vector3.UnitX, q); }
-        [TestMethod] public void Collision_Overload_018_ClosestPointInTriangle() { var tri = CoverageTriangle(); var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInTriangle(ref p, ref tri, out var q); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
-        [TestMethod] public void Collision_Overload_019_ClosestPointInTriangle() { var tri = CoverageTriangle(); var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInTriangle(ref p, ref tri, out float d, out var q); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
-        [TestMethod] public void Collision_Overload_020_ClosestPointInMesh() { var tri = CoverageTriangle(); Triangle[] mesh = [tri]; var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInMesh(ref p, mesh, out var closest, out var q); Assert.AreEqual(tri, closest); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
-        [TestMethod] public void Collision_Overload_021_ClosestPointInMesh() { var tri = CoverageTriangle(); Triangle[] mesh = [tri]; var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInMesh(ref p, mesh, out var closest, out float d, out var q); Assert.AreEqual(tri, closest); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
-        [TestMethod] public void Collision_Overload_022_DistancePlanePoint() { var plane = new Plane(Vector3.UnitY, 0f); var p = new Vector3(0f, 2f, 0f); Assert.AreEqual(2f, Collision.DistancePlanePoint(ref plane, ref p), 1e-5f); }
-        [TestMethod] public void Collision_Overload_023_DistanceBoxPoint() { var box = CoverageBox(); var p = new Vector3(3f, 0f, 0f); Assert.AreEqual(2f, Collision.DistanceBoxPoint(ref box, ref p), 1e-5f); }
-        [TestMethod] public void Collision_Overload_024_DistanceBoxBox() { var a = CoverageBox(); var b = new BoundingBox(new Vector3(3f, -1f, -1f), new Vector3(5f, 1f, 1f)); Assert.AreEqual(2f, Collision.DistanceBoxBox(ref a, ref b), 1e-5f); }
-        [TestMethod] public void Collision_Overload_025_DistanceSpherePoint() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var p = new Vector3(3f, 0f, 0f); Assert.AreEqual(2f, Collision.DistanceSpherePoint(ref sphere, ref p), 1e-5f); }
-        [TestMethod] public void Collision_Overload_026_DistanceSphereSphere() { var a = new BoundingSphere(Vector3.Zero, 1f); var b = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f); Assert.AreEqual(2f, Collision.DistanceSphereSphere(ref a, ref b), 1e-5f); }
+        [TestMethod] public void Collision_Overload_013_ClosestPointInSegment() { var segment = new Segment(new Vector3(-1f, 0f, 0f), Vector3.UnitX); var p = new Vector3(0f, 2f, 0f); Collision.ClosestPointInSegment(in segment, in p, out var q); AssertVector(Vector3.Zero, q); }
+        [TestMethod] public void Collision_Overload_014_ClosestPointInSegment() { var segment = new Segment(new Vector3(-1f, 0f, 0f), Vector3.UnitX); var p = new Vector3(0f, 2f, 0f); Collision.ClosestPointInSegment(in segment, in p, out float t, out var q); Assert.AreEqual(0.5f, t, 1e-5f); AssertVector(Vector3.Zero, q); }
+        [TestMethod] public void Collision_Overload_015_ClosestPointInBox() { var box = CoverageBox(); var p = new Vector3(2f, 0f, 0f); Collision.ClosestPointInBox(in p, in box, out var q); AssertVector(Vector3.UnitX, q); }
+        [TestMethod] public void Collision_Overload_016_ClosestPointInBox() { var obb = new OrientedBoundingBox(new Vector3(-1f), Vector3.One); var p = new Vector3(2f, 0f, 0f); Collision.ClosestPointInBox(in p, in obb, out var q); AssertVector(Vector3.UnitX, q); }
+        [TestMethod] public void Collision_Overload_017_ClosestPointInBox() { var p = new Vector3(2f, 0f, 0f); var center = Vector3.Zero; var extents = Vector3.One; var transform = Matrix4x4.Identity; Collision.ClosestPointInBox(in p, in center, in extents, in transform, out var q); AssertVector(Vector3.UnitX, q); }
+        [TestMethod] public void Collision_Overload_018_ClosestPointInTriangle() { var tri = CoverageTriangle(); var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInTriangle(in p, in tri, out var q); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
+        [TestMethod] public void Collision_Overload_019_ClosestPointInTriangle() { var tri = CoverageTriangle(); var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInTriangle(in p, in tri, out float d, out var q); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
+        [TestMethod] public void Collision_Overload_020_ClosestPointInMesh() { var tri = CoverageTriangle(); Triangle[] mesh = [tri]; var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInMesh(in p, mesh, out var closest, out var q); Assert.AreEqual(tri, closest); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
+        [TestMethod] public void Collision_Overload_021_ClosestPointInMesh() { var tri = CoverageTriangle(); Triangle[] mesh = [tri]; var p = new Vector3(0.5f, 0.5f, 2f); Collision.ClosestPointInMesh(in p, mesh, out var closest, out float d, out var q); Assert.AreEqual(tri, closest); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), q); }
+        [TestMethod] public void Collision_Overload_022_DistancePlanePoint() { var plane = new Plane(Vector3.UnitY, 0f); var p = new Vector3(0f, 2f, 0f); Assert.AreEqual(2f, Collision.DistancePlanePoint(in plane, in p), 1e-5f); }
+        [TestMethod] public void Collision_Overload_023_DistanceBoxPoint() { var box = CoverageBox(); var p = new Vector3(3f, 0f, 0f); Assert.AreEqual(2f, Collision.DistanceBoxPoint(in box, in p), 1e-5f); }
+        [TestMethod] public void Collision_Overload_024_DistanceBoxBox() { var a = CoverageBox(); var b = new BoundingBox(new Vector3(3f, -1f, -1f), new Vector3(5f, 1f, 1f)); Assert.AreEqual(2f, Collision.DistanceBoxBox(in a, in b), 1e-5f); }
+        [TestMethod] public void Collision_Overload_025_DistanceSpherePoint() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var p = new Vector3(3f, 0f, 0f); Assert.AreEqual(2f, Collision.DistanceSpherePoint(in sphere, in p), 1e-5f); }
+        [TestMethod] public void Collision_Overload_026_DistanceSphereSphere() { var a = new BoundingSphere(Vector3.Zero, 1f); var b = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f); Assert.AreEqual(2f, Collision.DistanceSphereSphere(in a, in b), 1e-5f); }
 
         [TestMethod]
         public void Collision_Overload_027_RayIntersectsPoint()
@@ -844,28 +844,28 @@ namespace Engine.MathematicsTests
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var hit = new Vector3(2f, 0f, 0f);
             var miss = new Vector3(0f, 2f, 0f);
-            Assert.IsTrue(Collision.RayIntersectsPoint(ref ray, ref hit));
-            Assert.IsFalse(Collision.RayIntersectsPoint(ref ray, ref miss));
+            Assert.IsTrue(Collision.RayIntersectsPoint(in ray, in hit));
+            Assert.IsFalse(Collision.RayIntersectsPoint(in ray, in miss));
             AssertNegativeRayOverloads();
         }
-        [TestMethod] public void Collision_Overload_028_RayIntersectsRay() { var a = new Ray(Vector3.Zero, Vector3.UnitX); var b = new Ray(Vector3.Zero, Vector3.UnitY); Assert.IsTrue(Collision.RayIntersectsRay(ref a, ref b, out var p)); AssertVector(Vector3.Zero, p); }
-        [TestMethod] public void Collision_Overload_029_RayIntersectsRay() { var p1 = Vector3.Zero; var d1 = Vector3.UnitX; var p2 = Vector3.Zero; var d2 = Vector3.UnitY; Assert.IsTrue(Collision.RayIntersectsRay(ref p1, ref d1, ref p2, ref d2, out var p)); AssertVector(Vector3.Zero, p); }
-        [TestMethod] public void Collision_Overload_030_RayIntersectsSegment() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(ref ray, ref segment, out var p)); AssertVector(new Vector3(2f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_031_RayIntersectsSegment() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(ref ray, ref segment, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(2f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_032_RayIntersectsSegment() { var rp = Vector3.Zero; var rd = Vector3.UnitX; var sp = new Vector3(2f, -1f, 0f); var sd = new Vector3(0f, 2f, 0f); var len = 2f; Assert.IsTrue(Collision.RayIntersectsSegment(ref rp, ref rd, ref sp, ref sd, ref len, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(2f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_033_RayIntersectsSegment() { var ray = new PickingRay(new Ray(Vector3.Zero, Vector3.UnitX)); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(ref ray, ref segment, out var p)); AssertVector(new Vector3(2f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_034_RayIntersectsSegment() { var ray = new PickingRay(new Ray(Vector3.Zero, Vector3.UnitX)); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(ref ray, ref segment, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(2f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_028_RayIntersectsRay() { var a = new Ray(Vector3.Zero, Vector3.UnitX); var b = new Ray(Vector3.Zero, Vector3.UnitY); Assert.IsTrue(Collision.RayIntersectsRay(in a, in b, out var p)); AssertVector(Vector3.Zero, p); }
+        [TestMethod] public void Collision_Overload_029_RayIntersectsRay() { var p1 = Vector3.Zero; var d1 = Vector3.UnitX; var p2 = Vector3.Zero; var d2 = Vector3.UnitY; Assert.IsTrue(Collision.RayIntersectsRay(in p1, in d1, in p2, in d2, out var p)); AssertVector(Vector3.Zero, p); }
+        [TestMethod] public void Collision_Overload_030_RayIntersectsSegment() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(in ray, in segment, out var p)); AssertVector(new Vector3(2f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_031_RayIntersectsSegment() { var ray = new Ray(Vector3.Zero, Vector3.UnitX); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(in ray, in segment, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(2f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_032_RayIntersectsSegment() { var rp = Vector3.Zero; var rd = Vector3.UnitX; var sp = new Vector3(2f, -1f, 0f); var sd = new Vector3(0f, 2f, 0f); var len = 2f; Assert.IsTrue(Collision.RayIntersectsSegment(in rp, in rd, in sp, in sd, in len, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(2f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_033_RayIntersectsSegment() { var ray = new PickingRay(new Ray(Vector3.Zero, Vector3.UnitX)); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(in ray, in segment, out var p)); AssertVector(new Vector3(2f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_034_RayIntersectsSegment() { var ray = new PickingRay(new Ray(Vector3.Zero, Vector3.UnitX)); var segment = new Segment(new Vector3(2f, -1f, 0f), new Vector3(2f, 1f, 0f)); Assert.IsTrue(Collision.RayIntersectsSegment(in ray, in segment, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(2f, 0f, 0f), p); }
         [TestMethod]
         public void Collision_Overload_035_RayIntersectsPlane()
         {
             var p = Vector3.Zero;
             var d = Vector3.UnitX;
             var plane = new Plane(Vector3.UnitX, 2f);
-            Assert.IsTrue(Collision.RayIntersectsPlane(ref p, ref d, ref plane, out float t));
+            Assert.IsTrue(Collision.RayIntersectsPlane(in p, in d, in plane, out float t));
             Assert.AreEqual(2f, t, 1e-5f);
 
             plane = new Plane(Vector3.UnitX, -2f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref p, ref d, ref plane, out t));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in p, in d, in plane, out t));
             Assert.AreEqual(float.MaxValue, t, 1e-5f);
         }
         [TestMethod]
@@ -874,12 +874,12 @@ namespace Engine.MathematicsTests
             var p = Vector3.Zero;
             var d = Vector3.UnitX;
             var plane = new Plane(Vector3.UnitX, 2f);
-            Assert.IsTrue(Collision.RayIntersectsPlane(ref p, ref d, ref plane, out float t, out var hit));
+            Assert.IsTrue(Collision.RayIntersectsPlane(in p, in d, in plane, out float t, out var hit));
             Assert.AreEqual(2f, t, 1e-5f);
             AssertVector(new Vector3(2f, 0f, 0f), hit);
 
             plane = new Plane(Vector3.UnitX, -2f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref p, ref d, ref plane, out t, out hit));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in p, in d, in plane, out t, out hit));
             Assert.AreEqual(float.MaxValue, t, 1e-5f);
             AssertVector(new Vector3(0f, 0f, 0f), hit);
         }
@@ -888,11 +888,11 @@ namespace Engine.MathematicsTests
         {
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var plane = new Plane(Vector3.UnitX, 2f);
-            Assert.IsTrue(Collision.RayIntersectsPlane(ref ray, ref plane, out float t));
+            Assert.IsTrue(Collision.RayIntersectsPlane(in ray, in plane, out float t));
             Assert.AreEqual(2f, t, 1e-5f);
 
             plane = new Plane(Vector3.UnitX, -2f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref ray, ref plane, out t));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in ray, in plane, out t));
             Assert.AreEqual(float.MaxValue, t, 1e-5f);
         }
         [TestMethod]
@@ -900,72 +900,72 @@ namespace Engine.MathematicsTests
         {
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var plane = new Plane(Vector3.UnitX, 2f);
-            Assert.IsTrue(Collision.RayIntersectsPlane(ref ray, ref plane, out float t, out var hit));
+            Assert.IsTrue(Collision.RayIntersectsPlane(in ray, in plane, out float t, out var hit));
             Assert.AreEqual(2f, t, 1e-5f);
             AssertVector(new Vector3(2f, 0f, 0f), hit);
 
             plane = new Plane(Vector3.UnitX, -2f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref ray, ref plane, out t, out hit));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in ray, in plane, out t, out hit));
             Assert.AreEqual(float.MaxValue, t, 1e-5f);
             AssertVector(new Vector3(0f, 0f, 0f), hit);
         }
 
-        [TestMethod] public void Collision_Overload_039_RayIntersectsTriangle() { var rp = new Vector3(0.5f, 0.5f, 2f); var rd = -Vector3.UnitZ; var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(ref rp, ref rd, ref a, ref b, ref c, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_040_RayIntersectsTriangle() { var rp = new Vector3(0.5f, 0.5f, 2f); var rd = -Vector3.UnitZ; var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(ref rp, ref rd, ref a, ref b, ref c, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
-        [TestMethod] public void Collision_Overload_041_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref a, ref b, ref c, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_042_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref a, ref b, ref c, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
-        [TestMethod] public void Collision_Overload_043_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref tri, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_044_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref tri, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
-        [TestMethod] public void Collision_Overload_045_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref a, ref b, ref c, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_046_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref a, ref b, ref c, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
-        [TestMethod] public void Collision_Overload_047_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref tri, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_048_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(ref ray, ref tri, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
+        [TestMethod] public void Collision_Overload_039_RayIntersectsTriangle() { var rp = new Vector3(0.5f, 0.5f, 2f); var rd = -Vector3.UnitZ; var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(in rp, in rd, in a, in b, in c, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_040_RayIntersectsTriangle() { var rp = new Vector3(0.5f, 0.5f, 2f); var rd = -Vector3.UnitZ; var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(in rp, in rd, in a, in b, in c, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
+        [TestMethod] public void Collision_Overload_041_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in a, in b, in c, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_042_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in a, in b, in c, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
+        [TestMethod] public void Collision_Overload_043_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in tri, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_044_RayIntersectsTriangle() { var ray = new Ray(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in tri, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
+        [TestMethod] public void Collision_Overload_045_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in a, in b, in c, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_046_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var a = Vector3.Zero; var b = new Vector3(2f, 0f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in a, in b, in c, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
+        [TestMethod] public void Collision_Overload_047_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in tri, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_048_RayIntersectsTriangle() { var ray = new PickingRay(new Vector3(0.5f, 0.5f, 2f), -Vector3.UnitZ); var tri = CoverageTriangle(); Assert.IsTrue(Collision.RayIntersectsTriangle(in ray, in tri, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
 
-        [TestMethod] public void Collision_Overload_049_RayIntersectsBox() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(ref rp, ref rd, ref box, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_050_RayIntersectsBox() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(ref rp, ref rd, ref box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_051_RayIntersectsBox() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(ref ray, ref box, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_052_RayIntersectsBox() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(ref ray, ref box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_053_RayIntersectsBox() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(ref ray, ref box, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_054_RayIntersectsBox() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(ref ray, ref box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_055_RayIntersectsSphere() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(ref rp, ref rd, ref sphere, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_056_RayIntersectsSphere() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(ref rp, ref rd, ref sphere, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_057_RayIntersectsSphere() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(ref ray, ref sphere, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_058_RayIntersectsSphere() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(ref ray, ref sphere, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_059_RayIntersectsSphere() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(ref ray, ref sphere, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_060_RayIntersectsSphere() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(ref ray, ref sphere, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_061_RayIntersectsFrustum() { var pos = new Vector3(-2f, 0f, 0f); var dir = Vector3.UnitX; var f = CoverageFrustum(); Assert.IsTrue(Collision.RayIntersectsFrustum(ref pos, ref dir, ref f, out float? entering, out float? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); Assert.AreEqual(1f, entering.Value, 1e-4f); Assert.AreEqual(3f, exiting.Value, 1e-4f); }
-        [TestMethod] public void Collision_Overload_062_RayIntersectsFrustum() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var f = CoverageFrustum(); Assert.IsTrue(Collision.RayIntersectsFrustum(ref ray, ref f, out float? entering, out float? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); Assert.AreEqual(1f, entering.Value, 1e-4f); Assert.AreEqual(3f, exiting.Value, 1e-4f); }
-        [TestMethod] public void Collision_Overload_063_RayIntersectsCircle3D() { var ray = new Ray(new Vector3(0f, 0f, -2f), Vector3.UnitZ); var center = Vector3.Zero; var normal = Vector3.UnitZ; Assert.IsTrue(Collision.RayIntersectsCircle3D(ref ray, ref center, ref normal, 3f, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(Vector3.Zero, p); }
+        [TestMethod] public void Collision_Overload_049_RayIntersectsBox() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(in rp, in rd, in box, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_050_RayIntersectsBox() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(in rp, in rd, in box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_051_RayIntersectsBox() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(in ray, in box, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_052_RayIntersectsBox() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(in ray, in box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_053_RayIntersectsBox() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(in ray, in box, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_054_RayIntersectsBox() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var box = CoverageBox(); Assert.IsTrue(Collision.RayIntersectsBox(in ray, in box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_055_RayIntersectsSphere() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(in rp, in rd, in sphere, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_056_RayIntersectsSphere() { var rp = new Vector3(-2f, 0f, 0f); var rd = Vector3.UnitX; var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(in rp, in rd, in sphere, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_057_RayIntersectsSphere() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(in ray, in sphere, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_058_RayIntersectsSphere() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(in ray, in sphere, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_059_RayIntersectsSphere() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(in ray, in sphere, out float d)); Assert.AreEqual(1f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_060_RayIntersectsSphere() { var ray = new PickingRay(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.IsTrue(Collision.RayIntersectsSphere(in ray, in sphere, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_061_RayIntersectsFrustum() { var pos = new Vector3(-2f, 0f, 0f); var dir = Vector3.UnitX; var f = CoverageFrustum(); Assert.IsTrue(Collision.RayIntersectsFrustum(in pos, in dir, in f, out float? entering, out float? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); Assert.AreEqual(1f, entering.Value, 1e-4f); Assert.AreEqual(3f, exiting.Value, 1e-4f); }
+        [TestMethod] public void Collision_Overload_062_RayIntersectsFrustum() { var ray = new Ray(new Vector3(-2f, 0f, 0f), Vector3.UnitX); var f = CoverageFrustum(); Assert.IsTrue(Collision.RayIntersectsFrustum(in ray, in f, out float? entering, out float? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); Assert.AreEqual(1f, entering.Value, 1e-4f); Assert.AreEqual(3f, exiting.Value, 1e-4f); }
+        [TestMethod] public void Collision_Overload_063_RayIntersectsCircle3D() { var ray = new Ray(new Vector3(0f, 0f, -2f), Vector3.UnitZ); var center = Vector3.Zero; var normal = Vector3.UnitZ; Assert.IsTrue(Collision.RayIntersectsCircle3D(in ray, in center, in normal, 3f, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(Vector3.Zero, p); }
 
         [TestMethod]
         public void Collision_Overload_064_SegmentIntersectsBox()
         {
             var box = CoverageBox();
             var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f));
-            Assert.IsTrue(Collision.SegmentIntersectsBox(ref segment, ref box, out float d));
+            Assert.IsTrue(Collision.SegmentIntersectsBox(in segment, in box, out float d));
             Assert.AreEqual(1f, d, 1e-5f);
         }
-        [TestMethod] public void Collision_Overload_065_SegmentIntersectsBox() { var box = CoverageBox(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.SegmentIntersectsBox(ref segment, ref box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_066_SegmentIntersectsTriangle() { var tri = CoverageTriangle(); var segment = new Segment(new Vector3(0.5f, 0.5f, 2f), new Vector3(0.5f, 0.5f, -2f)); Assert.IsTrue(Collision.SegmentIntersectsTriangle(ref segment, ref tri, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
-        [TestMethod] public void Collision_Overload_067_SegmentIntersectsTriangle() { var tri = CoverageTriangle(); var segment = new Segment(new Vector3(0.5f, 0.5f, 2f), new Vector3(0.5f, 0.5f, -2f)); Assert.IsTrue(Collision.SegmentIntersectsTriangle(ref segment, ref tri, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
+        [TestMethod] public void Collision_Overload_065_SegmentIntersectsBox() { var box = CoverageBox(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.SegmentIntersectsBox(in segment, in box, out float d, out var p)); Assert.AreEqual(1f, d, 1e-5f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_066_SegmentIntersectsTriangle() { var tri = CoverageTriangle(); var segment = new Segment(new Vector3(0.5f, 0.5f, 2f), new Vector3(0.5f, 0.5f, -2f)); Assert.IsTrue(Collision.SegmentIntersectsTriangle(in segment, in tri, out float d)); Assert.AreEqual(2f, d, 1e-5f); }
+        [TestMethod] public void Collision_Overload_067_SegmentIntersectsTriangle() { var tri = CoverageTriangle(); var segment = new Segment(new Vector3(0.5f, 0.5f, 2f), new Vector3(0.5f, 0.5f, -2f)); Assert.IsTrue(Collision.SegmentIntersectsTriangle(in segment, in tri, out float d, out var p)); Assert.AreEqual(2f, d, 1e-5f); AssertVector(new Vector3(0.5f, 0.5f, 0f), p); }
 
-        [TestMethod] public void Collision_Overload_073_PlaneIntersectsPoint() { var plane = new Plane(Vector3.UnitY, 0f); var front = new Vector3(0f, 2f, 0f); var back = new Vector3(0f, -2f, 0f); var on = Vector3.Zero; Assert.AreEqual(PlaneIntersectionType.Front, Collision.PlaneIntersectsPoint(ref plane, ref front)); Assert.AreEqual(PlaneIntersectionType.Back, Collision.PlaneIntersectsPoint(ref plane, ref back)); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsPoint(ref plane, ref on)); }
-        [TestMethod] public void Collision_Overload_074_PlaneIntersectsPoints() { var plane = new Plane(Vector3.UnitY, 0f); Assert.AreEqual(PlaneIntersectionType.Front, Collision.PlaneIntersectsPoints(ref plane, [new Vector3(0f, 1f, 0f), new Vector3(0f, 2f, 0f)])); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsPoints(ref plane, [new Vector3(0f, -1f, 0f), new Vector3(0f, 1f, 0f)])); }
-        [TestMethod] public void Collision_Overload_075_PlaneIntersectsPlane() { var x = new Plane(Vector3.UnitX, 0f); var y = new Plane(Vector3.UnitY, 0f); var parallel = new Plane(Vector3.UnitX, -2f); Assert.IsTrue(Collision.PlaneIntersectsPlane(ref x, ref y)); Assert.IsFalse(Collision.PlaneIntersectsPlane(ref x, ref parallel)); }
+        [TestMethod] public void Collision_Overload_073_PlaneIntersectsPoint() { var plane = new Plane(Vector3.UnitY, 0f); var front = new Vector3(0f, 2f, 0f); var back = new Vector3(0f, -2f, 0f); var on = Vector3.Zero; Assert.AreEqual(PlaneIntersectionType.Front, Collision.PlaneIntersectsPoint(in plane, in front)); Assert.AreEqual(PlaneIntersectionType.Back, Collision.PlaneIntersectsPoint(in plane, in back)); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsPoint(in plane, in on)); }
+        [TestMethod] public void Collision_Overload_074_PlaneIntersectsPoints() { var plane = new Plane(Vector3.UnitY, 0f); Assert.AreEqual(PlaneIntersectionType.Front, Collision.PlaneIntersectsPoints(in plane, [new Vector3(0f, 1f, 0f), new Vector3(0f, 2f, 0f)])); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsPoints(in plane, [new Vector3(0f, -1f, 0f), new Vector3(0f, 1f, 0f)])); }
+        [TestMethod] public void Collision_Overload_075_PlaneIntersectsPlane() { var x = new Plane(Vector3.UnitX, 0f); var y = new Plane(Vector3.UnitY, 0f); var parallel = new Plane(Vector3.UnitX, -2f); Assert.IsTrue(Collision.PlaneIntersectsPlane(in x, in y)); Assert.IsFalse(Collision.PlaneIntersectsPlane(in x, in parallel)); }
         [TestMethod]
         public void Collision_Overload_076_PlaneIntersectsPlane()
         {
             var x = new Plane(Vector3.UnitX, 0f);
             var y = new Plane(Vector3.UnitY, 0f);
-            Assert.IsTrue(Collision.PlaneIntersectsPlane(ref x, ref y, out var line));
+            Assert.IsTrue(Collision.PlaneIntersectsPlane(in x, in y, out var line));
             AssertVector(Vector3.Zero, line.Position);
             Assert.AreEqual(1f, line.Direction.Length(), 1e-5f);
         }
-        [TestMethod] public void Collision_Overload_077_PlaneIntersectsTriangle() { var plane = new Plane(Vector3.UnitY, 0f); var a = new Vector3(0f, 1f, 0f); var b = new Vector3(2f, 1f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.AreEqual(PlaneIntersectionType.Front, Collision.PlaneIntersectsTriangle(ref plane, ref a, ref b, ref c)); var tri = CoverageTriangle(); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsTriangle(ref plane, ref tri.Point1, ref tri.Point2, ref tri.Point3)); }
-        [TestMethod] public void Collision_Overload_078_PlaneIntersectsBox() { var plane = new Plane(Vector3.UnitX, 0f); var box = CoverageBox(); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsBox(ref plane, ref box)); }
-        [TestMethod] public void Collision_Overload_079_PlaneIntersectsSphere() { var plane = new Plane(Vector3.UnitY, 0f); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsSphere(ref plane, ref sphere)); }
-        [TestMethod] public void Collision_Overload_080_PlaneIntersectsCylinder() { var cylinder = new BoundingCylinder(Vector3.Zero, 0.5f, 2f); var plane = new Plane(Vector3.UnitY, 0f); Assert.IsTrue(Collision.PlaneIntersectsCylinder(ref cylinder, ref plane)); }
-        [TestMethod] public void Collision_Overload_081_PlaneIntersectsCapsule() { var capsule = new BoundingCapsule(Vector3.Zero, 0.5f, 2f); var plane = new Plane(Vector3.UnitY, 0f); Assert.IsTrue(Collision.PlaneIntersectsCapsule(ref capsule, ref plane)); }
+        [TestMethod] public void Collision_Overload_077_PlaneIntersectsTriangle() { var plane = new Plane(Vector3.UnitY, 0f); var a = new Vector3(0f, 1f, 0f); var b = new Vector3(2f, 1f, 0f); var c = new Vector3(0f, 2f, 0f); Assert.AreEqual(PlaneIntersectionType.Front, Collision.PlaneIntersectsTriangle(in plane, in a, in b, in c)); var tri = CoverageTriangle(); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsTriangle(in plane, in tri.Point1, in tri.Point2, in tri.Point3)); }
+        [TestMethod] public void Collision_Overload_078_PlaneIntersectsBox() { var plane = new Plane(Vector3.UnitX, 0f); var box = CoverageBox(); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsBox(in plane, in box)); }
+        [TestMethod] public void Collision_Overload_079_PlaneIntersectsSphere() { var plane = new Plane(Vector3.UnitY, 0f); var sphere = new BoundingSphere(Vector3.Zero, 1f); Assert.AreEqual(PlaneIntersectionType.Intersecting, Collision.PlaneIntersectsSphere(in plane, in sphere)); }
+        [TestMethod] public void Collision_Overload_080_PlaneIntersectsCylinder() { var cylinder = new BoundingCylinder(Vector3.Zero, 0.5f, 2f); var plane = new Plane(Vector3.UnitY, 0f); Assert.IsTrue(Collision.PlaneIntersectsCylinder(in cylinder, in plane)); }
+        [TestMethod] public void Collision_Overload_081_PlaneIntersectsCapsule() { var capsule = new BoundingCapsule(Vector3.Zero, 0.5f, 2f); var plane = new Plane(Vector3.UnitY, 0f); Assert.IsTrue(Collision.PlaneIntersectsCapsule(in capsule, in plane)); }
         [TestMethod]
         public void Collision_Overload_082_PlanesIntersectsPoint()
         {
@@ -973,14 +973,14 @@ namespace Engine.MathematicsTests
             var y = new Plane(Vector3.UnitY, -2f);
             var z = new Plane(Vector3.UnitZ, -3f);
 
-            Collision.PlanesIntersectsPoint(ref x, ref y, ref z, out var p);
+            Collision.PlanesIntersectsPoint(in x, in y, in z, out var p);
             AssertVector(new Vector3(-1f, -2f, -3f), p);
 
             x = new Plane(Vector3.UnitX, 1f);
             y = new Plane(Vector3.UnitY, 2f);
             z = new Plane(Vector3.UnitZ, 3f);
 
-            Collision.PlanesIntersectsPoint(ref x, ref y, ref z, out p);
+            Collision.PlanesIntersectsPoint(in x, in y, in z, out p);
             AssertVector(new Vector3(1f, 2f, 3f), p);
         }
 
@@ -988,91 +988,91 @@ namespace Engine.MathematicsTests
         [TestMethod] public void Collision_Overload_001_Intersects() { Assert.IsTrue(Collision.Intersects(i1.Object, IntersectDetectionMode.Sphere, i2.Object, IntersectDetectionMode.Sphere)); Assert.IsFalse(Collision.Intersects(i1.Object, IntersectDetectionMode.Sphere, i3.Object, IntersectDetectionMode.Sphere)); Assert.IsTrue(Collision.Intersects(i1.Object, IntersectDetectionMode.Box, i2.Object, IntersectDetectionMode.Box)); AssertNegativeShapeResultOverloads(); }
         [TestMethod] public void Collision_Overload_002_Intersects() { Assert.IsTrue(Collision.Intersects(i1.Object, IntersectDetectionMode.Sphere, sph2)); Assert.IsFalse(Collision.Intersects(i1.Object, IntersectDetectionMode.Sphere, sph3)); Assert.IsTrue(Collision.Intersects(i1.Object, IntersectDetectionMode.Mesh, mesh2)); }
         [TestMethod] public void Collision_Overload_003_Intersects() { Assert.IsTrue(Collision.Intersects(sph1, sph2)); Assert.IsFalse(Collision.Intersects(sph1, sph3)); Assert.IsTrue(Collision.Intersects(box1, box2)); }
-        [TestMethod] public void Collision_Overload_068_TriangleIntersectsPoint() { var tri = CoverageTriangle(); var inside = new Vector3(0.5f, 0.5f, 0f); var outside = new Vector3(3f, 3f, 0f); Assert.IsTrue(Collision.TriangleIntersectsPoint(ref tri, ref inside)); Assert.IsFalse(Collision.TriangleIntersectsPoint(ref tri, ref outside)); }
-        [TestMethod] public void Collision_Overload_069_TriangleIntersectsTriangle() { var a = CoverageTriangle(); var b = CoverageTriangle(); var c = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsTriangle(ref a, ref b)); Assert.IsFalse(Collision.TriangleIntersectsTriangle(ref a, ref c)); }
-        [TestMethod] public void Collision_Overload_070_TriangleIntersectsTriangle() { var a = CoverageTriangle(); var b = CoverageTriangle(); var c = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsTriangle(ref a, ref b, out var segment)); Assert.IsFalse(segment.HasValue); var crossing = new Triangle(new Vector3(0.5f, -1f, -1f), new Vector3(0.5f, 2f, -1f), new Vector3(0.5f, 0f, 1f)); Assert.IsTrue(Collision.TriangleIntersectsTriangle(ref a, ref crossing, out segment)); Assert.IsTrue(segment.HasValue); AssertSegment(new Segment(new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 1f, 0f)), segment.Value); Assert.IsFalse(Collision.TriangleIntersectsTriangle(ref a, ref c, out segment)); Assert.IsFalse(segment.HasValue); }
-        [TestMethod] public void Collision_Overload_071_TriangleIntersectsMesh() { var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsMesh(ref tri, [tri, far], out var hits)); Assert.HasCount(1, hits); Assert.AreEqual(tri, hits[0]); Assert.IsFalse(Collision.TriangleIntersectsMesh(ref far, [tri], out hits)); Assert.IsEmpty(hits); }
-        [TestMethod] public void Collision_Overload_072_TriangleIntersectsMesh() { var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsMesh(ref tri, [tri, far], out var hits, out var segments)); Assert.HasCount(1, hits); Assert.AreEqual(tri, hits[0]); Assert.IsEmpty(segments); var crossing = new Triangle(new Vector3(0.5f, -1f, -1f), new Vector3(0.5f, 2f, -1f), new Vector3(0.5f, 0f, 1f)); Assert.IsTrue(Collision.TriangleIntersectsMesh(ref tri, [crossing], out hits, out segments)); Assert.HasCount(1, hits); Assert.AreEqual(crossing, hits[0]); Assert.HasCount(1, segments); AssertSegment(new Segment(new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 1f, 0f)), segments[0]); Assert.IsFalse(Collision.TriangleIntersectsMesh(ref far, [tri], out hits, out segments)); Assert.IsEmpty(hits); Assert.IsEmpty(segments); }
+        [TestMethod] public void Collision_Overload_068_TriangleIntersectsPoint() { var tri = CoverageTriangle(); var inside = new Vector3(0.5f, 0.5f, 0f); var outside = new Vector3(3f, 3f, 0f); Assert.IsTrue(Collision.TriangleIntersectsPoint(in tri, in inside)); Assert.IsFalse(Collision.TriangleIntersectsPoint(in tri, in outside)); }
+        [TestMethod] public void Collision_Overload_069_TriangleIntersectsTriangle() { var a = CoverageTriangle(); var b = CoverageTriangle(); var c = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsTriangle(in a, in b)); Assert.IsFalse(Collision.TriangleIntersectsTriangle(in a, in c)); }
+        [TestMethod] public void Collision_Overload_070_TriangleIntersectsTriangle() { var a = CoverageTriangle(); var b = CoverageTriangle(); var c = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsTriangle(in a, in b, out var segment)); Assert.IsFalse(segment.HasValue); var crossing = new Triangle(new Vector3(0.5f, -1f, -1f), new Vector3(0.5f, 2f, -1f), new Vector3(0.5f, 0f, 1f)); Assert.IsTrue(Collision.TriangleIntersectsTriangle(in a, in crossing, out segment)); Assert.IsTrue(segment.HasValue); AssertSegment(new Segment(new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 1f, 0f)), segment.Value); Assert.IsFalse(Collision.TriangleIntersectsTriangle(in a, in c, out segment)); Assert.IsFalse(segment.HasValue); }
+        [TestMethod] public void Collision_Overload_071_TriangleIntersectsMesh() { var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsMesh(in tri, [tri, far], out var hits)); Assert.HasCount(1, hits); Assert.AreEqual(tri, hits[0]); Assert.IsFalse(Collision.TriangleIntersectsMesh(in far, [tri], out hits)); Assert.IsEmpty(hits); }
+        [TestMethod] public void Collision_Overload_072_TriangleIntersectsMesh() { var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.TriangleIntersectsMesh(in tri, [tri, far], out var hits, out var segments)); Assert.HasCount(1, hits); Assert.AreEqual(tri, hits[0]); Assert.IsEmpty(segments); var crossing = new Triangle(new Vector3(0.5f, -1f, -1f), new Vector3(0.5f, 2f, -1f), new Vector3(0.5f, 0f, 1f)); Assert.IsTrue(Collision.TriangleIntersectsMesh(in tri, [crossing], out hits, out segments)); Assert.HasCount(1, hits); Assert.AreEqual(crossing, hits[0]); Assert.HasCount(1, segments); AssertSegment(new Segment(new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 1f, 0f)), segments[0]); Assert.IsFalse(Collision.TriangleIntersectsMesh(in far, [tri], out hits, out segments)); Assert.IsEmpty(hits); Assert.IsEmpty(segments); }
 
-        [TestMethod] public void Collision_Overload_083_BoxIntersectsBox() { var a = CoverageBox(); var b = new BoundingBox(new Vector3(0.5f, -0.5f, -0.5f), new Vector3(2f, 0.5f, 0.5f)); var far = new BoundingBox(new Vector3(3f), new Vector3(4f)); Assert.IsTrue(Collision.BoxIntersectsBox(ref a, ref b)); Assert.IsFalse(Collision.BoxIntersectsBox(ref a, ref far)); }
-        [TestMethod] public void Collision_Overload_084_BoxIntersectsSphere() { var box = CoverageBox(); var near = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(3f, 0f, 0f), 0.5f); Assert.IsTrue(Collision.BoxIntersectsSphere(ref box, ref near)); Assert.IsFalse(Collision.BoxIntersectsSphere(ref box, ref far)); }
-        [TestMethod] public void Collision_Overload_085_BoxIntersectsFrustum() { var box = new BoundingBox(new Vector3(-2f), new Vector3(2f)); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); var f = CoverageFrustum(); Assert.IsTrue(Collision.BoxIntersectsFrustum(ref box, ref f)); Assert.IsFalse(Collision.BoxIntersectsFrustum(ref far, ref f)); }
-        [TestMethod] public void Collision_Overload_086_BoxIntersectsTriangle() { var box = CoverageBox(); var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.BoxIntersectsTriangle(ref box, ref tri)); Assert.IsFalse(Collision.BoxIntersectsTriangle(ref box, ref far)); }
-        [TestMethod] public void Collision_Overload_087_BoxIntersectsMesh() { var box = CoverageBox(); var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.BoxIntersectsMesh(ref box, [tri])); Assert.IsFalse(Collision.BoxIntersectsMesh(ref box, [far])); }
-        [TestMethod] public void Collision_Overload_088_BoxIntersectsPlane() { var box = CoverageBox(); var crossing = new Plane(Vector3.UnitX, 0f); var separate = new Plane(Vector3.UnitX, -3f); Assert.IsTrue(Collision.BoxIntersectsPlane(ref box, ref crossing)); Assert.IsFalse(Collision.BoxIntersectsPlane(ref box, ref separate)); }
-        [TestMethod] public void Collision_Overload_089_SphereIntersectsTriangle() { var tri = CoverageTriangle(); var hit = new BoundingSphere(new Vector3(0.5f, 0.5f, 0f), 0.25f); var miss = new BoundingSphere(new Vector3(4f, 4f, 0f), 0.25f); Assert.IsTrue(Collision.SphereIntersectsTriangle(ref hit, ref tri.Point1, ref tri.Point2, ref tri.Point3)); Assert.IsFalse(Collision.SphereIntersectsTriangle(ref miss, ref tri.Point1, ref tri.Point2, ref tri.Point3)); }
-        [TestMethod] public void Collision_Overload_090_SphereIntersectsTriangle() { var tri = CoverageTriangle(); var hit = new BoundingSphere(new Vector3(0.5f, 0.5f, 0f), 0.25f); var miss = new BoundingSphere(new Vector3(4f, 4f, 0f), 0.25f); Assert.IsTrue(Collision.SphereIntersectsTriangle(ref hit, ref tri)); Assert.IsFalse(Collision.SphereIntersectsTriangle(ref miss, ref tri)); }
-        [TestMethod] public void Collision_Overload_091_SphereIntersectsTriangle() { var tri = CoverageTriangle(); var hit = new BoundingSphere(new Vector3(0.5f, 0.5f, 1f), 1f); Assert.IsTrue(Collision.SphereIntersectsTriangle(ref hit, ref tri, out var pick)); AssertVector(new Vector3(0.5f, 0.5f, 0f), pick.Position); Assert.AreEqual(1f, pick.Distance, 1e-5f); Assert.AreEqual(tri, pick.Primitive); }
-        [TestMethod] public void Collision_Overload_092_SphereIntersectsSphere() { var a = new BoundingSphere(Vector3.Zero, 1f); var overlap = new BoundingSphere(new Vector3(1.5f, 0f, 0f), 1f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f); Assert.IsTrue(Collision.SphereIntersectsSphere(ref a, ref overlap)); Assert.IsFalse(Collision.SphereIntersectsSphere(ref a, ref far)); }
-        [TestMethod] public void Collision_Overload_093_SphereIntersectsBox() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var box = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var far = new BoundingBox(new Vector3(3f), new Vector3(4f)); Assert.IsTrue(Collision.SphereIntersectsBox(ref sphere, ref box)); Assert.IsFalse(Collision.SphereIntersectsBox(ref sphere, ref far)); }
-        [TestMethod] public void Collision_Overload_094_SphereIntersectsFrustum() { var f = CoverageFrustum(); var hit = new BoundingSphere(Vector3.Zero, 0.25f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 0.25f); Assert.IsTrue(Collision.SphereIntersectsFrustum(ref hit, ref f)); Assert.IsFalse(Collision.SphereIntersectsFrustum(ref far, ref f)); }
-        [TestMethod] public void Collision_Overload_095_SphereIntersectsPlane() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var crossing = new Plane(Vector3.UnitY, 0f); var far = new Plane(Vector3.UnitY, -3f); Assert.IsTrue(Collision.SphereIntersectsPlane(ref sphere, ref crossing)); Assert.IsFalse(Collision.SphereIntersectsPlane(ref sphere, ref far)); }
-        [TestMethod] public void Collision_Overload_096_SphereIntersectsMesh() { var tri = CoverageTriangle(); var sphere = new BoundingSphere(new Vector3(0.5f, 0.5f, 1f), 1f); Assert.IsTrue(Collision.SphereIntersectsMesh(ref sphere, [tri], out var pick)); AssertVector(new Vector3(0.5f, 0.5f, 0f), pick.Position); Assert.AreEqual(1f, pick.Distance, 1e-5f); Assert.AreEqual(tri, pick.Primitive); }
-        [TestMethod] public void Collision_Overload_097_SphereIntersectsMeshAll() { var tri = CoverageTriangle(); var small = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var sphere = new BoundingSphere(new Vector3(0.25f, 0.25f, 1f), 2f); Assert.IsTrue(Collision.SphereIntersectsMeshAll(ref sphere, [tri, small], out var picks)); Assert.HasCount(2, picks); Assert.AreEqual(tri, picks[0].Primitive); Assert.AreEqual(small, picks[1].Primitive); Assert.AreEqual(1f, picks[0].Distance, 1e-5f); Assert.AreEqual(1f, picks[1].Distance, 1e-5f); }
+        [TestMethod] public void Collision_Overload_083_BoxIntersectsBox() { var a = CoverageBox(); var b = new BoundingBox(new Vector3(0.5f, -0.5f, -0.5f), new Vector3(2f, 0.5f, 0.5f)); var far = new BoundingBox(new Vector3(3f), new Vector3(4f)); Assert.IsTrue(Collision.BoxIntersectsBox(in a, in b)); Assert.IsFalse(Collision.BoxIntersectsBox(in a, in far)); }
+        [TestMethod] public void Collision_Overload_084_BoxIntersectsSphere() { var box = CoverageBox(); var near = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(3f, 0f, 0f), 0.5f); Assert.IsTrue(Collision.BoxIntersectsSphere(in box, in near)); Assert.IsFalse(Collision.BoxIntersectsSphere(in box, in far)); }
+        [TestMethod] public void Collision_Overload_085_BoxIntersectsFrustum() { var box = new BoundingBox(new Vector3(-2f), new Vector3(2f)); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); var f = CoverageFrustum(); Assert.IsTrue(Collision.BoxIntersectsFrustum(in box, in f)); Assert.IsFalse(Collision.BoxIntersectsFrustum(in far, in f)); }
+        [TestMethod] public void Collision_Overload_086_BoxIntersectsTriangle() { var box = CoverageBox(); var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.BoxIntersectsTriangle(in box, in tri)); Assert.IsFalse(Collision.BoxIntersectsTriangle(in box, in far)); }
+        [TestMethod] public void Collision_Overload_087_BoxIntersectsMesh() { var box = CoverageBox(); var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.BoxIntersectsMesh(in box, [tri])); Assert.IsFalse(Collision.BoxIntersectsMesh(in box, [far])); }
+        [TestMethod] public void Collision_Overload_088_BoxIntersectsPlane() { var box = CoverageBox(); var crossing = new Plane(Vector3.UnitX, 0f); var separate = new Plane(Vector3.UnitX, -3f); Assert.IsTrue(Collision.BoxIntersectsPlane(in box, in crossing)); Assert.IsFalse(Collision.BoxIntersectsPlane(in box, in separate)); }
+        [TestMethod] public void Collision_Overload_089_SphereIntersectsTriangle() { var tri = CoverageTriangle(); var hit = new BoundingSphere(new Vector3(0.5f, 0.5f, 0f), 0.25f); var miss = new BoundingSphere(new Vector3(4f, 4f, 0f), 0.25f); Assert.IsTrue(Collision.SphereIntersectsTriangle(in hit, in tri.Point1, in tri.Point2, in tri.Point3)); Assert.IsFalse(Collision.SphereIntersectsTriangle(in miss, in tri.Point1, in tri.Point2, in tri.Point3)); }
+        [TestMethod] public void Collision_Overload_090_SphereIntersectsTriangle() { var tri = CoverageTriangle(); var hit = new BoundingSphere(new Vector3(0.5f, 0.5f, 0f), 0.25f); var miss = new BoundingSphere(new Vector3(4f, 4f, 0f), 0.25f); Assert.IsTrue(Collision.SphereIntersectsTriangle(in hit, in tri)); Assert.IsFalse(Collision.SphereIntersectsTriangle(in miss, in tri)); }
+        [TestMethod] public void Collision_Overload_091_SphereIntersectsTriangle() { var tri = CoverageTriangle(); var hit = new BoundingSphere(new Vector3(0.5f, 0.5f, 1f), 1f); Assert.IsTrue(Collision.SphereIntersectsTriangle(in hit, in tri, out var pick)); AssertVector(new Vector3(0.5f, 0.5f, 0f), pick.Position); Assert.AreEqual(1f, pick.Distance, 1e-5f); Assert.AreEqual(tri, pick.Primitive); }
+        [TestMethod] public void Collision_Overload_092_SphereIntersectsSphere() { var a = new BoundingSphere(Vector3.Zero, 1f); var overlap = new BoundingSphere(new Vector3(1.5f, 0f, 0f), 1f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f); Assert.IsTrue(Collision.SphereIntersectsSphere(in a, in overlap)); Assert.IsFalse(Collision.SphereIntersectsSphere(in a, in far)); }
+        [TestMethod] public void Collision_Overload_093_SphereIntersectsBox() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var box = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var far = new BoundingBox(new Vector3(3f), new Vector3(4f)); Assert.IsTrue(Collision.SphereIntersectsBox(in sphere, in box)); Assert.IsFalse(Collision.SphereIntersectsBox(in sphere, in far)); }
+        [TestMethod] public void Collision_Overload_094_SphereIntersectsFrustum() { var f = CoverageFrustum(); var hit = new BoundingSphere(Vector3.Zero, 0.25f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 0.25f); Assert.IsTrue(Collision.SphereIntersectsFrustum(in hit, in f)); Assert.IsFalse(Collision.SphereIntersectsFrustum(in far, in f)); }
+        [TestMethod] public void Collision_Overload_095_SphereIntersectsPlane() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var crossing = new Plane(Vector3.UnitY, 0f); var far = new Plane(Vector3.UnitY, -3f); Assert.IsTrue(Collision.SphereIntersectsPlane(in sphere, in crossing)); Assert.IsFalse(Collision.SphereIntersectsPlane(in sphere, in far)); }
+        [TestMethod] public void Collision_Overload_096_SphereIntersectsMesh() { var tri = CoverageTriangle(); var sphere = new BoundingSphere(new Vector3(0.5f, 0.5f, 1f), 1f); Assert.IsTrue(Collision.SphereIntersectsMesh(in sphere, [tri], out var pick)); AssertVector(new Vector3(0.5f, 0.5f, 0f), pick.Position); Assert.AreEqual(1f, pick.Distance, 1e-5f); Assert.AreEqual(tri, pick.Primitive); }
+        [TestMethod] public void Collision_Overload_097_SphereIntersectsMeshAll() { var tri = CoverageTriangle(); var small = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var sphere = new BoundingSphere(new Vector3(0.25f, 0.25f, 1f), 2f); Assert.IsTrue(Collision.SphereIntersectsMeshAll(in sphere, [tri, small], out var picks)); Assert.HasCount(2, picks); Assert.AreEqual(tri, picks[0].Primitive); Assert.AreEqual(small, picks[1].Primitive); Assert.AreEqual(1f, picks[0].Distance, 1e-5f); Assert.AreEqual(1f, picks[1].Distance, 1e-5f); }
 
-        [TestMethod] public void Collision_Overload_098_FrustumIntersectsFrustum() { var a = CoverageFrustum(); var b = CoverageFrustum(); var far = new BoundingFrustum(Matrix4x4.Translation(new Vector3(5f, 0f, 0f))); Assert.IsTrue(Collision.FrustumIntersectsFrustum(ref a, ref b)); Assert.IsFalse(Collision.FrustumIntersectsFrustum(ref a, ref far)); }
-        [TestMethod] public void Collision_Overload_099_FrustumIntersectsSegment() { var f = CoverageFrustum(); var a = new Vector3(-2f, 0f, 0f); var b = new Vector3(2f, 0f, 0f); Assert.IsTrue(Collision.FrustumIntersectsSegment(ref f, ref a, ref b, out float d)); Assert.AreEqual(1f, d, 1e-4f); }
-        [TestMethod] public void Collision_Overload_100_FrustumIntersectsSegment() { var f = CoverageFrustum(); var a = new Vector3(-2f, 0f, 0f); var b = new Vector3(2f, 0f, 0f); Assert.IsTrue(Collision.FrustumIntersectsSegment(ref f, ref a, ref b, out float d, out var p)); Assert.AreEqual(1f, d, 1e-4f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_101_FrustumIntersectsSegment() { var f = CoverageFrustum(); var a = new Vector3(-2f, 0f, 0f); var b = new Vector3(2f, 0f, 0f); Assert.IsTrue(Collision.FrustumIntersectsSegment(ref f, ref a, ref b, out Vector3? entering, out Vector3? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); AssertVector(new Vector3(-1f, 0f, 0f), entering.Value); AssertVector(new Vector3(1f, 0f, 0f), exiting.Value); }
-        [TestMethod] public void Collision_Overload_102_FrustumIntersectsSegment() { var f = CoverageFrustum(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.FrustumIntersectsSegment(ref f, ref segment)); }
-        [TestMethod] public void Collision_Overload_103_FrustumIntersectsSegment() { var f = CoverageFrustum(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.FrustumIntersectsSegment(ref f, ref segment, out float d, out var p)); Assert.AreEqual(1f, d, 1e-4f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
-        [TestMethod] public void Collision_Overload_104_FrustumIntersectsSegment() { var f = CoverageFrustum(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.FrustumIntersectsSegment(ref f, ref segment, out Vector3? entering, out Vector3? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); AssertVector(new Vector3(-1f, 0f, 0f), entering.Value); AssertVector(new Vector3(1f, 0f, 0f), exiting.Value); }
-        [TestMethod] public void Collision_Overload_105_MeshIntersectsPoint() { var tri = CoverageTriangle(); var inside = new Vector3(0.5f, 0.5f, 0f); var outside = new Vector3(3f, 3f, 0f); Assert.IsTrue(Collision.MeshIntersectsPoint([tri], ref inside)); Assert.IsFalse(Collision.MeshIntersectsPoint([tri], ref outside)); }
+        [TestMethod] public void Collision_Overload_098_FrustumIntersectsFrustum() { var a = CoverageFrustum(); var b = CoverageFrustum(); var far = new BoundingFrustum(Matrix4x4.Translation(new Vector3(5f, 0f, 0f))); Assert.IsTrue(Collision.FrustumIntersectsFrustum(in a, in b)); Assert.IsFalse(Collision.FrustumIntersectsFrustum(in a, in far)); }
+        [TestMethod] public void Collision_Overload_099_FrustumIntersectsSegment() { var f = CoverageFrustum(); var a = new Vector3(-2f, 0f, 0f); var b = new Vector3(2f, 0f, 0f); Assert.IsTrue(Collision.FrustumIntersectsSegment(in f, in a, in b, out float d)); Assert.AreEqual(1f, d, 1e-4f); }
+        [TestMethod] public void Collision_Overload_100_FrustumIntersectsSegment() { var f = CoverageFrustum(); var a = new Vector3(-2f, 0f, 0f); var b = new Vector3(2f, 0f, 0f); Assert.IsTrue(Collision.FrustumIntersectsSegment(in f, in a, in b, out float d, out var p)); Assert.AreEqual(1f, d, 1e-4f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_101_FrustumIntersectsSegment() { var f = CoverageFrustum(); var a = new Vector3(-2f, 0f, 0f); var b = new Vector3(2f, 0f, 0f); Assert.IsTrue(Collision.FrustumIntersectsSegment(in f, in a, in b, out Vector3? entering, out Vector3? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); AssertVector(new Vector3(-1f, 0f, 0f), entering.Value); AssertVector(new Vector3(1f, 0f, 0f), exiting.Value); }
+        [TestMethod] public void Collision_Overload_102_FrustumIntersectsSegment() { var f = CoverageFrustum(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.FrustumIntersectsSegment(in f, in segment)); }
+        [TestMethod] public void Collision_Overload_103_FrustumIntersectsSegment() { var f = CoverageFrustum(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.FrustumIntersectsSegment(in f, in segment, out float d, out var p)); Assert.AreEqual(1f, d, 1e-4f); AssertVector(new Vector3(-1f, 0f, 0f), p); }
+        [TestMethod] public void Collision_Overload_104_FrustumIntersectsSegment() { var f = CoverageFrustum(); var segment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(2f, 0f, 0f)); Assert.IsTrue(Collision.FrustumIntersectsSegment(in f, in segment, out Vector3? entering, out Vector3? exiting)); Assert.IsTrue(entering.HasValue); Assert.IsTrue(exiting.HasValue); AssertVector(new Vector3(-1f, 0f, 0f), entering.Value); AssertVector(new Vector3(1f, 0f, 0f), exiting.Value); }
+        [TestMethod] public void Collision_Overload_105_MeshIntersectsPoint() { var tri = CoverageTriangle(); var inside = new Vector3(0.5f, 0.5f, 0f); var outside = new Vector3(3f, 3f, 0f); Assert.IsTrue(Collision.MeshIntersectsPoint([tri], in inside)); Assert.IsFalse(Collision.MeshIntersectsPoint([tri], in outside)); }
         [TestMethod] public void Collision_Overload_106_MeshIntersectsMesh() { var tri = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.IsTrue(Collision.MeshIntersectsMesh([tri], [tri], out var hits, out var segments)); Assert.HasCount(1, hits); Assert.AreEqual(tri, hits[0]); Assert.IsEmpty(segments); var crossing = new Triangle(new Vector3(0.5f, -1f, -1f), new Vector3(0.5f, 2f, -1f), new Vector3(0.5f, 0f, 1f)); Assert.IsTrue(Collision.MeshIntersectsMesh([tri], [crossing], out hits, out segments)); Assert.HasCount(1, hits); Assert.AreEqual(crossing, hits[0]); Assert.HasCount(1, segments); AssertSegment(new Segment(new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 1f, 0f)), segments[0]); Assert.IsFalse(Collision.MeshIntersectsMesh([tri], [far], out hits, out segments)); Assert.IsEmpty(hits); Assert.IsEmpty(segments); }
 
-        [TestMethod] public void Collision_Overload_107_BoxContainsPoint() { var box = CoverageBox(); var inside = Vector3.Zero; var boundary = Vector3.UnitX; var outside = new Vector3(2f, 0f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsPoint(ref box, ref inside)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsPoint(ref box, ref boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsPoint(ref box, ref outside)); }
-        [TestMethod] public void Collision_Overload_108_BoxContainsBox() { var box = CoverageBox(); var inside = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var overlap = new BoundingBox(new Vector3(0.5f, -0.5f, -0.5f), new Vector3(2f, 0.5f, 0.5f)); var far = new BoundingBox(new Vector3(3f), new Vector3(4f)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsBox(ref box, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsBox(ref box, ref overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsBox(ref box, ref far)); }
-        [TestMethod] public void Collision_Overload_109_BoxContainsSphere() { var box = CoverageBox(); var inside = new BoundingSphere(Vector3.Zero, 0.5f); var overlap = new BoundingSphere(new Vector3(1.5f, 0f, 0f), 1f); var far = new BoundingSphere(new Vector3(3f, 0f, 0f), 0.5f); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsSphere(ref box, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsSphere(ref box, ref overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsSphere(ref box, ref far)); }
-        [TestMethod] public void Collision_Overload_110_BoxContainsFrustum() { var box = new BoundingBox(new Vector3(-2f), new Vector3(2f)); var small = CoverageFrustum(); var tight = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var f = CoverageFrustum(); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsFrustum(ref box, ref small)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsFrustum(ref tight, ref f)); }
-        [TestMethod] public void Collision_Overload_111_BoxContainsTriangle() { var box = CoverageBox(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var crossing = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsTriangle(ref box, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsTriangle(ref box, ref crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsTriangle(ref box, ref far)); }
-        [TestMethod] public void Collision_Overload_112_BoxContainsMesh() { var box = CoverageBox(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsMesh(ref box, [inside])); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsMesh(ref box, [CoverageTriangle()])); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsMesh(ref box, [far])); }
-        [TestMethod] public void Collision_Overload_113_SphereContainsPoint() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var inside = Vector3.Zero; var boundary = Vector3.UnitX; var outside = new Vector3(2f, 0f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsPoint(ref sphere, ref inside)); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsPoint(ref sphere, ref boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsPoint(ref sphere, ref outside)); }
-        [TestMethod] public void Collision_Overload_114_SphereContainsTriangle() { var sphere = new BoundingSphere(Vector3.Zero, 3f); var a = new Vector3(0.1f, 0f, 0f); var b = new Vector3(0f, 0.1f, 0f); var c = new Vector3(0f, 0f, 0.1f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsTriangle(ref sphere, ref a, ref b, ref c)); var far = new BoundingSphere(new Vector3(5f), 0.5f); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsTriangle(ref far, ref a, ref b, ref c)); }
-        [TestMethod] public void Collision_Overload_115_SphereContainsTriangle() { var tri = CoverageTriangle(); var large = new BoundingSphere(Vector3.Zero, 4f); var touching = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(5f), 0.5f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsTriangle(ref large, ref tri)); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsTriangle(ref touching, ref tri)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsTriangle(ref far, ref tri)); }
-        [TestMethod] public void Collision_Overload_116_SphereContainsBox() { var sphere = new BoundingSphere(Vector3.Zero, 2f); var inside = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var overlap = CoverageBox(); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsBox(ref sphere, ref inside)); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsBox(ref sphere, ref overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsBox(ref sphere, ref far)); }
-        [TestMethod] public void Collision_Overload_117_SphereContainsSphere() { var sphere = new BoundingSphere(Vector3.Zero, 2f); var inside = new BoundingSphere(Vector3.Zero, 1f); var overlap = new BoundingSphere(new Vector3(2f, 0f, 0f), 1f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsSphere(ref sphere, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsSphere(ref sphere, ref overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsSphere(ref sphere, ref far)); }
-        [TestMethod] public void Collision_Overload_118_SphereContainsFrustum() { var f = CoverageFrustum(); var large = new BoundingSphere(Vector3.Zero, 4f); var small = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 0.25f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsFrustum(ref large, ref f)); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsFrustum(ref small, ref f)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsFrustum(ref far, ref f)); }
-        [TestMethod] public void Collision_Overload_119_SphereContainsMesh() { var tri = CoverageTriangle(); var large = new BoundingSphere(Vector3.Zero, 4f); var near = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(5f, 0f, 0f), 0.5f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsMesh(ref large, [tri])); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsMesh(ref near, [tri])); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsMesh(ref far, [tri])); }
-        [TestMethod] public void Collision_Overload_120_FrustumContainsPoint() { var f = CoverageFrustum(); var inside = Vector3.Zero; var boundary = Vector3.UnitX; var outside = new Vector3(3f, 0f, 0f); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsPoint(ref f, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsPoint(ref f, ref boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsPoint(ref f, ref outside)); }
-        [TestMethod] public void Collision_Overload_121_FrustumContainsSphere() { var f = CoverageFrustum(); var inside = new BoundingSphere(Vector3.Zero, 0.25f); var crossing = new BoundingSphere(Vector3.Zero, 2f); var far = new BoundingSphere(new Vector3(3f, 0f, 0f), 0.25f); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsSphere(ref f, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsSphere(ref f, ref crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsSphere(ref f, ref far)); }
-        [TestMethod] public void Collision_Overload_122_FrustumContainsBox() { var f = CoverageFrustum(); var inside = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var crossing = new BoundingBox(new Vector3(-2f), new Vector3(2f)); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsBox(ref f, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsBox(ref f, ref crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsBox(ref f, ref far)); }
-        [TestMethod] public void Collision_Overload_123_FrustumContainsFrustum() { var a = CoverageFrustum(); var same = CoverageFrustum(); var far = new BoundingFrustum(Matrix4x4.Translation(new Vector3(5f, 0f, 0f))); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsFrustum(ref a, ref same)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsFrustum(ref a, ref far)); }
-        [TestMethod] public void Collision_Overload_124_FrustumContainsTriangle() { var f = CoverageFrustum(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var crossing = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsTriangle(ref f, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsTriangle(ref f, ref crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsTriangle(ref f, ref far)); }
-        [TestMethod] public void Collision_Overload_125_FrustumContainsMesh() { var f = CoverageFrustum(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var crossing = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsMesh(ref f, [inside])); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsMesh(ref f, [crossing])); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsMesh(ref f, [far])); }
-        [TestMethod] public void Collision_Overload_126_FrustumContainsPoints() { var f = CoverageFrustum(); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsPoints(ref f, [Vector3.Zero, new Vector3(0.5f, 0.5f, 0f)])); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsPoints(ref f, [Vector3.Zero, new Vector3(3f, 0f, 0f)])); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsPoints(ref f, [new Vector3(3f, 0f, 0f), new Vector3(4f, 0f, 0f)])); }
-        [TestMethod] public void Collision_Overload_127_CapsuleContainsPoint() { var capsule = new BoundingCapsule(Vector3.Zero, 0.5f, 2f); var inside = new Vector3(0f, -1f, 0f); var axial = Vector3.Zero; var outside = new Vector3(0f, 3f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.CapsuleContainsPoint(ref capsule, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.CapsuleContainsPoint(ref capsule, ref axial)); Assert.AreEqual(ContainmentType.Disjoint, Collision.CapsuleContainsPoint(ref capsule, ref outside)); }
-        [TestMethod] public void Collision_Overload_128_CylinderContainsPoint() { var cylinder = new BoundingCylinder(Vector3.Zero, 0.5f, 2f); var inside = Vector3.Zero; var boundary = new Vector3(0.5f, 0f, 0f); var outside = new Vector3(2f, 0f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.CylinderContainsPoint(ref cylinder, ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.CylinderContainsPoint(ref cylinder, ref boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.CylinderContainsPoint(ref cylinder, ref outside)); }
-        [TestMethod] public void Collision_Overload_129_MeshContainsSphere() { var tri = CoverageTriangle(); var inside = new BoundingSphere(new Vector3(0.5f, 0.5f, 0f), 0f); var overlap = new BoundingSphere(new Vector3(1f, 1f, 0f), 1f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 0.25f); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsSphere([tri], ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsSphere([tri], ref overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsSphere([tri], ref far)); }
-        [TestMethod] public void Collision_Overload_130_MeshContainsBox() { var tri = CoverageTriangle(); var inside = new BoundingBox(new Vector3(0.25f, 0.25f, 0f), new Vector3(0.75f, 0.75f, 0f)); var overlap = new BoundingBox(new Vector3(1f, 1f, 0f), new Vector3(3f, 3f, 0f)); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); Assert.AreEqual(ContainmentType.Contains, Collision.MeshContainsBox([tri], ref inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsBox([tri], ref overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsBox([tri], ref far)); }
-        [TestMethod] public void Collision_Overload_131_MeshContainsFrustum() { var tri = CoverageTriangle(); var f = CoverageFrustum(); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsFrustum([tri], ref f)); var far = new BoundingFrustum(Matrix4x4.Translation(new Vector3(5f, 0f, 0f))); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsFrustum([tri], ref far)); }
+        [TestMethod] public void Collision_Overload_107_BoxContainsPoint() { var box = CoverageBox(); var inside = Vector3.Zero; var boundary = Vector3.UnitX; var outside = new Vector3(2f, 0f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsPoint(in box, in inside)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsPoint(in box, in boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsPoint(in box, in outside)); }
+        [TestMethod] public void Collision_Overload_108_BoxContainsBox() { var box = CoverageBox(); var inside = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var overlap = new BoundingBox(new Vector3(0.5f, -0.5f, -0.5f), new Vector3(2f, 0.5f, 0.5f)); var far = new BoundingBox(new Vector3(3f), new Vector3(4f)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsBox(in box, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsBox(in box, in overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsBox(in box, in far)); }
+        [TestMethod] public void Collision_Overload_109_BoxContainsSphere() { var box = CoverageBox(); var inside = new BoundingSphere(Vector3.Zero, 0.5f); var overlap = new BoundingSphere(new Vector3(1.5f, 0f, 0f), 1f); var far = new BoundingSphere(new Vector3(3f, 0f, 0f), 0.5f); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsSphere(in box, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsSphere(in box, in overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsSphere(in box, in far)); }
+        [TestMethod] public void Collision_Overload_110_BoxContainsFrustum() { var box = new BoundingBox(new Vector3(-2f), new Vector3(2f)); var small = CoverageFrustum(); var tight = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var f = CoverageFrustum(); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsFrustum(in box, in small)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsFrustum(in tight, in f)); }
+        [TestMethod] public void Collision_Overload_111_BoxContainsTriangle() { var box = CoverageBox(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var crossing = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsTriangle(in box, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsTriangle(in box, in crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsTriangle(in box, in far)); }
+        [TestMethod] public void Collision_Overload_112_BoxContainsMesh() { var box = CoverageBox(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.BoxContainsMesh(in box, [inside])); Assert.AreEqual(ContainmentType.Intersects, Collision.BoxContainsMesh(in box, [CoverageTriangle()])); Assert.AreEqual(ContainmentType.Disjoint, Collision.BoxContainsMesh(in box, [far])); }
+        [TestMethod] public void Collision_Overload_113_SphereContainsPoint() { var sphere = new BoundingSphere(Vector3.Zero, 1f); var inside = Vector3.Zero; var boundary = Vector3.UnitX; var outside = new Vector3(2f, 0f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsPoint(in sphere, in inside)); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsPoint(in sphere, in boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsPoint(in sphere, in outside)); }
+        [TestMethod] public void Collision_Overload_114_SphereContainsTriangle() { var sphere = new BoundingSphere(Vector3.Zero, 3f); var a = new Vector3(0.1f, 0f, 0f); var b = new Vector3(0f, 0.1f, 0f); var c = new Vector3(0f, 0f, 0.1f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsTriangle(in sphere, in a, in b, in c)); var far = new BoundingSphere(new Vector3(5f), 0.5f); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsTriangle(in far, in a, in b, in c)); }
+        [TestMethod] public void Collision_Overload_115_SphereContainsTriangle() { var tri = CoverageTriangle(); var large = new BoundingSphere(Vector3.Zero, 4f); var touching = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(5f), 0.5f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsTriangle(in large, in tri)); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsTriangle(in touching, in tri)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsTriangle(in far, in tri)); }
+        [TestMethod] public void Collision_Overload_116_SphereContainsBox() { var sphere = new BoundingSphere(Vector3.Zero, 2f); var inside = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var overlap = CoverageBox(); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsBox(in sphere, in inside)); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsBox(in sphere, in overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsBox(in sphere, in far)); }
+        [TestMethod] public void Collision_Overload_117_SphereContainsSphere() { var sphere = new BoundingSphere(Vector3.Zero, 2f); var inside = new BoundingSphere(Vector3.Zero, 1f); var overlap = new BoundingSphere(new Vector3(2f, 0f, 0f), 1f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 1f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsSphere(in sphere, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsSphere(in sphere, in overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsSphere(in sphere, in far)); }
+        [TestMethod] public void Collision_Overload_118_SphereContainsFrustum() { var f = CoverageFrustum(); var large = new BoundingSphere(Vector3.Zero, 4f); var small = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 0.25f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsFrustum(in large, in f)); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsFrustum(in small, in f)); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsFrustum(in far, in f)); }
+        [TestMethod] public void Collision_Overload_119_SphereContainsMesh() { var tri = CoverageTriangle(); var large = new BoundingSphere(Vector3.Zero, 4f); var near = new BoundingSphere(Vector3.Zero, 0.5f); var far = new BoundingSphere(new Vector3(5f, 0f, 0f), 0.5f); Assert.AreEqual(ContainmentType.Contains, Collision.SphereContainsMesh(in large, [tri])); Assert.AreEqual(ContainmentType.Intersects, Collision.SphereContainsMesh(in near, [tri])); Assert.AreEqual(ContainmentType.Disjoint, Collision.SphereContainsMesh(in far, [tri])); }
+        [TestMethod] public void Collision_Overload_120_FrustumContainsPoint() { var f = CoverageFrustum(); var inside = Vector3.Zero; var boundary = Vector3.UnitX; var outside = new Vector3(3f, 0f, 0f); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsPoint(in f, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsPoint(in f, in boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsPoint(in f, in outside)); }
+        [TestMethod] public void Collision_Overload_121_FrustumContainsSphere() { var f = CoverageFrustum(); var inside = new BoundingSphere(Vector3.Zero, 0.25f); var crossing = new BoundingSphere(Vector3.Zero, 2f); var far = new BoundingSphere(new Vector3(3f, 0f, 0f), 0.25f); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsSphere(in f, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsSphere(in f, in crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsSphere(in f, in far)); }
+        [TestMethod] public void Collision_Overload_122_FrustumContainsBox() { var f = CoverageFrustum(); var inside = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f)); var crossing = new BoundingBox(new Vector3(-2f), new Vector3(2f)); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsBox(in f, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsBox(in f, in crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsBox(in f, in far)); }
+        [TestMethod] public void Collision_Overload_123_FrustumContainsFrustum() { var a = CoverageFrustum(); var same = CoverageFrustum(); var far = new BoundingFrustum(Matrix4x4.Translation(new Vector3(5f, 0f, 0f))); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsFrustum(in a, in same)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsFrustum(in a, in far)); }
+        [TestMethod] public void Collision_Overload_124_FrustumContainsTriangle() { var f = CoverageFrustum(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var crossing = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsTriangle(in f, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsTriangle(in f, in crossing)); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsTriangle(in f, in far)); }
+        [TestMethod] public void Collision_Overload_125_FrustumContainsMesh() { var f = CoverageFrustum(); var inside = new Triangle(Vector3.Zero, new Vector3(0.5f, 0f, 0f), new Vector3(0f, 0.5f, 0f)); var crossing = CoverageTriangle(); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsMesh(in f, [inside])); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsMesh(in f, [crossing])); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsMesh(in f, [far])); }
+        [TestMethod] public void Collision_Overload_126_FrustumContainsPoints() { var f = CoverageFrustum(); Assert.AreEqual(ContainmentType.Contains, Collision.FrustumContainsPoints(in f, [Vector3.Zero, new Vector3(0.5f, 0.5f, 0f)])); Assert.AreEqual(ContainmentType.Intersects, Collision.FrustumContainsPoints(in f, [Vector3.Zero, new Vector3(3f, 0f, 0f)])); Assert.AreEqual(ContainmentType.Disjoint, Collision.FrustumContainsPoints(in f, [new Vector3(3f, 0f, 0f), new Vector3(4f, 0f, 0f)])); }
+        [TestMethod] public void Collision_Overload_127_CapsuleContainsPoint() { var capsule = new BoundingCapsule(Vector3.Zero, 0.5f, 2f); var inside = new Vector3(0f, -1f, 0f); var axial = Vector3.Zero; var outside = new Vector3(0f, 3f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.CapsuleContainsPoint(in capsule, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.CapsuleContainsPoint(in capsule, in axial)); Assert.AreEqual(ContainmentType.Disjoint, Collision.CapsuleContainsPoint(in capsule, in outside)); }
+        [TestMethod] public void Collision_Overload_128_CylinderContainsPoint() { var cylinder = new BoundingCylinder(Vector3.Zero, 0.5f, 2f); var inside = Vector3.Zero; var boundary = new Vector3(0.5f, 0f, 0f); var outside = new Vector3(2f, 0f, 0f); Assert.AreEqual(ContainmentType.Contains, Collision.CylinderContainsPoint(in cylinder, in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.CylinderContainsPoint(in cylinder, in boundary)); Assert.AreEqual(ContainmentType.Disjoint, Collision.CylinderContainsPoint(in cylinder, in outside)); }
+        [TestMethod] public void Collision_Overload_129_MeshContainsSphere() { var tri = CoverageTriangle(); var inside = new BoundingSphere(new Vector3(0.5f, 0.5f, 0f), 0f); var overlap = new BoundingSphere(new Vector3(1f, 1f, 0f), 1f); var far = new BoundingSphere(new Vector3(4f, 0f, 0f), 0.25f); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsSphere([tri], in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsSphere([tri], in overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsSphere([tri], in far)); }
+        [TestMethod] public void Collision_Overload_130_MeshContainsBox() { var tri = CoverageTriangle(); var inside = new BoundingBox(new Vector3(0.25f, 0.25f, 0f), new Vector3(0.75f, 0.75f, 0f)); var overlap = new BoundingBox(new Vector3(1f, 1f, 0f), new Vector3(3f, 3f, 0f)); var far = new BoundingBox(new Vector3(4f), new Vector3(5f)); Assert.AreEqual(ContainmentType.Contains, Collision.MeshContainsBox([tri], in inside)); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsBox([tri], in overlap)); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsBox([tri], in far)); }
+        [TestMethod] public void Collision_Overload_131_MeshContainsFrustum() { var tri = CoverageTriangle(); var f = CoverageFrustum(); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsFrustum([tri], in f)); var far = new BoundingFrustum(Matrix4x4.Translation(new Vector3(5f, 0f, 0f))); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsFrustum([tri], in far)); }
         [TestMethod] public void Collision_Overload_132_MeshContainsMesh() { var tri = CoverageTriangle(); var inside = new Triangle(new Vector3(0.25f, 0.25f, 0f), new Vector3(0.5f, 0.25f, 0f), new Vector3(0.25f, 0.5f, 0f)); var far = new Triangle(new Vector3(4f, 0f, 0f), new Vector3(5f, 0f, 0f), new Vector3(4f, 1f, 0f)); Assert.AreEqual(ContainmentType.Intersects, Collision.MeshContainsMesh([tri], [inside])); Assert.AreEqual(ContainmentType.Disjoint, Collision.MeshContainsMesh([tri], [far])); }
 
 
         [TestMethod()]
         public void SphereIntersectsSphereContainsTest()
         {
-            var res = Collision.SphereIntersectsSphere(ref _sph1, ref _sph2);
+            var res = Collision.SphereIntersectsSphere(in _sph1, in _sph2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsSphereContainedTest()
         {
-            var res = Collision.SphereIntersectsSphere(ref _sph1, ref _sph3);
+            var res = Collision.SphereIntersectsSphere(in _sph1, in _sph3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsSphereIntersectedTest()
         {
-            var res = Collision.SphereIntersectsSphere(ref _sph1, ref _sph4);
+            var res = Collision.SphereIntersectsSphere(in _sph1, in _sph4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsSphereNotIntersectedTest()
         {
-            var res = Collision.SphereIntersectsSphere(ref _sph1, ref _sph5);
+            var res = Collision.SphereIntersectsSphere(in _sph1, in _sph5);
 
             Assert.IsFalse(res);
         }
@@ -1080,28 +1080,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxIntersectsBoxContainsTest()
         {
-            var res = Collision.BoxIntersectsBox(ref _box1, ref _box2);
+            var res = Collision.BoxIntersectsBox(in _box1, in _box2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsBoxContainedTest()
         {
-            var res = Collision.BoxIntersectsBox(ref _box1, ref _box3);
+            var res = Collision.BoxIntersectsBox(in _box1, in _box3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsBoxIntersectedTest()
         {
-            var res = Collision.BoxIntersectsBox(ref _box1, ref _box4);
+            var res = Collision.BoxIntersectsBox(in _box1, in _box4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsBoxNotIntersectedTest()
         {
-            var res = Collision.BoxIntersectsBox(ref _box1, ref _box5);
+            var res = Collision.BoxIntersectsBox(in _box1, in _box5);
 
             Assert.IsFalse(res);
         }
@@ -1109,28 +1109,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsFrustumContainsTest()
         {
-            var res = Collision.FrustumIntersectsFrustum(ref _frustum1, ref _frustum2);
+            var res = Collision.FrustumIntersectsFrustum(in _frustum1, in _frustum2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void FrustumIntersectsFrustumContainedTest()
         {
-            var res = Collision.FrustumIntersectsFrustum(ref _frustum1, ref _frustum3);
+            var res = Collision.FrustumIntersectsFrustum(in _frustum1, in _frustum3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void FrustumIntersectsFrustumIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsFrustum(ref _frustum1, ref _frustum4);
+            var res = Collision.FrustumIntersectsFrustum(in _frustum1, in _frustum4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void FrustumIntersectsFrustumNotIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsFrustum(ref _frustum1, ref _frustum5);
+            var res = Collision.FrustumIntersectsFrustum(in _frustum1, in _frustum5);
 
             Assert.IsFalse(res);
         }
@@ -1202,28 +1202,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsBoxContainsTest()
         {
-            var res = Collision.SphereIntersectsBox(ref _sph1, ref _box2);
+            var res = Collision.SphereIntersectsBox(in _sph1, in _box2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsBoxContainedTest()
         {
-            var res = Collision.SphereIntersectsBox(ref _sph1, ref _box3);
+            var res = Collision.SphereIntersectsBox(in _sph1, in _box3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsBoxIntersectedTest()
         {
-            var res = Collision.SphereIntersectsBox(ref _sph1, ref _box4);
+            var res = Collision.SphereIntersectsBox(in _sph1, in _box4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsBoxNotIntersectedTest()
         {
-            var res = Collision.SphereIntersectsBox(ref _sph1, ref _box5);
+            var res = Collision.SphereIntersectsBox(in _sph1, in _box5);
 
             Assert.IsFalse(res);
         }
@@ -1231,28 +1231,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxIntersectsSphereContainsTest()
         {
-            var res = Collision.BoxIntersectsSphere(ref _box1, ref _sph2);
+            var res = Collision.BoxIntersectsSphere(in _box1, in _sph2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsSphereContainedTest()
         {
-            var res = Collision.BoxIntersectsSphere(ref _box1, ref _sph3);
+            var res = Collision.BoxIntersectsSphere(in _box1, in _sph3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsSphereIntersectedTest()
         {
-            var res = Collision.BoxIntersectsSphere(ref _box1, ref _sph4);
+            var res = Collision.BoxIntersectsSphere(in _box1, in _sph4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsSphereNotIntersectedTest()
         {
-            var res = Collision.BoxIntersectsSphere(ref _box1, ref _sph5);
+            var res = Collision.BoxIntersectsSphere(in _box1, in _sph5);
 
             Assert.IsFalse(res);
         }
@@ -1260,28 +1260,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsFrustumContainsTest()
         {
-            var res = Collision.SphereIntersectsFrustum(ref _sph1, ref _frustum2);
+            var res = Collision.SphereIntersectsFrustum(in _sph1, in _frustum2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsFrustumContainedTest()
         {
-            var res = Collision.SphereIntersectsFrustum(ref _sph1, ref _frustum3);
+            var res = Collision.SphereIntersectsFrustum(in _sph1, in _frustum3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsFrustumIntersectedTest()
         {
-            var res = Collision.SphereIntersectsFrustum(ref _sph1, ref _frustum4);
+            var res = Collision.SphereIntersectsFrustum(in _sph1, in _frustum4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsFrustumNotIntersectedTest()
         {
-            var res = Collision.SphereIntersectsFrustum(ref _sph1, ref _frustum5);
+            var res = Collision.SphereIntersectsFrustum(in _sph1, in _frustum5);
 
             Assert.IsFalse(res);
         }
@@ -1289,28 +1289,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxIntersectsFrustumContainsTest()
         {
-            var res = Collision.BoxIntersectsFrustum(ref _box1, ref _frustum2);
+            var res = Collision.BoxIntersectsFrustum(in _box1, in _frustum2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsFrustumContainedTest()
         {
-            var res = Collision.BoxIntersectsFrustum(ref _box1, ref _frustum3);
+            var res = Collision.BoxIntersectsFrustum(in _box1, in _frustum3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsFrustumIntersectedTest()
         {
-            var res = Collision.BoxIntersectsFrustum(ref _box1, ref _frustum4);
+            var res = Collision.BoxIntersectsFrustum(in _box1, in _frustum4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsFrustumNotIntersectedTest()
         {
-            var res = Collision.BoxIntersectsFrustum(ref _box1, ref _frustum5);
+            var res = Collision.BoxIntersectsFrustum(in _box1, in _frustum5);
 
             Assert.IsFalse(res);
         }
@@ -1320,7 +1320,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.SphereIntersectsMesh(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMesh(in _sph1, mesh, out var p);
 
             Assert.IsTrue(res);
             Assert.AreNotEqual(float.MaxValue, p.Distance);
@@ -1331,7 +1331,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.SphereIntersectsMesh(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMesh(in _sph1, mesh, out var p);
 
             Assert.IsTrue(res);
             Assert.AreNotEqual(float.MaxValue, p.Distance);
@@ -1342,7 +1342,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.SphereIntersectsMesh(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMesh(in _sph1, mesh, out var p);
 
             Assert.IsTrue(res);
             Assert.AreNotEqual(float.MaxValue, p.Distance);
@@ -1353,7 +1353,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box5);
 
-            var res = Collision.SphereIntersectsMesh(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMesh(in _sph1, mesh, out var p);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, p.Distance);
@@ -1365,7 +1365,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.SphereIntersectsMeshAll(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMeshAll(in _sph1, mesh, out var p);
 
             Assert.IsTrue(res);
             Assert.IsNotEmpty(p);
@@ -1377,7 +1377,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.SphereIntersectsMeshAll(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMeshAll(in _sph1, mesh, out var p);
 
             Assert.IsTrue(res);
             Assert.IsNotEmpty(p);
@@ -1389,7 +1389,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.SphereIntersectsMeshAll(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMeshAll(in _sph1, mesh, out var p);
 
             Assert.IsTrue(res);
             Assert.IsNotEmpty(p);
@@ -1401,7 +1401,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box5);
 
-            var res = Collision.SphereIntersectsMeshAll(ref _sph1, mesh, out var p);
+            var res = Collision.SphereIntersectsMeshAll(in _sph1, mesh, out var p);
 
             Assert.IsFalse(res);
             Assert.IsEmpty(p);
@@ -1412,7 +1412,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.BoxIntersectsMesh(ref _box1, mesh);
+            var res = Collision.BoxIntersectsMesh(in _box1, mesh);
 
             // A mesh is not a volume, box 1 is into the box 2 mesh, but no mesh triangle intersects box 1
             Assert.IsFalse(res);
@@ -1422,7 +1422,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.BoxIntersectsMesh(ref _box1, mesh);
+            var res = Collision.BoxIntersectsMesh(in _box1, mesh);
 
             // All mesh 3 triangles were into the box 1 volume
             Assert.IsTrue(res);
@@ -1432,7 +1432,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.BoxIntersectsMesh(ref _box1, mesh);
+            var res = Collision.BoxIntersectsMesh(in _box1, mesh);
 
             Assert.IsTrue(res);
         }
@@ -1441,7 +1441,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box5);
 
-            var res = Collision.BoxIntersectsMesh(ref _box1, mesh);
+            var res = Collision.BoxIntersectsMesh(in _box1, mesh);
 
             Assert.IsFalse(res);
         }
@@ -1449,35 +1449,35 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void TriangleIntersectsTriangleContainsTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri2);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTriangleContainedTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri3);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTriangleIntersectedTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri4);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTriangleIntersectedTest2()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri6);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri6);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTriangleNotIntersectedTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri5);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri5);
 
             Assert.IsFalse(res);
         }
@@ -1487,7 +1487,7 @@ namespace Engine.MathematicsTests
         {
             var triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
 
             Assert.IsFalse(res);
         }
@@ -1496,7 +1496,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
 
             Assert.IsFalse(res);
         }
@@ -1505,66 +1505,66 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTrianglePerpendicularExactOverOriginTest()
         {
             var triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaExact, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
             Assert.IsFalse(res);
 
             triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaExact * 0.5f, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularExactBelowOriginTest()
         {
             var triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaExact, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
             Assert.IsFalse(res);
 
             triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaExact * 0.5f, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularIntoOverOriginTest()
         {
             var triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaInto, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
             Assert.IsFalse(res);
 
             triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaInto * 0.5f, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularIntoBelowOriginTest()
         {
             var triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaInto, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
             Assert.IsFalse(res);
 
             triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaInto * 0.5f, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularOuterOverOriginTest()
         {
             var triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaOuter, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
             Assert.IsFalse(res);
 
             triOverOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaOuter * 0.5f, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverOrigin);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverOrigin);
             Assert.IsFalse(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularOuterBelowOriginTest()
         {
             var triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaOuter, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
             Assert.IsFalse(res);
 
             triBelowOrigin = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaOuter * 0.5f, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowOrigin);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowOrigin);
             Assert.IsFalse(res);
         }
 
@@ -1572,7 +1572,7 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTriangleParalellExactPlaneLeftCoplanarTest()
         {
             var triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaExact, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1581,7 +1581,7 @@ namespace Engine.MathematicsTests
         {
             var triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaExact, 0, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1590,7 +1590,7 @@ namespace Engine.MathematicsTests
         {
             var triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, 0, _triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1599,7 +1599,7 @@ namespace Engine.MathematicsTests
         {
             var triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, 0, -_triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1608,7 +1608,7 @@ namespace Engine.MathematicsTests
         {
             var triOverLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaExact, _triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1617,7 +1617,7 @@ namespace Engine.MathematicsTests
         {
             var triOverRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaExact, _triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1626,7 +1626,7 @@ namespace Engine.MathematicsTests
         {
             var triOverForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaExact, _triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1635,7 +1635,7 @@ namespace Engine.MathematicsTests
         {
             var triOverBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaExact, -_triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1644,7 +1644,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaExact, -_triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1653,7 +1653,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaExact, -_triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1662,7 +1662,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaExact, _triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1671,7 +1671,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaExact, -_triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1680,7 +1680,7 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTriangleParalellIntoPlaneLeftCoplanarTest()
         {
             var triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaInto, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1689,7 +1689,7 @@ namespace Engine.MathematicsTests
         {
             var triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaInto, 0, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1698,7 +1698,7 @@ namespace Engine.MathematicsTests
         {
             var triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, 0, _triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1707,7 +1707,7 @@ namespace Engine.MathematicsTests
         {
             var triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, 0, -_triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
 
             Assert.IsTrue(res);
         }
@@ -1716,7 +1716,7 @@ namespace Engine.MathematicsTests
         {
             var triOverLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaInto, _triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1725,7 +1725,7 @@ namespace Engine.MathematicsTests
         {
             var triOverRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaInto, _triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1734,7 +1734,7 @@ namespace Engine.MathematicsTests
         {
             var triOverForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaInto, _triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1743,7 +1743,7 @@ namespace Engine.MathematicsTests
         {
             var triOverBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaInto, -_triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1752,7 +1752,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaInto, -_triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1761,7 +1761,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaInto, -_triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1770,7 +1770,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaInto, _triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1779,7 +1779,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaInto, -_triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1788,7 +1788,7 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTriangleParalellOuterPlaneLeftCoplanarTest()
         {
             var triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaOuter, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1797,7 +1797,7 @@ namespace Engine.MathematicsTests
         {
             var triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaOuter, 0, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1806,7 +1806,7 @@ namespace Engine.MathematicsTests
         {
             var triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, 0, _triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1815,7 +1815,7 @@ namespace Engine.MathematicsTests
         {
             var triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, 0, -_triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1824,7 +1824,7 @@ namespace Engine.MathematicsTests
         {
             var triOverLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaOuter, _triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1833,7 +1833,7 @@ namespace Engine.MathematicsTests
         {
             var triOverRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaOuter, _triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1842,7 +1842,7 @@ namespace Engine.MathematicsTests
         {
             var triOverForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaOuter, _triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1851,7 +1851,7 @@ namespace Engine.MathematicsTests
         {
             var triOverBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, _triToTriDeltaOuter, -_triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1860,7 +1860,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(-_triToTriDeltaOuter, -_triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1869,7 +1869,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(_triToTriDeltaOuter, -_triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1878,7 +1878,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaOuter, _triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1887,7 +1887,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.Translation(0, -_triToTriDeltaOuter, -_triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1896,44 +1896,44 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTrianglePerpendicularExactPlaneLeftCoplanarTest()
         {
             var triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaExact, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
             Assert.IsFalse(res);
 
             triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaExact * 0.5f, 0, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularExactPlaneRightCoplanarTest()
         {
             var triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaExact, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
             Assert.IsFalse(res);
 
             triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaExact * 0.5f, 0, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularExactPlaneForwardCoplanarTest()
         {
             var triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, _triToTriDeltaExact));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
             Assert.IsFalse(res);
 
             triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, _triToTriDeltaExact * 0.5f));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularExactPlaneBackwardCoplanarTest()
         {
             var triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, -_triToTriDeltaExact));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
             Assert.IsFalse(res);
 
             triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, -_triToTriDeltaExact * 0.5f));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
@@ -1941,7 +1941,7 @@ namespace Engine.MathematicsTests
         {
             var triOverLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaExact, _triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1950,7 +1950,7 @@ namespace Engine.MathematicsTests
         {
             var triOverRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaExact, _triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1959,7 +1959,7 @@ namespace Engine.MathematicsTests
         {
             var triOverForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaExact, _triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1968,7 +1968,7 @@ namespace Engine.MathematicsTests
         {
             var triOverBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaExact, -_triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1977,7 +1977,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaExact, -_triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1986,7 +1986,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaExact, -_triToTriDeltaExact, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -1995,7 +1995,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaExact, _triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2004,7 +2004,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaExact, -_triToTriDeltaExact));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2013,44 +2013,44 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTrianglePerpendicularIntoPlaneLeftCoplanarTest()
         {
             var triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaInto, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
             Assert.IsFalse(res);
 
             triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaInto * 0.5f, 0, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularIntoPlaneRightCoplanarTest()
         {
             var triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaInto, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
             Assert.IsFalse(res);
 
             triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaInto * 0.5f, 0, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularIntoPlaneForwardCoplanarTest()
         {
             var triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, _triToTriDeltaInto));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
             Assert.IsFalse(res);
 
             triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, _triToTriDeltaInto * 0.5f));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularIntoPlaneBackwardCoplanarTest()
         {
             var triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, -_triToTriDeltaInto));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
             Assert.IsFalse(res);
 
             triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, -_triToTriDeltaInto * 0.5f));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
             Assert.IsTrue(res);
         }
         [TestMethod()]
@@ -2058,7 +2058,7 @@ namespace Engine.MathematicsTests
         {
             var triOverLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaInto, _triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2067,7 +2067,7 @@ namespace Engine.MathematicsTests
         {
             var triOverRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaInto, _triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2076,7 +2076,7 @@ namespace Engine.MathematicsTests
         {
             var triOverForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaInto, _triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2085,7 +2085,7 @@ namespace Engine.MathematicsTests
         {
             var triOverBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaInto, -_triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2094,7 +2094,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaInto, -_triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2103,7 +2103,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaInto, -_triToTriDeltaInto, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2112,7 +2112,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaInto, _triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2121,7 +2121,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaInto, -_triToTriDeltaInto));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2130,44 +2130,44 @@ namespace Engine.MathematicsTests
         public void TriangleIntersectsTrianglePerpendicularOuterPlaneLeftCoplanarTest()
         {
             var triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaOuter, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
             Assert.IsFalse(res);
 
             triLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaOuter * 0.5f, 0, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triLeftCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triLeftCoplanar);
             Assert.IsFalse(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularOuterPlaneRightCoplanarTest()
         {
             var triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaOuter, 0, 0));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
             Assert.IsFalse(res);
 
             triRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaOuter * 0.5f, 0, 0));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triRightCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triRightCoplanar);
             Assert.IsFalse(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularOuterPlaneForwardCoplanarTest()
         {
             var triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, _triToTriDeltaOuter));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
             Assert.IsFalse(res);
 
             triForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, _triToTriDeltaOuter * 0.5f));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triForwardCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triForwardCoplanar);
             Assert.IsFalse(res);
         }
         [TestMethod()]
         public void TriangleIntersectsTrianglePerpendicularOuterPlaneBackwardCoplanarTest()
         {
             var triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, -_triToTriDeltaOuter));
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
             Assert.IsFalse(res);
 
             triBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, 0, -_triToTriDeltaOuter * 0.5f));
-            res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBackwardCoplanar);
+            res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBackwardCoplanar);
             Assert.IsFalse(res);
         }
         [TestMethod()]
@@ -2175,7 +2175,7 @@ namespace Engine.MathematicsTests
         {
             var triOverLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaOuter, _triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2184,7 +2184,7 @@ namespace Engine.MathematicsTests
         {
             var triOverRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaOuter, _triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2193,7 +2193,7 @@ namespace Engine.MathematicsTests
         {
             var triOverForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaOuter, _triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2202,7 +2202,7 @@ namespace Engine.MathematicsTests
         {
             var triOverBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, _triToTriDeltaOuter, -_triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triOverBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triOverBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2211,7 +2211,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowLeftCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(-_triToTriDeltaOuter, -_triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowLeftCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowLeftCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2220,7 +2220,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowRightCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(_triToTriDeltaOuter, -_triToTriDeltaOuter, 0));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowRightCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowRightCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2229,7 +2229,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowForwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaOuter, _triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowForwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowForwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2238,7 +2238,7 @@ namespace Engine.MathematicsTests
         {
             var triBelowBackwardCoplanar = Triangle.Transform(_triOrigin, Matrix4x4.RotationAxis(Vector3.UnitZ, MathUtils.PiOver2) * Matrix4x4.Translation(0, -_triToTriDeltaOuter, -_triToTriDeltaOuter));
 
-            var res = Collision.TriangleIntersectsTriangle(ref _triOrigin, ref triBelowBackwardCoplanar);
+            var res = Collision.TriangleIntersectsTriangle(in _triOrigin, in triBelowBackwardCoplanar);
 
             Assert.IsFalse(res);
         }
@@ -2246,7 +2246,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void TriangleIntersectsTriangleResultContainsTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri2, out var segment);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri2, out var segment);
 
             Assert.IsTrue(res);
             Assert.IsNull(segment);
@@ -2254,7 +2254,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void TriangleIntersectsTriangleResultContainedTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri3, out var segment);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri3, out var segment);
 
             Assert.IsTrue(res);
             Assert.IsNull(segment);
@@ -2262,7 +2262,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void TriangleIntersectsTriangleResultIntersectedTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri4, out var segment);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri4, out var segment);
 
             Assert.IsTrue(res);
             Assert.IsNull(segment);
@@ -2270,7 +2270,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void TriangleIntersectsTriangleResultIntersectedTest2()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri6, out var segment);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri6, out var segment);
 
             Assert.IsTrue(res);
             Assert.IsNotNull(segment);
@@ -2281,7 +2281,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void TriangleIntersectsTriangleResultNotIntersectedTest()
         {
-            var res = Collision.TriangleIntersectsTriangle(ref _tri1, ref _tri5, out var segment);
+            var res = Collision.TriangleIntersectsTriangle(in _tri1, in _tri5, out var segment);
 
             Assert.IsFalse(res);
             Assert.IsNull(segment);
@@ -2290,28 +2290,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsTriangleContainsTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri2);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsTriangleContainedTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri3);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsTriangleIntersectedTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri4);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void SphereIntersectsTriangleNotIntersectedTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri5);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri5);
 
             Assert.IsFalse(res);
         }
@@ -2319,7 +2319,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsTriangleResultContainsTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri2, out var pick);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri2, out var pick);
 
             Assert.IsTrue(res);
             Assert.AreEqual(_sph1.Center, pick.Position);
@@ -2329,7 +2329,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsTriangleResultContainedTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri3, out var pick);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri3, out var pick);
 
             Assert.IsTrue(res);
             Assert.AreEqual(_sph1.Center, pick.Position);
@@ -2339,7 +2339,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsTriangleResultIntersectedTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri4, out var pick);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri4, out var pick);
 
             Assert.IsTrue(res);
             Assert.AreEqual(_tri4.Point3, pick.Position);
@@ -2349,7 +2349,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereIntersectsTriangleResultNotIntersectedTest()
         {
-            var res = Collision.SphereIntersectsTriangle(ref _sph1, ref _tri5, out var pick);
+            var res = Collision.SphereIntersectsTriangle(in _sph1, in _tri5, out var pick);
 
             Assert.IsFalse(res);
             Assert.AreEqual(Vector3.Zero, pick.Position);
@@ -2360,28 +2360,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxIntersectsTriangleContainsTest()
         {
-            var res = Collision.BoxIntersectsTriangle(ref _box1, ref _tri2);
+            var res = Collision.BoxIntersectsTriangle(in _box1, in _tri2);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsTriangleContainedTest()
         {
-            var res = Collision.BoxIntersectsTriangle(ref _box1, ref _tri3);
+            var res = Collision.BoxIntersectsTriangle(in _box1, in _tri3);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsTriangleIntersectedTest()
         {
-            var res = Collision.BoxIntersectsTriangle(ref _box1, ref _tri4);
+            var res = Collision.BoxIntersectsTriangle(in _box1, in _tri4);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void BoxIntersectsTriangleNotIntersectedTest()
         {
-            var res = Collision.BoxIntersectsTriangle(ref _box1, ref _tri5);
+            var res = Collision.BoxIntersectsTriangle(in _box1, in _tri5);
 
             Assert.IsFalse(res);
         }
@@ -2391,7 +2391,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.TriangleIntersectsMesh(ref _tri1, mesh, out var triangles);
+            var res = Collision.TriangleIntersectsMesh(in _tri1, mesh, out var triangles);
 
             // A mesh is not a volume. Tri 1 is into the box 2, but not intersections were possible
             Assert.IsFalse(res);
@@ -2402,7 +2402,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.TriangleIntersectsMesh(ref _tri1, mesh, out var triangles);
+            var res = Collision.TriangleIntersectsMesh(in _tri1, mesh, out var triangles);
 
             Assert.IsTrue(res);
             Assert.IsNotEmpty(triangles);
@@ -2412,7 +2412,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.TriangleIntersectsMesh(ref _tri1, mesh, out var triangles);
+            var res = Collision.TriangleIntersectsMesh(in _tri1, mesh, out var triangles);
 
             Assert.IsFalse(res);
             Assert.IsEmpty(triangles);
@@ -2423,7 +2423,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.TriangleIntersectsMesh(ref _tri1, mesh, out var triangles, out var segments);
+            var res = Collision.TriangleIntersectsMesh(in _tri1, mesh, out var triangles, out var segments);
 
             // A mesh is not a volume. Tri 1 is into the box 2, but not intersections were possible
             Assert.IsFalse(res);
@@ -2435,7 +2435,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.TriangleIntersectsMesh(ref _tri1, mesh, out var triangles, out var segments);
+            var res = Collision.TriangleIntersectsMesh(in _tri1, mesh, out var triangles, out var segments);
 
             Assert.IsTrue(res);
             Assert.IsNotEmpty(triangles);
@@ -2446,7 +2446,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.TriangleIntersectsMesh(ref _tri1, mesh, out var triangles, out var segments);
+            var res = Collision.TriangleIntersectsMesh(in _tri1, mesh, out var triangles, out var segments);
 
             Assert.IsFalse(res);
             Assert.IsEmpty(triangles);
@@ -2456,14 +2456,14 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void RayIntersectsBoxIntersectedTest()
         {
-            var res = Collision.RayIntersectsBox(ref _rayIn, ref _box1, out _);
+            var res = Collision.RayIntersectsBox(in _rayIn, in _box1, out _);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void RayIntersectsBoxNotIntersectedTest()
         {
-            var res = Collision.RayIntersectsBox(ref _rayOut, ref _box1, out _);
+            var res = Collision.RayIntersectsBox(in _rayOut, in _box1, out _);
 
             Assert.IsFalse(res);
         }
@@ -2471,7 +2471,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void RayIntersectsBoxResultIntersectedTest()
         {
-            var res = Collision.RayIntersectsBox(ref _rayIn, ref _box1, out float distance);
+            var res = Collision.RayIntersectsBox(in _rayIn, in _box1, out float distance);
 
             Assert.IsTrue(res);
             Assert.AreNotEqual(float.MaxValue, distance);
@@ -2479,7 +2479,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void RayIntersectsBoxResultNotIntersectedTest()
         {
-            var res = Collision.RayIntersectsBox(ref _rayOut, ref _box1, out float distance);
+            var res = Collision.RayIntersectsBox(in _rayOut, in _box1, out float distance);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, distance);
@@ -2488,10 +2488,10 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void RayIntersectsTriangleIntersectedTest()
         {
-            var res = Collision.RayIntersectsTriangle(ref _rayIn, ref _tri1, out float distance, out Vector3 position);
+            var res = Collision.RayIntersectsTriangle(in _rayIn, in _tri1, out float distance, out Vector3 position);
 
             var zero = Vector3.Zero;
-            Vector3.Distance(ref _rayIn.Position, ref zero, out float dist);
+            Vector3.Distance(in _rayIn.Position, in zero, out float dist);
 
             Assert.IsTrue(res);
             Assert.AreEqual(dist, distance, delta);
@@ -2500,7 +2500,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void RayIntersectsTriangleNotIntersectedTest()
         {
-            var res = Collision.RayIntersectsTriangle(ref _rayOut, ref _tri1, out float distance, out Vector3 position);
+            var res = Collision.RayIntersectsTriangle(in _rayOut, in _tri1, out float distance, out Vector3 position);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, distance);
@@ -2510,7 +2510,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentContainsTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment1A, ref _segment1B, out float d);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment1A, in _segment1B, out float d);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, d);
@@ -2518,7 +2518,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentContainedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment2A, ref _segment2B, out float d);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment2A, in _segment2B, out float d);
 
             Assert.IsTrue(res);
             Assert.AreEqual(4.5f, d, delta);
@@ -2526,7 +2526,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment3A, ref _segment3B, out float d);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment3A, in _segment3B, out float d);
 
             Assert.IsTrue(res);
             Assert.AreEqual(0.5f, d, delta);
@@ -2534,7 +2534,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentNotIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment4A, ref _segment4B, out float d);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment4A, in _segment4B, out float d);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, d);
@@ -2542,7 +2542,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentNotIntersectedTest2()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment5A, ref _segment5B, out float d);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment5A, in _segment5B, out float d);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, d);
@@ -2550,7 +2550,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentNotIntersectedTest3()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment6A, ref _segment6B, out float d);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment6A, in _segment6B, out float d);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, d);
@@ -2559,7 +2559,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultContainsTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment1A, ref _segment1B, out float distance, out Vector3 point);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment1A, in _segment1B, out float distance, out Vector3 point);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, distance);
@@ -2568,7 +2568,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultContainedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment2A, ref _segment2B, out float distance, out Vector3 point);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment2A, in _segment2B, out float distance, out Vector3 point);
 
             Assert.IsTrue(res);
             Assert.AreNotEqual(float.MaxValue, distance);
@@ -2577,7 +2577,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment3A, ref _segment3B, out float distance, out Vector3 point);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment3A, in _segment3B, out float distance, out Vector3 point);
 
             Assert.IsTrue(res);
             Assert.AreNotEqual(float.MaxValue, distance);
@@ -2586,7 +2586,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultNotIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment4A, ref _segment4B, out float distance, out Vector3 point);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment4A, in _segment4B, out float distance, out Vector3 point);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, distance);
@@ -2595,7 +2595,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultNotIntersectedTest2()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment5A, ref _segment5B, out float distance, out Vector3 point);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment5A, in _segment5B, out float distance, out Vector3 point);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, distance);
@@ -2604,7 +2604,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultNotIntersectedTest3()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment6A, ref _segment6B, out float distance, out Vector3 point);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment6A, in _segment6B, out float distance, out Vector3 point);
 
             Assert.IsFalse(res);
             Assert.AreEqual(float.MaxValue, distance);
@@ -2614,7 +2614,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultPointsContainsTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment1A, ref _segment1B, out Vector3? enteringPoint, out Vector3? exitingPoint);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment1A, in _segment1B, out Vector3? enteringPoint, out Vector3? exitingPoint);
 
             Assert.IsFalse(res);
             Assert.IsNull(enteringPoint);
@@ -2623,7 +2623,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultPointsContainedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment2A, ref _segment2B, out Vector3? enteringPoint, out Vector3? exitingPoint);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment2A, in _segment2B, out Vector3? enteringPoint, out Vector3? exitingPoint);
 
             Assert.IsTrue(res);
             Assert.IsNotNull(enteringPoint);
@@ -2632,7 +2632,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultPointsIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment3A, ref _segment3B, out Vector3? enteringPoint, out Vector3? exitingPoint);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment3A, in _segment3B, out Vector3? enteringPoint, out Vector3? exitingPoint);
 
             Assert.IsTrue(res);
             Assert.IsNotNull(enteringPoint);
@@ -2641,7 +2641,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultPointsNotIntersectedTest()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment4A, ref _segment4B, out Vector3? enteringPoint, out Vector3? exitingPoint);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment4A, in _segment4B, out Vector3? enteringPoint, out Vector3? exitingPoint);
 
             Assert.IsFalse(res);
             Assert.IsNull(enteringPoint);
@@ -2650,7 +2650,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultPointsNotIntersectedTest2()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment5A, ref _segment5B, out Vector3? enteringPoint, out Vector3? exitingPoint);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment5A, in _segment5B, out Vector3? enteringPoint, out Vector3? exitingPoint);
 
             Assert.IsFalse(res);
             Assert.IsNull(enteringPoint);
@@ -2659,7 +2659,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumIntersectsSegmentResultPointsNotIntersectedTest3()
         {
-            var res = Collision.FrustumIntersectsSegment(ref _frustum1, ref _segment6A, ref _segment6B, out Vector3? enteringPoint, out Vector3? exitingPoint);
+            var res = Collision.FrustumIntersectsSegment(in _frustum1, in _segment6A, in _segment6B, out Vector3? enteringPoint, out Vector3? exitingPoint);
 
             Assert.IsFalse(res);
             Assert.IsNull(enteringPoint);
@@ -2669,21 +2669,21 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void PointInTriangleContainedTest()
         {
-            var res = Collision.TriangleIntersectsPoint(ref _tri1, ref _pointIn);
+            var res = Collision.TriangleIntersectsPoint(in _tri1, in _pointIn);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void PointInTriangleOverTest()
         {
-            var res = Collision.TriangleIntersectsPoint(ref _tri1, ref _pointOver);
+            var res = Collision.TriangleIntersectsPoint(in _tri1, in _pointOver);
 
             Assert.IsFalse(res);
         }
         [TestMethod()]
         public void PointInTriangleBelowTest()
         {
-            var res = Collision.TriangleIntersectsPoint(ref _tri1, ref _pointBelow);
+            var res = Collision.TriangleIntersectsPoint(in _tri1, in _pointBelow);
 
             Assert.IsFalse(res);
         }
@@ -2691,21 +2691,21 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void PointInMeshContainedTest()
         {
-            var res = Collision.MeshIntersectsPoint([_tri1], ref _pointIn);
+            var res = Collision.MeshIntersectsPoint([_tri1], in _pointIn);
 
             Assert.IsTrue(res);
         }
         [TestMethod()]
         public void PointInMeshOverTest()
         {
-            var res = Collision.MeshIntersectsPoint([_tri1], ref _pointOver);
+            var res = Collision.MeshIntersectsPoint([_tri1], in _pointOver);
 
             Assert.IsFalse(res);
         }
         [TestMethod()]
         public void PointInMeshBelowTest()
         {
-            var res = Collision.MeshIntersectsPoint([_tri1], ref _pointBelow);
+            var res = Collision.MeshIntersectsPoint([_tri1], in _pointBelow);
 
             Assert.IsFalse(res);
         }
@@ -2713,14 +2713,14 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInRayLeftTest()
         {
-            Collision.ClosestPointInRay(ref _rayIn, ref _pointRayLeft, out var p);
+            Collision.ClosestPointInRay(in _rayIn, in _pointRayLeft, out var p);
 
             Assert.AreEqual(_rayIn.Position, p);
         }
         [TestMethod()]
         public void ClosestPointInRayCenterTest()
         {
-            Collision.ClosestPointInRay(ref _rayIn, ref _pointRayCenter, out var p);
+            Collision.ClosestPointInRay(in _rayIn, in _pointRayCenter, out var p);
 
             float d = Vector3.Dot(_pointRayCenter - _rayIn.Position, Vector3.Normalize(_rayIn.Direction));
             Vector3 tp = _rayIn.Position + (Vector3.Normalize(_rayIn.Direction) * d);
@@ -2729,7 +2729,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInRayRightTest()
         {
-            Collision.ClosestPointInRay(ref _rayIn, ref _pointRayRight, out var p);
+            Collision.ClosestPointInRay(in _rayIn, in _pointRayRight, out var p);
 
             Vector3 tp = _rayIn.Position + _rayIn.Direction;
             Assert.AreEqual(tp, p);
@@ -2738,7 +2738,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInRayResultLeftTest()
         {
-            Collision.ClosestPointInRay(ref _rayIn, ref _pointRayLeft, out float d, out var p);
+            Collision.ClosestPointInRay(in _rayIn, in _pointRayLeft, out float d, out var p);
 
             Vector3 tp = _rayIn.Position;
             Assert.AreEqual(tp, p);
@@ -2747,7 +2747,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInRayResultCenterTest()
         {
-            Collision.ClosestPointInRay(ref _rayIn, ref _pointRayCenter, out float d, out var p);
+            Collision.ClosestPointInRay(in _rayIn, in _pointRayCenter, out float d, out var p);
 
             float td = Vector3.Dot(_pointRayCenter - _rayIn.Position, Vector3.Normalize(_rayIn.Direction));
             Vector3 tp = _rayIn.Position + (Vector3.Normalize(_rayIn.Direction) * td);
@@ -2757,7 +2757,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInRayResultRightTest()
         {
-            Collision.ClosestPointInRay(ref _rayIn, ref _pointRayRight, out float d, out var p);
+            Collision.ClosestPointInRay(in _rayIn, in _pointRayRight, out float d, out var p);
 
             Vector3 tp = _rayIn.Position + _rayIn.Direction;
             Assert.AreEqual(tp, p);
@@ -2767,105 +2767,105 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInTriangleCenterTest()
         {
-            Collision.ClosestPointInTriangle(ref _triCenterPlane, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triCenterPlane, in _tri1, out var closest);
 
             Assert.AreEqual(_triCenterPlane, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleCenterOverTest()
         {
-            Collision.ClosestPointInTriangle(ref _triCenterOver, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triCenterOver, in _tri1, out var closest);
 
             Assert.AreEqual(_triCenterPlane, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleCenterBelowTest()
         {
-            Collision.ClosestPointInTriangle(ref _triCenterBelow, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triCenterBelow, in _tri1, out var closest);
 
             Assert.AreEqual(_triCenterPlane, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleP1PerfectTest()
         {
-            Collision.ClosestPointInTriangle(ref _triP1Perfect, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triP1Perfect, in _tri1, out var closest);
 
             Assert.AreEqual(_triP1Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleP1Test()
         {
-            Collision.ClosestPointInTriangle(ref _triP1, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triP1, in _tri1, out var closest);
 
             Assert.AreEqual(_triP1Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleP2PerfectTest()
         {
-            Collision.ClosestPointInTriangle(ref _triP2Perfect, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triP2Perfect, in _tri1, out var closest);
 
             Assert.AreEqual(_triP2Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleP2Test()
         {
-            Collision.ClosestPointInTriangle(ref _triP2, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triP2, in _tri1, out var closest);
 
             Assert.AreEqual(_triP2Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleP3PerfectTest()
         {
-            Collision.ClosestPointInTriangle(ref _triP3Perfect, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triP3Perfect, in _tri1, out var closest);
 
             Assert.AreEqual(_triP3Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleP3Test()
         {
-            Collision.ClosestPointInTriangle(ref _triP3, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triP3, in _tri1, out var closest);
 
             Assert.AreEqual(_triP3Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleS1PerfectTest()
         {
-            Collision.ClosestPointInTriangle(ref _triS1Perfect, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triS1Perfect, in _tri1, out var closest);
 
             Assert.AreEqual(_triS1Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleS1Test()
         {
-            Collision.ClosestPointInTriangle(ref _triS1, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triS1, in _tri1, out var closest);
 
             Assert.AreEqual(_triS1Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleS2PerfectTest()
         {
-            Collision.ClosestPointInTriangle(ref _triS2Perfect, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triS2Perfect, in _tri1, out var closest);
 
             Assert.AreEqual(_triS2Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleS2Test()
         {
-            Collision.ClosestPointInTriangle(ref _triS2, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triS2, in _tri1, out var closest);
 
             Assert.AreEqual(_triS2Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleS3PerfectTest()
         {
-            Collision.ClosestPointInTriangle(ref _triS3Perfect, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triS3Perfect, in _tri1, out var closest);
 
             Assert.AreEqual(_triS3Perfect, closest);
         }
         [TestMethod()]
         public void ClosestPointInTriangleS3Test()
         {
-            Collision.ClosestPointInTriangle(ref _triS3, ref _tri1, out var closest);
+            Collision.ClosestPointInTriangle(in _triS3, in _tri1, out var closest);
 
             Assert.AreEqual(_triS3Perfect, closest);
         }
@@ -2873,7 +2873,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshCenterTest()
         {
-            Collision.ClosestPointInMesh(ref _triCenterPlane, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triCenterPlane, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.IsTrue(_tri1 == closest || _tri3 == closest);
             Assert.AreEqual(_triCenterPlane, closestPoint);
@@ -2881,7 +2881,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshCenterOverTest()
         {
-            Collision.ClosestPointInMesh(ref _triCenterOver, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triCenterOver, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.IsTrue(_tri1 == closest || _tri3 == closest);
             Assert.AreEqual(_triCenterPlane, closestPoint);
@@ -2889,7 +2889,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshCenterBelowTest()
         {
-            Collision.ClosestPointInMesh(ref _triCenterBelow, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triCenterBelow, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.IsTrue(_tri1 == closest || _tri3 == closest);
             Assert.AreEqual(_triCenterPlane, closestPoint);
@@ -2897,7 +2897,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshP1PerfectTest()
         {
-            Collision.ClosestPointInMesh(ref _triP1Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triP1Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triP1Perfect, closestPoint);
@@ -2905,7 +2905,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshP1Test()
         {
-            Collision.ClosestPointInMesh(ref _triP1, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triP1, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triP1Perfect, closestPoint);
@@ -2913,7 +2913,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshP2PerfectTest()
         {
-            Collision.ClosestPointInMesh(ref _triP2Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triP2Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triP2Perfect, closestPoint);
@@ -2921,7 +2921,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshP2Test()
         {
-            Collision.ClosestPointInMesh(ref _triP2, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triP2, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triP2Perfect, closestPoint);
@@ -2929,7 +2929,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshP3PerfectTest()
         {
-            Collision.ClosestPointInMesh(ref _triP3Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triP3Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triP3Perfect, closestPoint);
@@ -2937,7 +2937,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshP3Test()
         {
-            Collision.ClosestPointInMesh(ref _triP3, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triP3, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triP3Perfect, closestPoint);
@@ -2945,7 +2945,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshS1PerfectTest()
         {
-            Collision.ClosestPointInMesh(ref _triS1Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triS1Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triS1Perfect, closestPoint);
@@ -2953,7 +2953,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshS1Test()
         {
-            Collision.ClosestPointInMesh(ref _triS1, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triS1, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triS1Perfect, closestPoint);
@@ -2961,7 +2961,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshS2PerfectTest()
         {
-            Collision.ClosestPointInMesh(ref _triS2Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triS2Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triS2Perfect, closestPoint);
@@ -2969,7 +2969,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshS2Test()
         {
-            Collision.ClosestPointInMesh(ref _triS2, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triS2, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triS2Perfect, closestPoint);
@@ -2977,7 +2977,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshS3PerfectTest()
         {
-            Collision.ClosestPointInMesh(ref _triS3Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triS3Perfect, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triS3Perfect, closestPoint);
@@ -2985,7 +2985,7 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void ClosestPointInMeshS3Test()
         {
-            Collision.ClosestPointInMesh(ref _triS3, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
+            Collision.ClosestPointInMesh(in _triS3, [_tri1, _tri3, _tri7, _tri8], out var closest, out var closestPoint);
 
             Assert.AreEqual(_tri1, closest);
             Assert.AreEqual(_triS3Perfect, closestPoint);
@@ -2994,28 +2994,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxContainsBoxContainsTest()
         {
-            var res = Collision.BoxContainsBox(ref _box1, ref _box2);
+            var res = Collision.BoxContainsBox(in _box1, in _box2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsBoxContainedTest()
         {
-            var res = Collision.BoxContainsBox(ref _box1, ref _box3);
+            var res = Collision.BoxContainsBox(in _box1, in _box3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void BoxContainsBoxIntersectedTest()
         {
-            var res = Collision.BoxContainsBox(ref _box1, ref _box4);
+            var res = Collision.BoxContainsBox(in _box1, in _box4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsBoxNotIntersectedTest()
         {
-            var res = Collision.BoxContainsBox(ref _box1, ref _box5);
+            var res = Collision.BoxContainsBox(in _box1, in _box5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3023,28 +3023,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxContainsSphereContainsTest()
         {
-            var res = Collision.BoxContainsSphere(ref _box1, ref _sph2);
+            var res = Collision.BoxContainsSphere(in _box1, in _sph2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsSphereContainedTest()
         {
-            var res = Collision.BoxContainsSphere(ref _box1, ref _sph3);
+            var res = Collision.BoxContainsSphere(in _box1, in _sph3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void BoxContainsSphereIntersectedTest()
         {
-            var res = Collision.BoxContainsSphere(ref _box1, ref _sph4);
+            var res = Collision.BoxContainsSphere(in _box1, in _sph4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsSphereNotIntersectedTest()
         {
-            var res = Collision.BoxContainsSphere(ref _box1, ref _sph5);
+            var res = Collision.BoxContainsSphere(in _box1, in _sph5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3052,28 +3052,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxContainsFrustumContainsTest()
         {
-            var res = Collision.BoxContainsFrustum(ref _box1, ref _frustum2);
+            var res = Collision.BoxContainsFrustum(in _box1, in _frustum2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsFrustumContainedTest()
         {
-            var res = Collision.BoxContainsFrustum(ref _box2, ref _frustum3);
+            var res = Collision.BoxContainsFrustum(in _box2, in _frustum3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void BoxContainsFrustumIntersectedTest()
         {
-            var res = Collision.BoxContainsFrustum(ref _box1, ref _frustum4);
+            var res = Collision.BoxContainsFrustum(in _box1, in _frustum4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsFrustumNotIntersectedTest()
         {
-            var res = Collision.BoxContainsFrustum(ref _box1, ref _frustum5);
+            var res = Collision.BoxContainsFrustum(in _box1, in _frustum5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3083,7 +3083,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.BoxContainsMesh(ref _box1, mesh);
+            var res = Collision.BoxContainsMesh(in _box1, mesh);
 
             // A mesh is not a volume, box 1 is into the box 2 mesh, but no mesh triangle intersects box 1
             Assert.AreEqual(ContainmentType.Disjoint, res);
@@ -3093,7 +3093,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.BoxContainsMesh(ref _box1, mesh);
+            var res = Collision.BoxContainsMesh(in _box1, mesh);
 
             // All mesh 3 triangles were into the box 1 volume
             Assert.AreEqual(ContainmentType.Contains, res);
@@ -3103,7 +3103,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.BoxContainsMesh(ref _box1, mesh);
+            var res = Collision.BoxContainsMesh(in _box1, mesh);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3112,7 +3112,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box5);
 
-            var res = Collision.BoxContainsMesh(ref _box1, mesh);
+            var res = Collision.BoxContainsMesh(in _box1, mesh);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3120,28 +3120,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void BoxContainsTriangleContainsTest()
         {
-            var res = Collision.BoxContainsTriangle(ref _box1, ref _tri2);
+            var res = Collision.BoxContainsTriangle(in _box1, in _tri2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsTriangleContainedTest()
         {
-            var res = Collision.BoxContainsTriangle(ref _box1, ref _tri3);
+            var res = Collision.BoxContainsTriangle(in _box1, in _tri3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void BoxContainsTriangleIntersectedTest()
         {
-            var res = Collision.BoxContainsTriangle(ref _box1, ref _tri4);
+            var res = Collision.BoxContainsTriangle(in _box1, in _tri4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void BoxContainsTriangleNotIntersectedTest()
         {
-            var res = Collision.BoxContainsTriangle(ref _box1, ref _tri5);
+            var res = Collision.BoxContainsTriangle(in _box1, in _tri5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3149,28 +3149,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereContainsBoxContainsTest()
         {
-            var res = Collision.SphereContainsBox(ref _sph1, ref _box2);
+            var res = Collision.SphereContainsBox(in _sph1, in _box2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsBoxContainedTest()
         {
-            var res = Collision.SphereContainsBox(ref _sph1, ref _box3);
+            var res = Collision.SphereContainsBox(in _sph1, in _box3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void SphereContainsBoxIntersectedTest()
         {
-            var res = Collision.SphereContainsBox(ref _sph1, ref _box4);
+            var res = Collision.SphereContainsBox(in _sph1, in _box4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsBoxNotIntersectedTest()
         {
-            var res = Collision.SphereContainsBox(ref _sph1, ref _box5);
+            var res = Collision.SphereContainsBox(in _sph1, in _box5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3178,28 +3178,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereContainsSphereContainsTest()
         {
-            var res = Collision.SphereContainsSphere(ref _sph1, ref _sph2);
+            var res = Collision.SphereContainsSphere(in _sph1, in _sph2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsSphereContainedTest()
         {
-            var res = Collision.SphereContainsSphere(ref _sph1, ref _sph3);
+            var res = Collision.SphereContainsSphere(in _sph1, in _sph3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void SphereContainsSphereIntersectedTest()
         {
-            var res = Collision.SphereContainsSphere(ref _sph1, ref _sph4);
+            var res = Collision.SphereContainsSphere(in _sph1, in _sph4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsSphereNotIntersectedTest()
         {
-            var res = Collision.SphereContainsSphere(ref _sph1, ref _sph5);
+            var res = Collision.SphereContainsSphere(in _sph1, in _sph5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3207,28 +3207,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereContainsFrustumContainsTest()
         {
-            var res = Collision.SphereContainsFrustum(ref _sph1, ref _frustum2);
+            var res = Collision.SphereContainsFrustum(in _sph1, in _frustum2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsFrustumContainedTest()
         {
-            var res = Collision.SphereContainsFrustum(ref _sph2, ref _frustum3);
+            var res = Collision.SphereContainsFrustum(in _sph2, in _frustum3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void SphereContainsFrustumIntersectedTest()
         {
-            var res = Collision.SphereContainsFrustum(ref _sph1, ref _frustum4);
+            var res = Collision.SphereContainsFrustum(in _sph1, in _frustum4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsFrustumNotIntersectedTest()
         {
-            var res = Collision.SphereContainsFrustum(ref _sph1, ref _frustum5);
+            var res = Collision.SphereContainsFrustum(in _sph1, in _frustum5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3238,7 +3238,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.SphereContainsMesh(ref _sph1, mesh);
+            var res = Collision.SphereContainsMesh(in _sph1, mesh);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3247,7 +3247,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.SphereContainsMesh(ref _sph1, mesh);
+            var res = Collision.SphereContainsMesh(in _sph1, mesh);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
@@ -3256,7 +3256,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.SphereContainsMesh(ref _sph1, mesh);
+            var res = Collision.SphereContainsMesh(in _sph1, mesh);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3265,7 +3265,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box5);
 
-            var res = Collision.SphereContainsMesh(ref _sph1, mesh);
+            var res = Collision.SphereContainsMesh(in _sph1, mesh);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3273,28 +3273,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void SphereContainsTriangleContainsTest()
         {
-            var res = Collision.SphereContainsTriangle(ref _sph1, ref _tri2);
+            var res = Collision.SphereContainsTriangle(in _sph1, in _tri2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsTriangleContainedTest()
         {
-            var res = Collision.SphereContainsTriangle(ref _sph1, ref _tri3);
+            var res = Collision.SphereContainsTriangle(in _sph1, in _tri3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void SphereContainsTriangleIntersectedTest()
         {
-            var res = Collision.SphereContainsTriangle(ref _sph1, ref _tri4);
+            var res = Collision.SphereContainsTriangle(in _sph1, in _tri4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void SphereContainsTriangleNotIntersectedTest()
         {
-            var res = Collision.SphereContainsTriangle(ref _sph1, ref _tri5);
+            var res = Collision.SphereContainsTriangle(in _sph1, in _tri5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3302,28 +3302,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumContainsTriangleContainsTest()
         {
-            var res = Collision.FrustumContainsTriangle(ref _frustum1, ref _tri2);
+            var res = Collision.FrustumContainsTriangle(in _frustum1, in _tri2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsTriangleContainedTest()
         {
-            var res = Collision.FrustumContainsTriangle(ref _frustum1, ref _tri3);
+            var res = Collision.FrustumContainsTriangle(in _frustum1, in _tri3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void FrustumContainsTriangleIntersectedTest()
         {
-            var res = Collision.FrustumContainsTriangle(ref _frustum2, ref _tri4);
+            var res = Collision.FrustumContainsTriangle(in _frustum2, in _tri4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsTriangleNotIntersectedTest()
         {
-            var res = Collision.FrustumContainsTriangle(ref _frustum1, ref _tri5);
+            var res = Collision.FrustumContainsTriangle(in _frustum1, in _tri5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3331,28 +3331,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumContainsSphereContainsTest()
         {
-            var res = Collision.FrustumContainsSphere(ref _frustum1, ref _sph2);
+            var res = Collision.FrustumContainsSphere(in _frustum1, in _sph2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsSphereContainedTest()
         {
-            var res = Collision.FrustumContainsSphere(ref _frustum2, ref _sph3);
+            var res = Collision.FrustumContainsSphere(in _frustum2, in _sph3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void FrustumContainsSphereIntersectedTest()
         {
-            var res = Collision.FrustumContainsSphere(ref _frustum2, ref _sph4);
+            var res = Collision.FrustumContainsSphere(in _frustum2, in _sph4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsSphereNotIntersectedTest()
         {
-            var res = Collision.FrustumContainsSphere(ref _frustum1, ref _sph5);
+            var res = Collision.FrustumContainsSphere(in _frustum1, in _sph5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3360,28 +3360,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumContainsBoxContainsTest()
         {
-            var res = Collision.FrustumContainsBox(ref _frustum1, ref _box2);
+            var res = Collision.FrustumContainsBox(in _frustum1, in _box2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsBoxContainedTest()
         {
-            var res = Collision.FrustumContainsBox(ref _frustum2, ref _box3);
+            var res = Collision.FrustumContainsBox(in _frustum2, in _box3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void FrustumContainsBoxIntersectedTest()
         {
-            var res = Collision.FrustumContainsBox(ref _frustum2, ref _box4);
+            var res = Collision.FrustumContainsBox(in _frustum2, in _box4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsBoxNotIntersectedTest()
         {
-            var res = Collision.FrustumContainsBox(ref _frustum1, ref _box5);
+            var res = Collision.FrustumContainsBox(in _frustum1, in _box5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3389,28 +3389,28 @@ namespace Engine.MathematicsTests
         [TestMethod()]
         public void FrustumContainsFrustumContainsTest()
         {
-            var res = Collision.FrustumContainsFrustum(ref _frustum1, ref _frustum2);
+            var res = Collision.FrustumContainsFrustum(in _frustum1, in _frustum2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsFrustumContainedTest()
         {
-            var res = Collision.FrustumContainsFrustum(ref _frustum1, ref _frustum3);
+            var res = Collision.FrustumContainsFrustum(in _frustum1, in _frustum3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
         [TestMethod()]
         public void FrustumContainsFrustumIntersectedTest()
         {
-            var res = Collision.FrustumContainsFrustum(ref _frustum1, ref _frustum4);
+            var res = Collision.FrustumContainsFrustum(in _frustum1, in _frustum4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
         [TestMethod()]
         public void FrustumContainsFrustumNotIntersectedTest()
         {
-            var res = Collision.FrustumContainsFrustum(ref _frustum1, ref _frustum5);
+            var res = Collision.FrustumContainsFrustum(in _frustum1, in _frustum5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3420,7 +3420,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.FrustumContainsMesh(ref _frustum1, mesh);
+            var res = Collision.FrustumContainsMesh(in _frustum1, mesh);
 
             // A mesh is not a volume, frustum 1 is into the box 2 mesh, but no mesh triangle intersects frustum 1
             Assert.AreEqual(ContainmentType.Disjoint, res);
@@ -3430,7 +3430,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box3);
 
-            var res = Collision.FrustumContainsMesh(ref _frustum1, mesh);
+            var res = Collision.FrustumContainsMesh(in _frustum1, mesh);
 
             // All mesh 3 triangles were into the frustum 1 volume
             Assert.AreEqual(ContainmentType.Contains, res);
@@ -3440,7 +3440,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box4);
 
-            var res = Collision.FrustumContainsMesh(ref _frustum2, mesh);
+            var res = Collision.FrustumContainsMesh(in _frustum2, mesh);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3449,7 +3449,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box5);
 
-            var res = Collision.FrustumContainsMesh(ref _frustum1, mesh);
+            var res = Collision.FrustumContainsMesh(in _frustum1, mesh);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3459,7 +3459,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsSphere(mesh, ref _sph2);
+            var res = Collision.MeshContainsSphere(mesh, in _sph2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3468,7 +3468,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsSphere(mesh, ref _sph3);
+            var res = Collision.MeshContainsSphere(mesh, in _sph3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
@@ -3477,7 +3477,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsSphere(mesh, ref _sph4);
+            var res = Collision.MeshContainsSphere(mesh, in _sph4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3486,7 +3486,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsSphere(mesh, ref _sph5);
+            var res = Collision.MeshContainsSphere(mesh, in _sph5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3550,7 +3550,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsBox(mesh, ref _box2);
+            var res = Collision.MeshContainsBox(mesh, in _box2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3559,7 +3559,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsBox(mesh, ref _box3);
+            var res = Collision.MeshContainsBox(mesh, in _box3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
@@ -3568,7 +3568,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsBox(mesh, ref _box4);
+            var res = Collision.MeshContainsBox(mesh, in _box4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3577,7 +3577,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsBox(mesh, ref _box5);
+            var res = Collision.MeshContainsBox(mesh, in _box5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3587,7 +3587,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsFrustum(mesh, ref _frustum2);
+            var res = Collision.MeshContainsFrustum(mesh, in _frustum2);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3596,7 +3596,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box2);
 
-            var res = Collision.MeshContainsFrustum(mesh, ref _frustum3);
+            var res = Collision.MeshContainsFrustum(mesh, in _frustum3);
 
             Assert.AreEqual(ContainmentType.Contains, res);
         }
@@ -3605,7 +3605,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsFrustum(mesh, ref _frustum4);
+            var res = Collision.MeshContainsFrustum(mesh, in _frustum4);
 
             Assert.AreEqual(ContainmentType.Intersects, res);
         }
@@ -3614,7 +3614,7 @@ namespace Engine.MathematicsTests
         {
             var mesh = GeometryUtil.ComputeTriangleList(_box1);
 
-            var res = Collision.MeshContainsFrustum(mesh, ref _frustum5);
+            var res = Collision.MeshContainsFrustum(mesh, in _frustum5);
 
             Assert.AreEqual(ContainmentType.Disjoint, res);
         }
@@ -3644,7 +3644,7 @@ namespace Engine.MathematicsTests
 
             var plane = new Plane(Vector3.Zero, Vector3.TransformNormal(Vector3.Up, Matrix4x4.RotationX(planeAngle)));
 
-            var res = Collision.PlaneIntersectsCylinder(ref cylinder, ref plane);
+            var res = Collision.PlaneIntersectsCylinder(in cylinder, in plane);
 
             Assert.AreEqual(intersects, res);
         }
@@ -3653,43 +3653,43 @@ namespace Engine.MathematicsTests
         {
             var ray = new Ray(Vector3.Zero, Vector3.UnitX);
             var parallelRay = new Ray(new Vector3(0f, -1f, 1f), Vector3.UnitY);
-            Assert.IsFalse(Collision.RayIntersectsRay(ref ray, ref parallelRay, out var rayHit));
+            Assert.IsFalse(Collision.RayIntersectsRay(in ray, in parallelRay, out var rayHit));
             AssertVector(Vector3.Zero, rayHit);
             var rp1 = Vector3.Zero;
             var rd1 = Vector3.UnitX;
             var rp2 = new Vector3(0f, -1f, 1f);
             var rd2 = Vector3.UnitY;
-            Assert.IsFalse(Collision.RayIntersectsRay(ref rp1, ref rd1, ref rp2, ref rd2, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsRay(in rp1, in rd1, in rp2, in rd2, out rayHit));
             AssertVector(Vector3.Zero, rayHit);
 
             var segmentMiss = new Segment(new Vector3(2f, 2f, 0f), new Vector3(2f, 3f, 0f));
-            Assert.IsFalse(Collision.RayIntersectsSegment(ref ray, ref segmentMiss, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSegment(in ray, in segmentMiss, out rayHit));
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsSegment(ref ray, ref segmentMiss, out float segmentDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSegment(in ray, in segmentMiss, out float segmentDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, segmentDistance);
             AssertVector(Vector3.Zero, rayHit);
             var rawSegmentStart = new Vector3(2f, 2f, 0f);
             var rawSegmentDirection = Vector3.UnitY;
             var rawSegmentLength = 1f;
-            Assert.IsFalse(Collision.RayIntersectsSegment(ref rp1, ref rd1, ref rawSegmentStart, ref rawSegmentDirection, ref rawSegmentLength, out segmentDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSegment(in rp1, in rd1, in rawSegmentStart, in rawSegmentDirection, in rawSegmentLength, out segmentDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, segmentDistance);
             AssertVector(Vector3.Zero, rayHit);
             var picking = new PickingRay(ray);
-            Assert.IsFalse(Collision.RayIntersectsSegment(ref picking, ref segmentMiss, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSegment(in picking, in segmentMiss, out rayHit));
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsSegment(ref picking, ref segmentMiss, out segmentDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSegment(in picking, in segmentMiss, out segmentDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, segmentDistance);
             AssertVector(Vector3.Zero, rayHit);
 
             var parallelPlane = new Plane(Vector3.UnitY, -2f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref rp1, ref rd1, ref parallelPlane, out float planeDistance));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in rp1, in rd1, in parallelPlane, out float planeDistance));
             Assert.AreEqual(float.MaxValue, planeDistance, 1e-5f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref rp1, ref rd1, ref parallelPlane, out planeDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in rp1, in rd1, in parallelPlane, out planeDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, planeDistance);
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref ray, ref parallelPlane, out planeDistance));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in ray, in parallelPlane, out planeDistance));
             Assert.AreEqual(float.MaxValue, planeDistance, 1e-5f);
-            Assert.IsFalse(Collision.RayIntersectsPlane(ref ray, ref parallelPlane, out planeDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsPlane(in ray, in parallelPlane, out planeDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, planeDistance);
             AssertVector(Vector3.Zero, rayHit);
 
@@ -3700,30 +3700,30 @@ namespace Engine.MathematicsTests
             var a = tri.Point1;
             var b = tri.Point2;
             var c = tri.Point3;
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref triPos, ref triDir, ref a, ref b, ref c, out float triDistance));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in triPos, in triDir, in a, in b, in c, out float triDistance));
             Assert.AreEqual(float.MaxValue, triDistance);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref triPos, ref triDir, ref a, ref b, ref c, out triDistance, out rayHit));
-            Assert.AreEqual(float.MaxValue, triDistance);
-            AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref triMissRay, ref a, ref b, ref c, out triDistance));
-            Assert.AreEqual(float.MaxValue, triDistance);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref triMissRay, ref a, ref b, ref c, out triDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in triPos, in triDir, in a, in b, in c, out triDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, triDistance);
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref triMissRay, ref tri, out triDistance));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in triMissRay, in a, in b, in c, out triDistance));
             Assert.AreEqual(float.MaxValue, triDistance);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref triMissRay, ref tri, out triDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in triMissRay, in a, in b, in c, out triDistance, out rayHit));
+            Assert.AreEqual(float.MaxValue, triDistance);
+            AssertVector(Vector3.Zero, rayHit);
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in triMissRay, in tri, out triDistance));
+            Assert.AreEqual(float.MaxValue, triDistance);
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in triMissRay, in tri, out triDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, triDistance);
             AssertVector(Vector3.Zero, rayHit);
             var pickTriRay = new PickingRay(triMissRay);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref pickTriRay, ref a, ref b, ref c, out triDistance));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in pickTriRay, in a, in b, in c, out triDistance));
             Assert.AreEqual(float.MaxValue, triDistance);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref pickTriRay, ref a, ref b, ref c, out triDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in pickTriRay, in a, in b, in c, out triDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, triDistance);
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref pickTriRay, ref tri, out triDistance));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in pickTriRay, in tri, out triDistance));
             Assert.AreEqual(float.MaxValue, triDistance);
-            Assert.IsFalse(Collision.RayIntersectsTriangle(ref pickTriRay, ref tri, out triDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsTriangle(in pickTriRay, in tri, out triDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, triDistance);
             AssertVector(Vector3.Zero, rayHit);
 
@@ -3731,70 +3731,70 @@ namespace Engine.MathematicsTests
             var boxMissRay = new Ray(new Vector3(-2f, 3f, 0f), Vector3.UnitX);
             var boxPos = boxMissRay.Position;
             var boxDir = boxMissRay.Direction;
-            Assert.IsFalse(Collision.RayIntersectsBox(ref boxPos, ref boxDir, ref box, out float boxDistance));
+            Assert.IsFalse(Collision.RayIntersectsBox(in boxPos, in boxDir, in box, out float boxDistance));
             Assert.AreEqual(float.MaxValue, boxDistance);
-            Assert.IsFalse(Collision.RayIntersectsBox(ref boxPos, ref boxDir, ref box, out boxDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsBox(in boxPos, in boxDir, in box, out boxDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, boxDistance);
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsBox(ref boxMissRay, ref box, out boxDistance));
+            Assert.IsFalse(Collision.RayIntersectsBox(in boxMissRay, in box, out boxDistance));
             Assert.AreEqual(float.MaxValue, boxDistance);
-            Assert.IsFalse(Collision.RayIntersectsBox(ref boxMissRay, ref box, out boxDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsBox(in boxMissRay, in box, out boxDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, boxDistance);
             AssertVector(Vector3.Zero, rayHit);
             var boxPickRay = new PickingRay(boxMissRay);
-            Assert.IsFalse(Collision.RayIntersectsBox(ref boxPickRay, ref box, out boxDistance));
+            Assert.IsFalse(Collision.RayIntersectsBox(in boxPickRay, in box, out boxDistance));
             Assert.AreEqual(float.MaxValue, boxDistance);
-            Assert.IsFalse(Collision.RayIntersectsBox(ref boxPickRay, ref box, out boxDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsBox(in boxPickRay, in box, out boxDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, boxDistance);
             AssertVector(Vector3.Zero, rayHit);
 
             var sphere = new BoundingSphere(Vector3.Zero, 1f);
             var spherePos = boxMissRay.Position;
             var sphereDir = boxMissRay.Direction;
-            Assert.IsFalse(Collision.RayIntersectsSphere(ref spherePos, ref sphereDir, ref sphere, out float sphereDistance));
+            Assert.IsFalse(Collision.RayIntersectsSphere(in spherePos, in sphereDir, in sphere, out float sphereDistance));
             Assert.AreEqual(0f, sphereDistance, 1e-5f);
-            Assert.IsFalse(Collision.RayIntersectsSphere(ref spherePos, ref sphereDir, ref sphere, out sphereDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSphere(in spherePos, in sphereDir, in sphere, out sphereDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, sphereDistance);
             AssertVector(Vector3.Zero, rayHit);
-            Assert.IsFalse(Collision.RayIntersectsSphere(ref boxMissRay, ref sphere, out sphereDistance));
+            Assert.IsFalse(Collision.RayIntersectsSphere(in boxMissRay, in sphere, out sphereDistance));
             Assert.AreEqual(0f, sphereDistance, 1e-5f);
-            Assert.IsFalse(Collision.RayIntersectsSphere(ref boxMissRay, ref sphere, out sphereDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSphere(in boxMissRay, in sphere, out sphereDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, sphereDistance);
             AssertVector(Vector3.Zero, rayHit);
             var spherePickRay = new PickingRay(boxMissRay);
-            Assert.IsFalse(Collision.RayIntersectsSphere(ref spherePickRay, ref sphere, out sphereDistance));
+            Assert.IsFalse(Collision.RayIntersectsSphere(in spherePickRay, in sphere, out sphereDistance));
             Assert.AreEqual(float.MaxValue, sphereDistance);
-            Assert.IsFalse(Collision.RayIntersectsSphere(ref spherePickRay, ref sphere, out sphereDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsSphere(in spherePickRay, in sphere, out sphereDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, sphereDistance);
             AssertVector(Vector3.Zero, rayHit);
 
             var frustum = CoverageFrustum();
             var frustumPos = new Vector3(-2f, 3f, 0f);
             var frustumDir = Vector3.UnitX;
-            Assert.IsFalse(Collision.RayIntersectsFrustum(ref frustumPos, ref frustumDir, ref frustum, out float? enter, out float? exit));
+            Assert.IsFalse(Collision.RayIntersectsFrustum(in frustumPos, in frustumDir, in frustum, out float? enter, out float? exit));
             Assert.IsFalse(enter.HasValue);
             Assert.IsFalse(exit.HasValue);
             var frustumRay = new Ray(frustumPos, frustumDir);
-            Assert.IsFalse(Collision.RayIntersectsFrustum(ref frustumRay, ref frustum, out enter, out exit));
+            Assert.IsFalse(Collision.RayIntersectsFrustum(in frustumRay, in frustum, out enter, out exit));
             Assert.IsFalse(enter.HasValue);
             Assert.IsFalse(exit.HasValue);
             var circleRay = new Ray(new Vector3(0f, 0f, -2f), Vector3.UnitZ);
             var circleCenter = new Vector3(3f, 0f, 0f);
             var circleNormal = Vector3.UnitZ;
-            Assert.IsFalse(Collision.RayIntersectsCircle3D(ref circleRay, ref circleCenter, ref circleNormal, 1f, out float circleDistance, out rayHit));
+            Assert.IsFalse(Collision.RayIntersectsCircle3D(in circleRay, in circleCenter, in circleNormal, 1f, out float circleDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, circleDistance);
             AssertVector(Vector3.Zero, rayHit);
 
             var shortBoxSegment = new Segment(new Vector3(-2f, 0f, 0f), new Vector3(-1.5f, 0f, 0f));
-            Assert.IsFalse(Collision.SegmentIntersectsBox(ref shortBoxSegment, ref box, out float shortDistance));
+            Assert.IsFalse(Collision.SegmentIntersectsBox(in shortBoxSegment, in box, out float shortDistance));
             Assert.AreEqual(float.MaxValue, shortDistance);
-            Assert.IsFalse(Collision.SegmentIntersectsBox(ref shortBoxSegment, ref box, out shortDistance, out rayHit));
+            Assert.IsFalse(Collision.SegmentIntersectsBox(in shortBoxSegment, in box, out shortDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, shortDistance);
             AssertVector(Vector3.Zero, rayHit);
             var shortTriSegment = new Segment(new Vector3(0.5f, 0.5f, 2f), new Vector3(0.5f, 0.5f, 1f));
-            Assert.IsFalse(Collision.SegmentIntersectsTriangle(ref shortTriSegment, ref tri, out float shortTriDistance));
+            Assert.IsFalse(Collision.SegmentIntersectsTriangle(in shortTriSegment, in tri, out float shortTriDistance));
             Assert.AreEqual(float.MaxValue, shortTriDistance);
-            Assert.IsFalse(Collision.SegmentIntersectsTriangle(ref shortTriSegment, ref tri, out shortTriDistance, out rayHit));
+            Assert.IsFalse(Collision.SegmentIntersectsTriangle(in shortTriSegment, in tri, out shortTriDistance, out rayHit));
             Assert.AreEqual(float.MaxValue, shortTriDistance);
             AssertVector(Vector3.Zero, rayHit);
         }
@@ -3802,19 +3802,19 @@ namespace Engine.MathematicsTests
         private static void AssertNegativeShapeResultOverloads()
         {
             var tri = CoverageTriangle(); var farSphere = new BoundingSphere(new Vector3(4f, 4f, 0f), 0.25f);
-            Assert.IsFalse(Collision.SphereIntersectsTriangle(ref farSphere, ref tri, out var pick)); AssertVector(Vector3.Zero, pick.Position); Assert.AreEqual(float.MaxValue, pick.Distance); Assert.AreEqual(default, pick.Primitive);
+            Assert.IsFalse(Collision.SphereIntersectsTriangle(in farSphere, in tri, out var pick)); AssertVector(Vector3.Zero, pick.Position); Assert.AreEqual(float.MaxValue, pick.Distance); Assert.AreEqual(default, pick.Primitive);
             var farMeshSphere = new BoundingSphere(new Vector3(5f, 5f, 0f), 0.25f);
-            Assert.IsFalse(Collision.SphereIntersectsMesh(ref farMeshSphere, [tri], out pick)); AssertVector(Vector3.Zero, pick.Position); Assert.AreEqual(float.MaxValue, pick.Distance); Assert.AreEqual(default, pick.Primitive);
-            Assert.IsFalse(Collision.SphereIntersectsMeshAll(ref farMeshSphere, [tri], out var picks)); Assert.IsEmpty(picks);
+            Assert.IsFalse(Collision.SphereIntersectsMesh(in farMeshSphere, [tri], out pick)); AssertVector(Vector3.Zero, pick.Position); Assert.AreEqual(float.MaxValue, pick.Distance); Assert.AreEqual(default, pick.Primitive);
+            Assert.IsFalse(Collision.SphereIntersectsMeshAll(in farMeshSphere, [tri], out var picks)); Assert.IsEmpty(picks);
 
             var frustum = CoverageFrustum(); var p1 = new Vector3(-2f, 3f, 0f); var p2 = new Vector3(2f, 3f, 0f);
-            Assert.IsFalse(Collision.FrustumIntersectsSegment(ref frustum, ref p1, ref p2, out float d)); Assert.AreEqual(float.MaxValue, d);
-            Assert.IsFalse(Collision.FrustumIntersectsSegment(ref frustum, ref p1, ref p2, out d, out var point)); Assert.AreEqual(float.MaxValue, d); AssertVector(Vector3.Zero, point);
-            Assert.IsFalse(Collision.FrustumIntersectsSegment(ref frustum, ref p1, ref p2, out Vector3? entering, out Vector3? exiting)); Assert.IsFalse(entering.HasValue); Assert.IsFalse(exiting.HasValue);
+            Assert.IsFalse(Collision.FrustumIntersectsSegment(in frustum, in p1, in p2, out float d)); Assert.AreEqual(float.MaxValue, d);
+            Assert.IsFalse(Collision.FrustumIntersectsSegment(in frustum, in p1, in p2, out d, out var point)); Assert.AreEqual(float.MaxValue, d); AssertVector(Vector3.Zero, point);
+            Assert.IsFalse(Collision.FrustumIntersectsSegment(in frustum, in p1, in p2, out Vector3? entering, out Vector3? exiting)); Assert.IsFalse(entering.HasValue); Assert.IsFalse(exiting.HasValue);
             var outsideSegment = new Segment(p1, p2);
-            Assert.IsFalse(Collision.FrustumIntersectsSegment(ref frustum, ref outsideSegment));
-            Assert.IsFalse(Collision.FrustumIntersectsSegment(ref frustum, ref outsideSegment, out d, out point)); Assert.AreEqual(float.MaxValue, d); AssertVector(Vector3.Zero, point);
-            Assert.IsFalse(Collision.FrustumIntersectsSegment(ref frustum, ref outsideSegment, out entering, out exiting)); Assert.IsFalse(entering.HasValue); Assert.IsFalse(exiting.HasValue);
+            Assert.IsFalse(Collision.FrustumIntersectsSegment(in frustum, in outsideSegment));
+            Assert.IsFalse(Collision.FrustumIntersectsSegment(in frustum, in outsideSegment, out d, out point)); Assert.AreEqual(float.MaxValue, d); AssertVector(Vector3.Zero, point);
+            Assert.IsFalse(Collision.FrustumIntersectsSegment(in frustum, in outsideSegment, out entering, out exiting)); Assert.IsFalse(entering.HasValue); Assert.IsFalse(exiting.HasValue);
         }
 
         private static BoundingBox CoverageBox() => new(new Vector3(-1f), Vector3.One);

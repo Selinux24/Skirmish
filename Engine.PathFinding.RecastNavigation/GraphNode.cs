@@ -152,7 +152,7 @@ namespace Engine.PathFinding.RecastNavigation
             {
                 var dtris = tile.GetDetailTris(p);
 
-                if (!Collision.MeshIntersectsPoint(dtris, ref point))
+                if (!Collision.MeshIntersectsPoint(dtris, in point))
                 {
                     continue;
                 }
@@ -193,9 +193,9 @@ namespace Engine.PathFinding.RecastNavigation
         public Triangle[] Triangles { get; private set; }
 
         /// <inheritdoc/>
-        public bool Contains(ref Vector3 point)
+        public bool Contains(in Vector3 point)
         {
-            return Collision.MeshIntersectsPoint(Triangles, ref point);
+            return Collision.MeshIntersectsPoint(Triangles, in point);
         }
         /// <inheritdoc/>
         public Vector3[] GetPoints()

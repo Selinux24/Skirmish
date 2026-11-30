@@ -20,6 +20,8 @@ namespace Engine.MathematicsTests
         static PickingHullTypes facingOnlyParams;
         static PickingHullTypes allFacesParams;
         static float badRayLength;
+        static Segment testSegment;
+        static Segment testSegmentWithParams;
 
         [ClassInitialize]
         public static void ClassInitialize(TestContext context)
@@ -34,6 +36,8 @@ namespace Engine.MathematicsTests
             allFacesParams = PickingHullTypes.None;
 
             badRayLength = -1;
+            testSegment = new Segment(Vector3.Zero, Vector3.UnitX);
+            testSegmentWithParams = new Segment(Vector3.Zero, new Vector3(3, 4, 0));
         }
 
         [TestInitialize]
@@ -144,5 +148,144 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(testRay.Position, p.Position);
             Assert.AreEqual(testRay.Direction, p.Direction);
         }
+
+        [TestMethod()]
+        public void SegmentConstructorTest()
+        {
+            var p = new PickingRay(testSegment);
+
+            Assert.AreEqual(testSegment.Point1, p.Position);
+            Assert.AreEqual(testSegment.Direction, p.Direction);
+            Assert.AreEqual(testSegment.Length, p.Length);
+            Assert.AreEqual(PickingHullTypes.Default, p.PickingParams);
+        }
+        [TestMethod()]
+        public void SegmentConstructorWithParamsTest()
+        {
+            var p = new PickingRay(testSegmentWithParams, testRayParams);
+
+            Assert.AreEqual(testSegmentWithParams.Point1, p.Position);
+            Assert.AreEqual(testSegmentWithParams.Direction, p.Direction);
+            Assert.AreEqual(testSegmentWithParams.Length, p.Length);
+            Assert.AreEqual(testRayParams, p.PickingParams);
+        }
+
+        [TestMethod()]
+        public void TargetPropertyTest()
+        {
+            var p = new PickingRay(position, direction, allFacesParams, testRayLength);
+
+            Vector3 expectedTarget = position + direction * testRayLength;
+            Assert.AreEqual(expectedTarget, p.Target);
+        }
+        [TestMethod()]
+        public void TargetPropertyZeroLengthTest()
+        {
+            var p = new PickingRay(position, direction, allFacesParams, 0f);
+
+            Assert.AreEqual(position, p.Target);
+        }
+
+        [TestMethod()]
+        public void EqualsTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(position, direction, testRayParams, testRayLength);
+
+            Assert.IsTrue(p1.Equals(p2));
+        }
+        [TestMethod()]
+        public void EqualsDifferentPositionTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(Vector3.Zero, direction, testRayParams, testRayLength);
+
+            Assert.IsFalse(p1.Equals(p2));
+        }
+        [TestMethod()]
+        public void EqualsDifferentDirectionTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(position, Vector3.UnitX, testRayParams, testRayLength);
+
+            Assert.IsFalse(p1.Equals(p2));
+        }
+        [TestMethod()]
+        public void EqualsDifferentLengthTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(position, direction, testRayParams, testRayLength * 2);
+
+            Assert.IsFalse(p1.Equals(p2));
+        }
+        [TestMethod()]
+        public void EqualsDifferentPickingParamsTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(position, direction, PickingHullTypes.FacingOnly, testRayLength);
+
+            Assert.IsFalse(p1.Equals(p2));
+        }
+
+        [TestMethod()]
+        public void EqualsObjectTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            object p2 = new PickingRay(position, direction, testRayParams, testRayLength);
+
+            Assert.IsTrue(p1.Equals(p2));
+        }
+        [TestMethod()]
+        public void EqualsObjectNullTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            object p2 = null;
+
+            Assert.IsFalse(p1.Equals(p2));
+        }
+        [TestMethod()]
+        public void EqualsObjectDifferentTypeTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            object p2 = "not a picking ray";
+
+            Assert.IsFalse(p1.Equals(p2));
+        }
+
+        [TestMethod()]
+        public void OperatorEqualTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(position, direction, testRayParams, testRayLength);
+
+            Assert.IsTrue(p1 == p2);
+        }
+        [TestMethod()]
+        public void OperatorNotEqualTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(Vector3.Zero, direction, testRayParams, testRayLength);
+
+            Assert.IsTrue(p1 != p2);
+        }
+
+        [TestMethod()]
+        public void GetHashCodeTest()
+        {
+            var p1 = new PickingRay(position, direction, testRayParams, testRayLength);
+            var p2 = new PickingRay(position, direction, testRayParams, testRayLength);
+
+            Assert.AreEqual(p1.GetHashCode(), p2.GetHashCode());
+        }
+
+        [TestMethod()]
+        public void DirectionNormalizedTest()
+        {
+            Vector3 unnormalized = new (3, 4, 0);
+            var p = new PickingRay(position, unnormalized, allFacesParams, testRayLength);
+
+            Assert.AreEqual(Vector3.Normalize(unnormalized), p.Direction);
+        }
     }
 }
+

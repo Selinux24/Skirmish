@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System;
 using System.Runtime.InteropServices;
 
@@ -145,8 +145,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
         {
-            PickingRay? objV = obj as PickingRay?;
-            if (objV != null)
+            if (obj is PickingRay objV)
             {
                 return Equals(objV);
             }
@@ -162,6 +161,7 @@ namespace Engine.Mathematics
                 MathUtils.NearEqual(Length, other.Length) &&
                 PickingParams == other.PickingParams;
         }
+      
         /// <inheritdoc/>
         public override readonly int GetHashCode()
         {

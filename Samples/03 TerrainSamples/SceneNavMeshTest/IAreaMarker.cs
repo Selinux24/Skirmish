@@ -1,14 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using Engine.Mathematics;
+using System.Collections.Generic;
 
 namespace TerrainSamples.SceneNavMeshTest
 {
-    using Engine.Mathematics;
-
     interface IAreaMarker
     {
         int Id { get; set; }
 
-        bool IntersectsRay(Ray ray);
+        bool IntersectsRay(in Ray ray);
     }
 
     struct CylinderAreaMarker : IAreaMarker
@@ -19,11 +18,11 @@ namespace TerrainSamples.SceneNavMeshTest
         public float MinH { get; set; }
         public float MaxH { get; set; }
 
-        public readonly bool IntersectsRay(Ray ray)
+        public readonly bool IntersectsRay(in Ray ray)
         {
             var center = Center;
             var up = Vector3.Up;
-            return Collision.RayIntersectsCircle3D(ref ray, ref center, ref up, Radius, out _, out _);
+            return Collision.RayIntersectsCircle3D(in ray, in center, in up, Radius, out _, out _);
         }
     }
 
@@ -39,11 +38,11 @@ namespace TerrainSamples.SceneNavMeshTest
             return BoundingBox.FromPoints(Vertices);
         }
 
-        public readonly bool IntersectsRay(Ray ray)
+        public readonly bool IntersectsRay(in Ray ray)
         {
             var cvBox = GetBounds();
 
-            return cvBox.Intersects(ref ray);
+            return cvBox.Intersects(in ray);
         }
 
         public readonly IEnumerable<(Vector3[] verts, bool ccw)> GetPolygons()

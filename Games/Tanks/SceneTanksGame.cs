@@ -894,7 +894,7 @@ namespace Tanks
                 }
 
                 var pos = result.Position;
-                if (sph.Contains(ref pos) != ContainmentType.Disjoint && Helper.RandomGenerator.NextSingle(0, 1) < 0.95f)
+                if (sph.Contains(in pos) != ContainmentType.Disjoint && Helper.RandomGenerator.NextSingle(0, 1) < 0.95f)
                 {
                     continue;
                 }
@@ -1308,7 +1308,7 @@ You will lost all the game progress.",
 
             var ray = new PickingRay(nextPosition, Vector3.Down);
 
-            if (terrain.PickNearest(ref ray, out var cRes) && cRes.Distance <= radius)
+            if (terrain.PickNearest(in ray, out var cRes) && cRes.Distance <= radius)
             {
                 var pos = nextPosition;
                 var vw = nextInterest;
@@ -1453,7 +1453,7 @@ You will lost all the game progress.",
                 dist += sampleDist;
 
                 // Test the individual marker visibility against camera
-                if (Camera.Frustum.Contains(ref markerPos) == ContainmentType.Disjoint)
+                if (Camera.Frustum.Contains(in markerPos) == ContainmentType.Disjoint)
                 {
                     continue;
                 }

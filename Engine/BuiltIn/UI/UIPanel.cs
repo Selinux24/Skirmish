@@ -215,7 +215,8 @@ namespace Engine.BuiltIn.UI
                     continue;
                 }
 
-                rect = Rect.Union(rect, item.GetControlArea());
+                var area = item.GetControlArea();
+                Rect.Union(in rect, in area, out rect);
             }
 
             return rect;

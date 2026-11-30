@@ -50,10 +50,10 @@ namespace Engine.Mathematics
         /// </summary>
         /// <param name="point">The point to test.</param>
         /// <returns>The type of containment the two objects have.</returns>
-        public readonly ContainmentType Contains(ref Vector3 point)
+        public readonly ContainmentType Contains(in Vector3 point)
         {
             var c = this;
-            return Collision.CapsuleContainsPoint(ref c, ref point);
+            return Collision.CapsuleContainsPoint(in c, in point);
         }
         /// <summary>
         /// Determines whether the current objects contains a point.
@@ -62,7 +62,7 @@ namespace Engine.Mathematics
         /// <returns>The type of containment the two objects have.</returns>
         public readonly ContainmentType Contains(Vector3 point)
         {
-            return Contains(ref point);
+            return Contains(in point);
         }
 
         /// <summary>
@@ -135,24 +135,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingCapsuleStr,
-                BasePosition.ToString(),
-                CapPosition.ToString(),
-                Radius.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                BoundingCapsuleStr,
-                BasePosition.ToString(format, CultureInfo.CurrentCulture),
-                CapPosition.ToString(format, CultureInfo.CurrentCulture),
-                Radius.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -160,9 +143,14 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 BoundingCapsuleStr,
-                BasePosition.ToString(),
-                CapPosition.ToString(),
-                Radius.ToString());
+                BasePosition.ToString(formatProvider),
+                CapPosition.ToString(formatProvider),
+                Radius.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -185,7 +173,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingCapsule value)
+        public readonly bool Equals(in BoundingCapsule value)
         {
             return NearEqual(this, value);
         }
@@ -193,7 +181,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingCapsule value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -201,7 +189,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingCapsule) return false;
 
             var strongValue = (BoundingCapsule)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
 
         /// <summary>

@@ -65,22 +65,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                RectIStr,
-                Minimum.ToString(),
-                Maximum.ToString());
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            if (format == null) return ToString();
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                RectIStr,
-                Minimum.ToString(format, CultureInfo.CurrentCulture),
-                Maximum.ToString(format, CultureInfo.CurrentCulture));
+            return ToString(CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(IFormatProvider formatProvider)
@@ -88,8 +73,13 @@ namespace Engine.Mathematics
             return string.Format(
                 formatProvider,
                 RectIStr,
-                Minimum.ToString(),
-                Maximum.ToString());
+                Minimum.ToString(formatProvider),
+                Maximum.ToString(formatProvider));
+        }
+        /// <inheritdoc/>
+        public readonly string ToString(string format)
+        {
+            return ToString(format, CultureInfo.CurrentCulture);
         }
         /// <inheritdoc/>
         public readonly string ToString(string format, IFormatProvider formatProvider)
@@ -111,7 +101,7 @@ namespace Engine.Mathematics
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public readonly bool Equals(ref BoundingRectangleI value)
+        public readonly bool Equals(in BoundingRectangleI value)
         {
             return
                 Minimum == value.Minimum &&
@@ -121,7 +111,7 @@ namespace Engine.Mathematics
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public readonly bool Equals(BoundingRectangleI value)
         {
-            return Equals(ref value);
+            return Equals(in value);
         }
         /// <inheritdoc/>
         public readonly override bool Equals(object obj)
@@ -129,7 +119,7 @@ namespace Engine.Mathematics
             if (obj is not BoundingRectangleI) return false;
 
             var strongValue = (BoundingRectangleI)obj;
-            return Equals(ref strongValue);
+            return Equals(in strongValue);
         }
     }
 }

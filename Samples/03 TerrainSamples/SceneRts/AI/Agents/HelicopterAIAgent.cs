@@ -88,7 +88,7 @@ namespace TerrainSamples.SceneRts.AI.Agents
 
             //Find nearest ground position
             var position = Manipulator.Position;
-            if (Parent.Scene.FindNearestGroundPosition<Triangle>(ref position, out var r))
+            if (Parent.Scene.FindNearestGroundPosition<Triangle>(in position, out var r))
             {
                 SetRouteToPoint(r.Position, 15f, false);
                 model?.AnimationController.Stop();

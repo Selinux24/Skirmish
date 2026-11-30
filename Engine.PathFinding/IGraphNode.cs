@@ -21,7 +21,7 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="point">Point to test</param>
         /// <returns>Returns whether this node contains specified point</returns>
-        bool Contains(ref Vector3 point);
+        bool Contains(in Vector3 point);
         /// <summary>
         /// Gets the point list of this node perimeter
         /// </summary>
