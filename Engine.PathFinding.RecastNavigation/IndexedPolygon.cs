@@ -70,7 +70,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Uses adjacency flag
         /// </summary>
-        public bool UseAdjacency { get; private set; }
+        public readonly bool UseAdjacency;
         /// <summary>
         /// Adjacency flags
         /// </summary>
@@ -100,7 +100,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ea">Resulting first merge value</param>
         /// <param name="eb">Resulting second merge value</param>
         /// <returns>Returns the best merge value</returns>
-        public static int GetMergeValue(in IndexedPolygon pa, in IndexedPolygon pb, Vector3I[] verts, out int ea, out int eb)
+        public static int GetMergeValue(IndexedPolygon pa, IndexedPolygon pb, Vector3I[] verts, out int ea, out int eb)
         {
             if (!PolygonsCanMerge(pa, pb, out ea, out eb))
             {
@@ -144,7 +144,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ea">Resulting first merge value</param>
         /// <param name="eb">Resulting second merge value</param>
         /// <returns>Returns whether two polygons can merge, and the best edge merge indices of each polygon</returns>
-        private static bool PolygonsCanMerge(in IndexedPolygon pa, in IndexedPolygon pb, out int ea, out int eb)
+        private static bool PolygonsCanMerge(IndexedPolygon pa, IndexedPolygon pb, out int ea, out int eb)
         {
             int na = pa.CountPolyVerts();
             int nb = pb.CountPolyVerts();
@@ -382,7 +382,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ea">First merge value</param>
         /// <param name="eb">Second merge value</param>
         /// <returns>Returns the new polygon</returns>
-        public static IndexedPolygon Merge(in IndexedPolygon pa, in IndexedPolygon pb, int ea, int eb)
+        public static IndexedPolygon Merge(IndexedPolygon pa, IndexedPolygon pb, int ea, int eb)
         {
             int na = pa.CountPolyVerts();
             int nb = pb.CountPolyVerts();
@@ -845,7 +845,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Copy the other polygon vertices
         /// </summary>
         /// <param name="p">Indexed polygon</param>
-        public void CopyVertices(in IndexedPolygon p)
+        public void CopyVertices(IndexedPolygon p)
         {
             int otherCapacity = p?.Capacity ?? 0;
             if (otherCapacity == 0)

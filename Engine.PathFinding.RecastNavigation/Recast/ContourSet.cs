@@ -101,7 +101,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             int[] flags = chf.InitializeFlags();
 
-            var cells = GridUtils.Iterate(w, h).SelectMany((item) => chf.BuildCompactCells(item.row, item.col, flags));
+            var cells = GridUtils.Iterate(w, h).SelectMany((item) => chf.BuildCompactCells(item.col, item.row, flags));
 
             foreach (var (Reg, Area, RawVerts) in cells)
             {

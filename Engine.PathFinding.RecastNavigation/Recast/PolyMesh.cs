@@ -8,7 +8,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// <summary>
     /// Represents a polygon mesh suitable for use in building a navigation mesh.
     /// </summary>
-    class PolyMesh
+    class PolyMesh(int nvp, float cellSize, float cellHeight, int borderSize, in BoundingBox bounds, float maxEdgeError)
     {
         /// <summary>
         /// Vertex bucket count
@@ -26,34 +26,28 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Polygon remapping parameters
         /// </summary>
-        struct RemapParams
+        readonly struct RemapParams(bool isMinX, bool isMinZ, bool isMaxX, bool isMaxZ)
         {
             /// <summary>
             /// Is min X
             /// </summary>
-            public bool IsMinX;
+            public readonly bool IsMinX = isMinX;
             /// <summary>
             /// Is min Z
             /// </summary>
-            public bool IsMinZ;
+            public readonly bool IsMinZ = isMinZ;
             /// <summary>
             /// Is max X
             /// </summary>
-            public bool IsMaxX;
+            public readonly bool IsMaxX = isMaxX;
             /// <summary>
             /// Is max Z
             /// </summary>
-            public bool IsMaxZ;
+            public readonly bool IsMaxZ = isMaxZ;
             /// <summary>
             /// Gets whether the intex in on border
             /// </summary>
-            public readonly bool IsOnBorder
-            {
-                get
-                {
-                    return IsMinX || IsMinZ || IsMaxX || IsMaxZ;
-                }
-            }
+            public readonly bool IsOnBorder => IsMinX || IsMinZ || IsMaxX || IsMaxZ;
 
             /// <summary>
             /// Updates the polygon with the portal definition
@@ -66,24 +60,16 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             {
                 for (int k = 0; k < vertexCount; ++k)
                 {
-                    if (src.VertexIsNull(k))
-                    {
-                        break;
-                    }
+                    if (src.VertexIsNull(k)) break;
+
                     tgt.SetVertex(k, vremap[src.GetVertex(k)]);
                 }
 
-                if (!IsOnBorder)
-                {
-                    return;
-                }
+                if (!IsOnBorder) return;
 
                 for (int k = 0; k < vertexCount; ++k)
                 {
-                    if (!src.IsExternalLink(k) || src.GetVertex(k) == 0xffff)
-                    {
-                        continue;
-                    }
+                    if (!src.IsExternalLink(k) || src.GetVertex(k) == 0xffff) continue;
 
                     int dir = src.GetDirection(k);
                     if (RemapDirection(dir))
@@ -98,27 +84,52 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             /// <param name="dir">Direction</param>
             private readonly bool RemapDirection(int dir)
             {
-                bool doRemap = false;
-                switch (dir)
+                return dir switch
                 {
-                    case 0: // Portal x-
-                        if (IsMinX) doRemap = true;
-                        break;
-                    case 1: // Portal z+
-                        if (IsMaxZ) doRemap = true;
-                        break;
-                    case 2: // Portal x+
-                        if (IsMaxX) doRemap = true;
-                        break;
-                    case 3: // Portal z-
-                        if (IsMinZ) doRemap = true;
-                        break;
-                }
-
-                return doRemap;
+                    0 => IsMinX, // Portal x-
+                    1 => IsMaxZ, // Portal z+
+                    2 => IsMaxX, // Portal x+
+                    3 => IsMinZ, // Portal z-
+                    _ => false,
+                };
             }
         }
+        /// <summary>
+        /// Triangulation hole
+        /// </summary>
+        /// <param name="triVerts">Triangle vertex indices</param>
+        /// <param name="triHole">Triangle hole indices</param>
+        /// <param name="vHole">Hole indices</param>
+        /// <param name="hArea">Hole areas</param>
+        /// <param name="hReg">Hole regions</param>
+        readonly struct Hole(Vector3I[] triVerts, int[] triHole, int[] vHole, int[] hArea, int[] hReg)
+        {
+            /// <summary>
+            /// Triangle vertex indices
+            /// </summary>
+            public readonly Vector3I[] TriVerts = triVerts;
+            /// <summary>
+            /// Triangle hole indices
+            /// </summary>
+            public readonly int[] TriHole = triHole;
+            /// <summary>
+            /// Hole indices
+            /// </summary>
+            public readonly int[] VHole = vHole;
+            /// <summary>
+            /// Hole areas
+            /// </summary>
+            public readonly int[] HArea = hArea;
+            /// <summary>
+            /// Hole regions
+            /// </summary>
+            public readonly int[] HReg = hReg;
+        }
 
+        /// <summary>
+        /// The bounds in world space.
+        /// </summary>
+        private BoundingBox bounds = bounds;
         /// <summary>
         /// The number of vertices.
         /// </summary>
@@ -151,27 +162,27 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// The maximum number of vertices per polygon.
         /// </summary>
-        public int NVP { get; private set; }
-        /// <summary>
-        /// The bounds in world space.
-        /// </summary>
-        public BoundingBox Bounds { get; set; }
+        public readonly int NVP = nvp;
         /// <summary>
         /// The size of each cell. (On the xz-plane.)
         /// </summary>
-        public float CellSize { get; set; }
+        public readonly float CellSize = cellSize;
         /// <summary>
         /// The height of each cell. (The minimum increment along the y-axis.)
         /// </summary>
-        public float CellHeight { get; set; }
+        public readonly float CellHeight = cellHeight;
         /// <summary>
         /// The AABB border size used to generate the source data from which the mesh was derived.
         /// </summary>
-        public int BorderSize { get; set; }
+        public readonly int BorderSize = borderSize;
         /// <summary>
         /// The max error of the polygon edges in the mesh.
         /// </summary>
-        public float MaxEdgeError { get; set; }
+        public readonly float MaxEdgeError = maxEdgeError;
+        /// <summary>
+        /// The bounds in world space.
+        /// </summary>
+        public BoundingBox Bounds => bounds;
 
         /// <summary>
         /// Builds a polygon mesh
@@ -187,7 +198,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 throw new EngineException($"rcBuildPolyMesh: Too many vertices {maxVertices}.");
             }
 
-            var mesh = new PolyMesh
+            var mesh = new PolyMesh(nvp, cset.CellSize, cset.CellHeight, cset.BorderSize, cset.Bounds, cset.MaxError)
             {
                 vertCount = 0,
                 vertList = new Vector3I[maxVertices],
@@ -197,14 +208,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 regionList = Helper.CreateArray(maxPolys, -1),
                 areaList = Helper.CreateArray(maxPolys, 0),
                 flagList = Helper.CreateArray(maxPolys, 0),
-
-                NVP = nvp,
-
-                Bounds = cset.Bounds,
-                CellSize = cset.CellSize,
-                CellHeight = cset.CellHeight,
-                BorderSize = cset.BorderSize,
-                MaxEdgeError = cset.MaxError,
             };
 
             bool[] vflags = new bool[maxVertices];
@@ -278,13 +281,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             var first = meshes[0];
 
-            var mesh = new PolyMesh
-            {
-                NVP = first.NVP,
-                CellSize = first.CellSize,
-                CellHeight = first.CellHeight,
-                Bounds = first.Bounds,
-            };
+            var mesh = new PolyMesh(first.NVP, first.CellSize, first.CellHeight, 0, first.bounds, 0f);
 
             var (maxVerts, maxPolys, maxVertsPerMesh) = UpdateBounds(meshes);
 
@@ -302,16 +299,15 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             foreach (var pmesh in meshes)
             {
-                int ox = (int)MathF.Floor((pmesh.Bounds.Minimum.X - mesh.Bounds.Minimum.X) / mesh.CellSize + 0.5f);
-                int oz = (int)MathF.Floor((pmesh.Bounds.Minimum.X - mesh.Bounds.Minimum.Z) / mesh.CellSize + 0.5f);
+                int ox = (int)MathF.Floor((pmesh.bounds.Minimum.X - mesh.bounds.Minimum.X) / mesh.CellSize + 0.5f);
+                int oz = (int)MathF.Floor((pmesh.bounds.Minimum.X - mesh.bounds.Minimum.Z) / mesh.CellSize + 0.5f);
 
-                RemapParams remapParams = new()
-                {
-                    IsMinX = ox == 0,
-                    IsMinZ = oz == 0,
-                    IsMaxX = ((int)MathF.Floor((mesh.Bounds.Maximum.X - pmesh.Bounds.Maximum.X) / mesh.CellSize + 0.5f)) == 0,
-                    IsMaxZ = ((int)MathF.Floor((mesh.Bounds.Maximum.Z - pmesh.Bounds.Maximum.Z) / mesh.CellSize + 0.5f)) == 0,
-                };
+                bool isMinX = ox == 0;
+                bool isMinZ = oz == 0;
+                bool isMaxX = ((int)MathF.Floor((mesh.bounds.Maximum.X - pmesh.bounds.Maximum.X) / mesh.CellSize + 0.5f)) == 0;
+                bool isMaxZ = ((int)MathF.Floor((mesh.bounds.Maximum.Z - pmesh.bounds.Maximum.Z) / mesh.CellSize + 0.5f)) == 0;
+
+                RemapParams remapParams = new(isMinX, isMinZ, isMaxX, isMaxZ);
 
                 for (int j = 0; j < pmesh.vertCount; ++j)
                 {
@@ -350,9 +346,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             int maxVertsPerMesh = 0;
             foreach (var mesh in meshes)
             {
-                var bmin = Vector3.Min(first.Bounds.Minimum, mesh.Bounds.Minimum);
-                var bmax = Vector3.Max(first.Bounds.Maximum, mesh.Bounds.Maximum);
-                mesh.Bounds = new(bmin, bmax);
+                mesh.UpdateBounds(first.bounds);
                 maxVertsPerMesh = Math.Max(maxVertsPerMesh, mesh.vertCount);
                 maxVerts += mesh.vertCount;
                 maxPolys += mesh.polyCount;
@@ -456,6 +450,18 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             RectBounds b = new(xmin, ymin, xmax, ymax);
 
             return (b, polyVerts);
+        }
+
+        /// <summary>
+        /// Update bounds
+        /// </summary>
+        /// <param name="bounds">Bounds to update with</param>
+        public void UpdateBounds(BoundingBox bounds)
+        {
+            var bmin = Vector3.Min(bounds.Minimum, this.bounds.Minimum);
+            var bmax = Vector3.Max(bounds.Maximum, this.bounds.Maximum);
+
+            this.bounds = new(bmin, bmax);
         }
 
         /// <summary>
@@ -602,27 +608,27 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         private bool RemoveVertex(int rem, int maxPolys)
         {
             // Count number of polygons to remove.
-            int numRemovedVerts = IndexedPolygon.CountPolygonsToRemove(this.polyList, polyCount, rem);
+            int numRemovedVerts = IndexedPolygon.CountPolygonsToRemove(polyList, polyCount, rem);
 
-            var (edges, nedges) = GenerateRemoveEdges(numRemovedVerts, rem);
-            if (nedges == 0)
+            var edges = GenerateRemoveEdges(numRemovedVerts, rem);
+            if (edges.Length == 0)
             {
                 return true;
             }
 
             // Start with one vertex, keep appending connected
             // segments to the start and end of the hole.
-            var (tverts, thole, hole, harea, hreg) = GetTriangulateHole(edges, ref nedges, numRemovedVerts);
+            GetTriangulateHole(edges, numRemovedVerts, out var hole);
 
             // Triangulate the hole.
-            var (triRes, tris) = TriangulationHelper.Triangulate(tverts, thole);
+            var triRes = TriangulationHelper.Triangulate(hole.TriVerts, hole.TriHole, out var tris);
             if (!triRes)
             {
                 Game.Logger.WriteWarning(this, "removeVertex: Hole triangulation error");
             }
 
             // Merge the hole triangles back to polygons.
-            var (polys, pareas, pregs) = IndexedPolygon.CreateInitialPolygons(hole, tris, harea, hreg);
+            var (polys, pAreas, pRegs) = IndexedPolygon.CreateInitialPolygons(hole.VHole, tris, hole.HArea, hole.HReg);
             if (polys.Length == 0)
             {
                 return true;
@@ -631,14 +637,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             if (NVP > 3)
             {
                 // Merge polygons.
-                var (mergedPolys, mergedAreas, mergedRegs) = IndexedPolygon.MergePolygons(polys, pareas, pregs, vertList);
+                var (mergedPolys, mergedAreas, mergedRegs) = IndexedPolygon.MergePolygons(polys, pAreas, pRegs, vertList);
                 polys = mergedPolys;
-                pareas = mergedAreas;
-                pregs = mergedRegs;
+                pAreas = mergedAreas;
+                pRegs = mergedRegs;
             }
 
             // Store polygons.
-            if (!StorePolygons(polys, polys.Length, pareas, pregs, maxPolys))
+            if (!StorePolygons(polys, pAreas, pRegs, maxPolys))
             {
                 Game.Logger.WriteWarning(this, $"removeVertex: Too many polygons {polyCount} (max:{maxPolys}).");
 
@@ -653,7 +659,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <param name="rem">Index to remove</param>
         /// <returns>Returns the edge list</returns>
-        private (IndexedRegionEdge[] Edges, int NEdges) GenerateRemoveEdges(int numRemovedVerts, int rem)
+        private IndexedRegionEdge[] GenerateRemoveEdges(int numRemovedVerts, int rem)
         {
             var edges = new IndexedRegionEdge[numRemovedVerts * NVP];
             int nedges = 0;
@@ -692,7 +698,9 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 if (edges[j].EdgeIndexB > rem) edges[j].EdgeIndexB--;
             }
 
-            return (edges, nedges);
+            IndexedRegionEdge[] res = new IndexedRegionEdge[nedges];
+            Array.Copy(edges, res, nedges);
+            return res;
         }
         /// <summary>
         /// Removes the specified polygon by index
@@ -740,14 +748,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Gets the triangulated hole
         /// </summary>
         /// <param name="edges">Edge list</param>
-        /// <param name="nedges">Number of edges</param>
+        /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <param name="hole">Hole indices</param>
-        /// <param name="hreg">Hole regions</param>
-        /// <param name="harea">Hole areas</param>
         /// <returns>Retusn the triangulated vertices and the triangulated hole</returns>
-        private (Vector3I[] TriVerts, int[] TriHole, int[] hole, int[] harea, int[] hreg) GetTriangulateHole(IndexedRegionEdge[] edges, ref int nedges, int numRemovedVerts)
+        private void GetTriangulateHole(IndexedRegionEdge[] edges, int numRemovedVerts, out Hole hole)
         {
-            var hole = new int[numRemovedVerts * NVP];
+            var vhole = new int[numRemovedVerts * NVP];
             var harea = new int[numRemovedVerts * NVP];
             var hreg = new int[numRemovedVerts * NVP];
 
@@ -755,10 +761,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             int nhreg = 0;
             int nharea = 0;
 
-            ArrayUtils.PushBack(edges[0].EdgeIndexA, hole, ref nhole);
+            ArrayUtils.PushBack(edges[0].EdgeIndexA, vhole, ref nhole);
             ArrayUtils.PushBack(edges[0].Area, harea, ref nharea);
             ArrayUtils.PushBack(edges[0].Region, hreg, ref nhreg);
 
+            int nedges = edges.Length;
             while (nedges != 0)
             {
                 bool match = false;
@@ -772,18 +779,18 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     int r = edges[i].Region;
 
                     bool add = false;
-                    if (hole[0] == eb)
+                    if (vhole[0] == eb)
                     {
                         // The segment matches the beginning of the hole boundary.
-                        ArrayUtils.PushFront(ea, hole, ref nhole);
+                        ArrayUtils.PushFront(ea, vhole, ref nhole);
                         ArrayUtils.PushFront(a, harea, ref nharea);
                         ArrayUtils.PushFront(r, hreg, ref nhreg);
                         add = true;
                     }
-                    else if (hole[nhole - 1] == ea)
+                    else if (vhole[nhole - 1] == ea)
                     {
                         // The segment matches the end of the hole boundary.
-                        ArrayUtils.PushBack(eb, hole, ref nhole);
+                        ArrayUtils.PushBack(eb, vhole, ref nhole);
                         ArrayUtils.PushBack(a, harea, ref nharea);
                         ArrayUtils.PushBack(r, hreg, ref nhreg);
                         add = true;
@@ -813,14 +820,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             // Generate temp vertex array for triangulation.
             for (int i = 0; i < nhole; ++i)
             {
-                int pi = hole[i];
+                int pi = vhole[i];
                 tverts[i].X = vertList[pi].X;
                 tverts[i].Y = vertList[pi].Y;
                 tverts[i].Z = vertList[pi].Z;
                 thole[i] = i;
             }
 
-            return (tverts, thole, hole, harea, hreg);
+            hole = new(tverts, thole, vhole, harea, hreg);
         }
 
         /// <summary>
@@ -874,18 +881,16 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Stores the polygon list into the mesh
         /// </summary>
         /// <param name="polys">Polygon index list</param>
-        /// <param name="npolys">Number of polygon indices</param>
         /// <param name="pregs">Region id list</param>
         /// <param name="pareas">Area list</param>
         /// <param name="maxPolys">Maximum number of polygons to store</param>
-        private bool StorePolygons(IndexedPolygon[] polys, int npolys, int[] pareas, int[] pregs, int maxPolys)
+        private bool StorePolygons(IndexedPolygon[] polys, int[] pareas, int[] pregs, int maxPolys)
         {
-            for (int i = 0; i < npolys; ++i)
+            int npolys = polys.Length;
+
+            for (int i = 0; i < npolys; i++)
             {
-                if (npolys > maxPolys)
-                {
-                    return false;
-                }
+                if (npolys > maxPolys) return false;
 
                 //Polygon with adjacency
                 var p = new IndexedPolygon(NVP, true);

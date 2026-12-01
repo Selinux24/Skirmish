@@ -73,7 +73,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         /// <param name="cset">Contour set</param>
         /// <param name="nvp">Number of maximum vertex per polygon</param>
-        public static TileCachePolyMesh Build(TileCacheContourSet cset, int nvp)
+        public static TileCachePolyMesh Build(in TileCacheContourSet cset, int nvp)
         {
             cset.GetGeometryConfiguration(out int maxVertices, out int maxPolys, out _);
 
@@ -317,7 +317,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             }
 
             // Triangulate the hole.
-            var (triRes, tris) = TriangulationHelper.Triangulate(holeDesc.TriVerts, holeDesc.TriHole);
+            var triRes = TriangulationHelper.Triangulate(holeDesc.TriVerts, holeDesc.TriHole, out var tris);
             if (!triRes)
             {
                 Game.Logger.WriteWarning(this, "removeVertex: Hole triangulation error");

@@ -15,7 +15,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Number of vertices
         /// </summary>
-        private int nvertices;
+        private int nVertices;
 
         /// <summary>
         /// Region id
@@ -31,14 +31,14 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         public readonly bool HasVertices()
         {
-            return nvertices > 0;
+            return nVertices > 0;
         }
         /// <summary>
         /// Gets the vertex count
         /// </summary>
         public readonly int GetVertexCount()
         {
-            return nvertices;
+            return nVertices;
         }
         /// <summary>
         /// Gets the vertex at index
@@ -55,7 +55,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <returns>Returns the vertex index and the vertex data</returns>
         public readonly IEnumerable<(int i, ContourVertex v)> IterateVertices()
         {
-            for (int i = 0; i < nvertices; i++)
+            for (int i = 0; i < nVertices; i++)
             {
                 yield return (i, vertices[i]);
             }
@@ -66,12 +66,12 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <returns>Returns a list if segments</returns>
         public readonly IEnumerable<(ContourVertex va, ContourVertex vb)> IterateSegments()
         {
-            if (nvertices < 2)
+            if (nVertices < 2)
             {
                 yield break;
             }
 
-            for (int j = 0, k = nvertices - 1; j < nvertices; k = j++)
+            for (int j = 0, k = nVertices - 1; j < nVertices; k = j++)
             {
                 var va = vertices[k];
                 var vb = vertices[j];
@@ -84,18 +84,18 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         public readonly IEnumerable<(int i, Vector3I a, Vector3I b, Vector3I c)> IterateTriangles()
         {
-            if (nvertices < 3)
+            if (nVertices < 3)
             {
                 yield break;
             }
 
             var verts = ContourVertex.ToInt3List(vertices);
 
-            for (int i = 0; i < nvertices; i++)
+            for (int i = 0; i < nVertices; i++)
             {
                 var a = verts[i];
-                var b = verts[ArrayUtils.Next(i, nvertices)];
-                var c = verts[ArrayUtils.Prev(i, nvertices)];
+                var b = verts[ArrayUtils.Next(i, nVertices)];
+                var c = verts[ArrayUtils.Prev(i, nVertices)];
 
                 yield return (i, a, b, c);
             }
@@ -110,8 +110,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             var verts = ContourVertex.ToInt3List(vertices);
 
             // Triangulate contour
-            var (triRes, tris) = TriangulationHelper.Triangulate(verts);
-            if (!triRes || tris.Length <= 0)
+            var triRes = TriangulationHelper.Triangulate(verts, out var tris);
+            if (!triRes)
             {
                 Game.Logger.WriteWarning(nameof(TileCacheContourSet), $"Polygon contour triangulation error: Reg {RegionId}");
             }
@@ -126,22 +126,22 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="orig">Origin</param>
         /// <param name="cs">Cell size</param>
         /// <param name="ch">Cell height</param>
-        public readonly Vector3 GetContourCenter(Vector3 orig, float cs, float ch)
+        public readonly Vector3 GetContourCenter(in Vector3 orig, float cs, float ch)
         {
-            if (nvertices <= 0)
+            if (nVertices <= 0)
             {
                 return Vector3.Zero;
             }
 
             Vector3I center = Vector3I.Zero;
-            for (int i = 0; i < nvertices; i++)
+            for (int i = 0; i < nVertices; i++)
             {
                 var v = vertices[i];
                 center += v.Position;
             }
 
             Vector3 res = new(center.X, center.Y, center.Z);
-            float s = 1.0f / nvertices;
+            float s = 1.0f / nVertices;
             res *= s * cs;
 
             res.X += orig.X;
@@ -158,10 +158,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="nverts">Number of vertices in the list</param>
         /// <param name="tcl">Tile cache layer</param>
         /// <param name="walkableClimb">Walkable climb value</param>
-        public void StoreVerts(VertexWithNeigbour[] verts, int nverts, TileCacheLayer tcl, int walkableClimb)
+        public void StoreVerts(VertexWithNeigbour[] verts, int nverts, in TileCacheLayer tcl, int walkableClimb)
         {
-            nvertices = nverts;
-            if (nvertices <= 0)
+            nVertices = nverts;
+            if (nVertices <= 0)
             {
                 return;
             }
@@ -181,13 +181,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
                     flag |= Edge.DT_BORDER_VERTEX;
                 }
 
-                vertices[j] = new()
-                {
-                    X = vj.X,
-                    Y = lh,
-                    Z = vj.Z,
-                    Flag = flag,
-                };
+                vertices[j] = new(vj.X, lh, vj.Z, flag);
             }
         }
     }

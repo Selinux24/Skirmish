@@ -2892,14 +2892,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Adds a new compact cell
         /// </summary>
-        /// <param name="x">X cell coordinate</param>
-        /// <param name="y">Y cell coordinate</param>
+        /// <param name="col">Cell column coordinate</param>
+        /// <param name="row">Cell row coordinate</param>
         /// <param name="flags">Flags to update</param>
-        public (int Reg, AreaTypes Area, ContourVertex[] RawVerts)[] BuildCompactCells(int x, int y, int[] flags)
+        public (int Reg, AreaTypes Area, ContourVertex[] RawVerts)[] BuildCompactCells(int col, int row, int[] flags)
         {
             List<(int Reg, AreaTypes Area, ContourVertex[] RawVerts)> res = [];
 
-            foreach (var (s, i) in IterateCellSpans(x, y))
+            foreach (var (s, i) in IterateCellSpans(col, row))
             {
                 if (flags[i] == 0 || flags[i] == Contour.RC_PORTAL_FLAG)
                 {
@@ -2914,7 +2914,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 }
 
                 var area = Areas[i];
-                var verts = WalkContour(x, y, i, flags);
+                var verts = WalkContour(col, row, i, flags);
                 if (verts.Length < 3)
                 {
                     continue;

@@ -84,11 +84,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// The region id of the contour.
         /// </summary>
-        public int RegionId { get; set; } = regionId;
+        public readonly int RegionId = regionId;
         /// <summary>
         /// The area id of the contour.
         /// </summary>
-        public AreaTypes Area { get; set; } = area;
+        public readonly AreaTypes Area = area;
 
         /// <summary>
         /// Gets whether the contour has vertices
@@ -208,8 +208,8 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             var verts = ContourVertex.ToInt3List(vertices);
 
             // Triangulate contour
-            var (triRes, tris) = TriangulationHelper.Triangulate(verts);
-            if (!triRes || tris.Length <= 0)
+            var triRes = TriangulationHelper.Triangulate(verts, out var tris);
+            if (!triRes)
             {
                 // Bad triangulation, should not happen.
                 Game.Logger.WriteWarning(nameof(Contour), $"rcBuildPolyMesh: Bad triangulation Contour {RegionId}.");
@@ -225,7 +225,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="orig">Origin</param>
         /// <param name="cs">Cell size</param>
         /// <param name="ch">Cell height</param>
-        public Vector3 GetContourCenter(Vector3 orig, float cs, float ch)
+        public Vector3 GetContourCenter(in Vector3 orig, float cs, float ch)
         {
             if (nvertices <= 0)
             {
@@ -326,7 +326,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="d1">Second segment</param>
         /// <param name="i">Incident vertex index</param>
         /// <returns></returns>
-        public bool IntersectSegCountour(ContourVertex d0, ContourVertex d1, int i)
+        public bool IntersectSegCountour(in ContourVertex d0, in ContourVertex d1, int i)
         {
             // For each edge (k,k+1) of P
             for (int k = 0; k < nvertices; k++)
@@ -361,27 +361,20 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="borderSize">Border size</param>
         public void RemoveBorderSize(int borderSize)
         {
-            if (borderSize <= 0)
-            {
-                return;
-            }
+            if (borderSize <= 0) return;
 
             // If the heightfield was build with bordersize, remove the offset.
             for (int j = 0; j < nvertices; ++j)
             {
-                var v = vertices[j];
-                v.X -= borderSize;
-                v.Z -= borderSize;
-                vertices[j] = v;
+                vertices[j].X -= borderSize;
+                vertices[j].Z -= borderSize;
             }
 
             // If the heightfield was build with bordersize, remove the offset.
             for (int j = 0; j < nrawVertices; ++j)
             {
-                var v = rawVertices[j];
-                v.X -= borderSize;
-                v.Z -= borderSize;
-                rawVertices[j] = v;
+                rawVertices[j].X -= borderSize;
+                rawVertices[j].Z -= borderSize;
             }
         }
 

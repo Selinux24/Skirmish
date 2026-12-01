@@ -1,6 +1,5 @@
 ﻿using Engine.Mathematics;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation
 {
@@ -23,12 +22,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="verts">Polygon vertices</param>
         /// <returns>Returns the resulting triangle list</returns>
-        public static (bool Result, Vector3I[] Tris) Triangulate(Vector3I[] verts)
+        public static bool Triangulate(Vector3I[] verts, out Vector3I[] tris)
         {
             // Initializes index array if no set using a sequential value list
             var indices = Helper.CreateSequentialArray(verts.Length);
 
-            return Triangulate(verts, indices);
+            return Triangulate(verts, indices, out tris);
         }
         /// <summary>
         /// Triangulates the specified polygon
@@ -36,11 +35,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="verts">Polygon vertices</param>
         /// <param name="indices">Polygon indices</param>
         /// <returns>Returns the resulting triangle list</returns>
-        public static (bool Result, Vector3I[] Tris) Triangulate(Vector3I[] verts, int[] indices)
+        public static bool Triangulate(Vector3I[] verts, int[] indices, out Vector3I[] tris)
         {
             if ((verts?.Length ?? 0) == 0 || (indices?.Length ?? 0) == 0)
             {
-                return (false, []);
+                tris = [];
+                return false;
             }
 
             List<Vector3I> dst = [];
@@ -55,7 +55,8 @@ namespace Engine.PathFinding.RecastNavigation
                 if (minIndex == -1)
                 {
                     // Should not happen.
-                    return (false, dst.ToArray());
+                    tris = [];
+                    return false;
                 }
 
                 int i0 = minIndex;
@@ -108,7 +109,8 @@ namespace Engine.PathFinding.RecastNavigation
                 Z = idx[2] & REM_REMOVABLE_INDEX,
             });
 
-            return (true, dst.ToArray());
+            tris = [.. dst];
+            return tris.Length > 0;
         }
         /// <summary>
         /// Calculates each polygon vertex diagonal and sets removable indices
@@ -118,9 +120,8 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns a new collection of indices marked with the "removable index" flag</returns>
         private static int[] SetRemovableIndices(Vector3I[] verts, int[] indices)
         {
-            var idx = indices.ToArray();
-
-            int nidx = indices.Length;
+            int[] idx = [.. indices];
+            int nidx = idx.Length;
 
             for (int i0 = 0; i0 < nidx; i0++)
             {
@@ -176,7 +177,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="cb">B point</param>
         /// <param name="cc">C point</param>
         /// <param name="p">Point to test</param>
-        public static bool InCone2D(Vector3I ca, Vector3I cb, Vector3I cc, Vector3I p)
+        public static bool InCone2D(in Vector3I ca, in Vector3I cb, in Vector3I cc, in Vector3I p)
         {
             // If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
             if (LeftOn2D(cc, ca, cb))
@@ -264,7 +265,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="b">Segment ab Point b</param>
         /// <param name="c">Segment cd Point c</param>
         /// <param name="d">Segment cd Point d</param>
-        public static bool Intersect2D(Vector3I a, Vector3I b, Vector3I c, Vector3I d)
+        public static bool Intersect2D(in Vector3I a, in Vector3I b, in Vector3I c, in Vector3I d)
         {
             if (IntersectProp2D(a, b, c, d))
             {
@@ -288,7 +289,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Segment cd Point c</param>
         /// <param name="d">Segment cd Point d</param>
         /// <returns>Returns true iff ab properly intersects cd</returns>
-        private static bool IntersectProp2D(Vector3I a, Vector3I b, Vector3I c, Vector3I d)
+        private static bool IntersectProp2D(in Vector3I a, in Vector3I b, in Vector3I c, in Vector3I d)
         {
             // Eliminate improper cases.
             if (Collinear2D(a, b, c) || Collinear2D(a, b, d) || Collinear2D(c, d, a) || Collinear2D(c, d, b))
@@ -306,7 +307,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Point C</param>
         /// <returns>Returns true if collinear</returns>
         /// <remarks>Three points of a triangle are collinear if the its area is zero</remarks>
-        private static bool Collinear2D(Vector3I a, Vector3I b, Vector3I c)
+        private static bool Collinear2D(in Vector3I a, in Vector3I b, in Vector3I c)
         {
             return Utils.TriArea2D(a, b, c) == 0;
         }
@@ -316,7 +317,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="a">Point A</param>
         /// <param name="b">Point B</param>
         /// <param name="c">Point C</param>
-        private static bool Between2D(Vector3I a, Vector3I b, Vector3I c)
+        private static bool Between2D(in Vector3I a, in Vector3I b, in Vector3I c)
         {
             if (!Collinear2D(a, b, c))
             {
@@ -339,7 +340,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="sa">Segment a point</param>
         /// <param name="sb">Segment b point</param>
         /// <param name="p">Point to test</param>
-        private static bool Left2D(Vector3I sa, Vector3I sb, Vector3I p)
+        private static bool Left2D(in Vector3I sa, in Vector3I sb, in Vector3I p)
         {
             return Utils.TriArea2D(sa, sb, p) > 0;
         }
@@ -349,7 +350,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="sa">Segment a point</param>
         /// <param name="sb">Segment b point</param>
         /// <param name="p">Point to test</param>
-        private static bool LeftOn2D(Vector3I sa, Vector3I sb, Vector3I p)
+        private static bool LeftOn2D(in Vector3I sa, in Vector3I sb, in Vector3I p)
         {
             return Utils.TriArea2D(sa, sb, p) >= 0;
         }
