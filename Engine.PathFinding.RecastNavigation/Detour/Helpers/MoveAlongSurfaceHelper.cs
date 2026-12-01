@@ -137,7 +137,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
 
                     if (neis.Count != 0)
                     {
-                        ProcessTileNeighbours(stack, neis, vi, vj, searchRadSqr, searchPos, curNode);
+                        ProcessTileNeighbours(ref stack, neis, vi, vj, searchRadSqr, searchPos, curNode);
                         continue;
                     }
 
@@ -214,7 +214,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
         /// <param name="searchRadSqr">Squared search radius</param>
         /// <param name="searchPos">Search position</param>
         /// <param name="curNode">Current node</param>
-        private void ProcessTileNeighbours(FixedStack<Node> stack, List<int> neis, Vector3 vi, Vector3 vj, float searchRadSqr, Vector3 searchPos, Node curNode)
+        private void ProcessTileNeighbours(ref FixedStack<Node> stack, List<int> neis, Vector3 vi, Vector3 vj, float searchRadSqr, Vector3 searchPos, Node curNode)
         {
             foreach (var nei in neis)
             {

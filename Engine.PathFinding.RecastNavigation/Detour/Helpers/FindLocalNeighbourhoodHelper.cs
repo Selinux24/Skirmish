@@ -98,7 +98,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
 
             while (stack.Count > 0)
             {
-                if (!ProcessFindLocalNeighbourhoodStack(stack, result, centerPos, radiusSqr, filter))
+                if (!ProcessFindLocalNeighbourhoodStack(ref stack, result, centerPos, radiusSqr, filter))
                 {
                     status |= Status.DT_BUFFER_TOO_SMALL;
                 }
@@ -115,7 +115,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
         /// <param name="centerPos">Center position</param>
         /// <param name="radiusSqr">Squared radius</param>
         /// <param name="filter">Query filter</param>
-        private bool ProcessFindLocalNeighbourhoodStack(FixedStack<Node> stack, PolyRefs result, Vector3 centerPos, float radiusSqr, IGraphQueryFilter filter)
+        private bool ProcessFindLocalNeighbourhoodStack(ref FixedStack<Node> stack, PolyRefs result, Vector3 centerPos, float radiusSqr, IGraphQueryFilter filter)
         {
             bool gResult = true;
 

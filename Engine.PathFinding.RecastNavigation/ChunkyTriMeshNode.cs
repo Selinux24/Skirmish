@@ -5,7 +5,7 @@ namespace Engine.PathFinding.RecastNavigation
     /// <summary>
     /// Chunky TriMesh Node
     /// </summary>
-    public class ChunkyTriMeshNode
+    public struct ChunkyTriMeshNode
     {
         /// <summary>
         /// First index
@@ -24,7 +24,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the text representation of the instance
         /// </summary>
         /// <returns>Returns the text representation of the instance</returns>
-        public override string ToString()
+        public override readonly string ToString()
         {
             return $"Index {Index}; Count {Count}; Min {Bounds.TopLeft} Max {Bounds.BottomRight}";
         }

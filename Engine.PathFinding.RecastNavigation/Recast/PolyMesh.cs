@@ -832,10 +832,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             // Based on code by Eric Lengyel from:
             // http://www.terathon.com/code/edges.php
 
-            var (edges, edgeCount) = IndexedPolygon.BuildAdjacencyEdges(polyList, polyCount, vertCount, false, 0);
+            var edges = IndexedPolygon.BuildAdjacencyEdges(polyList, polyCount, vertCount, 0, false);
 
             // Store adjacency
-            IndexedPolygon.StoreAdjacency(polyList, edges, edgeCount, false, 0);
+            IndexedPolygon.StoreAdjacency(polyList, edges, 0, false);
 
             if (BorderSize > 0)
             {

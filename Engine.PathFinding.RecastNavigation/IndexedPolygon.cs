@@ -28,26 +28,35 @@ namespace Engine.PathFinding.RecastNavigation
         const int RC_MESH_NULL_IDX = -1;
 
         /// <summary>
-        /// Adjacency edge list helper struct
+        /// Merged polygon
         /// </summary>
-        struct AdjacencyEdgeHelper
+        /// <param name="mergeValue">Merge index</param>
+        /// <param name="pa">First polygon index</param>
+        /// <param name="pb">Second polygon index</param>
+        /// <param name="ea">First edge index</param>
+        /// <param name="eb">Second edge index</param>
+        readonly struct MergedPolygon(int mergeValue, int pa, int pb, int ea, int eb)
         {
             /// <summary>
-            /// Edge list
+            /// Merge index
             /// </summary>
-            public Edge[] Edges;
+            public readonly int MergeValue = mergeValue;
             /// <summary>
-            /// Number of edges in the list
+            /// First polygon index
             /// </summary>
-            public int EdgeCount;
+            public readonly int PolyA = pa;
             /// <summary>
-            /// First edge index list
+            /// Second polygon index
             /// </summary>
-            public int[] FirstEdge;
+            public readonly int PolyB = pb;
             /// <summary>
-            /// Next edge index list
+            /// First edge index
             /// </summary>
-            public int[] NextEdge;
+            public readonly int EdgeA = ea;
+            /// <summary>
+            /// Second edge index
+            /// </summary>
+            public readonly int EdgeB = eb;
         }
 
         /// <summary>
@@ -91,7 +100,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ea">Resulting first merge value</param>
         /// <param name="eb">Resulting second merge value</param>
         /// <returns>Returns the best merge value</returns>
-        public static int GetMergeValue(IndexedPolygon pa, IndexedPolygon pb, Vector3I[] verts, out int ea, out int eb)
+        public static int GetMergeValue(in IndexedPolygon pa, in IndexedPolygon pb, Vector3I[] verts, out int ea, out int eb)
         {
             if (!PolygonsCanMerge(pa, pb, out ea, out eb))
             {
@@ -135,7 +144,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ea">Resulting first merge value</param>
         /// <param name="eb">Resulting second merge value</param>
         /// <returns>Returns whether two polygons can merge, and the best edge merge indices of each polygon</returns>
-        private static bool PolygonsCanMerge(IndexedPolygon pa, IndexedPolygon pb, out int ea, out int eb)
+        private static bool PolygonsCanMerge(in IndexedPolygon pa, in IndexedPolygon pb, out int ea, out int eb)
         {
             int na = pa.CountPolyVerts();
             int nb = pb.CountPolyVerts();
@@ -220,29 +229,29 @@ namespace Engine.PathFinding.RecastNavigation
             while (true)
             {
                 // Find best polygons to merge.
-                var (bestMergeVal, bestPa, bestPb, bestEa, bestEb) = GetBestMergePolygon(mergedPolys, mergedNpolys, verts);
-                if (bestMergeVal <= 0)
+                var merged = GetBestMergePolygon(mergedPolys, mergedNpolys, verts);
+                if (merged.MergeValue <= 0)
                 {
                     // Could not merge any polygons, stop.
                     break;
                 }
 
                 // Found best, merge.
-                mergedPolys[bestPa] = Merge(mergedPolys[bestPa], mergedPolys[bestPb], bestEa, bestEb);
-                mergedPolys[bestPb] = mergedPolys[mergedNpolys - 1].Copy();
+                mergedPolys[merged.PolyA] = Merge(mergedPolys[merged.PolyA], mergedPolys[merged.PolyB], merged.EdgeA, merged.EdgeB);
+                mergedPolys[merged.PolyB] = mergedPolys[mergedNpolys - 1].Copy();
 
                 if (procAreas)
                 {
-                    mergedareas[bestPb] = mergedareas[mergedNpolys - 1];
+                    mergedareas[merged.PolyB] = mergedareas[mergedNpolys - 1];
                 }
 
                 if (procRegs)
                 {
-                    if (mergedregs[bestPa] != mergedregs[bestPb])
+                    if (mergedregs[merged.PolyA] != mergedregs[merged.PolyB])
                     {
-                        mergedregs[bestPa] = RC_MULTIPLE_REGS;
+                        mergedregs[merged.PolyA] = RC_MULTIPLE_REGS;
                     }
-                    mergedregs[bestPb] = mergedregs[mergedNpolys - 1];
+                    mergedregs[merged.PolyB] = mergedregs[mergedNpolys - 1];
                 }
 
                 mergedNpolys--;
@@ -346,7 +355,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets whether the specified indexed triangle contains different indexes
         /// </summary>
         /// <param name="t">Indexed triangle</param>
-        private static bool ValidateIndex(Vector3I t)
+        private static bool ValidateIndex(in Vector3I t)
         {
             if (t.X == t.Y || t.X == t.Z || t.Y == t.Z)
             {
@@ -360,7 +369,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="hreg">Regions</param>
         /// <param name="t">Indexed triangle</param>
-        private static bool HastMultipleRegions(int[] hreg, Vector3I t)
+        private static bool HastMultipleRegions(int[] hreg, in Vector3I t)
         {
             return hreg[t.X] != hreg[t.Y] || hreg[t.Y] != hreg[t.Z];
         }
@@ -373,7 +382,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ea">First merge value</param>
         /// <param name="eb">Second merge value</param>
         /// <returns>Returns the new polygon</returns>
-        public static IndexedPolygon Merge(IndexedPolygon pa, IndexedPolygon pb, int ea, int eb)
+        public static IndexedPolygon Merge(in IndexedPolygon pa, in IndexedPolygon pb, int ea, int eb)
         {
             int na = pa.CountPolyVerts();
             int nb = pb.CountPolyVerts();
@@ -428,7 +437,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="a">Point a</param>
         /// <param name="b">Point b</param>
         /// <param name="c">Point c</param>
-        private static bool ULeft2D(Vector3I a, Vector3I b, Vector3I c)
+        private static bool ULeft2D(in Vector3I a, in Vector3I b, in Vector3I c)
         {
             return (b.X - a.X) * (c.Z - a.Z) - (c.X - a.X) * (b.Z - a.Z) < 0;
         }
@@ -496,7 +505,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="nPolys">Number of polygons in the list</param>
         /// <param name="verts">Vertices</param>
         /// <returns>Returns the best merge value, and the polygon and edge indexes</returns>
-        public static (int BestMergeValue, int BestPa, int BestPb, int BestEa, int BestEb) GetBestMergePolygon(IndexedPolygon[] polys, int nPolys, Vector3I[] verts)
+        private static MergedPolygon GetBestMergePolygon(IndexedPolygon[] polys, int nPolys, Vector3I[] verts)
         {
             // Find best polygons to merge.
             int bestMergeVal = 0;
@@ -525,7 +534,7 @@ namespace Engine.PathFinding.RecastNavigation
                 }
             }
 
-            return (bestMergeVal, bestPa, bestPb, bestEa, bestEb);
+            return new(bestMergeVal, bestPa, bestPb, bestEa, bestEb);
         }
 
         /// <summary>
@@ -534,10 +543,10 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="polys">Polygon list</param>
         /// <param name="npolys">Number of polygons in the list</param>
         /// <param name="nverts">Number of total vertices in the referenced vertex list</param>
-        /// <param name="addOpenEdges">Sets whether not matching edges must be connected by creating new edges</param>
         /// <param name="openPolyEdgeValue">Value to set in an open edge</param>
+        /// <param name="addOpenEdges">Sets whether not matching edges must be connected by creating new edges</param>
         /// <returns>Returns the edge list</returns>
-        public static (Edge[] Edges, int EdgeCount) BuildAdjacencyEdges(IndexedPolygon[] polys, int npolys, int nverts, bool addOpenEdges, int openPolyEdgeValue)
+        public static Edge[] BuildAdjacencyEdges(IndexedPolygon[] polys, int npolys, int nverts, int openPolyEdgeValue, bool addOpenEdges)
         {
             int[] firstEdge = Helper.CreateArray(nverts, RC_MESH_NULL_IDX);
 
@@ -546,11 +555,8 @@ namespace Engine.PathFinding.RecastNavigation
 
             foreach (var (p, i, j) in IteratePolygonVertices(polys, npolys))
             {
-                var (v0, v1) = p.GetSegmentIndices(j);
-                if (v0 >= v1)
-                {
-                    continue;
-                }
+                p.GetSegmentIndices(j, out int v0, out int v1);
+                if (v0 >= v1) continue;
 
                 Edge e = new()
                 {
@@ -565,39 +571,28 @@ namespace Engine.PathFinding.RecastNavigation
                 firstEdge[v0] = edges.Count - 1;
             }
 
-            AdjacencyEdgeHelper adjEdges = new()
-            {
-                EdgeCount = edges.Count,
-                Edges = [.. edges],
-                NextEdge = [.. nextEdge],
-                FirstEdge = firstEdge,
-            };
-
-            return ConnectAdjacencyEdges(polys, npolys, adjEdges, addOpenEdges, openPolyEdgeValue);
+            return ConnectAdjacencyEdges(
+                polys, npolys,
+                edges, nextEdge, firstEdge, openPolyEdgeValue,
+                addOpenEdges);
         }
         /// <summary>
         /// Connects the adjacency edges
         /// </summary>
         /// <param name="polys">Polygon list</param>
         /// <param name="npolys">Number of polygons in the list</param>
-        /// <param name="vertsPerPoly">Vertices per each polygon</param>
-        /// <param name="edgeList">Adjacency edge list helper</param>
-        /// <param name="addOpenEdges">Sets whether not matching edges must be connected by creating new edges</param>
+        /// <param name="edges">Edge list</param>
+        /// <param name="nextEdge">Next edge list</param>
+        /// <param name="firstEdge">First edge list</param>
         /// <param name="openPolyEdgeValue">Value to set in an open edge</param>
+        /// <param name="addOpenEdges">Sets whether not matching edges must be connected by creating new edges</param>
         /// <returns>Returns the edge list</returns>
-        private static (Edge[] Edges, int EdgeCount) ConnectAdjacencyEdges(IndexedPolygon[] polys, int npolys, AdjacencyEdgeHelper edgeList, bool addOpenEdges, int openPolyEdgeValue)
+        private static Edge[] ConnectAdjacencyEdges(IndexedPolygon[] polys, int npolys, List<Edge> edges, List<int> nextEdge, int[] firstEdge, int openPolyEdgeValue, bool addOpenEdges)
         {
-            var edges = new List<Edge>(edgeList.Edges);
-            var firstEdge = new List<int>(edgeList.FirstEdge);
-            var nextEdge = new List<int>(edgeList.NextEdge);
-
             foreach (var (p, i, j) in IteratePolygonVertices(polys, npolys))
             {
-                var (v0, v1) = p.GetSegmentIndices(j);
-                if (v0 <= v1)
-                {
-                    continue;
-                }
+                p.GetSegmentIndices(j, out int v0, out int v1);
+                if (v0 <= v1) continue;
 
                 bool found = false;
                 for (int e = firstEdge[v1]; !IsNull(e); e = nextEdge[e])
@@ -611,10 +606,7 @@ namespace Engine.PathFinding.RecastNavigation
                         break;
                     }
                 }
-                if (!addOpenEdges || found)
-                {
-                    continue;
-                }
+                if (!addOpenEdges || found) continue;
 
                 // Matching edge not found, it is an open edge, add it.
                 edges.Add(new()
@@ -629,19 +621,18 @@ namespace Engine.PathFinding.RecastNavigation
                 firstEdge[v1] = edges.Count - 1;
             }
 
-            return (edges.ToArray(), edges.Count);
+            return [.. edges];
         }
         /// <summary>
         /// Stores the adjacency data
         /// </summary>
         /// <param name="polys">Polygon list to update</param>
         /// <param name="edges">Edge list</param>
-        /// <param name="edgeCount">Number of edges in the list</param>
-        /// <param name="addOpenEdges">Adds open edges</param>
         /// <param name="openPolyEdgeValue">Value to set in open edges</param>
-        public static void StoreAdjacency(IndexedPolygon[] polys, Edge[] edges, int edgeCount, bool addOpenEdges, int openPolyEdgeValue)
+        /// <param name="addOpenEdges">Adds open edges</param>
+        public static void StoreAdjacency(IndexedPolygon[] polys, Edge[] edges, int openPolyEdgeValue, bool addOpenEdges)
         {
-            for (int i = 0; i < edgeCount; ++i)
+            for (int i = 0; i < edges.Length; ++i)
             {
                 var e = edges[i];
                 if (e.Poly[0] != e.Poly[1])
@@ -854,7 +845,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Copy the other polygon vertices
         /// </summary>
         /// <param name="p">Indexed polygon</param>
-        public void CopyVertices(IndexedPolygon p)
+        public void CopyVertices(in IndexedPolygon p)
         {
             int otherCapacity = p?.Capacity ?? 0;
             if (otherCapacity == 0)
@@ -913,13 +904,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the segment indices from the specified index
         /// </summary>
         /// <param name="index">Index</param>
-        /// <returns>Returns the vertex at the specified index, and the next vertex in the polygon</returns>
-        private (int V0, int V1) GetSegmentIndices(int index)
+        /// <param name="v0">Contains the vertex at the specified index</param>
+        /// <param name="v1">Contains the next vertex in the polygon</param>
+        private void GetSegmentIndices(int index, out int v0, out int v1)
         {
-            int v0 = vertices[index];
-            int v1 = GetNextVertex(index);
-
-            return (v0, v1);
+            v0 = vertices[index];
+            v1 = GetNextVertex(index);
         }
 
         /// <summary>

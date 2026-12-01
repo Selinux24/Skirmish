@@ -1,6 +1,5 @@
 ﻿using Engine.Mathematics;
 using System;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation
 {
@@ -17,45 +16,38 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         public static Vector3I[] ToInt3List(ContourVertex[] v)
         {
-            return v?.Select(v => new Vector3I(v.X, v.Y, v.Z)).ToArray() ?? [];
+            if (v == null || v.Length == 0) return [];
+
+            Vector3I[] res = new Vector3I[v.Length];
+            int i = 0;
+            Array.ForEach(v, (v) => res[i++] = new(v.X, v.Y, v.Z));
+            return res;
         }
 
         /// <summary>
         /// X
         /// </summary>
-        public int X { get; set; } = x;
+        public int X = x;
         /// <summary>
         /// Y
         /// </summary>
-        public int Y { get; set; } = y;
+        public int Y = y;
         /// <summary>
         /// Z
         /// </summary>
-        public int Z { get; set; } = z;
-        /// <summary>
-        /// Gets the x, y and z coordinates
-        /// </summary>
-        public readonly Vector3I Coords
-        {
-            get
-            {
-                return new(X, Y, Z);
-            }
-        }
+        public int Z = z;
         /// <summary>
         /// Contour flag
         /// </summary>
-        public int Flag { get; set; } = flag;
+        public int Flag = flag;
+        /// <summary>
+        /// Gets the x, y and z coordinates
+        /// </summary>
+        public readonly Vector3I Coords => new(X, Y, Z);
         /// <summary>
         /// Gets the vertex position
         /// </summary>
-        public readonly Vector3I Position
-        {
-            get
-            {
-                return new(X, Y, Z);
-            }
-        }
+        public readonly Vector3I Position => new(X, Y, Z);
 
         /// <inheritdoc/>
         public readonly bool Equals(in ContourVertex other)

@@ -110,7 +110,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="cellSize">Cell size</param>
         /// <param name="width">Resulting width</param>
         /// <param name="height">Resulting height</param>
-        public static void CalcGridSize(BoundingBox bounds, float cellSize, out int width, out int height)
+        public static void CalcGridSize(in BoundingBox bounds, float cellSize, out int width, out int height)
         {
             width = (int)((bounds.Maximum.X - bounds.Minimum.X) / cellSize + 0.5f);
             height = (int)((bounds.Maximum.Z - bounds.Minimum.Z) / cellSize + 0.5f);

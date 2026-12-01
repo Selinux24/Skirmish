@@ -35,7 +35,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="h">Height</param>
         /// <param name="portalValue">Returns the portal value</param>
         /// <returns>Returns true if found</returns>
-        public static bool IsPortal(Vector3I va, Vector3I vb, int w, int h, out int portalValue)
+        public static bool IsPortal(in Vector3I va, in Vector3I vb, int w, int h, out int portalValue)
         {
             if (va.X == 0 && vb.X == 0)
             {
@@ -141,15 +141,15 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Polygon
         /// </summary>
-        public int[] Poly { get; set; }
+        public int[] Poly;
         /// <summary>
         /// Vertices
         /// </summary>
-        public int[] Vert { get; set; }
+        public int[] Vert;
         /// <summary>
         /// Polygon edges
         /// </summary>
-        public int[] PolyEdge { get; set; }
+        public int[] PolyEdge;
 
         /// <inheritdoc/>
         public override readonly string ToString()

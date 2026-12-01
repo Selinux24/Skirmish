@@ -8,7 +8,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
     /// <summary>
     /// Represents a polygon mesh suitable for use in building a tile cache navigation mesh.
     /// </summary>
-    public struct TileCachePolyMesh
+    public struct TileCachePolyMesh(int nvp)
     {
         /// <summary>
         /// Vertex bucket count
@@ -22,6 +22,21 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Maximum number of edges to remove
         /// </summary>
         const int MAX_REM_EDGES = 48;
+
+        /// <summary>
+        /// Hole description
+        /// </summary>
+        /// <param name="triVerts"></param>
+        /// <param name="triHole"></param>
+        /// <param name="vHole"></param>
+        /// <param name="hArea"></param>
+        struct Hole(Vector3I[] triVerts, int[] triHole, int[] vHole, int[] hArea)
+        {
+            public Vector3I[] TriVerts = triVerts;
+            public int[] TriHole = triHole;
+            public int[] VHole = vHole;
+            public int[] HArea = hArea;
+        }
 
         /// <summary>
         /// Number of vertices.
@@ -51,7 +66,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// The maximum number of vertices per polygon.
         /// </summary>
-        public int NVP { get; set; }
+        public readonly int NVP = nvp;
 
         /// <summary>
         /// Builds a tile cache polygon mesh
@@ -62,7 +77,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         {
             cset.GetGeometryConfiguration(out int maxVertices, out int maxPolys, out _);
 
-            var mesh = new TileCachePolyMesh
+            var mesh = new TileCachePolyMesh(nvp)
             {
                 vertCount = 0,
                 vertList = new Vector3I[maxVertices],
@@ -71,8 +86,6 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
                 polyList = new IndexedPolygon[maxPolys],
                 areaList = Helper.CreateArray(maxPolys, 0),
                 flagList = Helper.CreateArray(maxPolys, 0),
-
-                NVP = nvp,
             };
 
             bool[] vflags = new bool[maxVertices];
@@ -139,7 +152,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="firstVert">First vertex</param>
         /// <param name="nextVert">Next vertex</param>
         /// <returns>Returns the added index</returns>
-        private int AddVertex(ContourVertex cv, int[] firstVert, int[] nextVert)
+        private int AddVertex(in ContourVertex cv, int[] firstVert, int[] nextVert)
         {
             int x = cv.X;
             int y = cv.Y;
@@ -298,14 +311,13 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
 
             // Start with one vertex, keep appending connected
             // segments to the start and end of the hole.
-            var (result, triVerts, triHole, hole, harea) = GetTriangulateHole(edges, ref nedges, numRemovedVerts);
-            if (!result)
+            if (!GetTriangulateHole(edges, ref nedges, numRemovedVerts, out var holeDesc))
             {
                 return false;
             }
 
             // Triangulate the hole.
-            var (triRes, tris) = TriangulationHelper.Triangulate(triVerts, triHole);
+            var (triRes, tris) = TriangulationHelper.Triangulate(holeDesc.TriVerts, holeDesc.TriHole);
             if (!triRes)
             {
                 Game.Logger.WriteWarning(this, "removeVertex: Hole triangulation error");
@@ -317,7 +329,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             }
 
             // Merge the hole triangles back to polygons.
-            var (polys, pareas, _) = IndexedPolygon.CreateInitialPolygons(hole, tris, harea, null);
+            var (polys, pareas, _) = IndexedPolygon.CreateInitialPolygons(holeDesc.VHole, tris, holeDesc.HArea, null);
             if (polys.Length == 0)
             {
                 return true;
@@ -442,24 +454,25 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="nedges">Number of edges</param>
         /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <returns>Returns the triangulated vertices and the triangulated hole</returns>
-        private readonly (bool Result, Vector3I[] TriVerts, int[] TriHole, int[] Hole, int[] HArea) GetTriangulateHole(IndexedRegionEdge[] edges, ref int nedges, int numRemovedVerts)
+        private readonly bool GetTriangulateHole(IndexedRegionEdge[] edges, ref int nedges, int numRemovedVerts, out Hole hole)
         {
-            var hole = new int[numRemovedVerts * NVP];
+            var vhole = new int[numRemovedVerts * NVP];
             var harea = new int[numRemovedVerts * NVP];
 
             int nhole = 0;
             int nharea = 0;
 
-            ArrayUtils.PushBack(edges[0].EdgeIndexA, hole, ref nhole);
+            ArrayUtils.PushBack(edges[0].EdgeIndexA, vhole, ref nhole);
             ArrayUtils.PushBack(edges[0].Area, harea, ref nharea);
 
             while (nedges != 0)
             {
-                bool match = MatchEdge(edges, ref nedges, hole, ref nhole, harea, ref nharea);
+                bool match = MatchEdge(edges, ref nedges, vhole, ref nhole, harea, ref nharea);
 
                 if (nhole >= MAX_REM_EDGES)
                 {
-                    return (false, [], [], [], []);
+                    hole = default;
+                    return false;
                 }
 
                 if (!match)
@@ -472,13 +485,14 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             var thole = new int[nhole];
 
             // Generate temp vertex array for triangulation.
-            for (int i = 0; i < nhole; ++i)
+            for (int i = 0; i < nhole; i++)
             {
-                tverts[i] = vertList[hole[i]];
+                tverts[i] = vertList[vhole[i]];
                 thole[i] = i;
             }
 
-            return (true, tverts, thole, hole, harea);
+            hole = new(tverts, thole, vhole, harea);
+            return true;
         }
         /// <summary>
         /// Gets whether the edges segment matches the hole boundary
@@ -489,7 +503,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="nhole">Number of indices in the hole</param>
         /// <param name="harea">Hole areas</param>
         /// <param name="nharea">Number of areas in the hole</param>
-        private static bool MatchEdge(IndexedRegionEdge[] edges, ref int nedges, int[] hole, ref int nhole, int[] harea, ref int nharea)
+        private static bool MatchEdge(
+            IndexedRegionEdge[] edges, ref int nedges, 
+            int[] hole, ref int nhole, 
+            int[] harea, ref int nharea)
         {
             bool match = false;
 
@@ -543,24 +560,24 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Builds the mesh adjacency
         /// </summary>
         /// <param name="cset">Contour set</param>
-        public readonly void BuildMeshAdjacency(TileCacheContourSet cset)
+        public readonly void BuildMeshAdjacency(in TileCacheContourSet cset)
         {
             // Based on code by Eric Lengyel from:
             // http://www.terathon.com/code/edges.php
 
-            var (edges, edgeCount) = IndexedPolygon.BuildAdjacencyEdges(polyList, polyCount, vertCount, true, VertexWithNeigbour.DT_NEI_PORTAL_MASK);
+            var edges = IndexedPolygon.BuildAdjacencyEdges(polyList, polyCount, vertCount, VertexWithNeigbour.DT_NEI_PORTAL_MASK, true);
 
             // Mark portal edges.
-            FindPortalEdges(cset, edges, edgeCount);
+            FindPortalEdges(cset, edges);
 
             // Store adjacency
-            IndexedPolygon.StoreAdjacency(polyList, edges, edgeCount, true, VertexWithNeigbour.DT_NEI_PORTAL_MASK);
+            IndexedPolygon.StoreAdjacency(polyList, edges, VertexWithNeigbour.DT_NEI_PORTAL_MASK, true);
         }
         /// <summary>
         /// Finds edges between portals
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private readonly void FindPortalEdges(TileCacheContourSet cset, Edge[] edges, int edgeCount)
+        private readonly void FindPortalEdges(in TileCacheContourSet cset, Edge[] edges)
         {
             // Mark portal edges.
             foreach (var (_, va, vb) in cset.IterateContoursVertices())
@@ -574,12 +591,12 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
                 if (dir == 0 || dir == 2)
                 {
                     // Find matching vertical edge
-                    FindMatchingVerticalEdge(va, vb, edges, edgeCount, dir);
+                    FindMatchingVerticalEdge(va, vb, edges, dir);
                 }
                 else
                 {
                     // Find matching horizontal edge
-                    FindMatchingHorizontalEdge(va, vb, edges, edgeCount, dir);
+                    FindMatchingHorizontalEdge(va, vb, edges, dir);
                 }
             }
         }
@@ -589,9 +606,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="va">First vertex</param>
         /// <param name="vb">Second vertex</param>
         /// <param name="edges">Edge list</param>
-        /// <param name="edgeCount">Number of edges in the list</param>
         /// <param name="dir">Search direction</param>
-        private readonly void FindMatchingVerticalEdge(ContourVertex va, ContourVertex vb, Edge[] edges, int edgeCount, int dir)
+        private readonly void FindMatchingVerticalEdge(in ContourVertex va, in ContourVertex vb, Edge[] edges, int dir)
         {
             int x = va.X;
             int zmin = va.Z;
@@ -601,7 +617,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
                 (zmin, zmax) = (zmax, zmin);
             }
 
-            for (int m = 0; m < edgeCount; ++m)
+            for (int m = 0; m < edges.Length; ++m)
             {
                 var e = edges[m];
 
@@ -638,9 +654,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="va">First vertex</param>
         /// <param name="vb">Second vertex</param>
         /// <param name="edges">Edge list</param>
-        /// <param name="edgeCount">Number of edges in the list</param>
         /// <param name="dir">Search direction</param>
-        private readonly void FindMatchingHorizontalEdge(ContourVertex va, ContourVertex vb, Edge[] edges, int edgeCount, int dir)
+        private readonly void FindMatchingHorizontalEdge(in ContourVertex va, in ContourVertex vb, Edge[] edges, int dir)
         {
             int z = va.Z;
             int xmin = va.X;
@@ -650,7 +665,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
                 (xmin, xmax) = (xmax, xmin);
             }
 
-            for (int m = 0; m < edgeCount; ++m)
+            for (int m = 0; m < edges.Length; ++m)
             {
                 var e = edges[m];
 
@@ -731,7 +746,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="npolys">Number of polygon indices</param>
         /// <param name="cont">Contour</param>
         /// <param name="maxPolys">Maximum number of polygons to store</param>
-        private bool StorePolygons(IndexedPolygon[] polys, int npolys, TileCacheContour cont, int maxPolys)
+        private bool StorePolygons(IndexedPolygon[] polys, int npolys, in TileCacheContour cont, int maxPolys)
         {
             for (int i = 0; i < npolys; ++i)
             {

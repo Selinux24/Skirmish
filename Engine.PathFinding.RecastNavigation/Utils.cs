@@ -76,7 +76,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="polygon">Polygon vertex list</param>
         /// <returns>Returns true if the point is into the polygon</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static bool PointInPolygon2D(Vector3 p, Vector3[] polygon)
+        public static bool PointInPolygon2D(in Vector3 p, Vector3[] polygon)
         {
             bool c = false;
 
@@ -104,7 +104,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="et">Distance from first edge point to closest point list</param>
         /// <returns>Returns true if the point is into the polygon</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static bool PointInPolygon2D(Vector3 p, Vector3[] polygon, out float[] ed, out float[] et)
+        public static bool PointInPolygon2D(in Vector3 p, Vector3[] polygon, out float[] ed, out float[] et)
         {
             bool c = false;
 
@@ -134,7 +134,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="vi">First vertex</param>
         /// <param name="vj">Second vertex</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        private static bool TestPtEdges2D(Vector3 p, Vector3 vi, Vector3 vj)
+        private static bool TestPtEdges2D(in Vector3 p, in Vector3 vi, in Vector3 vj)
         {
             if (((vi.Z > p.Z) != (vj.Z > p.Z)) &&
                 (p.X < (vj.X - vi.X) * (p.Z - vi.Z) / (vj.Z - vi.Z) + vi.X))
@@ -152,7 +152,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Vertex C. [(x, y, z)]</param>
         /// <returns>The signed xz-plane area of the triangle</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float TriArea2D(Vector3 a, Vector3 b, Vector3 c)
+        public static float TriArea2D(in Vector3 a, in Vector3 b, in Vector3 c)
         {
             return (c.X - a.X) * (b.Z - a.Z) - (b.X - a.X) * (c.Z - a.Z);
         }
@@ -164,7 +164,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Vertex C. [(x, y, z)]</param>
         /// <returns>The signed xz-plane area of the triangle</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static int TriArea2D(Vector3I a, Vector3I b, Vector3I c)
+        public static int TriArea2D(in Vector3I a, in Vector3I b, in Vector3I c)
         {
             return (c.X - a.X) * (b.Z - a.Z) - (b.X - a.X) * (c.Z - a.Z);
         }
@@ -174,7 +174,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="a">Point A</param>
         /// <param name="b">Point B</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static bool VEqual2D(Vector3I a, Vector3I b)
+        public static bool VEqual2D(in Vector3I a, in Vector3I b)
         {
             return a.X == b.X && a.Z == b.Z;
         }
@@ -184,7 +184,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="a">Point A</param>
         /// <param name="b">Point B</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static int DistanceSqr2D(Vector3I a, Vector3I b)
+        public static int DistanceSqr2D(in Vector3I a, in Vector3I b)
         {
             int dx = b.X - a.X;
             int dz = b.Z - a.Z;
@@ -196,7 +196,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="a">Point A</param>
         /// <param name="b">Point B</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float DistanceSqr2D(Vector3 a, Vector3 b)
+        public static float DistanceSqr2D(in Vector3 a, in Vector3 b)
         {
             float dx = b.X - a.X;
             float dz = b.Z - a.Z;
@@ -208,7 +208,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="a">Point A</param>
         /// <param name="b">Point B</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float Distance2D(Vector3 a, Vector3 b)
+        public static float Distance2D(in Vector3 a, in Vector3 b)
         {
             float dx = b.X - a.X;
             float dz = b.Z - a.Z;
@@ -223,7 +223,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="q">Q segment point</param>
         /// <returns>Returns the distance from pt to closest point</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float DistancePtSegSqr2D(Vector3 pt, Vector3 p, Vector3 q)
+        public static float DistancePtSegSqr2D(in Vector3 pt, in Vector3 p, in Vector3 q)
         {
             return DistancePtSegSqr2D(pt, p, q, out _);
         }
@@ -236,7 +236,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="t">The distance from P to closest point</param>
         /// <returns>Returns the distance from pt to closest point</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float DistancePtSegSqr2D(Vector3 pt, Vector3 p, Vector3 q, out float t)
+        public static float DistancePtSegSqr2D(in Vector3 pt, in Vector3 p, in Vector3 q, out float t)
         {
             float pqx = q.X - p.X;
             float pqz = q.Z - p.Z;
@@ -285,7 +285,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Triangle point C</param>
         /// <returns>Returns the distance from pt to closest point</returns>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float DistancePtTri2D(Vector3 pt, Vector3 a, Vector3 b, Vector3 c)
+        public static float DistancePtTri2D(in Vector3 pt, in Vector3 a, in Vector3 b, in Vector3 c)
         {
             Vector3 v0 = Vector3.Subtract(c, a);
             Vector3 v1 = Vector3.Subtract(b, a);
@@ -319,7 +319,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="p">Point to test</param>
         /// <param name="polygon">Polygon vertex list</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static float DistancePtPoly2D(Vector3 p, Vector3[] polygon)
+        public static float DistancePtPoly2D(in Vector3 p, in Vector3[] polygon)
         {
             bool c = false;
 
@@ -392,7 +392,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Second segment point C</param>
         /// <param name="d">Second segment point D</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static bool OverlapSegSeg2D(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        public static bool OverlapSegSeg2D(in Vector3 a, in Vector3 b, in Vector3 c, in Vector3 d)
         {
             float a1 = VCross2D(a, b, d);
             float a2 = VCross2D(a, b, c);
@@ -415,7 +415,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="b">Segment point B</param>
         /// <param name="polygon">Polygon vertices</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static bool IntersectSegmentPoly2D(Vector3 a, Vector3 b, Vector3[] polygon, out float tmin, out float tmax, out int segMin, out int segMax)
+        public static bool IntersectSegmentPoly2D(in Vector3 a, in Vector3 b, Vector3[] polygon, out float tmin, out float tmax, out int segMin, out int segMax)
         {
             const float eps = 0.00000001f;
 
@@ -493,7 +493,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Second segment point C</param>
         /// <param name="d">Second segment point D</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static bool IntersectSegments2D(Vector3 a, Vector3 b, Vector3 c, Vector3 d, out float s, out float t)
+        public static bool IntersectSegments2D(in Vector3 a, in Vector3 b, in Vector3 c, in Vector3 d, out float s, out float t)
         {
             s = 0;
             t = 0;
@@ -523,7 +523,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="rmin">Resulting minimum magnitude</param>
         /// <param name="rmax">Resulting maximum magnitude</param>
         /// <remarks>All points are projected onto the xz-plane, so the y-values are ignored.</remarks>
-        public static void ProjectPoly2D(Vector3 axis, Vector3[] polygon, int npoly, out float rmin, out float rmax)
+        public static void ProjectPoly2D(in Vector3 axis, Vector3[] polygon, int npoly, out float rmin, out float rmax)
         {
             rmin = rmax = Vector2.Dot(axis.XZ, polygon[0].XZ);
             for (int i = 1; i < npoly; ++i)
@@ -540,7 +540,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="p2">Point 2</param>
         /// <param name="p3">Point 3</param>
         /// <returns>Returns the value of the area between the specified points in the XZ plane</returns>
-        public static float VCross2D(Vector3 p1, Vector3 p2, Vector3 p3)
+        public static float VCross2D(in Vector3 p1, in Vector3 p2, in Vector3 p3)
         {
             float u1 = p2.X - p1.X;
             float v1 = p2.Z - p1.Z;
@@ -554,7 +554,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="u">U vector</param>
         /// <param name="v">V vector</param>
         /// <returns>Returns the Z magnitude of the cross product between the specified vectors, in the XZ plane</returns>
-        private static float VPerp2D(Vector3 u, Vector3 v)
+        private static float VPerp2D(in Vector3 u, in Vector3 v)
         {
             return u.Z * v.X - u.X * v.Z;
         }
@@ -603,7 +603,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="c">Vertex C of triangle ABC.</param>
         /// <param name="h">The resulting height.</param>
         /// <returns>Returns true if point lies inside the triangle.</returns>
-        public static bool ClosestHeightPointTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c, out float h)
+        public static bool ClosestHeightPointTriangle(in Vector3 p, in Vector3 a, in Vector3 b, in Vector3 c, out float h)
         {
             h = float.MaxValue;
 
@@ -718,7 +718,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="a">Point A</param>
         /// <param name="b">Point B</param>
-        public static bool VClosest(Vector3 a, Vector3 b)
+        public static bool VClosest(in Vector3 a, in Vector3 b)
         {
             return Vector3.DistanceSquared(a, b) < EqualityTHR;
         }
@@ -762,7 +762,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="radius">Radius</param>
         /// <param name="height">Height</param>
         /// <returns>Returns true if the point b is into the cylinder defined by the a vector, and the specified radius and height</returns>
-        public static bool InRange(Vector3 a, Vector3 b, float radius, float height)
+        public static bool InRange(in Vector3 a, in Vector3 b, float radius, float height)
         {
             float dx = b.X - a.X;
             float dy = b.Y - a.Y;
@@ -778,7 +778,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="p">P segment point</param>
         /// <param name="q">Q segment point</param>
         /// <returns>Returns the distance from pt to closest point</returns>
-        public static float DistancePtSeg(Vector3 pt, Vector3 p, Vector3 q)
+        public static float DistancePtSeg(in Vector3 pt, in Vector3 p, in Vector3 q)
         {
             float pqx = q.X - p.X;
             float pqy = q.Y - p.Y;
@@ -816,7 +816,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="verts">Vertices array</param>
         /// <param name="triPoints">Triangle indices array</param>
         /// <returns>Returns the distance from pt to closest point</returns>
-        public static float DistanceTriMesh(Vector3 pt, Vector3[] verts, Vector3I[] triPoints)
+        public static float DistanceTriMesh(in Vector3 pt, Vector3[] verts, Vector3I[] triPoints)
         {
             float dmin = float.MaxValue;
 
@@ -884,7 +884,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="bmin">Minimum bounds of box B</param>
         /// <param name="bmax">Maximum bounds of box B</param>
         /// <returns>True if the two AABB's overlap</returns>
-        public static bool OverlapBounds(Vector3I amin, Vector3I amax, Vector3I bmin, Vector3I bmax)
+        public static bool OverlapBounds(in Vector3I amin, in Vector3I amax, in Vector3I bmin, in Vector3I bmax)
         {
             return
                 !(amin.X > bmax.X || amax.X < bmin.X) &&
@@ -899,7 +899,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="bmin">Minimum bounds of box B</param>
         /// <param name="bmax">Maximum bounds of box B</param>
         /// <returns>True if the two AABB's overlap.</returns>
-        public static bool OverlapBounds(Vector3 amin, Vector3 amax, Vector3 bmin, Vector3 bmax)
+        public static bool OverlapBounds(in Vector3 amin, in Vector3 amax, in Vector3 bmin, in Vector3 bmax)
         {
             return
                 !(amin.X > bmax.X || amax.X < bmin.X) &&
@@ -952,7 +952,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="orig">Origin</param>
         /// <param name="cellHeight">Cell height offset</param>
         /// <returns>Returns the tranformed vertex list</returns>
-        public static Vector3[] MoveToWorldSpace(Vector3[] verts, Vector3 orig, float cellHeight)
+        public static Vector3[] MoveToWorldSpace(Vector3[] verts, in Vector3 orig, float cellHeight)
         {
             if (orig == Vector3.Zero)
             {
@@ -981,7 +981,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="verts">Vertex list</param>
         /// <param name="orig">Origin</param>
         /// <returns>Returns the tranformed vertex list</returns>
-        public static Vector3[] MoveToWorldSpace(Vector3[] verts, Vector3 orig)
+        public static Vector3[] MoveToWorldSpace(Vector3[] verts, in Vector3 orig)
         {
             return MoveToWorldSpace(verts, orig, 0);
         }
@@ -990,7 +990,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Vector normalization that ignores the y-component.
         /// </summary>
         /// <param name="v">Vector to normalize</param>
-        public static Vector3 Normalize2D(Vector3 v)
+        public static Vector3 Normalize2D(in Vector3 v)
         {
             Vector2 n = Vector2.Normalize(v.XZ);
 
@@ -1001,7 +1001,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="v">Vector to rotate</param>
         /// <param name="ang">Rotation angle</param>
-        public static Vector3 Rotate2D(Vector3 v, float ang)
+        public static Vector3 Rotate2D(in Vector3 v, float ang)
         {
             float c = MathF.Cos(ang);
             float s = MathF.Sin(ang);

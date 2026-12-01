@@ -112,6 +112,8 @@ namespace Engine.PathFinding.RecastNavigation
                 Bounds = bounds,
             };
 
+            //Make room
+            int idx = data.Nodes.Count;
             data.Nodes.Add(node);
 
             if (inum <= data.TrisPerChunk)
@@ -155,6 +157,8 @@ namespace Engine.PathFinding.RecastNavigation
                 // Negative index means escape.
                 node.Index = -iescape;
             }
+
+            data.Nodes[idx] = node;
         }
         /// <summary>
         /// Gets the extents of the specified item list
@@ -255,7 +259,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="node">Node</param>
         /// <returns>Returns the triangles in the specified node</returns>
-        public Triangle[] GetTriangles(ChunkyTriMeshNode node)
+        public Triangle[] GetTriangles(in ChunkyTriMeshNode node)
         {
             if (node.Index < 0) return [];
 
