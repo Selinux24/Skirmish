@@ -76,6 +76,110 @@ namespace Engine.PathFindingTests
                 Assert.IsLessThan(settings.Height, span.Y, $"Span Z={span.Y} (stored in Y property) out of Height bounds [{settings.Height}]");
             }
         }
+        /// <summary>
+        /// Test that Rasterize handles null triangle array gracefully
+        /// </summary>
+        [TestMethod]
+        public void Rasterize_WithNullTriangles_ReturnsEmpty()
+        {
+            // Arrange
+            Triangle[] triangles = null;
+            var settings = CreateDefaultSettings();
+
+            // Act
+            var result = Rasterizer.Rasterize(triangles, settings).ToList();
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.IsEmpty(result);
+        }
+
+        /// <summary>
+        /// Test that Rasterize handles empty triangle array gracefully
+        /// </summary>
+        [TestMethod]
+        public void Rasterize_WithEmptyTrianglesArray_ReturnsEmpty()
+        {
+            // Arrange
+            var triangles = Array.Empty<Triangle>();
+            var settings = CreateDefaultSettings();
+
+            // Act
+            var result = Rasterizer.Rasterize(triangles, settings).ToList();
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.IsEmpty(result);
+        }
+
+        /// <summary>
+        /// Test that enabling debug mode populates DebugData with triangle info
+        /// </summary>
+        [TestMethod]
+        public void Rasterize_WithEnableDebug_PopulatesDebugData()
+        {
+            // Arrange
+            var triangles = new Triangle[]
+            {
+                new(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)),
+            };
+            var settings = CreateDefaultSettings();
+            Rasterizer.EnableDebug = true;
+
+            try
+            {
+                // Act
+                var result = Rasterizer.Rasterize(triangles, settings).ToList();
+
+                // Assert
+                Assert.IsNotNull(result);
+                Assert.IsNotEmpty(result);
+                Assert.IsTrue(Rasterizer.EnableDebug, "EnableDebug must remain true");
+                Assert.IsNotEmpty(Rasterizer.DebugData, "DebugData must contain triangle entries");
+
+                var debugEntry = Rasterizer.DebugData[0];
+                Assert.IsTrue(triangles[0].Point1.Equals(debugEntry.Triangle.Point1), "Triangle Point1 must match");
+                Assert.IsTrue(triangles[0].Point2.Equals(debugEntry.Triangle.Point2), "Triangle Point2 must match");
+                Assert.IsTrue(triangles[0].Point3.Equals(debugEntry.Triangle.Point3), "Triangle Point3 must match");
+            }
+            finally
+            {
+                // Cleanup: restore default state
+                Rasterizer.EnableDebug = false;
+                Rasterizer.DebugData.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Test that disabling debug mode keeps DebugData empty
+        /// </summary>
+        [TestMethod]
+        public void Rasterize_WithDisableDebug_DoesNotPopulateDebugData()
+        {
+            // Arrange
+            var triangles = new Triangle[]
+            {
+                new(new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1)),
+            };
+            var settings = CreateDefaultSettings();
+            Rasterizer.EnableDebug = false;
+            Rasterizer.DebugData.Clear();
+
+            try
+            {
+                // Act
+                var result = Rasterizer.Rasterize(triangles, settings).ToList();
+
+                // Assert
+                Assert.IsNotNull(result);
+                Assert.IsFalse(Rasterizer.EnableDebug, "EnableDebug must remain false");
+                Assert.IsEmpty(Rasterizer.DebugData, "DebugData must remain empty when EnableDebug is false");
+            }
+            finally
+            {
+                Rasterizer.DebugData.Clear();
+            }
+        }
         #endregion
 
         #region MarkWalkableTriangles Tests

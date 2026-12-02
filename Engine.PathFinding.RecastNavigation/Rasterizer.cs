@@ -31,7 +31,7 @@ namespace Engine.PathFinding.RecastNavigation
                 DebugData.Clear();
             }
 
-            if (tris?.Length <= 0)
+            if (tris == null || tris.Length <= 0)
             {
                 yield break;
             }
