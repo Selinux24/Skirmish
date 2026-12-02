@@ -10,31 +10,31 @@ namespace Engine.PathFinding.RecastNavigation
     /// <param name="smax">Span maximum</param>
     /// <param name="area">Area</param>
     /// <param name="flagMergeThr">Flag merge threshold</param>
-    public struct RasterizeData(int x, int y, int smin, int smax, AreaTypes area, int flagMergeThr)
+    public readonly struct RasterizeData(int x, int y, int smin, int smax, AreaTypes area, int flagMergeThr)
     {
         /// <summary>
         /// X coordinate
         /// </summary>
-        public int X { get; set; } = x;
+        public readonly int X = x;
         /// <summary>
         /// Y coordinate
         /// </summary>
-        public int Y { get; set; } = y;
+        public readonly int Y = y;
         /// <summary>
         /// Span minimum
         /// </summary>
-        public int SMin { get; set; } = smin;
+        public readonly int SMin = smin;
         /// <summary>
         /// Span maximum
         /// </summary>
-        public int SMax { get; set; } = smax;
+        public readonly int SMax = smax;
         /// <summary>
         /// Area
         /// </summary>
-        public AreaTypes Area { get; set; } = area;
+        public readonly AreaTypes Area = area;
         /// <summary>
         /// Flag merge threshold
         /// </summary>
-        public int FlagMergeThr { get; set; } = flagMergeThr;
+        public readonly int FlagMergeThr = flagMergeThr;
     }
 }

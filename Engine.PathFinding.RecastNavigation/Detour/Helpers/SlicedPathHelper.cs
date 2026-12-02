@@ -535,7 +535,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             m_query = new();
 
             path = new(maxPath);
-            path.StartPath(pathList);
+            path.StartPath([.. pathList]);
 
             return Status.DT_SUCCESS | details;
         }
@@ -602,7 +602,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             m_query = new();
 
             path = new(maxPath);
-            path.StartPath(pathList);
+            path.StartPath([.. pathList]);
 
             return Status.DT_SUCCESS | details;
         }

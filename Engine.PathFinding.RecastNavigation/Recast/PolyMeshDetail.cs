@@ -72,21 +72,64 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
                 // Store detail submesh.
                 dmesh.Meshes.Add(new(
-                    dmesh.Vertices.Count, 
-                    verts.Length, 
-                    dmesh.Triangles.Count, 
+                    dmesh.Vertices.Count,
+                    verts.Length,
+                    dmesh.Triangles.Count,
                     tris.Length));
 
                 // Store vertices
                 dmesh.Vertices.AddRange(verts);
 
                 // Store triangles
-                var triIndices = PolyMeshTriangleIndices.BuildTriangleList(tris, verts, poly);
+                var triIndices = BuildTriangleList(tris, verts, poly);
                 dmesh.Triangles.AddRange(triIndices);
             }
 
             return dmesh;
         }
+        private static PolyMeshTriangleIndices[] BuildTriangleList(Vector3I[] tris, Vector3[] verts, Vector3[] poly)
+        {
+            PolyMeshTriangleIndices[] res = new PolyMeshTriangleIndices[tris.Length];
+
+            for (int i = 0; i < tris.Length; i++)
+            {
+                var t = tris[i];
+
+                int point1 = t.X;
+                int point2 = t.Y;
+                int point3 = t.Z;
+                int flags = GetTriFlags(verts[point1], verts[point2], verts[point3], poly);
+
+                res[i] = new(point1, point2, point3, flags);
+            }
+
+            return res;
+        }
+        private static int GetTriFlags(in Vector3 va, in Vector3 vb, in Vector3 vc, Vector3[] vpoly)
+        {
+            int flags = 0;
+            flags |= GetEdgeFlags(va, vb, vpoly) << 0;
+            flags |= GetEdgeFlags(vb, vc, vpoly) << 2;
+            flags |= GetEdgeFlags(vc, va, vpoly) << 4;
+            return flags;
+        }
+        private static int GetEdgeFlags(in Vector3 va, in Vector3 vb, Vector3[] vpoly)
+        {
+            const float thrSqr = 0.001f * 0.001f;
+
+            for (int i = 0, j = vpoly.Length - 1; i < vpoly.Length; j = i++)
+            {
+                // Return true if edge (va,vb) is part of the polygon.
+                if (Utils.DistancePtSegSqr2D(va, vpoly[j], vpoly[i]) < thrSqr &&
+                    Utils.DistancePtSegSqr2D(vb, vpoly[j], vpoly[i]) < thrSqr)
+                {
+                    return 1;
+                }
+            }
+
+            return 0;
+        }
+
         /// <summary>
         /// Merges a list of polygon mesh details
         /// </summary>
@@ -123,8 +166,8 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 {
                     res.Meshes.Add(new(
                         res.Vertices.Count + src.VertBase,
-                        src.VertCount, 
-                        res.Triangles.Count + src.TriBase, 
+                        src.VertCount,
+                        res.Triangles.Count + src.TriBase,
                         src.TriCount));
                 }
 

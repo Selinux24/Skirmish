@@ -276,6 +276,13 @@ namespace Engine.Common
         }
 
         /// <inheritdoc/>
+        public string[] GetMaterialNames()
+        {
+            var drawingData = GetDrawingData(LevelOfDetail.High);
+
+            return drawingData?.GetMaterialNames() ?? [];
+        }
+        /// <inheritdoc/>
         public IMeshMaterial[] GetMaterials()
         {
             var drawingData = GetDrawingData(LevelOfDetail.High);

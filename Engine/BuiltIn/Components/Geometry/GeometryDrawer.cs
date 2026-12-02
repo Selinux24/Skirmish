@@ -388,6 +388,11 @@ namespace Engine.BuiltIn.Components.Geometry
         }
 
         /// <inheritdoc/>
+        public string[] GetMaterialNames()
+        {
+            return ["default"];
+        }
+        /// <inheritdoc/>
         public IMeshMaterial[] GetMaterials()
         {
             return [material];

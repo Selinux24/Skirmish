@@ -755,6 +755,17 @@ namespace TerrainSamples.SceneNavMeshTest
 
             inputGeometry = await AddComponentGround<Model, ModelDescription>("NavMesh", "NavMesh", desc);
 
+            var whiteRubber = MaterialCookTorrance.FromBuiltIn(BuiltInMaterials.WhiteRubber);
+            whiteRubber.AmbientColor = Color.White;
+            whiteRubber.DiffuseColor = Color.White;
+            var meshMaterial = MeshMaterial.FromMaterial(whiteRubber);
+
+            string[] materials = inputGeometry.GetMaterialNames();
+            foreach (var mat in materials)
+            {
+                inputGeometry.ReplaceMaterial(mat, meshMaterial);
+            }
+
             var pathFilter = new NavQueryFilter();
             pathFilter.SetAreaCost(NavAreaTypes.Rock, 1f);
             pathFilter.SetAreaCost(NavAreaTypes.Soil, 2f);
@@ -1310,7 +1321,7 @@ namespace TerrainSamples.SceneNavMeshTest
             int id = NavigationGraph.AddObstacle(in cy);
             NavigationGraph.UpdateObstacles((status) =>
             {
-                if(status == GraphUpdateStates.Updated)
+                if (status == GraphUpdateStates.Updated)
                 {
                     obstacles.Add(new()
                     {
@@ -1735,8 +1746,11 @@ namespace TerrainSamples.SceneNavMeshTest
 
                     DrawPolygon(sourcePoly, srcColor);
 
-                    foreach (var (p, poly) in division.DividedPolys.Where(dp => dp.Length >= 3).Select((dp, i) => (i, dp)))
+                    var dividedPolys = Array.FindAll(division.DividedPolys, dp => dp.Length >= 3);
+                    for (int p = 0; p < dividedPolys.Length; p++)
                     {
+                        var poly = dividedPolys[p];
+
                         Vector3[] divPoly = new Vector3[poly.Length];
                         Vector3.Add(poly, in trn, divPoly);
 
@@ -1881,6 +1895,8 @@ namespace TerrainSamples.SceneNavMeshTest
         }
         private static SubMeshContent GenerateVertexData(Topology topology, string materialName, Dictionary<Color4, Vector3[]> data)
         {
+            var trn = Matrix4x4.Translation(0f, 0.15f, 0f);
+
             if (topology == Topology.TriangleList)
             {
                 List<VertexData> vertices = [];
@@ -1892,8 +1908,8 @@ namespace TerrainSamples.SceneNavMeshTest
                     for (int i = 0; i < dverts.Length; i += 3)
                     {
                         Vector3[] verts = [dverts[i], dverts[i + 1], dverts[i + 2]];
-                        var norm = new Plane(dverts[i], dverts[i + 1], dverts[i + 2]).Normal;
-
+                        Vector3.CalculateNormalLH(verts[0], verts[1], verts[2], out var norm);
+                        Vector3.TransformCoordinate(verts, trn, verts);
                         var vData = verts.Select(v => new VertexData() { Color = color, Position = v, Normal = norm });
                         vertices.AddRange([.. vData]);
                     }

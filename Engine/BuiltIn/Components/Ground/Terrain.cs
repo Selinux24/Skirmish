@@ -312,6 +312,11 @@ namespace Engine.BuiltIn.Components.Ground
         }
 
         /// <inheritdoc/>
+        public string[] GetMaterialNames()
+        {
+            return terrainMaterial != null ? ["default"] : [];
+        }
+        /// <inheritdoc/>
         public IMeshMaterial[] GetMaterials()
         {
             return terrainMaterial != null ? [terrainMaterial] : [];

@@ -8,6 +8,13 @@ namespace Engine.Common
     public class MeshMaterialDataCollection : DrawingDataCollection<MeshMaterialData>
     {
         /// <summary>
+        /// Gets the material names list
+        /// </summary>
+        public string[] GetMaterialNames()
+        {
+            return [.. GetNames()];
+        }
+        /// <summary>
         /// Gets the material list
         /// </summary>
         public IMeshMaterial[] GetMaterials()

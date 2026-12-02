@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation
 {
@@ -69,7 +68,7 @@ namespace Engine.PathFinding.RecastNavigation
                 // Check if the face is walkable.
                 var area = tri.Normal.Y > walkableThr ? AreaTypes.RC_WALKABLE_AREA : AreaTypes.RC_NULL_AREA;
 
-                res[t] = new() { Triangle = tri, AreaType = area };
+                res[t] = new(tri, area);
             }
 
             return res;
@@ -110,7 +109,7 @@ namespace Engine.PathFinding.RecastNavigation
             float by = bounds.Height;
 
             // Clip the triangle into all grid cells it touches.
-            var poly = item.Triangle.GetVertices().ToArray();
+            var poly = item.Triangle.GetVertices();
             foreach (var (x, z, p) in SubdividePoly(z0, z1, poly, settings))
             {
                 // Calculate min and max of the span.
@@ -220,6 +219,7 @@ namespace Engine.PathFinding.RecastNavigation
                 yield return (x, patch);
             }
         }
+
         /// <summary>
         /// Gets whether the span (min, max) is outside the specified box height, and returns the min,max clamped values
         /// </summary>
@@ -265,7 +265,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ics">Inverse cell size</param>
         /// <param name="axis">Axis</param>
         /// <param name="axisOffset">Axis offset</param>
-        private static (bool, int, int) FindFootPrint(float min, float max, BoundingBox b, float ics, Axis axis, int axisOffset)
+        private static (bool, int, int) FindFootPrint(float min, float max, in BoundingBox b, float ics, Axis axis, int axisOffset)
         {
             int a = (int)axis;
             float av = b.Minimum[a];
@@ -293,7 +293,11 @@ namespace Engine.PathFinding.RecastNavigation
             List<Vector3> outPoly1 = [];
             List<Vector3> outPoly2 = [];
 
-            var vertAxisDelta = poly.Select(p => axisOffset - p[(int)axis]).ToArray();
+            float[] vertAxisDelta = new float[poly.Length];
+            for (int i = 0; i < poly.Length; i++)
+            {
+                vertAxisDelta[i] = axisOffset - poly[i][(int)axis];
+            }
 
             for (int vertA = 0, vertB = poly.Length - 1; vertA < poly.Length; vertB = vertA, vertA++)
             {
@@ -375,56 +379,6 @@ namespace Engine.PathFinding.RecastNavigation
             }
 
             DebugData[^1].Divisions.Add(data);
-        }
-    }
-
-    /// <summary>
-    /// Rasterizer debug triangle data
-    /// </summary>
-    public class RasterizerTriangleData
-    {
-        /// <summary>
-        /// Base triangle
-        /// </summary>
-        public Triangle Triangle { get; set; }
-        /// <summary>
-        /// Rasterized division data
-        /// </summary>
-        public List<RasterizerDivisionData> Divisions { get; set; } = [];
-
-        /// <inheritdoc/>
-        public override string ToString()
-        {
-            return $"{Triangle} => {Divisions.Count} divisions.";
-        }
-    }
-
-    /// <summary>
-    /// Rasterizer debug division data
-    /// </summary>
-    public class RasterizerDivisionData
-    {
-        /// <summary>
-        /// X coordinate
-        /// </summary>
-        public int X { get; set; }
-        /// <summary>
-        /// Z coordinate
-        /// </summary>
-        public int Z { get; set; }
-        /// <summary>
-        /// Source polygon to subdivide
-        /// </summary>
-        public Vector3[] SourcePoly { get; set; } = [];
-        /// <summary>
-        /// Results of the subdivision
-        /// </summary>
-        public List<Vector3[]> DividedPolys { get; set; } = [];
-
-        /// <inheritdoc/>
-        public override string ToString()
-        {
-            return $"({X},{Z}) => {SourcePoly.Join(",")}";
         }
     }
 }

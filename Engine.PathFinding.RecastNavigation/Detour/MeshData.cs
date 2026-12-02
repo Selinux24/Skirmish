@@ -577,25 +577,24 @@ namespace Engine.PathFinding.RecastNavigation.Detour
                     VertBase = 0,
                     VertCount = 0,
                     TriBase = tbase,
-                    TriCount = (nv - 2)
+                    TriCount = nv - 2,
                 };
+
                 // Triangulate polygon (local indices).
                 for (int j = 2; j < nv; ++j)
                 {
-                    var t = new PolyMeshTriangleIndices
-                    {
-                        Point1 = 0,
-                        Point2 = j - 1,
-                        Point3 = j,
-                        // Bit for each edge that belongs to poly boundary.
-                        Flags = (1 << 2)
-                    };
-                    if (j == 2) t.Flags |= (1 << 0);
-                    if (j == nv - 1) t.Flags |= (1 << 4);
-                    tbase++;
+                    var point1 = 0;
+                    var point2 = j - 1;
+                    var point3 = j;
+                    var flags = 1 << 2; // Bit for each edge that belongs to poly boundary.
+                    if (j == 2) flags |= 1 << 0;
+                    if (j == nv - 1) flags |= 1 << 4;
 
-                    NavDTris.Add(t);
+                    NavDTris.Add(new(point1, point2, point3, flags));
+
+                    tbase++;
                 }
+
                 NavDMeshes.Add(dtl);
             }
         }

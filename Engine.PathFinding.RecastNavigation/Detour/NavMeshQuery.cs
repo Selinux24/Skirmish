@@ -760,26 +760,15 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// <param name="target">Out target</param>
         private bool GetSteerTarget(Vector3 startPos, Vector3 endPos, float minTargetDist, SimplePath path, out SteerTarget target)
         {
-            target = new SteerTarget
-            {
-                Position = Vector3.Zero,
-                Flag = 0,
-                Ref = 0,
-                Points = null,
-                PointCount = 0
-            };
-
             // Find steer target.
             int MAX_STEER_POINTS = 3;
             FindStraightPath(startPos, endPos, path, MAX_STEER_POINTS, StraightPathOptions.None, out var steerPath);
 
             if (steerPath.Count == 0)
             {
+                target = null;
                 return false;
             }
-
-            target.PointCount = steerPath.Count;
-            target.Points = steerPath.GetPath();
 
             // Find vertex far enough to steer to.
             int ns = 0;
@@ -793,18 +782,25 @@ namespace Engine.PathFinding.RecastNavigation.Detour
                 }
                 ns++;
             }
+
             // Failed to find good point to steer to.
             if (ns >= steerPath.Count)
             {
+                target = null;
                 return false;
             }
 
             var pos = steerPath.GetPathPosition(ns);
             pos.Y = startPos.Y;
 
-            target.Position = pos;
-            target.Flag = steerPath.GetFlag(ns);
-            target.Ref = steerPath.GetRef(ns);
+            target = new SteerTarget
+            {
+                Position = pos,
+                Flag = steerPath.GetFlag(ns),
+                Ref = steerPath.GetRef(ns),
+                Points = steerPath.GetPath(),
+                PointCount = steerPath.Count
+            };
 
             return true;
         }

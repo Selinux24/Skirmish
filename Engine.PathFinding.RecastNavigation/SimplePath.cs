@@ -1,11 +1,9 @@
-﻿using System;
+﻿using Engine.PathFinding.RecastNavigation.Detour;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation
 {
-    using Engine.PathFinding.RecastNavigation.Detour;
-
     /// <summary>
     /// Simple path
     /// </summary>
@@ -15,6 +13,40 @@ namespace Engine.PathFinding.RecastNavigation
         /// Maximum nodes
         /// </summary>
         const int MaxSimplePath = 256;
+
+        /// <summary>
+        /// Maximum path elements
+        /// </summary>
+        private readonly int maxSize;
+        /// <summary>
+        /// Polygon reference list
+        /// </summary>
+        private int[] referenceList;
+
+        /// <summary>
+        /// Start node value
+        /// </summary>
+        public int Start
+        {
+            get
+            {
+                return Count > 0 ? referenceList[0] : 0;
+            }
+        }
+        /// <summary>
+        /// End node value
+        /// </summary>
+        public int End
+        {
+            get
+            {
+                return Count > 0 ? referenceList[Count - 1] : 0;
+            }
+        }
+        /// <summary>
+        /// Polygon count
+        /// </summary>
+        public int Count { get; private set; }
 
         /// <summary>
         /// Fix ups corridor
@@ -307,40 +339,6 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <summary>
-        /// Maximum path elements
-        /// </summary>
-        private readonly int maxSize;
-        /// <summary>
-        /// Polygon reference list
-        /// </summary>
-        private int[] referenceList;
-
-        /// <summary>
-        /// Start node value
-        /// </summary>
-        public int Start
-        {
-            get
-            {
-                return Count > 0 ? referenceList[0] : 0;
-            }
-        }
-        /// <summary>
-        /// End node value
-        /// </summary>
-        public int End
-        {
-            get
-            {
-                return Count > 0 ? referenceList[Count - 1] : 0;
-            }
-        }
-        /// <summary>
-        /// Polygon count
-        /// </summary>
-        public int Count { get; private set; }
-
-        /// <summary>
         /// Constructor
         /// </summary>
         public SimplePath() : this(MaxSimplePath)
@@ -370,7 +368,9 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the reference list array</returns>
         public int[] GetPath()
         {
-            return [.. referenceList.Take(Count)];
+            int[] tmp = new int[Count];
+            Array.Copy(referenceList, tmp, Count);
+            return tmp;
         }
 
         /// <summary>
@@ -386,22 +386,21 @@ namespace Engine.PathFinding.RecastNavigation
         /// Adds a reference list to the current path
         /// </summary>
         /// <param name="rlist">Reference list</param>
-        public void StartPath(IEnumerable<int> rlist)
+        public void StartPath(int[] rlist)
         {
-            StartPath(rlist, rlist.Count());
+            StartPath(rlist, rlist.Length);
         }
         /// <summary>
         /// Adds a reference list to the current path
         /// </summary>
         /// <param name="rlist">Reference list</param>
         /// <param name="size">Number of elements of the reference list</param>
-        public void StartPath(IEnumerable<int> rlist, int size)
+        public void StartPath(int[] rlist, int size)
         {
             int count = size > maxSize ? maxSize : size;
 
-            int[] newPath = [.. rlist.Take(count)];
             int[] tmpPath = new int[maxSize];
-            Array.Copy(newPath, 0, tmpPath, 0, count);
+            Array.Copy(rlist, tmpPath, count);
 
             referenceList = tmpPath;
             Count = count;
@@ -425,14 +424,16 @@ namespace Engine.PathFinding.RecastNavigation
         /// Merges the specified reference list
         /// </summary>
         /// <param name="rlist">Reference list</param>
-        public void Merge(IEnumerable<int> rlist)
+        public void Merge(int[] rlist)
         {
-            var l = rlist.ToList();
-            l.AddRange(referenceList.Take(Count));
+            // Insert rlist into path at first position
+            int[] tmp = new int[rlist.Length + Count];
+            Array.Copy(rlist, tmp, rlist.Length);
+            Array.Copy(referenceList, 0, tmp, rlist.Length, Count);
 
-            // Make space for the old path.
-            Count = Math.Min(maxSize, l.Count);
-            Array.Copy(l.ToArray(), referenceList, Count);
+            // Store as much of the path as will fit.
+            Count = Math.Min(maxSize, tmp.Length);
+            Array.Copy(tmp, referenceList, Count);
 
             // Remove trackbacks
             int j = 0;
@@ -519,7 +520,7 @@ namespace Engine.PathFinding.RecastNavigation
         {
             if (max == 0)
             {
-                return new SimplePath(maxSize)
+                return new(maxSize)
                 {
                     referenceList = [.. referenceList],
                     Count = Count,
@@ -528,9 +529,12 @@ namespace Engine.PathFinding.RecastNavigation
 
             if (Count > max)
             {
-                return new SimplePath(max)
+                int[] tmp = new int[max];
+                Array.Copy(referenceList, tmp, max);
+
+                return new(max)
                 {
-                    referenceList = [.. referenceList.Take(max)],
+                    referenceList = tmp,
                     Count = max,
                 };
             }
@@ -538,16 +542,16 @@ namespace Engine.PathFinding.RecastNavigation
             if (Count < max)
             {
                 int[] tmp = new int[max];
-                Array.Copy(referenceList, 0, tmp, 0, Count);
+                Array.Copy(referenceList, tmp, Count);
 
-                return new SimplePath(max)
+                return new(max)
                 {
                     referenceList = tmp,
                     Count = Count,
                 };
             }
 
-            return new SimplePath(max)
+            return new(max)
             {
                 referenceList = [.. referenceList],
                 Count = Count,

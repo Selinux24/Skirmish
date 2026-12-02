@@ -468,6 +468,13 @@ namespace Engine.Common
         }
 
         /// <summary>
+        /// Gets the materials name list
+        /// </summary>
+        public string[] GetMaterialNames()
+        {
+            return materials.GetMaterialNames();
+        }
+        /// <summary>
         /// Gets the material list
         /// </summary>
         public IMeshMaterial[] GetMaterials()

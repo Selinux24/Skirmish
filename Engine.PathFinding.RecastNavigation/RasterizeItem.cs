@@ -5,16 +5,16 @@ namespace Engine.PathFinding.RecastNavigation
     /// <summary>
     /// Rasterize item
     /// </summary>
-    public struct RasterizeItem
+    public readonly struct RasterizeItem(Triangle triangle, AreaTypes areaType)
     {
         /// <summary>
         /// Triangle
         /// </summary>
-        public Triangle Triangle { get; set; }
+        public readonly Triangle Triangle = triangle;
         /// <summary>
         /// Area type
         /// </summary>
-        public AreaTypes AreaType { get; set; }
+        public readonly AreaTypes AreaType = areaType;
 
         /// <inheritdoc/>
         public override readonly string ToString()

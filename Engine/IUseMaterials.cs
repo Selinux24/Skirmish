@@ -7,6 +7,10 @@ namespace Engine
     public interface IUseMaterials
     {
         /// <summary>
+        /// Gets the instance material names list
+        /// </summary>
+        string[] GetMaterialNames();
+        /// <summary>
         /// Gets the instance materials list
         /// </summary>
         /// <returns>Returns a material list</returns>

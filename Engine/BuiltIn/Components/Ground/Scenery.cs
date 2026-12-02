@@ -207,6 +207,13 @@ namespace Engine.BuiltIn.Components.Ground
             }
 
             /// <summary>
+            /// Gets the material names list
+            /// </summary>
+            public string[] GetMaterialNames()
+            {
+                return DrawingData.GetMaterialNames();
+            }
+            /// <summary>
             /// Gets all the used materials
             /// </summary>
             /// <returns>Returns the used materials array</returns>
@@ -536,6 +543,11 @@ namespace Engine.BuiltIn.Components.Ground
             }
         }
 
+        /// <inheritdoc/>
+        public string[] GetMaterialNames()
+        {
+            return [.. patchDictionary.Values.SelectMany(v => v?.GetMaterialNames() ?? [])];
+        }
         /// <inheritdoc/>
         public IMeshMaterial[] GetMaterials()
         {

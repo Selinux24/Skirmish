@@ -666,6 +666,11 @@ namespace Engine.BuiltIn.Components.Foliage
         }
 
         /// <inheritdoc/>
+        public string[] GetMaterialNames()
+        {
+            return foliageMaterial != null ? ["default"] : [];
+        }
+        /// <inheritdoc/>
         public IMeshMaterial[] GetMaterials()
         {
             return foliageMaterial != null ? [foliageMaterial] : [];
