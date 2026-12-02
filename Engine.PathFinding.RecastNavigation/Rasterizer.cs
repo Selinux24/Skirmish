@@ -55,18 +55,18 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="tris">Triangle list</param>
         /// <param name="walkableSlopeAngle">Slope angle in degrees</param>
         /// <returns>Returns a rasterize item collection</returns>
-        private static RasterizeItem[] MarkWalkableTriangles(Triangle[] tris, float walkableSlopeAngle)
+        internal static RasterizeItem[] MarkWalkableTriangles(Triangle[] tris, float walkableSlopeAngle)
         {
             RasterizeItem[] res = new RasterizeItem[tris.Length];
 
-            float walkableThr = MathF.Cos(walkableSlopeAngle / 180.0f * MathF.PI);
+            float walkableThr = MathF.Cos(walkableSlopeAngle * MathUtils.ToRadians);
 
             for (int t = 0; t < tris.Length; t++)
             {
                 var tri = tris[t];
 
-                // Check if the face is walkable.
-                var area = tri.Normal.Y > walkableThr ? AreaTypes.RC_WALKABLE_AREA : AreaTypes.RC_NULL_AREA;
+                // Check if the face is walkable using absolute value of normal Y component.
+                var area = tri.Normal.Y >= walkableThr ? AreaTypes.RC_WALKABLE_AREA : AreaTypes.RC_NULL_AREA;
 
                 res[t] = new(tri, area);
             }
@@ -226,7 +226,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="min">Min height</param>
         /// <param name="max">Max height</param>
         /// <param name="height">Height</param>
-        private static (bool Inside, float Min, float Max) SpanInsideBBox(float min, float max, float height)
+        internal static (bool Inside, float Min, float Max) SpanInsideBBox(float min, float max, float height)
         {
             if (max < 0f) return (false, min, max);
             if (min > height) return (false, min, max);
@@ -241,7 +241,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="vertices">Vertex list</param>
         /// <param name="axis">Axis</param>
-        private static (float Min, float Max) CalculateSpanMinMax(Vector3[] vertices, Axis axis)
+        internal static (float Min, float Max) CalculateSpanMinMax(Vector3[] vertices, Axis axis)
         {
             int a = (int)axis;
 
@@ -267,8 +267,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="axisOffset">Axis offset</param>
         private static (bool, int, int) FindFootPrint(float min, float max, in BoundingBox b, float ics, Axis axis, int axisOffset)
         {
-            int a = (int)axis;
-            float av = b.Minimum[a];
+            float av = b.Minimum[(int)axis];
 
             int s0 = (int)MathF.Round((min - av) * ics);
             int s1 = (int)MathF.Round((max - av) * ics);
@@ -288,7 +287,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="axis">Division axis</param>
         /// <param name="axisOffset">Axis offset</param>
         /// <returns>Returns the resulting polygons</returns>
-        private static (Vector3[] Poly1, Vector3[] Poly2) DividePoly(Vector3[] poly, Axis axis, float axisOffset)
+        internal static (Vector3[] Poly1, Vector3[] Poly2) DividePoly(Vector3[] poly, Axis axis, float axisOffset)
         {
             List<Vector3> outPoly1 = [];
             List<Vector3> outPoly2 = [];

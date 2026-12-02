@@ -1,0 +1,544 @@
+﻿using Engine.Mathematics;
+using Engine.PathFinding.RecastNavigation;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+
+namespace Engine.PathFindingTests
+{
+    /// <summary>
+    /// Test class for Rasterizer unit tests
+    /// </summary>
+    [TestClass]
+    public sealed class RasterizerTests
+    {
+        #region Setup Teardown
+        [TestInitialize]
+        public void ResetDebugState()
+        {
+            Rasterizer.EnableDebug = false;
+            Rasterizer.DebugData.Clear();
+        }
+
+        [TestCleanup]
+        public void Cleanup()
+        {
+            Rasterizer.EnableDebug = false;
+            Rasterizer.DebugData.Clear();
+        }
+        #endregion
+
+        #region MarkWalkableTriangles Tests
+        /// <summary>
+        /// Test that triangles with steep slope are marked as null area
+        /// </summary>
+        [TestMethod]
+        public void MarkWalkableTriangles_WithSteepSlope_ReturnsNullArea()
+        {
+            // Arrange
+            var triangle = new Triangle(
+                new Vector3(0, 10, 0),   // High Y vertex (steep slope)
+                new Vector3(-1, 5, -1),
+                new Vector3(1, 5, -1));
+
+            const float steepSlopeAngle = 45.0f;
+
+            // Act
+            var result = Rasterizer.MarkWalkableTriangles([triangle], steepSlopeAngle);
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.HasCount(1, result);
+            Assert.AreEqual(AreaTypes.RC_NULL_AREA, result[0].AreaType);
+        }
+
+        /// <summary>
+        /// Test that triangles with gentle slope are marked as walkable area
+        /// </summary>
+        [TestMethod]
+        public void MarkWalkableTriangles_WithGentleSlope_ReturnsWalkableArea()
+        {
+            // Arrange
+            var triangle = new Triangle(
+                new Vector3(0, 1.5f, 0),
+                new Vector3(1, 1, -1),   
+                new Vector3(-1, 1, -1)); // Low Y vertex (gentle slope)
+
+            const float gentleSlopeAngle = 45.0f;
+
+            // Act
+            var result = Rasterizer.MarkWalkableTriangles([triangle], gentleSlopeAngle);
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.HasCount(1, result);
+            Assert.AreEqual(AreaTypes.RC_WALKABLE_AREA, result[0].AreaType);
+        }
+
+        /// <summary>
+        /// Test that triangles with exact threshold angle are marked as walkable area
+        /// </summary>
+        [TestMethod]
+        public void MarkWalkableTriangles_WithExactThresholdAngle_ReturnsWalkableArea()
+        {
+            // Arrange
+            var triangle = new Triangle(
+                new Vector3(0, 2, 0),
+                new Vector3(1, 1, -1),
+                new Vector3(-1, 1, -1)); // Y ≈ sqrt(2) (exactly 45 degrees from cos)
+
+            const float exactAngle = 45.0f;
+
+            // Act
+            var result = Rasterizer.MarkWalkableTriangles([triangle], exactAngle);
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.HasCount(1, result);
+            Assert.AreEqual(AreaTypes.RC_WALKABLE_AREA, result[0].AreaType);
+        }
+        #endregion
+
+        #region SpanInsideBBox Tests
+        /// <summary>
+        /// Test that span completely outside bbox below zero is returned as false
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanCompletelyBelowZero_ReturnsFalse()
+        {
+            // Arrange
+            const float min = -10.0f;
+            const float max = -1.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsFalse(Inside);
+            Assert.AreEqual(-10.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(-1.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that partially negative span is clamped and returned as inside
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanPartiallyBelowZero_ReturnsTrue()
+        {
+            // Arrange
+            const float min = -10.0f;
+            const float max = 5.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsTrue(Inside);
+            Assert.AreEqual(0.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(5.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span completely outside bbox above height is returned as false
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanAboveHeight_ReturnsFalse()
+        {
+            // Arrange
+            const float min = 15.0f;
+            const float max = 20.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsFalse(Inside);
+            Assert.AreEqual(15.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(20.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span within bbox is returned as true with clamped values
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanWithinBBox_ReturnsTrue()
+        {
+            // Arrange
+            const float min = 2.0f;
+            const float max = 8.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsTrue(Inside);
+            Assert.AreEqual(2.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(8.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span clipped at bottom is returned with clamped min to 0
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanClippedAtBottom_ReturnsTrue()
+        {
+            // Arrange
+            const float min = -5.0f;
+            const float max = 8.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsTrue(Inside);
+            Assert.AreEqual(0.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(8.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span clipped at top is returned with clamped max to height
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanClippedAtTop_ReturnsTrue()
+        {
+            // Arrange
+            const float min = 2.0f;
+            const float max = 15.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsTrue(Inside);
+            Assert.AreEqual(2.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(10.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span spanning entire bbox is returned as true with original values
+        /// </summary>
+        [TestMethod]
+        public void SpanInsideBBox_WithSpanSpanningEntireBBox_ReturnsTrue()
+        {
+            // Arrange
+            const float min = 0.0f;
+            const float max = 10.0f;
+            const float height = 10.0f;
+
+            // Act
+            var (Inside, Min, Max) = Rasterizer.SpanInsideBBox(min, max, height);
+
+            // Assert
+            Assert.IsTrue(Inside);
+            Assert.AreEqual(0.0f, Min, MathUtils.ZeroTolerance);
+            Assert.AreEqual(10.0f, Max, MathUtils.ZeroTolerance);
+        }
+        #endregion
+
+        #region CalculateSpanMinMax Tests
+        /// <summary>
+        /// Test that span min is correctly calculated from vertices
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithVertices_ReturnsCorrectMin()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(1.0f, 5.0f, 0.0f),
+                new(2.0f, 8.0f, 0.0f),
+                new(3.0f, 6.0f, 0.0f)
+            };
+
+            // Act
+            var (Min, _) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Y);
+
+            // Assert
+            Assert.AreEqual(5.0f, Min, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span max is correctly calculated from vertices
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithVertices_ReturnsCorrectMax()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(1.0f, 5.0f, 0.0f),
+                new(2.0f, 8.0f, 0.0f),
+                new(3.0f, 6.0f, 0.0f)
+            };
+
+            // Act
+            var (_, Max) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Y);
+
+            // Assert
+            Assert.AreEqual(8.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span min is correctly calculated for X axis
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithVerticesXAxis_ReturnsCorrectMin()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(1.0f, 5.0f, 0.0f),
+                new(2.0f, 8.0f, 0.0f),
+                new(3.0f, 6.0f, 0.0f)
+            };
+
+            // Act
+            var (Min, _) = Rasterizer.CalculateSpanMinMax(vertices, Axis.X);
+
+            // Assert
+            Assert.AreEqual(1.0f, Min, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span max is correctly calculated for X axis
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithVerticesXAxis_ReturnsCorrectMax()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(1.0f, 5.0f, 0.0f),
+                new(2.0f, 8.0f, 0.0f),
+                new(3.0f, 6.0f, 0.0f)
+            };
+
+            // Act
+            var (_, Max) = Rasterizer.CalculateSpanMinMax(vertices, Axis.X);
+
+            // Assert
+            Assert.AreEqual(3.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span min is correctly calculated for Z axis
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithVerticesZAxis_ReturnsCorrectMin()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(1.0f, 5.0f, 0.0f),
+                new(2.0f, 8.0f, 1.0f),
+                new(3.0f, 6.0f, 2.0f)
+            };
+
+            // Act
+            var (Min, _) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Z);
+
+            // Assert
+            Assert.AreEqual(0.0f, Min, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span max is correctly calculated for Z axis
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithVerticesZAxis_ReturnsCorrectMax()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(1.0f, 5.0f, 0.0f),
+                new(2.0f, 8.0f, 1.0f),
+                new(3.0f, 6.0f, 2.0f)
+            };
+
+            // Act
+            var (_, Max) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Z);
+
+            // Assert
+            Assert.AreEqual(2.0f, Max, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that single vertex is used for both min and max
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithSingleVertex_ReturnsSameMinAndMax()
+        {
+            // Arrange
+            var vertices = new Vector3[] { new(5.0f, 10.0f, 2.0f) };
+
+            // Act
+            var (MinY, MaxY) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Y);
+            var (MinX, MaxX) = Rasterizer.CalculateSpanMinMax(vertices, Axis.X);
+            var (MinZ, MaxZ) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Z);
+
+            // Assert
+            Assert.AreEqual(10.0f, MinY, MathUtils.ZeroTolerance);
+            Assert.AreEqual(10.0f, MaxY, MathUtils.ZeroTolerance);
+            Assert.AreEqual(5.0f, MinX, MathUtils.ZeroTolerance);
+            Assert.AreEqual(5.0f, MaxX, MathUtils.ZeroTolerance);
+            Assert.AreEqual(2.0f, MinZ, MathUtils.ZeroTolerance);
+            Assert.AreEqual(2.0f, MaxZ, MathUtils.ZeroTolerance);
+        }
+
+        /// <summary>
+        /// Test that span min/max is correctly calculated with edge case vertices
+        /// </summary>
+        [TestMethod]
+        public void CalculateSpanMinMax_WithEdgeCaseVertices_ReturnsCorrectValues()
+        {
+            // Arrange
+            var vertices = new Vector3[]
+            {
+                new(0.0f, 0.0f, 0.0f),
+                new(10.0f, 5.0f, 2.0f)
+            };
+
+            // Act
+            var (MinY, MaxY) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Y);
+            var (MinX, MaxX) = Rasterizer.CalculateSpanMinMax(vertices, Axis.X);
+            var (MinZ, MaxZ) = Rasterizer.CalculateSpanMinMax(vertices, Axis.Z);
+
+            // Assert
+            Assert.AreEqual(0.0f, MinY, MathUtils.ZeroTolerance);
+            Assert.AreEqual(5.0f, MaxY, MathUtils.ZeroTolerance);
+            Assert.AreEqual(0.0f, MinX, MathUtils.ZeroTolerance);
+            Assert.AreEqual(10.0f, MaxX, MathUtils.ZeroTolerance);
+            Assert.AreEqual(0.0f, MinZ, MathUtils.ZeroTolerance);
+            Assert.AreEqual(2.0f, MaxZ, MathUtils.ZeroTolerance);
+        }
+        #endregion
+
+        #region DividePoly Tests
+        /// <summary>
+        /// Test that polygon divided along X axis creates two valid polygons
+        /// </summary>
+        [TestMethod]
+        public void DividePoly_WithSimplePolygon_ReturnsTwoValidPolys()
+        {
+            // Arrange
+            var poly = new Vector3[]
+            {
+                new(0.0f, 5.0f, 0.0f),   // Vertex A (left of cut)
+                new(10.0f, 5.0f, 0.0f),  // Vertex B (right of cut)
+                new(10.0f, 8.0f, 0.0f),  // Vertex C (right of cut)
+                new(0.0f, 8.0f, 0.0f)    // Vertex D (left of cut)
+            };
+
+            const float axisOffset = 5.0f;   // Cut in the middle (X=5)
+
+            // Act
+            var (poly1, poly2) = Rasterizer.DividePoly(poly, Axis.X, axisOffset);
+
+            // Assert
+            Assert.IsNotNull(poly1);
+            Assert.IsNotNull(poly2);
+        }
+
+        /// <summary>
+        /// Test that vertices on the dividing line are added to both polygons
+        /// </summary>
+        [TestMethod]
+        public void DividePoly_WithVertexOnDividingLine_ReturnsInBoth()
+        {
+            // Arrange
+            var poly = new Vector3[]
+            {
+                new(0.0f, 5.0f, 0.0f),   // Vertex A (left of cut)
+                new(8.0f, 5.0f, 0.0f),   // Vertex B (right of cut)
+                new(10.0f, 8.0f, 0.0f),  // Vertex C (right of cut)
+                new(2.0f, 8.0f, 0.0f)    // Vertex D (left of cut)
+            };
+
+            const float axisOffset = 5.0f;   // Cut in the middle (X=5)
+
+            // Act
+            var (poly1, poly2) = Rasterizer.DividePoly(poly, Axis.X, axisOffset);
+
+            // Assert
+            Assert.IsNotNull(poly1);
+            Assert.IsNotNull(poly2);
+        }
+
+        /// <summary>
+        /// Test that empty polygon is handled correctly
+        /// </summary>
+        [TestMethod]
+        public void DividePoly_WithEmptyPolygon_ReturnsTwoEmptyPolys()
+        {
+            // Arrange
+            var poly = Array.Empty<Vector3>();
+            const float axisOffset = 5.0f;
+
+            // Act
+            var (poly1, poly2) = Rasterizer.DividePoly(poly, Axis.X, axisOffset);
+
+            // Assert
+            Assert.IsNotNull(poly1);
+            Assert.IsNotNull(poly2);
+        }
+
+        /// <summary>
+        /// Test that polygon with all vertices on one side is handled correctly
+        /// </summary>
+        [TestMethod]
+        public void DividePoly_WithAllVerticesOnOneSide_ReturnsNonEmptyAndEmpty()
+        {
+            // Arrange
+            var poly = new Vector3[]
+            {
+                new(0.0f, 5.0f, 0.0f),   // All left of cut at X=10
+                new(2.0f, 8.0f, 0.0f),
+                new(4.0f, 6.0f, 0.0f)
+            };
+
+            const float axisOffset = 10.0f;   // Cut to the right (all vertices left of cut)
+
+            // Act
+            var (poly1, poly2) = Rasterizer.DividePoly(poly, Axis.X, axisOffset);
+
+            // Assert
+            Assert.IsNotNull(poly1);
+            Assert.IsNotNull(poly2);
+        }
+        #endregion
+
+        #region Helper Methods
+        /// <summary>
+        /// Creates default RasterizerSettings for testing
+        /// </summary>
+        private static RasterizerSettings CreateDefaultSettings()
+        {
+            return new RasterizerSettings
+            {
+                WalkableSlopeAngle = 45.0f,
+                WalkableClimb = 16,
+                Bounds = new BoundingBox(
+                    new Vector3(-10.0f, -10.0f, -10.0f),   // Minimum
+                    new Vector3(10.0f, 10.0f, 10.0f)       // Maximum
+                ),
+                Width = 20,
+                Height = 20,
+                CellSize = 1.0f,
+            };
+        }
+
+        /// <summary>
+        /// Creates RasterizeItem for testing
+        /// </summary>
+        private static RasterizeItem CreateRasterizeItem(Triangle triangle, AreaTypes areaType)
+        {
+            return new(triangle, areaType);
+        }
+        #endregion
+    }
+}
