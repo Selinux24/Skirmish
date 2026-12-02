@@ -544,21 +544,20 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         {
             // Count number of polygons to remove.
             var (numTouchedVerts, numRemainingEdges) = IndexedPolygon.CountVertexToRemove(polyList, polyCount, rem);
-
-            // There would be too few edges remaining to create a polygon.
-            // This can happen for example when a tip of a triangle is marked
-            // as deletion, but there are no other polys that share the vertex.
-            // In this case, the vertex should not be removed.
             if (numRemainingEdges <= 2)
             {
+                // There would be too few edges remaining to create a polygon.
+                // This can happen for example when a tip of a triangle is marked
+                // as deletion, but there are no other polys that share the vertex.
+                // In this case, the vertex should not be removed.
                 return false;
             }
 
             // Find edges which share the removed vertex.
             int maxEdges = numTouchedVerts * 2;
-            int nedges = 0;
             IndexedEdge[] edges = new IndexedEdge[maxEdges];
 
+            int nEdges = 0;
             for (int i = 0; i < polyCount; ++i)
             {
                 var p = polyList[i];
@@ -581,12 +580,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     }
 
                     // Check if the edge exists
-                    bool exists = IndexedEdge.Exists(edges, nedges, b);
-
-                    // Add new edge.
-                    if (!exists)
+                    if (!IndexedEdge.Exists(edges, nEdges, b))
                     {
-                        edges[nedges++] = new(b, 1);
+                        // Add new edge.
+                        edges[nEdges++] = new(b, 1);
                     }
                 }
             }
@@ -594,7 +591,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             // There should be no more than 2 open edges.
             // This catches the case that two non-adjacent polygons
             // share the removed vertex. In that case, do not remove the vertex.
-            int numOpenEdges = IndexedEdge.CountOpenEdges(edges, nedges);
+            int numOpenEdges = IndexedEdge.CountOpenEdges(edges, nEdges);
 
             return numOpenEdges <= 2;
         }

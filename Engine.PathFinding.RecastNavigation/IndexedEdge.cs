@@ -12,7 +12,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Edge index
         /// </summary>
-        public int EdgeIndex = edgeIndex;
+        public readonly int EdgeIndex = edgeIndex;
         /// <summary>
         /// Shared edge count
         /// </summary>
@@ -22,14 +22,15 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets whether the specified edge index, exist in the edge definition
         /// </summary>
         /// <param name="edges">Indexed edge list</param>
-        /// <param name="nedges">Number of edges</param>
+        /// <param name="nEdges">Number of edges</param>
         /// <param name="edgeIndex">Edge index</param>
         /// <remarks>Increments the edge share count</remarks>
-        public static bool Exists(IndexedEdge[] edges, int nedges, int edgeIndex)
+        public static bool Exists(IndexedEdge[] edges, int nEdges, int edgeIndex)
         {
-            for (int m = 0; m < nedges; ++m)
+            for (int i = 0; i < nEdges; i++)
             {
-                var e = edges[m];
+                ref var e = ref edges[i];
+
                 if (e.EdgeIndex == edgeIndex)
                 {
                     // Exists, increment vertex share count.
@@ -44,12 +45,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the number of open edges in the specified collection
         /// </summary>
         /// <param name="edges">Indexed edge list</param>
-        /// <param name="nedges">Number of edges</param>
+        /// <param name="nEdges">Number of edges</param>
         /// <returns>Returns the number of edges with a ShareCount smaller than 2</returns>
-        public static int CountOpenEdges(IndexedEdge[] edges, int nedges)
+        public static int CountOpenEdges(IndexedEdge[] edges, int nEdges)
         {
             int numOpenEdges = 0;
-            for (int i = 0; i < nedges; ++i)
+            for (int i = 0; i < nEdges; i++)
             {
                 if (edges[i].ShareCount < 2)
                 {

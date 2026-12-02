@@ -98,10 +98,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             m_query = new()
             {
                 Status = 0,
-                StartRef = start.Ref,
-                EndRef = end.Ref,
-                StartPos = start.Pos,
-                EndPos = end.Pos,
+                StartRef = start.Reference,
+                EndRef = end.Reference,
+                StartPos = start.Position,
+                EndPos = end.Position,
                 Filter = filter,
                 Options = options,
                 RaycastLimitSqr = float.MaxValue
@@ -118,12 +118,12 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             {
                 // limiting to several times the character radius yields nice results. It is not sensitive 
                 // so it is enough to compute it from the first tile.
-                var tile = m_nav.GetTileByRef(start.Ref);
+                var tile = m_nav.GetTileByRef(start.Reference);
                 float agentRadius = tile.Header.WalkableRadius;
                 m_query.RaycastLimitSqr = MathF.Pow(agentRadius * DT_RAY_CAST_LIMIT_PROPORTIONS, 2);
             }
 
-            if (start.Ref == end.Ref)
+            if (start.Reference == end.Reference)
             {
                 m_query.Status = Status.DT_SUCCESS;
                 return Status.DT_SUCCESS;
@@ -132,12 +132,12 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             m_nodePool.Clear();
             m_openList.Clear();
 
-            var startNode = m_nodePool.AllocateNode(start.Ref, 0);
-            startNode.Pos = start.Pos;
+            var startNode = m_nodePool.AllocateNode(start.Reference, 0);
+            startNode.Pos = start.Position;
             startNode.PIdx = 0;
             startNode.Cost = 0;
-            startNode.Total = Vector3.Distance(start.Pos, end.Pos) * H_SCALE;
-            startNode.Ref = start.Ref;
+            startNode.Total = Vector3.Distance(start.Position, end.Position) * H_SCALE;
+            startNode.Ref = start.Reference;
             startNode.Flags = NodeFlagTypes.Open;
             m_openList.Push(startNode);
 

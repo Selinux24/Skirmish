@@ -6,16 +6,16 @@ namespace Engine.PathFinding.RecastNavigation
     /// <summary>
     /// Path point
     /// </summary>
-    public struct PathPoint
+    public readonly struct PathPoint(int reference, Vector3 position)
     {
         /// <summary>
         /// Reference
         /// </summary>
-        public int Ref { get; set; }
+        public readonly int Reference = reference;
         /// <summary>
         /// Position
         /// </summary>
-        public Vector3 Pos { get; set; }
+        public readonly Vector3 Position = position;
 
         /// <summary>
         /// Gets whether the point is valid or not
@@ -23,13 +23,13 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="nm">Navigation mesh</param>
         public readonly bool IsValid(NavMesh nm)
         {
-            return !Pos.IsInfinity && nm.IsValidPolyRef(Ref);
+            return !Position.IsInfinity && nm.IsValidPolyRef(Reference);
         }
 
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return $"{Ref} => {Pos}";
+            return $"{Reference} => {Position}";
         }
     }
 }

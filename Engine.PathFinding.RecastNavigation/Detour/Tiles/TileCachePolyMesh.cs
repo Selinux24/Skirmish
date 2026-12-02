@@ -8,7 +8,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
     /// <summary>
     /// Represents a polygon mesh suitable for use in building a tile cache navigation mesh.
     /// </summary>
-    public struct TileCachePolyMesh(int nvp)
+    public class TileCachePolyMesh(int nvp, int maxVertices, int maxPolys)
     {
         /// <summary>
         /// Vertex bucket count
@@ -41,27 +41,27 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Number of vertices.
         /// </summary>
-        private int vertCount;
+        private int vertCount = 0;
         /// <summary>
         /// Vertices of the mesh, 3 elements per vertex.
         /// </summary>
-        private Vector3I[] vertList;
+        private readonly Vector3I[] vertList = new Vector3I[maxVertices];
         /// <summary>
         /// Number of polygons.
         /// </summary>
-        private int polyCount;
+        private int polyCount = 0;
         /// <summary>
         /// Polygons of the mesh, nvp*2 elements per polygon.
         /// </summary>
-        private IndexedPolygon[] polyList;
+        private readonly IndexedPolygon[] polyList = new IndexedPolygon[maxPolys];
         /// <summary>
         /// Per polygon flags.
         /// </summary>
-        private int[] flagList;
+        private readonly int[] flagList = Helper.CreateArray(maxPolys, 0);
         /// <summary>
         /// Area ID of polygons.
         /// </summary>
-        private int[] areaList;
+        private readonly int[] areaList = Helper.CreateArray(maxPolys, 0);
 
         /// <summary>
         /// The maximum number of vertices per polygon.
@@ -77,16 +77,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         {
             cset.GetGeometryConfiguration(out int maxVertices, out int maxPolys, out _);
 
-            var mesh = new TileCachePolyMesh(nvp)
-            {
-                vertCount = 0,
-                vertList = new Vector3I[maxVertices],
-
-                polyCount = 0,
-                polyList = new IndexedPolygon[maxPolys],
-                areaList = Helper.CreateArray(maxPolys, 0),
-                flagList = Helper.CreateArray(maxPolys, 0),
-            };
+            var mesh = new TileCachePolyMesh(nvp, maxVertices, maxPolys);
 
             bool[] vflags = new bool[maxVertices];
             int[] nextVert = Helper.CreateArray(maxVertices, 0);
@@ -225,7 +216,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         /// <param name="rem">Vertex to remove</param>
         /// <returns>Returns true if the vertex can be removed</returns>
-        public readonly bool CanRemoveVertex(int rem)
+        public bool CanRemoveVertex(int rem)
         {
             // Count number of polygons to remove.
             var (numTouchedVerts, numRemainingEdges) = IndexedPolygon.CountVertexToRemove(polyList, polyCount, rem);
@@ -303,15 +294,15 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             int numRemovedVerts = IndexedPolygon.CountPolygonsToRemove(polyList, polyCount, rem);
             numRemovedVerts = Math.Min(numRemovedVerts, MAX_REM_EDGES);
 
-            var (edges, nedges) = RemoveEdges(rem, numRemovedVerts);
-            if (nedges <= 0)
+            var edges = RemoveEdges(rem, numRemovedVerts);
+            if (edges.Length <= 0)
             {
-                return nedges == 0;
+                return false;
             }
 
             // Start with one vertex, keep appending connected
             // segments to the start and end of the hole.
-            if (!GetTriangulateHole(edges, ref nedges, numRemovedVerts, out var holeDesc))
+            if (!GetTriangulateHole(edges, numRemovedVerts, out var holeDesc))
             {
                 return false;
             }
@@ -359,7 +350,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="rem">Index to remove</param>
         /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <returns>Returns the edge list</returns>
-        private (IndexedRegionEdge[] Edges, int NEdges) RemoveEdges(int rem, int numRemovedVerts)
+        private IndexedRegionEdge[] RemoveEdges(int rem, int numRemovedVerts)
         {
             var edges = new IndexedRegionEdge[numRemovedVerts];
             int nedges = 0;
@@ -389,7 +380,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
 
                     if (nedges >= numRemovedVerts)
                     {
-                        return (Array.Empty<IndexedRegionEdge>(), -1);
+                        return [];
                     }
 
                     edges[nedges++] = new(b, a, -1, areaList[i]);
@@ -402,9 +393,11 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             // Remove vertex.
             RemoveVertex(rem);
 
-            IndexedRegionEdge.RemoveIndex(edges, nedges, rem);
+            RemoveIndex(edges, nedges, rem);
 
-            return (edges, nedges);
+            IndexedRegionEdge[] res = new IndexedRegionEdge[nedges];
+            Array.Copy(edges, res, nedges);
+            return res;
         }
         /// <summary>
         /// Removes the specified polygon by index
@@ -448,13 +441,26 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             }
         }
         /// <summary>
+        /// Decrement by one the edge indices greater than rem
+        /// </summary>
+        /// <param name="edges">Edges list</param>
+        /// <param name="nedges">Number of edges in the list</param>
+        /// <param name="rem">Index to remove</param>
+        private static void RemoveIndex(IndexedRegionEdge[] edges, int nedges, int rem)
+        {
+            for (int i = 0; i < nedges; ++i)
+            {
+                if (edges[i].EdgeIndexA > rem) edges[i].EdgeIndexA--;
+                if (edges[i].EdgeIndexB > rem) edges[i].EdgeIndexB--;
+            }
+        }
+        /// <summary>
         /// Gets the triangulated hole
         /// </summary>
         /// <param name="edges">Edge list</param>
-        /// <param name="nedges">Number of edges</param>
         /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <returns>Returns the triangulated vertices and the triangulated hole</returns>
-        private readonly bool GetTriangulateHole(IndexedRegionEdge[] edges, ref int nedges, int numRemovedVerts, out Hole hole)
+        private bool GetTriangulateHole(IndexedRegionEdge[] edges, int numRemovedVerts, out Hole hole)
         {
             var vhole = new int[numRemovedVerts * NVP];
             var harea = new int[numRemovedVerts * NVP];
@@ -465,6 +471,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             ArrayUtils.PushBack(edges[0].EdgeIndexA, vhole, ref nhole);
             ArrayUtils.PushBack(edges[0].Area, harea, ref nharea);
 
+            int nedges = edges.Length;
             while (nedges != 0)
             {
                 bool match = MatchEdge(edges, ref nedges, vhole, ref nhole, harea, ref nharea);
@@ -504,8 +511,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="harea">Hole areas</param>
         /// <param name="nharea">Number of areas in the hole</param>
         private static bool MatchEdge(
-            IndexedRegionEdge[] edges, ref int nedges, 
-            int[] hole, ref int nhole, 
+            IndexedRegionEdge[] edges, ref int nedges,
+            int[] hole, ref int nhole,
             int[] harea, ref int nharea)
         {
             bool match = false;
@@ -560,7 +567,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Builds the mesh adjacency
         /// </summary>
         /// <param name="cset">Contour set</param>
-        public readonly void BuildMeshAdjacency(in TileCacheContourSet cset)
+        public void BuildMeshAdjacency(in TileCacheContourSet cset)
         {
             // Based on code by Eric Lengyel from:
             // http://www.terathon.com/code/edges.php
@@ -577,7 +584,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Finds edges between portals
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private readonly void FindPortalEdges(in TileCacheContourSet cset, Edge[] edges)
+        private void FindPortalEdges(in TileCacheContourSet cset, Edge[] edges)
         {
             // Mark portal edges.
             foreach (var (_, va, vb) in cset.IterateContoursVertices())
@@ -607,7 +614,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="vb">Second vertex</param>
         /// <param name="edges">Edge list</param>
         /// <param name="dir">Search direction</param>
-        private readonly void FindMatchingVerticalEdge(in ContourVertex va, in ContourVertex vb, Edge[] edges, int dir)
+        private void FindMatchingVerticalEdge(in ContourVertex va, in ContourVertex vb, Edge[] edges, int dir)
         {
             int x = va.X;
             int zmin = va.Z;
@@ -655,7 +662,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="vb">Second vertex</param>
         /// <param name="edges">Edge list</param>
         /// <param name="dir">Search direction</param>
-        private readonly void FindMatchingHorizontalEdge(in ContourVertex va, in ContourVertex vb, Edge[] edges, int dir)
+        private void FindMatchingHorizontalEdge(in ContourVertex va, in ContourVertex vb, Edge[] edges, int dir)
         {
             int z = va.Z;
             int xmin = va.X;
@@ -700,7 +707,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Update polygon flags
         /// </summary>
-        public readonly void UpdatePolyFlags(IGraphQueryFilter filter)
+        public void UpdatePolyFlags(IGraphQueryFilter filter)
         {
             // Update poly flags from areas.
             for (int i = 0; i < polyCount; ++i)
@@ -779,14 +786,14 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Gets the number of vertices
         /// </summary>
-        public readonly int GetVertexCount()
+        public int GetVertexCount()
         {
             return vertCount;
         }
         /// <summary>
         /// Return vertices
         /// </summary>
-        public readonly Vector3I[] GetVertices()
+        public Vector3I[] GetVertices()
         {
             return [.. vertList];
         }
@@ -794,7 +801,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Gets the vertex at index
         /// </summary>
         /// <param name="index">Index</param>
-        public readonly Vector3I GetVertex(int index)
+        public Vector3I GetVertex(int index)
         {
             return vertList[index];
         }
@@ -802,14 +809,14 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Gets the number of polygons
         /// </summary>
-        public readonly int GetPolyCount()
+        public int GetPolyCount()
         {
             return polyCount;
         }
         /// <summary>
         /// Return polygons
         /// </summary>
-        public readonly IndexedPolygon[] GetPolygons()
+        public IndexedPolygon[] GetPolygons()
         {
             return [.. polyList];
         }
@@ -817,7 +824,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Return Areas
         /// </summary>
-        public readonly int[] GetAreas()
+        public int[] GetAreas()
         {
             return [.. areaList];
         }
@@ -825,7 +832,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Gets the area at index
         /// </summary>
         /// <param name="index">Index</param>
-        public readonly int GetArea(int index)
+        public int GetArea(int index)
         {
             return areaList[index];
         }
@@ -834,7 +841,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         /// <param name="index">Index</param>
         /// <param name="area">Area value</param>
-        public readonly void SetArea(int index, int area)
+        public void SetArea(int index, int area)
         {
             areaList[index] = area;
         }
@@ -842,7 +849,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <summary>
         /// Return flags
         /// </summary>
-        public readonly int[] GetFlags()
+        public int[] GetFlags()
         {
             return [.. flagList];
         }
@@ -850,7 +857,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Gets the flag at index
         /// </summary>
         /// <param name="index">Index</param>
-        public readonly int GetFlag(int index)
+        public int GetFlag(int index)
         {
             return flagList[index];
         }
@@ -859,7 +866,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         /// <param name="index"></param>
         /// <param name="flag"></param>
-        public readonly void SetFlag(int index, int flag)
+        public void SetFlag(int index, int flag)
         {
             flagList[index] = flag;
         }
@@ -868,7 +875,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Iterates over the mesh segments
         /// </summary>
         /// <returns>Returns the polygon, and the two vertices of each segment</returns>
-        public readonly IEnumerable<(int i0, int i1, IndexedPolygon p)> IteratePolySegments()
+        public IEnumerable<(int i0, int i1, IndexedPolygon p)> IteratePolySegments()
         {
             for (int i = 0; i < polyCount; i++)
             {
@@ -891,7 +898,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// Iterates over the mesh triangles
         /// </summary>
         /// <returns>Returns the polygon index, the polygon, and the three vertices of each triangle</returns>
-        public readonly IEnumerable<(int i, Vector3I[] tri, IndexedPolygon p, int a)> IteratePolyTriangles()
+        public IEnumerable<(int i, Vector3I[] tri, IndexedPolygon p, int a)> IteratePolyTriangles()
         {
             for (int i = 0; i < polyCount; i++)
             {

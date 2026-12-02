@@ -44,7 +44,13 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns column and row coordinates</returns>
         public static IEnumerable<(int col, int row)> Iterate(int width, int height)
         {
-            return Iterate(0, 0, width, height);
+            for (int row = 0; row < height; row++)
+            {
+                for (int col = 0; col < width; col++)
+                {
+                    yield return (col, row);
+                }
+            }
         }
         /// <summary>
         /// Iterates over a grid
@@ -59,9 +65,9 @@ namespace Engine.PathFinding.RecastNavigation
             int rowTo = rowStart + height;
             int colTo = colStart + width;
 
-            for (int row = rowStart; row < rowTo; ++row)
+            for (int row = rowStart; row < rowTo; row++)
             {
-                for (int col = colStart; col < colTo; ++col)
+                for (int col = colStart; col < colTo; col++)
                 {
                     yield return (col, row);
                 }

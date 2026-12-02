@@ -73,10 +73,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour
             var polyVerts = polygon.GetVertices();
             var polyAdjacency = polygon.GetAdjacency();
 
-            Array.ConstrainedCopy(polyVerts, 0, verts, 0, nvp);
-            Array.ConstrainedCopy(polyAdjacency, 0, neis, 0, nvp);
+            Array.Copy(polyVerts, verts, nvp);
+            Array.Copy(polyAdjacency, neis, nvp);
 
-            neis = neis.Select(DecodeNei).ToArray();
+            neis = [.. neis.Select(DecodeNei)];
 
             int vertCount = Array.IndexOf(verts, -1);
             vertCount = vertCount < 0 ? nvp : vertCount;

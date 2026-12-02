@@ -136,8 +136,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             int MAX_ITER = 32;
             int MAX_RES = 32;
 
-            PathPoint start = new() { Ref = m_path.Start, Pos = m_pos };
-            PathPoint end = new() { Ref = m_path.End, Pos = m_target };
+            PathPoint start = new(m_path.Start, m_pos);
+            PathPoint end = new(m_path.End, m_target);
 
             navquery.InitSlicedFindPath(filter, start, end);
             navquery.UpdateSlicedFindPath(MAX_ITER, out _);

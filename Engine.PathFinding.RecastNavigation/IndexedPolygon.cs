@@ -60,9 +60,9 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <summary>
-        /// Polygon capacity
+        /// Capacity
         /// </summary>
-        public int Capacity { get; private set; }
+        private readonly int capacity;
         /// <summary>
         /// Vertex indices
         /// </summary>
@@ -77,6 +77,11 @@ namespace Engine.PathFinding.RecastNavigation
         private readonly int[] adjacency;
 
         /// <summary>
+        /// Polygon capacity
+        /// </summary>
+        public int Capacity => capacity;
+
+        /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="capacity">Polygon capacity</param>
@@ -85,7 +90,7 @@ namespace Engine.PathFinding.RecastNavigation
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
 
-            Capacity = capacity;
+            this.capacity = capacity;
             UseAdjacency = useAdjacency;
             vertices = Helper.CreateArray(capacity, RC_MESH_NULL_IDX);
             adjacency = useAdjacency ? Helper.CreateArray(capacity, RC_MESH_NULL_IDX) : [];
@@ -675,7 +680,7 @@ namespace Engine.PathFinding.RecastNavigation
             {
                 var p = polys[i];
 
-                for (int j = 0; j < p.Capacity; ++j)
+                for (int j = 0; j < p.capacity; ++j)
                 {
                     if (p.VertexIsNull(j))
                     {
@@ -709,7 +714,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the vertex count</returns>
         public int CountPolyVerts()
         {
-            for (int i = 0; i < Capacity; ++i)
+            for (int i = 0; i < capacity; ++i)
             {
                 if (IsNull(vertices[i]))
                 {
@@ -717,7 +722,7 @@ namespace Engine.PathFinding.RecastNavigation
                 }
             }
 
-            return Capacity;
+            return capacity;
         }
         /// <summary>
         /// Gets the vertices list
@@ -785,7 +790,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="i">Current index</param>
         public int GetNextIndex(int i)
         {
-            return (i + 1 >= Capacity || VertexIsNull(i + 1)) ? 0 : i + 1;
+            return (i + 1 >= capacity || VertexIsNull(i + 1)) ? 0 : i + 1;
         }
         /// <summary>
         /// Copy the current polygon to another instance
@@ -847,13 +852,13 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="p">Indexed polygon</param>
         public void CopyVertices(IndexedPolygon p)
         {
-            int otherCapacity = p?.Capacity ?? 0;
+            int otherCapacity = p?.capacity ?? 0;
             if (otherCapacity == 0)
             {
                 return;
             }
 
-            for (int i = 0; i < Capacity; ++i)
+            for (int i = 0; i < capacity; ++i)
             {
                 vertices[i] = i < otherCapacity ? p.vertices[i] : RC_MESH_NULL_IDX;
             }
@@ -923,6 +928,11 @@ namespace Engine.PathFinding.RecastNavigation
             int pcy = 0;
             for (int j = 0; j < vertices.Length; j++)
             {
+                if (vertices[j] == RC_MESH_NULL_IDX)
+                {
+                    break;
+                }
+
                 pcx += verts[vertices[j]].X;
                 pcy += verts[vertices[j]].Z;
             }

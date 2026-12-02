@@ -502,8 +502,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour
                 return Status.DT_FAILURE;
             }
 
-            PathPoint start = new() { Ref = startRef, Pos = startPos };
-            PathPoint end = new() { Ref = endRef, Pos = endPos };
+            PathPoint start = new(startRef, startPos);
+            PathPoint end = new(endRef, endPos);
 
             if (mode == PathFindingMode.Follow)
             {
@@ -554,8 +554,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour
             }
 
             // Iterate over the path to find smooth path on the detail mesh surface.
-            m_nav.ClosestPointOnPoly(start.Ref, start.Pos, out var iterPos, out _);
-            m_nav.ClosestPointOnPoly(iterPath.End, end.Pos, out var targetPos, out _);
+            m_nav.ClosestPointOnPoly(start.Reference, start.Position, out var iterPos, out _);
+            m_nav.ClosestPointOnPoly(iterPath.End, end.Position, out var targetPos, out _);
 
             List<Vector3> smoothPath = [iterPos];
 
@@ -738,13 +738,13 @@ namespace Engine.PathFinding.RecastNavigation.Detour
             }
 
             // In case of partial path, make sure the end point is clamped to the last polygon.
-            var epos = end.Pos;
-            if (polys.End != end.Ref)
+            var epos = end.Position;
+            if (polys.End != end.Reference)
             {
-                m_nav.ClosestPointOnPoly(polys.End, end.Pos, out epos, out _);
+                m_nav.ClosestPointOnPoly(polys.End, end.Position, out epos, out _);
             }
 
-            FindStraightPath(start.Pos, epos, polys, MAX_POLYS, StraightPathOptions.AllCrossings, out var straightPath);
+            FindStraightPath(start.Position, epos, polys, MAX_POLYS, StraightPathOptions.AllCrossings, out var straightPath);
 
             resultPath = straightPath.GetPath();
 

@@ -1308,16 +1308,21 @@ namespace TerrainSamples.SceneNavMeshTest
             var center = new Vector3(p.X, p.Y + (h * 0.5f), p.Z);
             var cy = new BoundingCylinder(center, 0.5f, h);
             int id = NavigationGraph.AddObstacle(in cy);
-            obstacles.Add(new()
+            NavigationGraph.UpdateObstacles((status) =>
             {
-                Id = id,
-                Obstacle = cy,
+                if(status == GraphUpdateStates.Updated)
+                {
+                    obstacles.Add(new()
+                    {
+                        Id = id,
+                        Obstacle = cy,
+                    });
+
+                    DrawGraphObstaclesAreasAndConnections();
+
+                    stateManager.StartState(States.Default);
+                }
             });
-            DrawGraphObstaclesAreasAndConnections();
-
-            NavigationGraph.UpdateAt(in p);
-
-            stateManager.StartState(States.Default);
         }
         private void UpdateObstacleRemove()
         {

@@ -615,8 +615,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             }
 
             // Quick search towards the goal.
-            PathPoint start = new() { Ref = path[0], Pos = ag.NPos };
-            PathPoint end = new() { Ref = ag.TargetRef, Pos = ag.TargetPos };
+            PathPoint start = new(path[0], ag.NPos);
+            PathPoint end = new(ag.TargetRef, ag.TargetPos);
             navquery.InitSlicedFindPath(filters[ag.Settings.QueryFilterTypeIndex], start, end);
             navquery.UpdateSlicedFindPath(MAX_ITER, out _);
 

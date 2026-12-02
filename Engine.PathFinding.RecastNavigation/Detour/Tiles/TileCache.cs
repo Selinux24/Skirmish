@@ -494,14 +494,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
             int salt = m_obstacles[ob].Salt;
             m_obstacles[ob] = new(obstacle, salt, ObstacleState.DT_OBSTACLE_PROCESSING);
 
-            var req = new ObstacleRequest
-            {
-                Action = ObstacleRequestAction.REQUEST_ADD,
-                NRef = EncodeObstacleId(salt, ob),
-            };
-            m_reqs.Add(req);
-
-            result = req.NRef;
+            int idx = EncodeObstacleId(salt, ob);
+            m_reqs.Add(new(ObstacleRequestAction.REQUEST_ADD, idx));
+            result = idx;
 
             return Status.DT_SUCCESS;
         }
@@ -516,12 +511,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
                 return Status.DT_FAILURE | Status.DT_BUFFER_TOO_SMALL;
             }
 
-            var req = new ObstacleRequest
-            {
-                Action = ObstacleRequestAction.REQUEST_REMOVE,
-                NRef = r
-            };
-            m_reqs.Add(req);
+            m_reqs.Add(new(ObstacleRequestAction.REQUEST_REMOVE, r));
 
             return Status.DT_SUCCESS;
         }

@@ -90,22 +90,22 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                 return Status.DT_FAILURE | Status.DT_INVALID_PARAM;
             }
 
-            if (start.Ref == end.Ref)
+            if (start.Reference == end.Reference)
             {
-                resultPath.StartPath(start.Ref);
+                resultPath.StartPath(start.Reference);
                 return Status.DT_SUCCESS;
             }
 
             m_nodePool.Clear();
             m_openList.Clear();
 
-            var startNode = m_nodePool.AllocateNode(start.Ref, 0);
-            startNode.Ref = start.Ref;
-            startNode.Pos = start.Pos;
+            var startNode = m_nodePool.AllocateNode(start.Reference, 0);
+            startNode.Ref = start.Reference;
+            startNode.Pos = start.Position;
             startNode.Flags = NodeFlagTypes.Open;
             startNode.PIdx = 0;
             startNode.Cost = 0;
-            startNode.Total = Vector3.Distance(start.Pos, end.Pos) * H_SCALE;
+            startNode.Total = Vector3.Distance(start.Position, end.Position) * H_SCALE;
             m_openList.Push(startNode);
 
             var lastBestNode = startNode;
@@ -120,7 +120,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                 bestNode.SetClosed();
 
                 // Reached the goal, stop searching.
-                if (bestNode.Ref == end.Ref)
+                if (bestNode.Ref == end.Reference)
                 {
                     lastBestNode = bestNode;
                     break;
@@ -137,7 +137,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
 
             Status status = GetPathToNode(lastBestNode, maxPath, out resultPath);
 
-            if (lastBestNode.Ref != end.Ref)
+            if (lastBestNode.Ref != end.Reference)
             {
                 status |= Status.DT_PARTIAL_RESULT;
             }
@@ -278,12 +278,12 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
         {
             float curCost = filter.GetCost(pa.Pos, pb.Pos, prev, cur, next);
             float cost = pa.Cost + curCost;
-            float heuristic = Vector3.Distance(pb.Pos, target.Pos) * H_SCALE;
+            float heuristic = Vector3.Distance(pb.Pos, target.Position) * H_SCALE;
 
-            if (next.Ref == target.Ref)
+            if (next.Ref == target.Reference)
             {
                 // Special case for last node.
-                float endCost = filter.GetCost(pb.Pos, target.Pos, cur, next, TileRef.Null);
+                float endCost = filter.GetCost(pb.Pos, target.Position, cur, next, TileRef.Null);
 
                 // Cost
                 cost += endCost;

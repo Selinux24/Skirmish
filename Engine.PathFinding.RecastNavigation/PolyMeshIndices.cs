@@ -4,23 +4,23 @@ namespace Engine.PathFinding.RecastNavigation
     /// <summary>
     /// Polygon mesh indices
     /// </summary>
-    public struct PolyMeshIndices
+    public readonly struct PolyMeshIndices(int vertBase, int vertCount, int triBase, int triCount)
     {
         /// <summary>
         /// Vertex base
         /// </summary>
-        public int VertBase { get; set; }
+        public readonly int VertBase = vertBase;
         /// <summary>
         /// Vertex count
         /// </summary>
-        public int VertCount { get; set; }
+        public readonly int VertCount = vertCount;
         /// <summary>
         /// Triangle base
         /// </summary>
-        public int TriBase { get; set; }
+        public readonly int TriBase = triBase;
         /// <summary>
         /// Triangle count
         /// </summary>
-        public int TriCount { get; set; }
+        public readonly int TriCount = triCount;
     }
 }

@@ -977,6 +977,8 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="pm">Polygon mesh</param>
         private readonly GraphDebugDataCollection[] GetTileCachePolyMesh(TileCachePolyMesh pm, in Vector3 orig, float cs, float ch)
         {
+            if (pm == null) return [];
+
             return
             [
                 GetBounds(graph.Bounds, DefaultNodeColor),

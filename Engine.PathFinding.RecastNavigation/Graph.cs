@@ -542,17 +542,19 @@ namespace Engine.PathFinding.RecastNavigation
                 .Where(a => a.NavMesh?.TileCache.Updating() == true)
                 .Select(a => (a.Agent, a.NavMesh.TileCache));
 
-            if (tcs.Any())
+            if (!tcs.Any())
             {
-                callback?.Invoke(GraphUpdateStates.Updating);
-
-                foreach (var (agent, tc) in tcs)
-                {
-                    tc.Update(agent, out _);
-                }
-
-                callback?.Invoke(GraphUpdateStates.Updated);
+                return;
             }
+
+            callback?.Invoke(GraphUpdateStates.Updating);
+
+            foreach (var (agent, tc) in tcs)
+            {
+                tc.Update(agent, out _);
+            }
+
+            callback?.Invoke(GraphUpdateStates.Updated);
         }
 
         /// <inheritdoc/>

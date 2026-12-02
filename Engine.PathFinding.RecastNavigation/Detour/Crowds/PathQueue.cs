@@ -160,8 +160,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             // Handle query start.
             if (q.Status == 0)
             {
-                PathPoint start = new() { Ref = q.StartRef, Pos = q.StartPos };
-                PathPoint end = new() { Ref = q.EndRef, Pos = q.EndPos };
+                PathPoint start = new(q.StartRef, q.StartPos);
+                PathPoint end = new(q.EndRef, q.EndPos);
                 q.Status = m_navquery.InitSlicedFindPath(q.Filter, start, end);
             }
 

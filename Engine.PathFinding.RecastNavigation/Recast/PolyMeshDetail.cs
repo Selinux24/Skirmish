@@ -71,13 +71,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 poly = Utils.MoveToWorldSpace(poly, orig);
 
                 // Store detail submesh.
-                dmesh.Meshes.Add(new PolyMeshIndices
-                {
-                    VertBase = dmesh.Vertices.Count,
-                    VertCount = verts.Length,
-                    TriBase = dmesh.Triangles.Count,
-                    TriCount = tris.Length,
-                });
+                dmesh.Meshes.Add(new(
+                    dmesh.Vertices.Count, 
+                    verts.Length, 
+                    dmesh.Triangles.Count, 
+                    tris.Length));
 
                 // Store vertices
                 dmesh.Vertices.AddRange(verts);
@@ -123,15 +121,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
                 foreach (var src in dm.Meshes)
                 {
-                    var dst = new PolyMeshIndices
-                    {
-                        VertBase = res.Vertices.Count + src.VertBase,
-                        VertCount = src.VertCount,
-                        TriBase = res.Triangles.Count + src.TriBase,
-                        TriCount = src.TriCount,
-                    };
-
-                    res.Meshes.Add(dst);
+                    res.Meshes.Add(new(
+                        res.Vertices.Count + src.VertBase,
+                        src.VertCount, 
+                        res.Triangles.Count + src.TriBase, 
+                        src.TriCount));
                 }
 
                 res.Vertices.AddRange(dm.Vertices);

@@ -1202,7 +1202,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     bool border = DetectBorder(x, y, regionId, s);
                     if (border)
                     {
-                        queue.Add(new() { X = x, Y = y, I = i });
+                        queue.Add(new(x, y, i));
                     }
 
                     break;
@@ -1280,7 +1280,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     int ai = Cells[ax + ay * Width].Index + con;
                     hp.SetHeight(hx, hy, Spans[ai].Y);
 
-                    queue.Add(new() { X = ax, Y = ay, I = ai });
+                    queue.Add(new(ax, ay, ai));
                 }
             }
         }
@@ -1635,12 +1635,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             // Use seeds array as a stack for DFS
             var stack = new Stack<HeightDataItem>(512);
-            stack.Push(new()
+
+            if (startSpanIndex >= 0)
             {
-                X = startCellX,
-                Y = startCellY,
-                I = startSpanIndex
-            });
+                stack.Push(new(startCellX, startCellY, startSpanIndex));
+            }
 
             hp.InitializeData(0);
 
@@ -1658,6 +1657,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 }
 
                 hdItem = stack.Pop();
+                if (hdItem.I < 0)
+                {
+                    continue;
+                }
 
                 if (hdItem.X == centerX && hdItem.Y == centerY)
                 {
@@ -1687,16 +1690,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             stack.Clear();
 
-            // getHeightData seeds are given in coordinates with borders
-            stack.Push(new HeightDataItem
+            if (hdItem.I >= 0)
             {
-                X = hdItem.X + BorderSize,
-                Y = hdItem.Y + BorderSize,
-                I = hdItem.I,
-            });
+                // getHeightData seeds are given in coordinates with borders
+                stack.Push(new(hdItem.X + BorderSize, hdItem.Y + BorderSize, hdItem.I));
 
-            hp.InitializeData(SPAN_MAX_HEIGHT);
-            hp.SetHeight(hdItem, Spans[hdItem.I].Y);
+                hp.InitializeData(SPAN_MAX_HEIGHT);
+                hp.SetHeight(hdItem, Spans[hdItem.I].Y);
+            }
 
             return [.. stack];
         }
@@ -1706,13 +1707,21 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="hdItem">Height data item</param>
         /// <param name="dirs">Direction list</param>
         /// <param name="hp">Height path to store data</param>
-        private IEnumerable<HeightDataItem> BuildHeightDataItems(HeightDataItem hdItem, int[] dirs, HeightPatch hp)
+        private List<HeightDataItem> BuildHeightDataItems(in HeightDataItem hdItem, int[] dirs, HeightPatch hp)
         {
+            if (hdItem.I < 0)
+            {
+                return [];
+            }
+
+            List<HeightDataItem> result = [];
+
             var cs = Spans[hdItem.I];
 
             for (int i = 0; i < dirs.Length; i++)
             {
                 int dir = dirs[i];
+
                 if (!cs.GetCon(dir, out int con))
                 {
                     continue;
@@ -1722,6 +1731,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 int newY = hdItem.Y + GridUtils.GetDirOffsetY(dir);
                 int hpx = newX - hp.Bounds.X;
                 int hpy = newY - hp.Bounds.Y;
+
                 if (!hp.Contains(hpx, hpy))
                 {
                     continue;
@@ -1733,15 +1743,18 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 }
 
                 hp.SetHeight(hpx, hpy, 1);
-                int index = Cells[(newX + BorderSize) + (newY + BorderSize) * Width].Index + con;
 
-                yield return new HeightDataItem
+                int cell = newX + BorderSize + newY + BorderSize;
+                int index = Cells[cell * Width].Index + con;
+                if (index < 0)
                 {
-                    X = newX,
-                    Y = newY,
-                    I = index
-                };
+                    continue;
+                }
+
+                result.Add(new(newX, newY, index));
             }
+
+            return result;
         }
         /// <summary>
         /// Finds the closest cell to polygon vertex
@@ -1759,6 +1772,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             int dmin = HeightPatch.RC_UNSET_HEIGHT;
             for (int j = 0; j < polyIndices.Length; ++j)
             {
+                if (polyIndices[j] < 0)
+                {
+                    break;
+                }
+
                 var vert = verts[polyIndices[j]];
 
                 for (int k = 0; k < cellOffsets.Length && dmin > 0; ++k)

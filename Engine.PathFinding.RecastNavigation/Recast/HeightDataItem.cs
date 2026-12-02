@@ -4,23 +4,36 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// <summary>
     /// Height data item
     /// </summary>
-    class HeightDataItem
+    readonly struct HeightDataItem()
     {
         /// <summary>
         /// X position index
         /// </summary>
-        public int X { get; set; } = -1;
+        public readonly int X = 0;
         /// <summary>
         /// Y position index
         /// </summary>
-        public int Y { get; set; } = -1;
+        public readonly int Y = 0;
         /// <summary>
         /// Index value
         /// </summary>
-        public int I { get; set; } = -1;
+        public readonly int I = -1;
+
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        /// <param name="x">X position index</param>
+        /// <param name="y">Y position index</param>
+        /// <param name="i">Index value</param>
+        public HeightDataItem(int x, int y, int i) : this()
+        {
+            X = x;
+            Y = y;
+            I = i;
+        }
 
         /// <inheritdoc/>
-        public override string ToString()
+        public override readonly string ToString()
         {
             return $"X: {X}; Y: {Y}; Index: {I};";
         }
