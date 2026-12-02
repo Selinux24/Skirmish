@@ -2,6 +2,7 @@
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Linq;
 
 namespace Engine.PathFindingTests
 {
@@ -24,6 +25,56 @@ namespace Engine.PathFindingTests
         {
             Rasterizer.EnableDebug = false;
             Rasterizer.DebugData.Clear();
+        }
+        #endregion
+
+        #region Rasterize Tests
+        /// <summary>
+        /// Test that Rasterize returns data for a square planar grid (8 triangles, normal 0,1,0)
+        /// </summary>
+        [TestMethod]
+        public void Rasterize_WithGridPlanarTriangles_ReturnsData()
+        {
+            // Arrange - 8 triangles forming a 2x2 grid on Y=0 plane, all with normal (0,1,0)
+            var triangles = new Triangle[]
+            {
+                // Quadrant 1: X:[-2,0], Z:[-2,0]
+                new(new Vector3(-2, 0, -2), new Vector3(0, 0, 0), new Vector3(0, 0, -2)),
+                new(new Vector3(-2, 0, -2), new Vector3(-2, 0, 0), new Vector3(0, 0, 0)),
+                // Quadrant 2: X:[0,2], Z:[-2,0]
+                new(new Vector3(0, 0, -2), new Vector3(2, 0, 0), new Vector3(2, 0, -2)),
+                new(new Vector3(0, 0, -2), new Vector3(0, 0, 0), new Vector3(2, 0, 0)),
+                // Quadrant 3: X:[-2,0], Z:[0,2]
+                new(new Vector3(-2, 0, 0), new Vector3(0, 0, 2), new Vector3(0, 0, 0)),
+                new(new Vector3(-2, 0, 0), new Vector3(-2, 0, 2), new Vector3(0, 0, 2)),
+                // Quadrant 4: X:[0,2], Z:[0,2]
+                new(new Vector3(0, 0, 0), new Vector3(2, 0, 2), new Vector3(2, 0, 0)),
+                new(new Vector3(0, 0, 0), new Vector3(0, 0, 2), new Vector3(2, 0, 2)),
+            };
+
+            var settings = CreateDefaultSettings();
+
+            // Act
+            var result = Rasterizer.Rasterize(triangles, settings).ToList();
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.IsNotEmpty(result);
+
+            foreach (var span in result)
+            {
+                // All spans must be walkable (triangles have normal 0,1,0)
+                Assert.AreEqual(AreaTypes.RC_WALKABLE_AREA, span.Area, "Span area must be walkable");
+                Assert.IsLessThan(span.SMax, span.SMin, "Span smin must be less than smax");
+                Assert.AreEqual(settings.WalkableClimb, span.FlagMergeThr, "FlagMergeThr must match settings");
+
+                // All X and Z indices must be non-negative (rasterizer filters out negative indices)
+                // and within the bounds defined by Width/Height settings
+                Assert.IsGreaterThanOrEqualTo(0, span.X, $"Span X={span.X} must be non-negative");
+                Assert.IsLessThan(settings.Width, span.X, $"Span X={span.X} out of Width bounds [{settings.Width}]");
+                Assert.IsGreaterThanOrEqualTo(0, span.Y, $"Span Z={span.Y} (stored in Y property) must be non-negative");
+                Assert.IsLessThan(settings.Height, span.Y, $"Span Z={span.Y} (stored in Y property) out of Height bounds [{settings.Height}]");
+            }
         }
         #endregion
 
@@ -60,7 +111,7 @@ namespace Engine.PathFindingTests
             // Arrange
             var triangle = new Triangle(
                 new Vector3(0, 1.5f, 0),
-                new Vector3(1, 1, -1),   
+                new Vector3(1, 1, -1),
                 new Vector3(-1, 1, -1)); // Low Y vertex (gentle slope)
 
             const float gentleSlopeAngle = 45.0f;
@@ -523,11 +574,11 @@ namespace Engine.PathFindingTests
                 WalkableSlopeAngle = 45.0f,
                 WalkableClimb = 16,
                 Bounds = new BoundingBox(
-                    new Vector3(-10.0f, -10.0f, -10.0f),   // Minimum
-                    new Vector3(10.0f, 10.0f, 10.0f)       // Maximum
+                    new Vector3(-3.0f, -1.0f, -3.0f),   // Minimum (margen de 1 unidad más allá de los triángulos)
+                    new Vector3(3.0f, 1.0f, 3.0f)       // Maximum
                 ),
-                Width = 20,
-                Height = 20,
+                Width = 6,
+                Height = 6,
                 CellSize = 1.0f,
             };
         }

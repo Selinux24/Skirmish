@@ -36,5 +36,11 @@ namespace Engine.PathFinding.RecastNavigation
         /// Flag merge threshold
         /// </summary>
         public readonly int FlagMergeThr = flagMergeThr;
+
+        /// <inheritdoc/>
+        public override string ToString()
+        {
+            return $"<X: {X}, Y: {Y}, SMin: {SMin}, SMax: {SMax}, Area: {Area}, FlagMergeThr: {FlagMergeThr}>";
+        }
     }
 }
