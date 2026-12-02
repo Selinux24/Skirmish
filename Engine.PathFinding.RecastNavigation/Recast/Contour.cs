@@ -15,7 +15,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// <param name="area">Area type</param>
     /// <param name="rawVertices">Raw vertices collection</param>
     /// <param name="vertices">Vertices collection</param>
-    public class Contour() : IEquatable<Contour>
+    public class Contour()
     {
         /// <summary>
         /// Portal flag mask
@@ -70,10 +70,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// </summary>
         public readonly AreaTypes Area = AreaTypes.RC_UNDEFINED;
 
-        /// <summary>
-        /// Empty contour
-        /// </summary>
-        public static Contour Empty => new();
         /// <summary>
         /// Gets whether the vertex has the <see cref="RC_BORDER_VERTEX"/> flag
         /// </summary>
@@ -281,7 +277,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="indexTo">Current contour merge index</param>
         /// <param name="from">Contour to merge</param>
         /// <param name="indexFrom">Contour to merge index</param>
-        public void Merge(int indexTo, in Contour from, int indexFrom)
+        public void Merge(int indexTo,  Contour from, int indexFrom)
         {
             int maxVerts = nvertices + from.nvertices + 2;
             ContourVertex[] verts = new ContourVertex[maxVerts];
@@ -303,8 +299,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             vertices = verts;
             nvertices = nv;
         }
-
-        public void Clear()
+        /// <summary>
+        /// Clears the contour vertices
+        /// </summary>
+        public void ClearVertices()
         {
             vertices = [];
             nvertices = 0;
@@ -317,9 +315,9 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="minx">Resulting minimum x value</param>
         /// <param name="minz">Resulting minimum z value</param>
         /// <param name="leftmost">Resulting left most index</param>
-        public static void FindLeftMostVertex(in Contour contour, out int minx, out int minz, out int leftmost)
+        public static void FindLeftMostVertex( Contour contour, out int minx, out int minz, out int leftmost)
         {
-            if (contour == Empty)
+            if (contour == null)
             {
                 minx = -1;
                 minz = -1;
@@ -419,47 +417,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         public override string ToString()
         {
             return $"Region Id: {RegionId}; Area: {Area}; Simplified Verts: {nvertices}; Raw Verts: {nrawVertices};";
-        }
-
-        /// <inheritdoc/>
-        public override int GetHashCode()
-        {
-            return HashCode.Combine(RegionId, Area);
-        }
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool operator ==(Contour left, Contour right)
-        {
-            return left.Equals(in right);
-        }
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool operator !=(Contour left, Contour right)
-        {
-            return !left.Equals(in right);
-        }
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Equals(in Contour other)
-        {
-            return
-                RegionId == other.RegionId &&
-                Area == other.Area;
-        }
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Equals(Contour other)
-        {
-            return Equals(in other);
-        }
-        /// <inheritdoc/>
-        public override bool Equals(object obj)
-        {
-            if (obj is not Contour strongValue) return false;
-
-            return Equals(in strongValue);
         }
     }
 }

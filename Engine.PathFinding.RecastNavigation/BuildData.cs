@@ -16,7 +16,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Contour set
         /// </summary>
-        public ContourSet? ContourSet;
+        public ContourSet ContourSet;
         /// <summary>
         /// Polygon mesh
         /// </summary>

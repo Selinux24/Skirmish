@@ -18,8 +18,8 @@ namespace Engine.PathFinding.RecastNavigation
         {
             if (v == null || v.Length == 0) return [];
 
-            Vector3I[] res = new Vector3I[v.Length];
             int i = 0;
+            Vector3I[] res = new Vector3I[v.Length];
             Array.ForEach(v, (v) => res[i++] = new(v.X, v.Y, v.Z));
             return res;
         }

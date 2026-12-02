@@ -6,12 +6,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// <summary>
     /// Contour region
     /// </summary>
-    public struct ContourRegion()
+    public class ContourRegion()
     {
         /// <summary>
         /// Contour outline
         /// </summary>
-        public Contour Outline = Contour.Empty;
+        public Contour Outline = null;
         /// <summary>
         /// Hole list
         /// </summary>
@@ -27,7 +27,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="corner">Corner</param>
         /// <param name="outline">Contour</param>
         /// <returns>Returns a list of potential diagonals</returns>
-        private static PotentialDiagonal[] FindPotentialDiagonals(in ContourVertex corner, in Contour outline)
+        private static PotentialDiagonal[] FindPotentialDiagonals(in ContourVertex corner, Contour outline)
         {
             var diags = new List<PotentialDiagonal>();
 
@@ -69,14 +69,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 else
                 {
                     Outline.Merge(BestIndex, hole.Contour, BestVertex);
-                    hole.Contour.Clear();
+                    hole.Contour.ClearVertices();
                 }
             }
         }
         /// <summary>
         /// Sort holes
         /// </summary>
-        private readonly void SortHoles()
+        private void SortHoles()
         {
             for (int i = 0; i < NHoles; i++)
             {
@@ -97,7 +97,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="outline">Contour</param>
         /// <param name="i">Index</param>
         /// <returns>Returns the bests vertices and indexes</returns>
-        private readonly (int BestVertex, int BestIndex) FindBestVertex(in ContourHole hole, in Contour outline, int i)
+        private (int BestVertex, int BestIndex) FindBestVertex(in ContourHole hole, Contour outline, int i)
         {
             int index = -1;
             int bestVertex = hole.Leftmost;
@@ -113,14 +113,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 // j o-----o j+1
                 //         :
                 var corner = hole.Contour.GetVertex(bestVertex);
-                var diags = FindPotentialDiagonals(corner, outline);
 
                 // Find a diagonal that is not intersecting the outline not the remaining holes.
-                int bestIndex = FindBestIndex(i, corner, outline, diags);
-
-                // If found non-intersecting diagonal, stop looking.
+                int bestIndex = FindBestIndex(corner, outline, i);
                 if (bestIndex != -1)
                 {
+                    // If found non-intersecting diagonal, stop looking.
                     index = bestIndex;
                     break;
                 }
@@ -134,13 +132,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Find best index
         /// </summary>
-        /// <param name="i">Index</param>
         /// <param name="corner">Corner</param>
         /// <param name="outline">Contour</param>
-        /// <param name="diags">List of potential diagonals</param>
-        private readonly int FindBestIndex(int i, in ContourVertex corner, in Contour outline, PotentialDiagonal[] diags)
+        /// <param name="i">Index</param>
+        private int FindBestIndex(in ContourVertex corner, Contour outline, int i)
         {
             int bestIndex = -1;
+
+            var diags = FindPotentialDiagonals(corner, outline);
 
             for (int j = 0; j < diags.Length; j++)
             {

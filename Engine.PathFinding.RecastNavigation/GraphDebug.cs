@@ -276,30 +276,30 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="cset">Contour set</param>
         /// <param name="drawRaw">Draw raw contour set</param>
-        private readonly List<GraphDebugDataCollection> GetContours(in ContourSet? cset, bool drawRaw)
+        private readonly List<GraphDebugDataCollection> GetContours(ContourSet cset, bool drawRaw)
         {
             if (cset == null)
             {
                 return [];
             }
 
-            var orig = cset.Value.Bounds.Minimum;
-            float cs = cset.Value.CellSize;
-            float ch = cset.Value.CellHeight;
+            var orig = cset.Bounds.Minimum;
+            float cs = cset.CellSize;
+            float ch = cset.CellHeight;
 
             List<GraphDebugDataCollection> res =
             [
                 GetBounds(graph.Bounds, DefaultNodeColor),
-                GetContoursRegions(cset.Value, orig, cs, ch),
+                GetContoursRegions(cset, orig, cs, ch),
             ];
 
             if (drawRaw)
             {
-                res.AddRange(GetContourRawLines(cset.Value, orig, cs, ch, 0.75f));
+                res.AddRange(GetContourRawLines(cset, orig, cs, ch, 0.75f));
             }
             else
             {
-                res.AddRange(GetContourBorders(cset.Value, orig, cs, ch, 0.75f));
+                res.AddRange(GetContourBorders(cset, orig, cs, ch, 0.75f));
             }
 
             return res;
@@ -308,7 +308,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour lines debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetContourRawLines(in ContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
+        private static GraphDebugDataCollection GetContourRawLines(ContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
         {
             int a = (int)(alpha * 255.0f);
 
@@ -359,7 +359,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour borders debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetContourBorders(in ContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
+        private static GraphDebugDataCollection GetContourBorders(ContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
         {
             int a = (int)(alpha * 255.0f);
             Color4 bseColor = new Color(255, 255, 255, a);
@@ -402,7 +402,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour regions debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetContoursRegions(in ContourSet cset, in Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetContoursRegions(ContourSet cset, in Vector3 orig, float cs, float ch)
         {
             List<Vector3> lines = [];
 

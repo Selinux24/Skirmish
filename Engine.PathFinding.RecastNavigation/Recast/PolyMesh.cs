@@ -190,7 +190,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="cset">Contour set</param>
         /// <param name="nvp">Number of maximum vertex per polygon</param>
         /// <returns>Returns the new polygon mesh</returns>
-        public static PolyMesh Build(in ContourSet cset, int nvp)
+        public static PolyMesh Build(ContourSet cset, int nvp)
         {
             cset.GetGeometryConfiguration(out int maxVertices, out int maxPolys, out _);
             if (maxVertices >= MAX_VERTICES - 1)
@@ -272,7 +272,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="meshes">Polygon mesh list</param>
         /// <param name="cset">Contour set</param>
         /// <returns>Returns the new polygon mesh</returns>
-        public static PolyMesh Merge(PolyMesh[] meshes, in ContourSet cset)
+        public static PolyMesh Merge(PolyMesh[] meshes, ContourSet cset)
         {
             if (meshes.Length == 0)
             {
@@ -834,7 +834,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Builds the mesh adjacency
         /// <param name="cset">Contour set</param>
         /// </summary>
-        private void BuildMeshAdjacency(in ContourSet cset)
+        private void BuildMeshAdjacency(ContourSet cset)
         {
             // Based on code by Eric Lengyel from:
             // http://www.terathon.com/code/edges.php
@@ -854,7 +854,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Finds edges between portals
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private void FindPortalEdges(in ContourSet cset)
+        private void FindPortalEdges(ContourSet cset)
         {
             int w = cset.Width;
             int h = cset.Height;
@@ -907,7 +907,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="polys">Polygon index list</param>
         /// <param name="cont">Contour data</param>
         /// <param name="maxPolys">Maximum number of polygons to store</param>
-        private bool StorePolygons(IndexedPolygon[] polys, in Contour cont, int maxPolys)
+        private bool StorePolygons(IndexedPolygon[] polys, Contour cont, int maxPolys)
         {
             if (polys.Length > maxPolys)
             {

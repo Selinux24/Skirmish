@@ -28,7 +28,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Contour
         /// </summary>
-        public Contour Contour = Contour.Empty;
+        public Contour Contour = null;
         /// <summary>
         /// Min x
         /// </summary>
