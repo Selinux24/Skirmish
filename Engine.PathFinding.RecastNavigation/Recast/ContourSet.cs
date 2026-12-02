@@ -8,60 +8,56 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// <summary>
     /// Represents a group of related contours.
     /// </summary>
-    class ContourSet
+    struct ContourSet(int width, int height, float cellSize, float cellHeight, BoundingBox bounds, int borderSize, float maxError)
     {
         /// <summary>
         /// An array of the contours in the set. [Size: #nconts]
         /// </summary>
-        private Contour[] conts;
+        private Contour[] conts = [];
         /// <summary>
         /// The number of contours in the set.
         /// </summary>
-        private int nconts;
+        private int nConts = 0;
 
-        /// <summary>
-        /// The bounds in world space.
-        /// </summary>
-        public BoundingBox Bounds { get; set; }
-        /// <summary>
-        /// The size of each cell. (On the xz-plane.)
-        /// </summary>
-        public float CellSize { get; set; }
-        /// <summary>
-        /// The height of each cell. (The minimum increment along the y-axis.)
-        /// </summary>
-        public float CellHeight { get; set; }
         /// <summary>
         /// The width of the set. (Along the x-axis in cell units.) 
         /// </summary>
-        public int Width { get; set; }
+        public readonly int Width = width;
         /// <summary>
         /// The height of the set. (Along the z-axis in cell units.) 
         /// </summary>
-        public int Height { get; set; }
+        public readonly int Height = height;
+        /// <summary>
+        /// The size of each cell. (On the xz-plane.)
+        /// </summary>
+        public readonly float CellSize = cellSize;
+        /// <summary>
+        /// The height of each cell. (The minimum increment along the y-axis.)
+        /// </summary>
+        public readonly float CellHeight = cellHeight;
+        /// <summary>
+        /// The bounds in world space.
+        /// </summary>
+        public readonly BoundingBox Bounds = bounds;
         /// <summary>
         /// The AABB border size used to generate the source data from which the contours were derived.
         /// </summary>
-        public int BorderSize { get; set; }
+        public readonly int BorderSize = borderSize;
         /// <summary>
         /// The max edge error that this contour set was simplified with.
         /// </summary>
-        public float MaxError { get; set; }
-
+        public readonly float MaxError = maxError;
         /// <summary>
         /// Gets whether the contour set has contours
         /// </summary>
-        public bool HasContours()
-        {
-            return nconts > 0;
-        }
+        public readonly bool HasContours => nConts > 0;
 
         /// <summary>
         /// Iterates over the contour list
         /// </summary>
-        public IEnumerable<(int i, Contour c)> IterateContours()
+        public readonly IEnumerable<(int i, Contour c)> IterateContours()
         {
-            for (int i = 0; i < nconts; i++)
+            for (int i = 0; i < nConts; i++)
             {
                 yield return (i, conts[i]);
             }
@@ -86,17 +82,13 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             int maxContours = Math.Max(maxRegions, 8);
             var bounds = chf.GetBoundsWithBorder();
 
-            var cset = new ContourSet
+            int width = w - borderSize * 2;
+            int height = h - borderSize * 2;
+
+            var cset = new ContourSet(width, height, cellSize, cellHeight, bounds, borderSize, maxError)
             {
-                Bounds = bounds,
-                CellSize = cellSize,
-                CellHeight = cellHeight,
-                Width = w - borderSize * 2,
-                Height = h - borderSize * 2,
-                BorderSize = borderSize,
-                MaxError = maxError,
                 conts = new Contour[maxContours],
-                nconts = 0
+                nConts = 0,
             };
 
             int[] flags = chf.InitializeFlags();
@@ -332,7 +324,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="points">Point list to test</param>
         /// <param name="npoints">Number of points in the list</param>
         /// <returns>Returns the maximum distance and the point index</returns>
-        private static (float MaxD, int MaxI) FindMaximumDeviationFromSegment(ContourVertex pA, ContourVertex pB, ContourVertex[] points, int npoints)
+        private static (float MaxD, int MaxI) FindMaximumDeviationFromSegment(in ContourVertex pA, in ContourVertex pB, ContourVertex[] points, int npoints)
         {
             int ax = pA.X;
             int az = pA.Z;
@@ -398,7 +390,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="points">Point list to test</param>
         /// <param name="npoints">Number of points in the list</param>
         /// <returns>Returns the point index</returns>
-        private static int FindMaximumDeviationFromSegment(ContourVertex pA, ContourVertex pB, float maxEdgeLen, BuildContoursFlagTypes buildFlags, ContourVertex[] points, int npoints)
+        private static int FindMaximumDeviationFromSegment(in ContourVertex pA, in ContourVertex pB, float maxEdgeLen, BuildContoursFlagTypes buildFlags, ContourVertex[] points, int npoints)
         {
             int ai = pA.Flag;
             int bi = pB.Flag;
@@ -507,13 +499,13 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="maxVertices">Maximum vertices</param>
         /// <param name="maxPolys">Maximum polygons</param>
         /// <param name="maxVertsPerCont">Maximum vertices per contour</param>
-        public void GetGeometryConfiguration(out int maxVertices, out int maxPolys, out int maxVertsPerCont)
+        public readonly void GetGeometryConfiguration(out int maxVertices, out int maxPolys, out int maxVertsPerCont)
         {
             maxVertices = 0;
             maxPolys = 0;
             maxVertsPerCont = 0;
 
-            for (int i = 0; i < nconts; ++i)
+            for (int i = 0; i < nConts; ++i)
             {
                 var nverts = conts[i].GetVertexCount();
 
@@ -532,17 +524,19 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Finds the contour by region id
         /// </summary>
         /// <param name="reg">Region id</param>
-        public Contour FindContour(int reg)
+        public readonly bool FindContour(int reg, out Contour result)
         {
-            for (int i = 0; i < nconts; ++i)
+            for (int i = 0; i < nConts; ++i)
             {
                 if (conts[i].RegionId == reg)
                 {
-                    return conts[i];
+                    result = conts[i];
+                    return true;
                 }
             }
 
-            return null;
+            result = Contour.Empty;
+            return false;
         }
         /// <summary>
         /// Adds the contour
@@ -555,12 +549,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="borderSize">Border size</param>
         public void AddContour(int reg, AreaTypes area, ContourVertex[] rawVerts, ContourVertex[] verts, int maxContours, int borderSize)
         {
-            if (nconts >= maxContours)
+            if (nConts >= maxContours)
             {
                 // Allocate more contours.
                 // This happens when a region has holes.
                 Contour[] newConts = new Contour[maxContours * 2];
-                for (int j = 0; j < nconts; ++j)
+                for (int j = 0; j < nConts; ++j)
                 {
                     newConts[j] = conts[j];
                 }
@@ -571,15 +565,15 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             cont.RemoveBorderSize(borderSize);
 
-            conts[nconts++] = cont;
+            conts[nConts++] = cont;
         }
         /// <summary>
         /// Merge holes
         /// </summary>
         /// <param name="nregions">Number of regions</param>
-        private void MergeHoles(int nregions)
+        private readonly void MergeHoles(int nregions)
         {
-            if (nconts <= 0)
+            if (nConts <= 0)
             {
                 return;
             }
@@ -604,12 +598,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="winding">Winding of all polygons</param>
         /// <returns>Returns the contour per region list</returns>
         /// <remarks>We assume that there is one outline and multiple holes</remarks>
-        private ContourRegion[] CollectOutlinesAndHolesPerRegion(int nregions, int[] winding)
+        private readonly ContourRegion[] CollectOutlinesAndHolesPerRegion(int nregions, int[] winding)
         {
             var regions = Helper.CreateArray(nregions, () => { return new ContourRegion(); });
-            var holes = Helper.CreateArray(nconts, () => { return new ContourHole(); });
+            var holes = Helper.CreateArray(nConts, () => { return new ContourHole(); });
 
-            for (int i = 0; i < nconts; ++i)
+            for (int i = 0; i < nConts; ++i)
             {
                 var cont = conts[i];
 
@@ -621,7 +615,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     continue;
                 }
 
-                if (regions[cont.RegionId].Outline != null)
+                if (regions[cont.RegionId].Outline != Contour.Empty)
                 {
                     Game.Logger.WriteWarning(this, $"Multiple outlines for region {cont.RegionId}");
                 }
@@ -643,15 +637,15 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 regions[i].NHoles = 0;
             }
 
-            for (int i = 0; i < nconts; ++i)
+            for (int i = 0; i < nConts; ++i)
             {
                 if (winding[i] >= 0)
                 {
                     continue;
                 }
 
-                var cont = conts[i];
-                var reg = regions[cont.RegionId];
+                ref var cont = ref conts[i];
+                ref var reg = ref regions[cont.RegionId];
                 reg.Holes[reg.NHoles++].Contour = cont;
             }
 
@@ -662,7 +656,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// </summary>
         /// <param name="regions">Region list</param>
         /// <param name="nregions">Number of regions in the list</param>
-        private void MergeIntoOutline(ContourRegion[] regions, int nregions)
+        private readonly void MergeIntoOutline(ContourRegion[] regions, int nregions)
         {
             for (int i = 0; i < nregions; i++)
             {
@@ -672,7 +666,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     continue;
                 }
 
-                if (reg.Outline != null)
+                if (reg.Outline != Contour.Empty)
                 {
                     reg.MergeRegionHoles();
                 }
@@ -688,11 +682,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Calculate windings
         /// </summary>
         /// <param name="winding">Resulting winding list</param>
-        private bool CalculateWindings(out int[] winding)
+        private readonly bool CalculateWindings(out int[] winding)
         {
-            winding = new int[nconts];
+            winding = new int[nConts];
             int nholes = 0;
-            for (int i = 0; i < nconts; ++i)
+            for (int i = 0; i < nConts; ++i)
             {
                 var cont = conts[i];
                 // If the contour is wound backwards, it is a hole.

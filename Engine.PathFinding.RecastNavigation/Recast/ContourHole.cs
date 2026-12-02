@@ -5,7 +5,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// <summary>
     /// Contour hole
     /// </summary>
-    public class ContourHole
+    public struct ContourHole()
     {
         /// <summary>
         /// Holes comparer
@@ -28,18 +28,18 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Contour
         /// </summary>
-        public Contour Contour { get; set; }
+        public Contour Contour = Contour.Empty;
         /// <summary>
         /// Min x
         /// </summary>
-        public int MinX { get; set; }
+        public int MinX = -1;
         /// <summary>
         /// Min z
         /// </summary>
-        public int MinZ { get; set; }
+        public int MinZ = -1;
         /// <summary>
         /// Left most
         /// </summary>
-        public int Leftmost { get; set; }
+        public int Leftmost = -1;
     }
 }

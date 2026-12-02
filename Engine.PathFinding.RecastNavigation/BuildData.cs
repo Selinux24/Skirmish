@@ -12,43 +12,43 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Height field
         /// </summary>
-        public Heightfield Heightfield { get; set; }
+        public Heightfield Heightfield;
         /// <summary>
         /// Contour set
         /// </summary>
-        public ContourSet ContourSet { get; set; }
+        public ContourSet? ContourSet;
         /// <summary>
         /// Polygon mesh
         /// </summary>
-        public PolyMesh PolyMesh { get; set; }
+        public PolyMesh PolyMesh;
         /// <summary>
         /// Polygon detail mesh
         /// </summary>
-        public PolyMeshDetail PolyMeshDetail { get; set; }
+        public PolyMeshDetail PolyMeshDetail;
 
         /// <summary>
         /// Tile origin
         /// </summary>
-        public Vector3 Origin { get; set; }
+        public Vector3 Origin;
         /// <summary>
         /// Cell size
         /// </summary>
-        public float CellSize { get; set; }
+        public float CellSize;
         /// <summary>
         /// Cell height
         /// </summary>
-        public float CellHeight { get; set; }
+        public float CellHeight;
         /// <summary>
         /// Tile-Cache layer
         /// </summary>
-        public TileCacheLayer TileCacheLayer { get; set; }
+        public TileCacheLayer TileCacheLayer;
         /// <summary>
         /// Tile-Cache contour set
         /// </summary>
-        public TileCacheContourSet TileCacheContourSet { get; set; }
+        public TileCacheContourSet TileCacheContourSet;
         /// <summary>
         /// Tile-Cache polygon mesh
         /// </summary>
-        public TileCachePolyMesh TileCachePolyMesh { get; set; }
+        public TileCachePolyMesh TileCachePolyMesh;
     }
 }

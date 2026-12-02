@@ -50,14 +50,25 @@ namespace Engine.PathFinding.RecastNavigation
         public readonly Vector3I Position => new(X, Y, Z);
 
         /// <inheritdoc/>
+        public override readonly string ToString()
+        {
+            return $"X: {X}; Y: {Y}; Z: {Z}; Flag: {Flag};";
+        }
+
+        /// <inheritdoc/>
+        public override readonly int GetHashCode()
+        {
+            return HashCode.Combine(X, Y, Z, Flag);
+        }
+
+        /// <inheritdoc/>
         public readonly bool Equals(in ContourVertex other)
         {
-            if (other.X == X && other.Y == Y && other.Z == Z)
-            {
-                return other.Flag == Flag;
-            }
-
-            return false;
+            return
+                other.X == X &&
+                other.Y == Y &&
+                other.Z == Z &&
+                other.Flag == Flag;
         }
         /// <inheritdoc/>
         public readonly bool Equals(ContourVertex other)
@@ -67,23 +78,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// <inheritdoc/>
         public override readonly bool Equals(object obj)
         {
-            if (obj is not ContourVertex)
+            if (obj is not ContourVertex strongType)
             {
                 return false;
             }
 
-            ContourVertex other = (ContourVertex)obj;
-            return Equals(in other);
-        }
-        /// <inheritdoc/>
-        public override readonly int GetHashCode()
-        {
-            return HashCode.Combine(X, Y, Z, Flag);
-        }
-        /// <inheritdoc/>
-        public override readonly string ToString()
-        {
-            return $"X: {X}; Y: {Y}; Z: {Z}; Flag: {Flag};";
+            return Equals(in strongType);
         }
 
         /// <inheritdoc/>

@@ -360,7 +360,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
 
             // Create contours.
             var cset = ContourSet.Build(chf, tiledCfg.MaxSimplificationError, tiledCfg.MaxEdgeLen, BuildContoursFlagTypes.RC_CONTOUR_TESS_WALL_EDGES);
-            if (!cset.HasContours())
+            if (!cset.HasContours)
             {
                 return null;
             }

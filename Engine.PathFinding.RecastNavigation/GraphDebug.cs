@@ -276,30 +276,30 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="cset">Contour set</param>
         /// <param name="drawRaw">Draw raw contour set</param>
-        private readonly List<GraphDebugDataCollection> GetContours(ContourSet cset, bool drawRaw)
+        private readonly List<GraphDebugDataCollection> GetContours(in ContourSet? cset, bool drawRaw)
         {
             if (cset == null)
             {
                 return [];
             }
 
-            var orig = cset.Bounds.Minimum;
-            float cs = cset.CellSize;
-            float ch = cset.CellHeight;
+            var orig = cset.Value.Bounds.Minimum;
+            float cs = cset.Value.CellSize;
+            float ch = cset.Value.CellHeight;
 
             List<GraphDebugDataCollection> res =
             [
                 GetBounds(graph.Bounds, DefaultNodeColor),
-                GetContoursRegions(cset, orig, cs, ch),
+                GetContoursRegions(cset.Value, orig, cs, ch),
             ];
 
             if (drawRaw)
             {
-                res.AddRange(GetContourRawLines(cset, orig, cs, ch, 0.75f));
+                res.AddRange(GetContourRawLines(cset.Value, orig, cs, ch, 0.75f));
             }
             else
             {
-                res.AddRange(GetContourBorders(cset, orig, cs, ch, 0.75f));
+                res.AddRange(GetContourBorders(cset.Value, orig, cs, ch, 0.75f));
             }
 
             return res;
@@ -308,7 +308,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour lines debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetContourRawLines(ContourSet cset, Vector3 orig, float cs, float ch, float alpha)
+        private static GraphDebugDataCollection GetContourRawLines(in ContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
         {
             int a = (int)(alpha * 255.0f);
 
@@ -359,7 +359,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour borders debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetContourBorders(ContourSet cset, Vector3 orig, float cs, float ch, float alpha)
+        private static GraphDebugDataCollection GetContourBorders(in ContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
         {
             int a = (int)(alpha * 255.0f);
             Color4 bseColor = new Color(255, 255, 255, a);
@@ -380,8 +380,8 @@ namespace Engine.PathFinding.RecastNavigation
                 foreach (var (va, vb) in c.IterateSegments())
                 {
                     var col = Contour.IsAreaBorder(va.Flag) ? regColor : bColor;
-                    var cva = ReadContourVertex(va, ref orig, cs, ch);
-                    var cvb = ReadContourVertex(vb, ref orig, cs, ch);
+                    var cva = ReadContourVertex(va, orig, cs, ch);
+                    var cvb = ReadContourVertex(vb, orig, cs, ch);
 
                     lines.TryAdd(col, []);
                     lines[col].AddRange([cva, cvb]);
@@ -402,7 +402,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour regions debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetContoursRegions(ContourSet cset, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetContoursRegions(in ContourSet cset, in Vector3 orig, float cs, float ch)
         {
             List<Vector3> lines = [];
 
@@ -413,15 +413,12 @@ namespace Engine.PathFinding.RecastNavigation
 
                 foreach (var (_, v) in cont1.IterateVertices())
                 {
-                    var r = (int)(uint)v.Flag;
-
-                    if (v.Flag == 0 || r < cont1.RegionId)
+                    if (v.Flag == 0 || v.Flag < cont1.RegionId)
                     {
                         continue;
                     }
 
-                    var cont2 = cset.FindContour(r);
-                    if (cont2 != null)
+                    if (cset.FindContour(v.Flag, out var cont2))
                     {
                         var pos2 = cont2.GetContourCenter(orig, cs, ch);
 
@@ -471,12 +468,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh triangles debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private static GraphDebugDataCollection GetPolyMeshTris(PolyMesh pm, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetPolyMeshTris(PolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             Dictionary<Color4, List<Vector3>> tris = [];
             foreach (var (_, t, _, _, area) in pm.IteratePolyTriangles())
             {
-                foreach (var (col, v) in ReadTris(t, area, ref orig, cs, ch))
+                foreach (var (col, v) in ReadTris(t, area, orig, cs, ch))
                 {
                     tris.TryAdd(col, []);
 
@@ -496,7 +493,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh edges debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private static GraphDebugDataCollection GetPolyEdges(PolyMesh pm, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetPolyEdges(PolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             List<Vector3> points = [];
 
@@ -533,7 +530,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh boundaries debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private static GraphDebugDataCollection GetPolyBoundaries(PolyMesh pm, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetPolyBoundaries(PolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             Dictionary<Color4, List<Vector3>> edges = [];
 
@@ -876,7 +873,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="cset">Contour set</param>
         /// <param name="drawRaw">Draw raw contour set</param>
-        private readonly List<GraphDebugDataCollection> GetTileCacheContours(TileCacheContourSet cset, Vector3 orig, float cs, float ch)
+        private readonly List<GraphDebugDataCollection> GetTileCacheContours(TileCacheContourSet cset, in Vector3 orig, float cs, float ch)
         {
             return
             [
@@ -889,7 +886,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour borders debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetTileCacheContourBorders(TileCacheContourSet cset, Vector3 orig, float cs, float ch, float alpha)
+        private static GraphDebugDataCollection GetTileCacheContourBorders(TileCacheContourSet cset, in Vector3 orig, float cs, float ch, float alpha)
         {
             int a = (int)(alpha * 255.0f);
             Color4 bseColor = new Color(255, 255, 255, a);
@@ -910,8 +907,8 @@ namespace Engine.PathFinding.RecastNavigation
                 foreach (var (va, vb) in c.IterateSegments())
                 {
                     var col = Contour.IsAreaBorder(va.Flag) ? regColor : bColor;
-                    var cva = ReadContourVertex(va, ref orig, cs, ch);
-                    var cvb = ReadContourVertex(vb, ref orig, cs, ch);
+                    var cva = ReadContourVertex(va, orig, cs, ch);
+                    var cvb = ReadContourVertex(vb, orig, cs, ch);
 
                     lines.TryAdd(col, []);
                     lines[col].AddRange([cva, cvb]);
@@ -932,7 +929,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the contour regions debug information
         /// </summary>
         /// <param name="cset">Contour set</param>
-        private static GraphDebugDataCollection GetTileCacheContoursRegions(TileCacheContourSet cset, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetTileCacheContoursRegions(TileCacheContourSet cset, in Vector3 orig, float cs, float ch)
         {
             List<Vector3> lines = [];
 
@@ -978,7 +975,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private readonly GraphDebugDataCollection[] GetTileCachePolyMesh(TileCachePolyMesh pm, Vector3 orig, float cs, float ch)
+        private readonly GraphDebugDataCollection[] GetTileCachePolyMesh(TileCachePolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             return
             [
@@ -992,12 +989,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh triangles debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private static GraphDebugDataCollection GetTileCachePolyMeshTris(TileCachePolyMesh pm, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetTileCachePolyMeshTris(TileCachePolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             Dictionary<Color4, List<Vector3>> tris = [];
             foreach (var (_, t, _, area) in pm.IteratePolyTriangles())
             {
-                foreach (var (col, v) in ReadTris(t, area, ref orig, cs, ch))
+                foreach (var (col, v) in ReadTris(t, area, orig, cs, ch))
                 {
                     tris.TryAdd(col, []);
 
@@ -1017,7 +1014,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh edges debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private static GraphDebugDataCollection GetTileCachePolyEdges(TileCachePolyMesh pm, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetTileCachePolyEdges(TileCachePolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             List<Vector3> points = [];
 
@@ -1054,7 +1051,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Gets the polygon mesh boundaries debug information
         /// </summary>
         /// <param name="pm">Polygon mesh</param>
-        private static GraphDebugDataCollection GetTileCachePolyBoundaries(TileCachePolyMesh pm, Vector3 orig, float cs, float ch)
+        private static GraphDebugDataCollection GetTileCachePolyBoundaries(TileCachePolyMesh pm, in Vector3 orig, float cs, float ch)
         {
             Dictionary<Color4, List<Vector3>> edges = [];
 
@@ -1096,7 +1093,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Gets the graph bounds
         /// </summary>
-        private static GraphDebugDataCollection GetBounds(BoundingBox bounds, Color4 color)
+        private static GraphDebugDataCollection GetBounds(in BoundingBox bounds, in Color4 color)
         {
             var points = Line3D.CreateBox(bounds).SelectMany(a => new[] { a.Point1, a.Point2 });
 
@@ -1110,25 +1107,25 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Triangulates a box from a bounding box
         /// </summary>
-        /// <param name="min">Box minimum point</param>
-        /// <param name="max">Box maximum point</param>
+        /// <param name="vMin">Box minimum point</param>
+        /// <param name="vMax">Box maximum point</param>
         /// <param name="scale">Scale</param>
-        private static Triangle[] TriangulateBox(Vector3 min, Vector3 max, float scale = 1f)
+        private static Triangle[] TriangulateBox(in Vector3 min, in Vector3 max, float scale = 1f)
         {
             var extents = (max - min) * 0.5f * (1f - scale);
-            min += extents;
-            max -= extents;
+            var vMin = min + extents;
+            var vMax = max - extents;
 
             Vector3[] boxVertices =
             [
-                new(min.X, min.Y, min.Z),
-                new(max.X, min.Y, min.Z),
-                new(max.X, min.Y, max.Z),
-                new(min.X, min.Y, max.Z),
-                new(min.X, max.Y, min.Z),
-                new(max.X, max.Y, min.Z),
-                new(max.X, max.Y, max.Z),
-                new(min.X, max.Y, max.Z),
+                new(vMin.X, vMin.Y, vMin.Z),
+                new(vMax.X, vMin.Y, vMin.Z),
+                new(vMax.X, vMin.Y, vMax.Z),
+                new(vMin.X, vMin.Y, vMax.Z),
+                new(vMin.X, vMax.Y, vMin.Z),
+                new(vMax.X, vMax.Y, vMin.Z),
+                new(vMax.X, vMax.Y, vMax.Z),
+                new(vMin.X, vMax.Y, vMax.Z),
             ];
 
             uint[] boxIndices =
@@ -1165,7 +1162,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="orig">Origin</param>
         /// <param name="cs">Cell size</param>
         /// <param name="ch">Cell height</param>
-        private static Vector3 ReadContourVertex(ContourVertex v, ref Vector3 orig, float cs, float ch)
+        private static Vector3 ReadContourVertex(in ContourVertex v, in Vector3 orig, float cs, float ch)
         {
             float fx = orig.X + v.X * cs;
             float fy = orig.Y + v.Y * ch;
@@ -1181,7 +1178,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="orig">Origin</param>
         /// <param name="cs">Cell size</param>
         /// <param name="ch">Cell height</param>
-        private static (Color4, Vector3)[] ReadTris(Vector3I[] t, int area, ref Vector3 orig, float cs, float ch)
+        private static (Color4, Vector3)[] ReadTris(Vector3I[] t, int area, in Vector3 orig, float cs, float ch)
         {
             Color4 col;
             if (area == 0)
@@ -1213,7 +1210,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="orig">Origin</param>
         /// <param name="cs">Cell size</param>
         /// <param name="ch">Cell height</param>
-        private static Vector3[] ReadSegment(int p0, int p1, Vector3I[] verts, Vector3 orig, float cs, float ch)
+        private static Vector3[] ReadSegment(int p0, int p1, Vector3I[] verts, in Vector3 orig, float cs, float ch)
         {
             int[] vi = [p0, p1];
 
