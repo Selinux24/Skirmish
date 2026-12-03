@@ -31,9 +31,6 @@ namespace Engine.PathFindingTests
 
         // Test positions on the 20x20 plane at Y=0
         private static readonly Vector3 pCenter = new(0, 0, 0);
-        private static readonly Vector3 pInside1 = new(5, 0, 5);
-        private static readonly Vector3 pInside2 = new(-5, 0, -5);
-        private static readonly Vector3 pNearEdge = new(9.5f, 0, 0);
 
         #endregion
 
@@ -256,7 +253,9 @@ namespace Engine.PathFindingTests
         public void Graph_Finalizer_DoesNotThrow()
         {
             // Arrange - create a graph that will be finalized
-            Graph graph = new Graph();
+#pragma warning disable IDE0059
+            Graph graph = new();
+#pragma warning restore IDE0059
 
             // Act & Assert - force finalization and ensure no exception
             // Use LargeObjectHeapCompactionMode for aggressive GC
@@ -273,7 +272,9 @@ namespace Engine.PathFindingTests
         public void Graph_Finalizer_WithAgents_DoesNotThrow()
         {
             // Arrange - create a graph with agents then let it be finalized
-            Graph graph = CreateGraph();
+#pragma warning disable IDE0059
+            Graph graph = new();
+#pragma warning restore IDE0059
 
             // Act & Assert - ensure finalization doesn't throw
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
@@ -296,7 +297,7 @@ namespace Engine.PathFindingTests
 
             // Act & Assert
             var agents = graph.GetAgents();
-            Assert.AreEqual(1, agents.Length, "Should have exactly one agent");
+            Assert.HasCount(1, agents, "Should have exactly one agent");
             Assert.IsNotNull(agents[0].Agent, "Agent should not be null");
             Assert.IsNotNull(agents[0].NavMesh, "NavMesh should not be null");
             Assert.AreEqual(_agentDefault, agents[0].Agent, "Agent should match the added one");
@@ -319,11 +320,11 @@ namespace Engine.PathFindingTests
 
             // Assert
             var agents = graph.GetAgents();
-            Assert.AreEqual(2, agents.Length, "Should have exactly two agents");
+            Assert.HasCount(2, agents, "Should have exactly two agents");
 
             var agentNames = new HashSet<string> { agents[0].Agent.Name, agents[1].Agent.Name };
-            Assert.IsTrue(agentNames.Contains(_agentDefault.Name), "Should contain first agent");
-            Assert.IsTrue(agentNames.Contains(agent2.Name), "Should contain second agent");
+            Assert.Contains(_agentDefault.Name, agentNames, "Should contain first agent");
+            Assert.Contains(agent2.Name, agentNames, "Should contain second agent");
 
             graph.Dispose();
         }
@@ -339,7 +340,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsNotNull(agents);
-            Assert.AreEqual(0, agents.Length, "Should return empty array when no agents added");
+            Assert.IsEmpty(agents, "Should return empty array when no agents added");
 
             graph.Dispose();
         }
@@ -349,14 +350,14 @@ namespace Engine.PathFindingTests
         {
             // Arrange
             var graph = CreateGraph();
-            Assert.AreEqual(1, graph.GetAgents().Length);
+            Assert.HasCount(1, graph.GetAgents());
 
             // Act
             graph.Dispose();
 
             // Assert - after dispose, agents should be cleared
             var agents = graph.GetAgents();
-            Assert.AreEqual(0, agents.Length, "GetAgents should return empty after Dispose");
+            Assert.IsEmpty(agents, "GetAgents should return empty after Dispose");
         }
 
         [TestMethod]
@@ -441,7 +442,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsNotNull(nodes, "GetNodes should not return null when no agents");
-            Assert.AreEqual(0, nodes.Length, "GetNodes should return empty array when no agents registered");
+            Assert.IsEmpty(nodes, "GetNodes should return empty array when no agents registered");
 
             graph.Dispose();
         }
@@ -461,7 +462,7 @@ namespace Engine.PathFindingTests
 
             foreach (var node in typedNodes)
             {
-                Assert.IsInstanceOfType(node, typeof(GraphNode), "Each node should be a GraphNode instance");
+                Assert.IsInstanceOfType<GraphNode>(node, "Each node should be a GraphNode instance");
             }
 
             graph.Dispose();
@@ -478,7 +479,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsNotNull(typedNodes, "GetNodes<T> should not return null when no agents");
-            Assert.AreEqual(0, typedNodes.Length, "GetNodes<T> should return empty array when no agents registered");
+            Assert.IsEmpty(typedNodes, "GetNodes<T> should return empty array when no agents registered");
 
             graph.Dispose();
         }
@@ -498,7 +499,7 @@ namespace Engine.PathFindingTests
             Assert.IsNotNull(node, "FindNode should return a node for a point inside the mesh");
             // Verify the returned node's center is close to the requested point
             float distance = Vector3.Distance(node.Center, point);
-            Assert.IsTrue(distance < 1.0f, $"Returned node center should be near the requested point (distance={distance})");
+            Assert.IsLessThan(1.0f, distance, $"Returned node center should be near the requested point (distance={distance})");
 
             graph.Dispose();
         }
@@ -520,7 +521,7 @@ namespace Engine.PathFindingTests
             {
                 // If a node is returned, verify it's reasonably close to the requested point
                 float distance = Vector3.Distance(node.Center, point);
-                Assert.IsTrue(distance > 50.0f, "Returned node should be far from the requested outside point");
+                Assert.IsGreaterThan(50.0f, distance, "Returned node should be far from the requested outside point");
             }
 
             graph.Dispose();
@@ -570,9 +571,9 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsNotNull(node, "FindNode<T> should return a GraphNode for a valid point");
-            Assert.IsInstanceOfType(node, typeof(GraphNode), "Returned node should be a GraphNode instance");
+            Assert.IsInstanceOfType<GraphNode>(node, "Returned node should be a GraphNode instance");
             float distance = Vector3.Distance(node.Center, point);
-            Assert.IsTrue(distance < 1.0f, $"Returned node center should be near the requested point (distance={distance})");
+            Assert.IsLessThan(1.0f, distance, $"Returned node center should be near the requested point (distance={distance})");
 
             graph.Dispose();
         }
@@ -674,9 +675,9 @@ namespace Engine.PathFindingTests
             Assert.IsNotNull(path, "FindPath should not return null");
             Assert.IsNotEmpty(path, "FindPath should return at least one point for connected positions");
             // First point should be close to 'from'
-            Assert.IsTrue(Vector3.Distance(from, path[0]) < 1.0f, $"First path point should be near start (distance={Vector3.Distance(from, path[0])})");
+            Assert.IsLessThan(1.0f, Vector3.Distance(from, path[0]), $"First path point should be near start (distance={Vector3.Distance(from, path[0])})");
             // Last point should be close to 'to'
-            Assert.IsTrue(Vector3.Distance(to, path[path.Length - 1]) < 1.0f, $"Last path point should be near end (distance={Vector3.Distance(to, path[path.Length - 1])})");
+            Assert.IsLessThan(1.0f, Vector3.Distance(to, path[^1]), $"Last path point should be near end (distance={Vector3.Distance(to, path[^1])})");
 
             graph.Dispose();
         }
@@ -728,7 +729,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsNotNull(path, "FindPath should not return null when no agents registered");
-            Assert.AreEqual(0, path.Length, "FindPath should return empty array when no agents registered");
+            Assert.IsEmpty(path, "FindPath should return empty array when no agents registered");
 
             graph.Dispose();
         }
@@ -765,7 +766,7 @@ namespace Engine.PathFindingTests
 
             // Assert - both should return the same result
             Assert.IsNotNull(asyncPath, "FindPathAsync should not return null");
-            Assert.AreEqual(syncPath.Length, asyncPath.Length, "Async path length should match sync path length");
+            Assert.HasCount(syncPath.Length, asyncPath, "Async path length should match sync path length");
 
             for (int i = 0; i < Math.Min(syncPath.Length, asyncPath.Length); i++)
             {
@@ -916,7 +917,7 @@ namespace Engine.PathFindingTests
             Assert.IsTrue(resetEvent.WaitOne(5000), "CreateAt callback should complete within timeout");
 
             // Assert
-            Assert.AreEqual(2, states.Count, "Should receive Updating and Updated states");
+            Assert.HasCount(2, states, "Should receive Updating and Updated states");
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -967,7 +968,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "CreateAt with bbox callback should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1000,7 +1001,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "CreateAt with multiple positions should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1055,7 +1056,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "UpdateAt callback should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1086,7 +1087,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "UpdateAt with bbox callback should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1117,7 +1118,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "UpdateAt with multiple positions should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1148,7 +1149,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "RemoveAt callback should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1179,7 +1180,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "RemoveAt with bbox callback should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1210,7 +1211,7 @@ namespace Engine.PathFindingTests
 
             // Assert
             Assert.IsTrue(resetEvent.WaitOne(5000), "RemoveAt with multiple positions should complete");
-            Assert.AreEqual(2, states.Count);
+            Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
 
@@ -1255,7 +1256,7 @@ namespace Engine.PathFindingTests
             int obstacleId = graph.AddObstacle(cylinder);
 
             // Assert
-            Assert.IsTrue(obstacleId > 0, "AddObstacle with cylinder should return a valid ID > 0");
+            Assert.IsGreaterThan(0, obstacleId, "AddObstacle with cylinder should return a valid ID > 0");
 
             graph.Dispose();
         }
@@ -1271,7 +1272,7 @@ namespace Engine.PathFindingTests
             int obstacleId = graph.AddObstacle(bbox);
 
             // Assert
-            Assert.IsTrue(obstacleId > 0, "AddObstacle with bounding box should return a valid ID > 0");
+            Assert.IsGreaterThan(0, obstacleId, "AddObstacle with bounding box should return a valid ID > 0");
 
             graph.Dispose();
         }
@@ -1287,7 +1288,7 @@ namespace Engine.PathFindingTests
             int obstacleId = graph.AddObstacle(obb);
 
             // Assert
-            Assert.IsTrue(obstacleId > 0, "AddObstacle with OBB should return a valid ID > 0");
+            Assert.IsGreaterThan(0, obstacleId, "AddObstacle with OBB should return a valid ID > 0");
 
             graph.Dispose();
         }
@@ -1609,8 +1610,8 @@ namespace Engine.PathFindingTests
             int id2 = graph.AddObstacle(bbox2);
 
             // Assert - both should return distinct positive IDs
-            Assert.IsTrue(id1 > 0, "First obstacle should return ID > 0");
-            Assert.IsTrue(id2 > 0, "Second obstacle should return ID > 0");
+            Assert.IsGreaterThan(0, id1, "First obstacle should return ID > 0");
+            Assert.IsGreaterThan(0, id2, "Second obstacle should return ID > 0");
             Assert.AreNotEqual(id1, id2, "Overlapping obstacles should have distinct IDs");
 
             graph.Dispose();
