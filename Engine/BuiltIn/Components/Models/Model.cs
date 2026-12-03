@@ -450,10 +450,10 @@ namespace Engine.BuiltIn.Components.Models
             if (hull.HasFlag(PickingHullTypes.Hull))
             {
                 var drawingData = GetDrawingData(GetLODMinimum());
-                int length = drawingData?.HullMesh?.Length ?? 0;
-                if (length > 0)
+                var hullMesh = drawingData?.GetHullMesh() ?? [];
+                if (hullMesh.Length > 0)
                 {
-                    return Triangle.Transform(drawingData.HullMesh, Manipulator.LocalTransform);
+                    return Triangle.Transform(hullMesh, Manipulator.LocalTransform);
                 }
 
                 return GetGeometry(refresh);

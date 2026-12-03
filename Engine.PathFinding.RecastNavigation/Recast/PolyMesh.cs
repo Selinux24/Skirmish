@@ -387,7 +387,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="chf">Compact heightfield</param>
         public (RectBounds[] Bounds, int MaxHWidth, int MaxHHeight) FindBounds(CompactHeightfield chf)
         {
-            var bounds = new List<RectBounds>();
+            if (polyCount == 0)
+            {
+                return ([], 0, 0);
+            }
+
+            RectBounds[] res = new RectBounds[polyCount];
 
             int nPolyVerts = 0;
             int maxhw = 0;
@@ -400,7 +405,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
                 var (b, PolyVerts) = FindMaxSizeArea(chf, p);
 
-                bounds.Add(b);
+                res[i] = b;
                 nPolyVerts += PolyVerts;
 
                 // Try to store max size
@@ -413,7 +418,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 maxhh = Math.Max(maxhh, b.Max.Y - b.Min.Y);
             }
 
-            return (bounds.ToArray(), maxhw, maxhh);
+            return (res, maxhw, maxhh);
         }
         /// <summary>
         /// Finds maximum area size of polygon

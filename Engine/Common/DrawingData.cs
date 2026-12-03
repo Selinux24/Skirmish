@@ -81,16 +81,6 @@ namespace Engine.Common
         protected readonly DrawingDataDescription Description = description;
 
         /// <summary>
-        /// Hull mesh
-        /// </summary>
-        public Triangle[] HullMesh
-        {
-            get
-            {
-                return [.. hullMesh];
-            }
-        }
-        /// <summary>
         /// Datos de animación
         /// </summary>
         public ISkinningData SkinningData { get; set; } = null;
@@ -132,6 +122,15 @@ namespace Engine.Common
             textures.Clear();
 
             SkinningData = null;
+        }
+
+        /// <summary>
+        /// Gets the hull mesh
+        /// </summary>
+        /// <returns>The hull mesh</returns>
+        public Triangle[] GetHullMesh()
+        {
+            return [.. hullMesh];
         }
 
         /// <summary>
