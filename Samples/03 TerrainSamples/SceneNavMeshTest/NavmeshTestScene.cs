@@ -1895,7 +1895,7 @@ namespace TerrainSamples.SceneNavMeshTest
         }
         private static SubMeshContent GenerateVertexData(Topology topology, string materialName, Dictionary<Color4, Vector3[]> data)
         {
-            var trn = Matrix4x4.Translation(0f, 0.15f, 0f);
+            var trn = Matrix4x4.Translation(0f, 0.2f, 0f);
 
             if (topology == Topology.TriangleList)
             {
@@ -1925,12 +1925,12 @@ namespace TerrainSamples.SceneNavMeshTest
 
                 foreach (var color in data.Keys)
                 {
-                    Vector3[] dverts = [.. data[color]];
+                    Vector3[] dverts = data[color];
 
                     for (int i = 0; i < dverts.Length; i += 2)
                     {
                         Vector3[] verts = [dverts[i], dverts[i + 1]];
-
+                        Vector3.TransformCoordinate(verts, trn, verts);
                         var vData = verts.Select(v => new VertexData() { Color = color, Position = v });
                         vertices.AddRange([.. vData]);
                     }

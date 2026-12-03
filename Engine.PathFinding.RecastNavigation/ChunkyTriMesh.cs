@@ -107,22 +107,19 @@ namespace Engine.PathFinding.RecastNavigation
 
             var bounds = CalcExtends(data.Items, imin, imax);
 
-            var node = new ChunkyTriMeshNode
-            {
-                Bounds = bounds,
-            };
-
             //Make room
             int idx = data.Nodes.Count;
-            data.Nodes.Add(node);
+            data.Nodes.Add(ChunkyTriMeshNode.Empty);
+            int nodeIndex;
+            int nodeCount = 0;
 
             if (inum <= data.TrisPerChunk)
             {
                 // Leaf
 
                 // Copy triangles.
-                node.Index = data.OutTris.Count;
-                node.Count = inum;
+                nodeIndex = data.OutTris.Count;
+                nodeCount = inum;
 
                 for (int i = imin; i < imax; ++i)
                 {
@@ -155,10 +152,10 @@ namespace Engine.PathFinding.RecastNavigation
                 int iescape = data.Nodes.Count - icur;
 
                 // Negative index means escape.
-                node.Index = -iescape;
+                nodeIndex = -iescape;
             }
 
-            data.Nodes[idx] = node;
+            data.Nodes[idx] = new(nodeIndex, nodeCount, bounds);
         }
         /// <summary>
         /// Gets the extents of the specified item list

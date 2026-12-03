@@ -1744,8 +1744,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
                 hp.SetHeight(hpx, hpy, 1);
 
-                int cell = newX + BorderSize + newY + BorderSize;
-                int index = Cells[cell * Width].Index + con;
+                int col = newX + BorderSize;
+                int row = newY + BorderSize;
+                int cellIndex = col + (row * Width);
+                int index = Cells[cellIndex].Index + con;
                 if (index < 0)
                 {
                     continue;
@@ -1788,7 +1790,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                         continue;
                     }
 
-                    var c = Cells[(a.X + BorderSize + a.Z + BorderSize) * Width];
+                    int col = a.X + BorderSize;
+                    int row = a.Z + BorderSize;
+                    int cellIndex = col + (row * Width);
+                    var c = Cells[cellIndex];
                     for (int i = c.Index, ni = c.Index + c.Count; i < ni && dmin > 0; ++i)
                     {
                         var s = Spans[i];

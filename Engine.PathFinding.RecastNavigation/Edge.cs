@@ -5,7 +5,7 @@ namespace Engine.PathFinding.RecastNavigation
     /// <summary>
     /// Edge
     /// </summary>
-    public struct Edge
+    public class Edge(int[] poly, int[] vert, int[] polyEdge)
     {
         /// <summary>
         /// Portal flag mask
@@ -141,18 +141,18 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// Polygon
         /// </summary>
-        public int[] Poly;
+        public readonly int[] Poly = poly;
         /// <summary>
         /// Vertices
         /// </summary>
-        public int[] Vert;
+        public readonly int[] Vert = vert;
         /// <summary>
         /// Polygon edges
         /// </summary>
-        public int[] PolyEdge;
+        public readonly int[] PolyEdge = polyEdge;
 
         /// <inheritdoc/>
-        public override readonly string ToString()
+        public override string ToString()
         {
             return $"Vert {Vert?.Join(",")}; PolyEdge {PolyEdge?.Join(",")}; Poly {Poly?.Join(",")}";
         }

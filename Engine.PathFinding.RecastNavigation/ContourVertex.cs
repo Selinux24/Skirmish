@@ -27,19 +27,19 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// X
         /// </summary>
-        public int X = x;
+        public int X { get; set; } = x;
         /// <summary>
         /// Y
         /// </summary>
-        public int Y = y;
+        public int Y { get; set; } = y;
         /// <summary>
         /// Z
         /// </summary>
-        public int Z = z;
+        public int Z { get; set; } = z;
         /// <summary>
         /// Contour flag
         /// </summary>
-        public int Flag = flag;
+        public int Flag { get; set; } = flag;
         /// <summary>
         /// Gets the x, y and z coordinates
         /// </summary>

@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 
 namespace Engine.PathFinding.RecastNavigation.Recast
 {
@@ -51,7 +50,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// The number of vertices in the simplified contour. 
         /// </summary>
-        private int nvertices = 0;
+        private int nVertices = 0;
         /// <summary>
         /// Raw contour vertex and connection data. [Size: 4 * #nrverts]
         /// </summary>
@@ -59,7 +58,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// The number of vertices in the raw contour. 
         /// </summary>
-        private readonly int nrawVertices = 0;
+        private readonly int nRawVertices = 0;
 
         /// <summary>
         /// The region id of the contour.
@@ -107,9 +106,9 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             RegionId = regionId;
             Area = area;
             this.rawVertices = rawVertices;
-            nrawVertices = rawVertices.Length;
+            nRawVertices = rawVertices.Length;
             this.vertices = vertices;
-            nvertices = vertices.Length;
+            nVertices = vertices.Length;
         }
 
         /// <summary>
@@ -117,14 +116,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// </summary>
         public bool HasVertices()
         {
-            return nvertices > 0;
+            return nVertices > 0;
         }
         /// <summary>
         /// Gets the vertex count
         /// </summary>
         public int GetVertexCount()
         {
-            return nvertices;
+            return nVertices;
         }
         /// <summary>
         /// Gets the vertex at index
@@ -140,14 +139,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// </summary>
         public bool HasRawVertices()
         {
-            return nrawVertices > 0;
+            return nRawVertices > 0;
         }
         /// <summary>
         /// Gets the raw vertex count
         /// </summary>
         public int GetRawVertexCount()
         {
-            return nrawVertices;
+            return nRawVertices;
         }
         /// <summary>
         /// Gets the raw vertex at index
@@ -164,7 +163,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <returns>Returns the vertex index and the vertex data</returns>
         public IEnumerable<(int i, ContourVertex v)> IterateVertices()
         {
-            for (int i = 0; i < nvertices; i++)
+            for (int i = 0; i < nVertices; i++)
             {
                 yield return (i, vertices[i]);
             }
@@ -175,7 +174,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <returns>Returns the raw vertex index and the raw vertex data</returns>
         public IEnumerable<(int i, ContourVertex v)> IterateRawVertices()
         {
-            for (int i = 0; i < nrawVertices; i++)
+            for (int i = 0; i < nRawVertices; i++)
             {
                 yield return (i, rawVertices[i]);
             }
@@ -186,12 +185,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <returns>Returns a list if segments</returns>
         public IEnumerable<(ContourVertex va, ContourVertex vb)> IterateSegments()
         {
-            if (nvertices < 2)
+            if (nVertices < 2)
             {
                 yield break;
             }
 
-            for (int j = 0, k = nvertices - 1; j < nvertices; k = j++)
+            for (int j = 0, k = nVertices - 1; j < nVertices; k = j++)
             {
                 var va = vertices[k];
                 var vb = vertices[j];
@@ -204,18 +203,18 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// </summary>
         public IEnumerable<(int i, Vector3I a, Vector3I b, Vector3I c)> IterateTriangles()
         {
-            if (nvertices < 3)
+            if (nVertices < 3)
             {
                 yield break;
             }
 
             var verts = ContourVertex.ToInt3List(vertices);
 
-            for (int i = 0; i < nvertices; i++)
+            for (int i = 0; i < nVertices; i++)
             {
                 var a = verts[i];
-                var b = verts[ArrayUtils.Next(i, nvertices)];
-                var c = verts[ArrayUtils.Prev(i, nvertices)];
+                var b = verts[ArrayUtils.Next(i, nVertices)];
+                var c = verts[ArrayUtils.Prev(i, nVertices)];
 
                 yield return (i, a, b, c);
             }
@@ -249,20 +248,20 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="ch">Cell height</param>
         public Vector3 GetContourCenter(in Vector3 orig, float cs, float ch)
         {
-            if (nvertices <= 0)
+            if (nVertices <= 0)
             {
                 return Vector3.Zero;
             }
 
             Vector3I center = Vector3I.Zero;
-            for (int i = 0; i < nvertices; i++)
+            for (int i = 0; i < nVertices; i++)
             {
                 var v = vertices[i];
                 center += v.Position;
             }
 
             Vector3 res = new(center.X, center.Y, center.Z);
-            float s = 1.0f / nvertices;
+            float s = 1.0f / nVertices;
             res *= s * cs;
 
             res.X += orig.X;
@@ -277,27 +276,27 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="indexTo">Current contour merge index</param>
         /// <param name="from">Contour to merge</param>
         /// <param name="indexFrom">Contour to merge index</param>
-        public void Merge(int indexTo,  Contour from, int indexFrom)
+        public void Merge(int indexTo, Contour from, int indexFrom)
         {
-            int maxVerts = nvertices + from.nvertices + 2;
+            int maxVerts = nVertices + from.nVertices + 2;
             ContourVertex[] verts = new ContourVertex[maxVerts];
 
             int nv = 0;
 
             // Copy contour A.
-            for (int i = 0; i <= nvertices; ++i)
+            for (int i = 0; i <= nVertices; ++i)
             {
-                verts[nv++] = vertices[(indexTo + i) % nvertices];
+                verts[nv++] = vertices[(indexTo + i) % nVertices];
             }
 
             // Copy contour B
-            for (int i = 0; i <= from.nvertices; ++i)
+            for (int i = 0; i <= from.nVertices; ++i)
             {
-                verts[nv++] = from.vertices[(indexFrom + i) % from.nvertices];
+                verts[nv++] = from.vertices[(indexFrom + i) % from.nVertices];
             }
 
             vertices = verts;
-            nvertices = nv;
+            nVertices = nv;
         }
         /// <summary>
         /// Clears the contour vertices
@@ -305,7 +304,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         public void ClearVertices()
         {
             vertices = [];
-            nvertices = 0;
+            nVertices = 0;
         }
 
         /// <summary>
@@ -315,7 +314,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="minx">Resulting minimum x value</param>
         /// <param name="minz">Resulting minimum z value</param>
         /// <param name="leftmost">Resulting left most index</param>
-        public static void FindLeftMostVertex( Contour contour, out int minx, out int minz, out int leftmost)
+        public static void FindLeftMostVertex(Contour contour, out int minx, out int minz, out int leftmost)
         {
             if (contour == null)
             {
@@ -328,7 +327,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             minx = contour.vertices[0].X;
             minz = contour.vertices[0].Z;
             leftmost = 0;
-            for (int i = 1; i < contour.nvertices; i++)
+            for (int i = 1; i < contour.nVertices; i++)
             {
                 int x = contour.vertices[i].X;
                 int z = contour.vertices[i].Z;
@@ -364,9 +363,9 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         public bool IntersectSegCountour(in ContourVertex d0, in ContourVertex d1, int i)
         {
             // For each edge (k,k+1) of P
-            for (int k = 0; k < nvertices; k++)
+            for (int k = 0; k < nVertices; k++)
             {
-                int k1 = ArrayUtils.Next(k, nvertices);
+                int k1 = ArrayUtils.Next(k, nVertices);
 
                 // Skip edges incident to i.
                 if (i == k || i == k1)
@@ -399,14 +398,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             if (borderSize <= 0) return;
 
             // If the heightfield was build with bordersize, remove the offset.
-            for (int j = 0; j < nvertices; ++j)
+            for (int j = 0; j < nVertices; ++j)
             {
                 vertices[j].X -= borderSize;
                 vertices[j].Z -= borderSize;
             }
 
             // If the heightfield was build with bordersize, remove the offset.
-            for (int j = 0; j < nrawVertices; ++j)
+            for (int j = 0; j < nRawVertices; ++j)
             {
                 rawVertices[j].X -= borderSize;
                 rawVertices[j].Z -= borderSize;
@@ -416,7 +415,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <inheritdoc/>
         public override string ToString()
         {
-            return $"Region Id: {RegionId}; Area: {Area}; Simplified Verts: {nvertices}; Raw Verts: {nrawVertices};";
+            return $"Region Id: {RegionId}; Area: {Area}; Simplified Verts: {nVertices}; Raw Verts: {nRawVertices};";
         }
     }
 }

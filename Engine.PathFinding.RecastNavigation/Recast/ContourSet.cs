@@ -594,13 +594,13 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Collect outline contour and holes contours per region
         /// </summary>
-        /// <param name="nregions">Number of regions</param>
+        /// <param name="nRegions">Number of regions</param>
         /// <param name="winding">Winding of all polygons</param>
         /// <returns>Returns the contour per region list</returns>
         /// <remarks>We assume that there is one outline and multiple holes</remarks>
-        private ContourRegion[] CollectOutlinesAndHolesPerRegion(int nregions, int[] winding)
+        private ContourRegion[] CollectOutlinesAndHolesPerRegion(int nRegions, int[] winding)
         {
-            var regions = Helper.CreateArray(nregions, () => { return new ContourRegion(); });
+            var regions = Helper.CreateArray(nRegions, () => { return new ContourRegion(); });
             var holes = Helper.CreateArray(nConts, () => { return new ContourHole(); });
 
             for (int i = 0; i < nConts; ++i)
@@ -620,21 +620,22 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     Game.Logger.WriteWarning(this, $"Multiple outlines for region {cont.RegionId}");
                 }
 
-                regions[cont.RegionId].Outline = cont;
+                regions[cont.RegionId].SetOutline(cont);
             }
 
             int index = 0;
-            for (int i = 0; i < nregions; i++)
+            for (int i = 0; i < nRegions; i++)
             {
-                if (regions[i].NHoles <= 0)
+                int nholes = regions[i].NHoles;
+                if (nholes <= 0)
                 {
                     continue;
                 }
 
-                regions[i].Holes = new ContourHole[regions[i].NHoles];
-                Array.Copy(holes, index, regions[i].Holes, 0, regions[i].NHoles);
-                index += regions[i].NHoles;
-                regions[i].NHoles = 0;
+                ContourHole[] cHoles = new ContourHole[nholes];
+                Array.Copy(holes, index, cHoles, 0, cHoles.Length);
+                index += nholes;
+                regions[i].SetHoles(cHoles, 0);
             }
 
             for (int i = 0; i < nConts; ++i)
@@ -646,7 +647,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
                 ref var cont = ref conts[i];
                 ref var reg = ref regions[cont.RegionId];
-                reg.Holes[reg.NHoles++].Contour = cont;
+                reg.Holes[reg.NHoles++].SetContour(cont);
             }
 
             return regions;

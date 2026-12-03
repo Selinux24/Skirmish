@@ -79,7 +79,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="item">Rasterize item</param>
         /// <param name="settings">Settings</param>
-        private static IEnumerable<RasterizeData> RasterizeTriangle(RasterizeItem item, RasterizerSettings settings)
+        internal static IEnumerable<RasterizeData> RasterizeTriangle(RasterizeItem item, RasterizerSettings settings)
         {
             var bounds = settings.Bounds;
 
@@ -129,7 +129,13 @@ namespace Engine.PathFinding.RecastNavigation
 
                 // Snap the span to the heightfield height grid.
                 int ismin = Math.Clamp((int)MathF.Floor(minY * ich), 0, maxHeight);
-                int ismax = Math.Clamp((int)MathF.Ceiling(maxY * ich), ismin + 1, maxHeight);
+                int rawIsmax = (int)MathF.Ceiling(maxY * ich);
+                if (ismin >= maxHeight)
+                {
+                    // Span entirely above the heightfield; skip it.
+                    continue;
+                }
+                int ismax = Math.Clamp(rawIsmax, ismin + 1, maxHeight);
 
                 yield return new(x, z, ismin, ismax, item.AreaType, flagMergeThr);
             }
@@ -142,7 +148,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="poly">Polygon vertices</param>
         /// <param name="settings">Rasterizer settings</param>
         /// <returns>Returns a list of x, z coordinates and the span polygon</returns>
-        private static IEnumerable<(int X, int Z, Vector3[] Poly)> SubdividePoly(int z0, int z1, Vector3[] poly, RasterizerSettings settings)
+        internal static IEnumerable<(int X, int Z, Vector3[] Poly)> SubdividePoly(int z0, int z1, Vector3[] poly, RasterizerSettings settings)
         {
             float cs = settings.CellSize;
             float ics = settings.InverseCellSize;
@@ -191,7 +197,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="row">Row</param>
         /// <param name="settings">Rasterizer settings</param>
         /// <returns>Returns a list of x coordinates and the span polygon</returns>
-        private static IEnumerable<(int X, Vector3[] Poly)> SubdivideRow(int x0, int x1, int z, Vector3[] row, RasterizerSettings settings)
+        internal static IEnumerable<(int X, Vector3[] Poly)> SubdivideRow(int x0, int x1, int z, Vector3[] row, RasterizerSettings settings)
         {
             float cs = settings.CellSize;
             var bounds = settings.Bounds;
@@ -265,7 +271,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="ics">Inverse cell size</param>
         /// <param name="axis">Axis</param>
         /// <param name="axisOffset">Axis offset</param>
-        private static (bool, int, int) FindFootPrint(float min, float max, in BoundingBox b, float ics, Axis axis, int axisOffset)
+        internal static (bool, int, int) FindFootPrint(float min, float max, in BoundingBox b, float ics, Axis axis, int axisOffset)
         {
             float av = b.Minimum[(int)axis];
 
@@ -365,7 +371,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Adds debug division data to the last debug data instance
         /// </summary>
         /// <param name="data">Division data</param>
-        private static void AddDivisionData(RasterizerDivisionData data)
+        internal static void AddDivisionData(RasterizerDivisionData data)
         {
             if (!EnableDebug)
             {

@@ -563,15 +563,8 @@ namespace Engine.PathFinding.RecastNavigation
                 p.GetSegmentIndices(j, out int v0, out int v1);
                 if (v0 >= v1) continue;
 
-                Edge e = new()
-                {
-                    Vert = [v0, v1],
-                    Poly = [i, i],
-                    PolyEdge = [j, openPolyEdgeValue],
-                };
-
                 // Insert edge
-                edges.Add(e);
+                edges.Add(new([i, i], [v0, v1], [j, openPolyEdgeValue]));
                 nextEdge.Add(firstEdge[v0]);
                 firstEdge[v0] = edges.Count - 1;
             }
@@ -614,12 +607,7 @@ namespace Engine.PathFinding.RecastNavigation
                 if (!addOpenEdges || found) continue;
 
                 // Matching edge not found, it is an open edge, add it.
-                edges.Add(new()
-                {
-                    Vert = [v0, v1],
-                    Poly = [i, i],
-                    PolyEdge = [j, openPolyEdgeValue],
-                });
+                edges.Add(new([i, i], [v0, v1], [j, openPolyEdgeValue]));
 
                 // Insert edge
                 nextEdge.Add(firstEdge[v1]);

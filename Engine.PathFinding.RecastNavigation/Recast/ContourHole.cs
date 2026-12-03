@@ -25,21 +25,45 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             return 0;
         };
 
+        private Contour contour = null;
+        private int minX = -1;
+        private int minZ = -1;
+        private int leftmost = -1;
+
         /// <summary>
         /// Contour
         /// </summary>
-        public Contour Contour = null;
+        public readonly Contour Contour => contour;
         /// <summary>
         /// Min x
         /// </summary>
-        public int MinX = -1;
+        public readonly int MinX => minX;
         /// <summary>
         /// Min z
         /// </summary>
-        public int MinZ = -1;
+        public readonly int MinZ => minZ;
         /// <summary>
         /// Left most
         /// </summary>
-        public int Leftmost = -1;
+        public readonly int Leftmost => leftmost;
+
+        /// <summary>
+        /// Sets the hole contour
+        /// </summary>
+        /// <param name="contour">Hole contour</param>
+        public void SetContour(in Contour contour)
+        {
+            this.contour = contour;
+        }
+        /// <summary>
+        /// Sets the hole bounds
+        /// </summary>
+        /// <param name="minX">Minimum x-coordinate</param>
+        /// <param name="minZ">Minimum z-coordinate</param>
+        /// <param name="leftmost">Leftmost position</param>
+        public void SetHoleBounds()
+        {
+            Contour.FindLeftMostVertex(contour, out minX, out minZ, out leftmost);
+        }
     }
 }

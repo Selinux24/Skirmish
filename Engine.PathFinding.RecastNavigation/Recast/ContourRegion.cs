@@ -8,18 +8,39 @@ namespace Engine.PathFinding.RecastNavigation.Recast
     /// </summary>
     public class ContourRegion()
     {
+        private Contour outline = null;
+        private ContourHole[] holes = [];
+
         /// <summary>
         /// Contour outline
         /// </summary>
-        public Contour Outline = null;
+        public Contour Outline => outline;
         /// <summary>
         /// Hole list
         /// </summary>
-        public ContourHole[] Holes = [];
+        public ContourHole[] Holes => holes;
         /// <summary>
         /// Number of holes
         /// </summary>
-        public int NHoles = 0;
+        public int NHoles { get; set; }
+
+        /// <summary>
+        /// Sets the region outline
+        /// </summary>
+        /// <param name="outline">Outline</param>
+        public void SetOutline(in Contour outline)
+        {
+            this.outline = outline;
+        }
+        /// <summary>
+        /// Sets the region holes
+        /// </summary>
+        /// <param name="holes">Hole list</param>
+        public void SetHoles(ContourHole[] holes, int nHoles)
+        {
+            this.holes = holes;
+            NHoles = nHoles;
+        }
 
         /// <summary>
         /// Find potential diagonals
@@ -58,17 +79,17 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             // Merge holes into the outline one by one.
             for (int i = 0; i < NHoles; i++)
             {
-                ref var hole = ref Holes[i];
+                ref var hole = ref holes[i];
 
-                var (BestVertex, BestIndex) = FindBestVertex(hole, Outline, i);
+                var (BestVertex, BestIndex) = FindBestVertex(hole, outline, i);
 
                 if (BestIndex == -1)
                 {
-                    Game.Logger.WriteWarning(this, $"Failed to find merge points for {Outline} and {hole.Contour}.");
+                    Game.Logger.WriteWarning(this, $"Failed to find merge points for {outline} and {hole.Contour}.");
                 }
                 else
                 {
-                    Outline.Merge(BestIndex, hole.Contour, BestVertex);
+                    outline.Merge(BestIndex, hole.Contour, BestVertex);
                     hole.Contour.ClearVertices();
                 }
             }
@@ -80,15 +101,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         {
             for (int i = 0; i < NHoles; i++)
             {
-                ref var hole = ref Holes[i];
-
-                Contour.FindLeftMostVertex(hole.Contour, out var minx, out var minz, out var leftmost);
-                hole.MinX = minx;
-                hole.MinZ = minz;
-                hole.Leftmost = leftmost;
+                holes[i].SetHoleBounds();
             }
 
-            Array.Sort(Holes, ContourHole.Comparer);
+            Array.Sort(holes, ContourHole.Comparer);
         }
         /// <summary>
         /// Find best vertex
@@ -148,7 +164,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 bool intersect = outline.IntersectSegCountour(pt, corner, diags[i].Vert);
                 for (int k = i; k < NHoles && !intersect; k++)
                 {
-                    intersect |= Holes[k].Contour.IntersectSegCountour(pt, corner, -1);
+                    intersect |= holes[k].Contour.IntersectSegCountour(pt, corner, -1);
                 }
 
                 if (!intersect)

@@ -5,20 +5,25 @@ namespace Engine.PathFinding.RecastNavigation
     /// <summary>
     /// Chunky TriMesh Node
     /// </summary>
-    public struct ChunkyTriMeshNode
+    public readonly struct ChunkyTriMeshNode(int index, int count, Rect bounds)
     {
+        /// <summary>
+        /// Empty chunky tri mesh node
+        /// </summary>
+        public static readonly ChunkyTriMeshNode Empty = new(-1, 0, Rect.Empty);
+
         /// <summary>
         /// First index
         /// </summary>
-        public int Index;
+        public readonly int Index = index;
         /// <summary>
         /// Triangle count
         /// </summary>
-        public int Count;
+        public readonly int Count = count;
         /// <summary>
         /// Node Bounds
         /// </summary>
-        public Rect Bounds;
+        public readonly Rect Bounds = bounds;
 
         /// <summary>
         /// Gets the text representation of the instance
