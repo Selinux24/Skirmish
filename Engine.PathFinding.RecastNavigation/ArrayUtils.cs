@@ -32,7 +32,7 @@
         /// <param name="v">Item</param>
         /// <param name="arr">Array</param>
         /// <param name="an">Array size</param>
-        public static void PushFront<T>(T v, T[] arr, ref int an)
+        public static void PushFront<T>(in T v, T[] arr, ref int an)
         {
             an++;
             for (int i = an - 1; i > 0; --i)
@@ -48,7 +48,7 @@
         /// <param name="v">Item</param>
         /// <param name="arr">Array</param>
         /// <param name="an">Array size</param>
-        public static void PushBack<T>(T v, T[] arr, ref int an)
+        public static void PushBack<T>(in T v, T[] arr, ref int an)
         {
             arr[an] = v;
             an++;
@@ -74,7 +74,7 @@
         /// <param name="array">Array to reset</param>
         /// <param name="count">Number of items to reset in the array</param>
         /// <param name="value">Value to set</param>
-        public static void ResetArray<T>(T[] array, int count, T value)
+        public static void ResetArray<T>(T[] array, int count, in T value)
         {
             ResetArray(array, 0, count, value);
         }
@@ -86,7 +86,7 @@
         /// <param name="start">Start index</param>
         /// <param name="count">Number of items to reset in the array</param>
         /// <param name="value">Value to set</param>
-        public static void ResetArray<T>(T[] array, int start, int count, T value)
+        public static void ResetArray<T>(T[] array, int start, int count, in T value)
         {
             if (count <= 0)
             {
@@ -98,12 +98,12 @@
                 return;
             }
 
-            if (array.Length > start + count)
+            if (array.Length < start + count)
             {
                 return;
             }
 
-            for (int i = start; i < count; i++)
+            for (int i = start; i < start + count; i++)
             {
                 array[i] = value;
             }
