@@ -200,7 +200,9 @@ namespace Engine.PathFindingTests
             // Act - dispose (should not throw)
             graph.Dispose();
 
-            // Assert - should not throw, and internal state is cleaned up
+            // Assert - after dispose, agents should be cleared
+            var agents = graph.GetAgents();
+            Assert.IsEmpty(agents, "GetAgents should return empty array after Dispose");
             // Double Dispose should also be safe
             graph.Dispose();
         }
@@ -213,7 +215,10 @@ namespace Engine.PathFindingTests
 
             // Act & Assert - should not throw
             graph.Dispose();
-            graph.Dispose(); // double dispose should be safe
+            // double dispose should be safe
+            bool res = false;
+            try { graph.Dispose(); res = true; } catch { /* Ignore exceptions */ }
+            Assert.IsTrue(res, "Dispose should complete without throwing and double-dispose should be safe");
         }
 
         [TestMethod]
@@ -228,7 +233,9 @@ namespace Engine.PathFindingTests
 
             disposeMethod.Invoke(graph, [true]);
 
-            // Assert - no exception means success
+            // Assert - Dispose(true) completed without exception
+            var agentsAfter = graph.GetAgents();
+            Assert.IsEmpty(agentsAfter, "Dispose(true) should clear all agents");
             // Double call should also be safe
             disposeMethod.Invoke(graph, [true]);
         }
@@ -245,8 +252,8 @@ namespace Engine.PathFindingTests
 
             disposeMethod.Invoke(graph, [false]);
 
-            // Assert - no exception means success; managed resources should NOT be cleared
-            // (but we can't easily verify internal state without reflection)
+            // Assert - Dispose(false) completed without exception; no managed cleanup expected
+            // We can verify the method exists and was callable via reflection
         }
 
         [TestMethod]
@@ -265,7 +272,7 @@ namespace Engine.PathFindingTests
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
 
             // If we reach here without exception, the finalizer did not throw
-            // Note: GC may not collect the object in all environments, but no exception = pass
+            // Note: GC may not collect the object in all environments; reaching here = pass
         }
 
         [TestMethod]
@@ -283,6 +290,7 @@ namespace Engine.PathFindingTests
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
 
             // If we reach here without exception, the finalizer did not throw
+            // (GC may or may not collect the object; no exception = pass)
         }
 
         #endregion
@@ -1032,17 +1040,24 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod]
-        public void Graph_UpdateAt_Position_WithCallback_TriggerStates()
+        public async Task Graph_UpdateAt_Position_WithCallback_TriggerStates()
         {
             // Arrange - first create a tile
             var graph = CreateGraph();
-            var resetEvent = new ManualResetEvent(false);
+            var createResetEvent = new ManualResetEvent(false);
+            var updateResetEvent = new ManualResetEvent(false);
             var states = new List<GraphUpdateStates>();
             Vector3 position = new(0, 0, 0);
 
-            // Create tile first
-            graph.CreateAt(position);
-            Thread.Sleep(100);
+            // Create tile first — wait for async completion via callback
+            graph.CreateAt(position, state =>
+            {
+                if (state == GraphUpdateStates.Updated)
+                {
+                    createResetEvent.Set();
+                }
+            });
+            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
 
             // Act - update it
             graph.UpdateAt(position, state =>
@@ -1050,12 +1065,12 @@ namespace Engine.PathFindingTests
                 states.Add(state);
                 if (state == GraphUpdateStates.Updated)
                 {
-                    resetEvent.Set();
+                    updateResetEvent.Set();
                 }
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "UpdateAt callback should complete");
+            Assert.IsTrue(updateResetEvent.WaitOne(5000), "UpdateAt callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1064,16 +1079,24 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod]
-        public void Graph_UpdateAt_BoundingBox_WithCallback_TriggerStates()
+        public async Task Graph_UpdateAt_BoundingBox_WithCallback_TriggerStates()
         {
             // Arrange - first create tiles
             var graph = CreateGraph();
-            var resetEvent = new ManualResetEvent(false);
+            var createResetEvent = new ManualResetEvent(false);
+            var updateResetEvent = new ManualResetEvent(false);
             var states = new List<GraphUpdateStates>();
             var bounds = graph.Bounds;
 
-            graph.CreateAt(bounds);
-            Thread.Sleep(100);
+            // Create tiles — wait for async completion via callback
+            graph.CreateAt(bounds, state =>
+            {
+                if (state == GraphUpdateStates.Updated)
+                {
+                    createResetEvent.Set();
+                }
+            });
+            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
 
             // Act
             graph.UpdateAt(bounds, state =>
@@ -1081,12 +1104,12 @@ namespace Engine.PathFindingTests
                 states.Add(state);
                 if (state == GraphUpdateStates.Updated)
                 {
-                    resetEvent.Set();
+                    updateResetEvent.Set();
                 }
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "UpdateAt with bbox callback should complete");
+            Assert.IsTrue(updateResetEvent.WaitOne(5000), "UpdateAt with bbox callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1095,16 +1118,24 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod]
-        public void Graph_UpdateAt_MultiplePositions_WithCallback_TriggerStates()
+        public async Task Graph_UpdateAt_MultiplePositions_WithCallback_TriggerStates()
         {
             // Arrange - first create tiles at multiple positions
             var graph = CreateGraph();
-            var resetEvent = new ManualResetEvent(false);
+            var createResetEvent = new ManualResetEvent(false);
+            var updateResetEvent = new ManualResetEvent(false);
             var states = new List<GraphUpdateStates>();
             Vector3[] positions = [new(-5, 0, -5), new(5, 0, 5)];
 
-            graph.CreateAt(positions);
-            Thread.Sleep(100);
+            // Create tiles — wait for async completion via callback
+            graph.CreateAt(positions, state =>
+            {
+                if (state == GraphUpdateStates.Updated)
+                {
+                    createResetEvent.Set();
+                }
+            });
+            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
 
             // Act
             graph.UpdateAt(positions, state =>
@@ -1112,12 +1143,12 @@ namespace Engine.PathFindingTests
                 states.Add(state);
                 if (state == GraphUpdateStates.Updated)
                 {
-                    resetEvent.Set();
+                    updateResetEvent.Set();
                 }
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "UpdateAt with multiple positions should complete");
+            Assert.IsTrue(updateResetEvent.WaitOne(5000), "UpdateAt with multiple positions should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1126,16 +1157,24 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod]
-        public void Graph_RemoveAt_Position_WithCallback_TriggerStates()
+        public async Task Graph_RemoveAt_Position_WithCallback_TriggerStates()
         {
             // Arrange - first create a tile
             var graph = CreateGraph();
-            var resetEvent = new ManualResetEvent(false);
+            var createResetEvent = new ManualResetEvent(false);
+            var removeResetEvent = new ManualResetEvent(false);
             var states = new List<GraphUpdateStates>();
             Vector3 position = new(0, 0, 0);
 
-            graph.CreateAt(position);
-            Thread.Sleep(100);
+            // Create tile — wait for async completion via callback
+            graph.CreateAt(position, state =>
+            {
+                if (state == GraphUpdateStates.Updated)
+                {
+                    createResetEvent.Set();
+                }
+            });
+            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
 
             // Act
             graph.RemoveAt(position, state =>
@@ -1143,12 +1182,12 @@ namespace Engine.PathFindingTests
                 states.Add(state);
                 if (state == GraphUpdateStates.Updated)
                 {
-                    resetEvent.Set();
+                    removeResetEvent.Set();
                 }
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "RemoveAt callback should complete");
+            Assert.IsTrue(removeResetEvent.WaitOne(5000), "RemoveAt callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1157,16 +1196,24 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod]
-        public void Graph_RemoveAt_BoundingBox_WithCallback_TriggerStates()
+        public async Task Graph_RemoveAt_BoundingBox_WithCallback_TriggerStates()
         {
             // Arrange - first create tiles via bbox
             var graph = CreateGraph();
-            var resetEvent = new ManualResetEvent(false);
+            var createResetEvent = new ManualResetEvent(false);
+            var removeResetEvent = new ManualResetEvent(false);
             var states = new List<GraphUpdateStates>();
             var bounds = graph.Bounds;
 
-            graph.CreateAt(bounds);
-            Thread.Sleep(100);
+            // Create tiles — wait for async completion via callback
+            graph.CreateAt(bounds, state =>
+            {
+                if (state == GraphUpdateStates.Updated)
+                {
+                    createResetEvent.Set();
+                }
+            });
+            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
 
             // Act
             graph.RemoveAt(bounds, state =>
@@ -1174,12 +1221,12 @@ namespace Engine.PathFindingTests
                 states.Add(state);
                 if (state == GraphUpdateStates.Updated)
                 {
-                    resetEvent.Set();
+                    removeResetEvent.Set();
                 }
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "RemoveAt with bbox callback should complete");
+            Assert.IsTrue(removeResetEvent.WaitOne(5000), "RemoveAt with bbox callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1188,16 +1235,24 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod]
-        public void Graph_RemoveAt_MultiplePositions_WithCallback_TriggerStates()
+        public async Task Graph_RemoveAt_MultiplePositions_WithCallback_TriggerStates()
         {
             // Arrange - first create tiles at multiple positions
             var graph = CreateGraph();
-            var resetEvent = new ManualResetEvent(false);
+            var createResetEvent = new ManualResetEvent(false);
+            var removeResetEvent = new ManualResetEvent(false);
             var states = new List<GraphUpdateStates>();
             Vector3[] positions = [new(-5, 0, -5), new(5, 0, 5)];
 
-            graph.CreateAt(positions);
-            Thread.Sleep(100);
+            // Create tiles — wait for async completion via callback
+            graph.CreateAt(positions, state =>
+            {
+                if (state == GraphUpdateStates.Updated)
+                {
+                    createResetEvent.Set();
+                }
+            });
+            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
 
             // Act
             graph.RemoveAt(positions, state =>
@@ -1205,12 +1260,12 @@ namespace Engine.PathFindingTests
                 states.Add(state);
                 if (state == GraphUpdateStates.Updated)
                 {
-                    resetEvent.Set();
+                    removeResetEvent.Set();
                 }
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "RemoveAt with multiple positions should complete");
+            Assert.IsTrue(removeResetEvent.WaitOne(5000), "RemoveAt with multiple positions should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1367,17 +1422,32 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
 
             // Act
-            graph.UpdateObstacles(state =>
+            bool res = false;
+            try
             {
-                states.Add(state);
-                if (state == GraphUpdateStates.Updated)
+                graph.UpdateObstacles(state =>
                 {
-                    resetEvent.Set();
-                }
-            });
+                    states.Add(state);
+                    if (state == GraphUpdateStates.Updated)
+                    {
+                        resetEvent.Set();
+                    }
+                });
 
-            // Assert - UpdateObstacles may or may not trigger callback depending on TileCache state
-            // Just verify it does not throw
+                // Wait for any async callback to complete
+                resetEvent.WaitOne(3000);
+
+                res = true;
+            }
+            catch { /* Ignore exceptions */ }
+
+            // Assert - UpdateObstacles with TileCache should not throw; states may contain Updating/Updated if callback fired
+            Assert.IsTrue(res, "UpdateObstacles with TileCache should not throw");
+
+            if (states.Count > 0)
+            {
+                Assert.AreEqual(GraphUpdateStates.Updating, states[0], "First state should be Updating when callback fires");
+            }
         }
 
         [TestMethod]
@@ -1452,20 +1522,23 @@ namespace Engine.PathFindingTests
             var graph = CreateGraph();
             var extremeAgent = new GraphAgentType() { Name = "ExtremeAgent", Radius = 100f, Height = 0.001f };
 
-            // Act & Assert - should not throw even with extreme agent dimensions
+            // Act - attempt pathfinding with extreme agent dimensions
             Exception ex = null;
+            IReadOnlyList<Vector3> path = null;
             try
             {
                 Vector3 from = new(0, 0, 0);
                 Vector3 to = new(5, 0, 5);
-                var path = graph.FindPath(extremeAgent, in from, in to);
+                path = graph.FindPath(extremeAgent, in from, in to);
             }
             catch (Exception e)
             {
                 ex = e;
             }
 
+            // Assert - no exception thrown; path may be empty or partial due to extreme agent size
             Assert.IsNull(ex, "FindPath with extreme agent dimensions should not throw");
+            Assert.IsNotNull(path, "FindPath should return a result (possibly empty) for extreme agent dimensions");
         }
 
         [TestMethod]
@@ -1487,22 +1560,23 @@ namespace Engine.PathFindingTests
                 FilterWalkableLowHeightSpans = false
             };
 
-            // Act & Assert - should not throw when creating graph with extreme settings
+            // Act - attempt to build graph with extreme BuildSettings values
             Exception ex = null;
+            Graph g = null;
             try
             {
                 var input = new InputGeometry(() => _planeTriangles);
                 var pfDesc = new PathFinderDescription(settings, input, [_agentDefault]);
-                var g = pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
-                g?.Dispose();
+                g = pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
             }
             catch (Exception e)
             {
                 ex = e;
             }
 
-            // Note: This test documents the behavior - extreme settings may or may not build successfully
-            // The important thing is that it doesn't crash unexpectedly
+            // Assert - graph builds without throwing; dispose after assertion
+            Assert.IsNull(ex, "Graph should build without throwing even with extreme BuildSettings values");
+            g?.Dispose();
         }
 
         [TestMethod]
@@ -1527,17 +1601,18 @@ namespace Engine.PathFindingTests
             float tileEdgeX = 64f * graph.Settings.TileCellSize;
             Vector3 position = new(tileEdgeX, 0, 0);
 
-            // Act & Assert - should not throw at tile boundary (result may be true or false depending on mesh)
+            // Act - check walkability at the exact tile boundary
             Exception ex = null;
             try
             {
-                bool result = graph.IsWalkable(_agentDefault, in position, 1.0f);
+                _ = graph.IsWalkable(_agentDefault, in position, 1.0f);
             }
             catch (Exception e)
             {
                 ex = e;
             }
 
+            // Assert - no exception thrown; result is a valid boolean
             Assert.IsNull(ex, "IsWalkable at tile edge should not throw");
         }
 
@@ -1579,22 +1654,25 @@ namespace Engine.PathFindingTests
             var graph = CreateGraph();
             Vector3 position = new(0, 0, 0);
 
-            // Act & Assert - callback that throws should not propagate exception
+            // Act - CreateAt with a callback that throws; use a reset event to wait for async completion
             Exception ex = null;
+            var resetEvent = new ManualResetEvent(false);
             try
             {
                 graph.CreateAt(position, state =>
                 {
                     throw new InvalidOperationException("Test exception from callback");
                 });
+                // Wait briefly for any async work; if the callback exception propagates it will be caught
+                resetEvent.WaitOne(2000);
             }
             catch (Exception e)
             {
                 ex = e;
             }
 
-            // The Task.Run wraps the callback, so exception may or may not propagate
-            // depending on whether it's caught by the task scheduler
+            // Assert - no exception propagated to the caller; Task.Run swallows callback exceptions
+            Assert.IsNull(ex, "CreateAt should swallow callback exceptions and not propagate them to the caller");
         }
 
         [TestMethod]
