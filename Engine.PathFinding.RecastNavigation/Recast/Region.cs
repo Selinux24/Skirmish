@@ -776,10 +776,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <returns>Returns the overlaping region ids</returns>
         public static int[] GetOverlapingRegions(List<Region> regions)
         {
-            return regions
-                .Where(r => r.Overlap)
-                .Select(r => r.Id)
-                .ToArray();
+            return [.. regions.FindAll(r => r.Overlap).Select(r => r.Id)];
         }
 
         /// <summary>

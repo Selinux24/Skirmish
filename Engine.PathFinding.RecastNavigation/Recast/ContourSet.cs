@@ -104,7 +104,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 }
 
                 // Store region->contour remap info.
-                cset.AddContour(Reg, Area, RawVerts, cont, maxContours, borderSize);
+                cset.AddContour(Reg, Area, RawVerts, cont, borderSize);
             }
 
             // Merge holes if needed.
@@ -545,19 +545,17 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="area">Area type</param>
         /// <param name="rawVerts">Raw vertices</param>
         /// <param name="verts">Contour vertices</param>
-        /// <param name="maxContours">Maximum number of contours</param>
         /// <param name="borderSize">Border size</param>
-        public void AddContour(int reg, AreaTypes area, ContourVertex[] rawVerts, ContourVertex[] verts, int maxContours, int borderSize)
+        public void AddContour(int reg, AreaTypes area, ContourVertex[] rawVerts, ContourVertex[] verts, int borderSize)
         {
-            if (nConts >= maxContours)
+            // Grow based on the actual capacity, not the (obsolete) maxContours argument,
+            // which would cause a reallocation on every call once the cap is exceeded.
+            if (nConts >= conts.Length)
             {
                 // Allocate more contours.
                 // This happens when a region has holes.
-                Contour[] newConts = new Contour[maxContours * 2];
-                for (int j = 0; j < nConts; ++j)
-                {
-                    newConts[j] = conts[j];
-                }
+                Contour[] newConts = new Contour[conts.Length * 2];
+                Array.Copy(conts, newConts, nConts);
                 conts = newConts;
             }
 

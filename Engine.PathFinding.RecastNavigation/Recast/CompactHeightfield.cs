@@ -1251,12 +1251,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 head++;
                 if (head >= RETRACT_SIZE)
                 {
+                    // Drop the already processed items and restart from the head,
+                    // keeping any pending items (upstream does a memmove + resize here).
                     head = 0;
-                    if (queue.Count > RETRACT_SIZE)
-                    {
-                        queue.RemoveRange(0, RETRACT_SIZE);
-                    }
-                    queue.Clear();
+                    queue.RemoveRange(0, RETRACT_SIZE);
                 }
 
                 var cs = Spans[c.I];
@@ -1442,7 +1440,13 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 float u = k / (float)nn;
                 var pos = vj + vd * u;
                 var (hx, hy) = HeightPatch.PointToPatch(pos, cs);
-                pos.Y = hp.CalculateHeight(hx, hy, pos.Y, ch, heightSearchRadius) * ch;
+                int h = hp.CalculateHeight(hx, hy, pos.Y, ch, heightSearchRadius);
+                // Keep the polygon interpolated height when the patch has no valid height here.
+                // Scaling the RC_UNSET_HEIGHT sentinel would place the vertex far above the scene.
+                if (h != HeightPatch.RC_UNSET_HEIGHT)
+                {
+                    pos.Y = h * ch;
+                }
 
                 edge[k] = pos;
             }
@@ -1591,6 +1595,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     continue;
                 }
 
+                // Skip samples with no valid height. Their Y holds the RC_UNSET_HEIGHT sentinel,
+                // which scaled by the cell height becomes an enormous world height and would
+                // always be selected as the "sample with most error", adding spikes to the mesh.
+                if (s.Y == HeightPatch.RC_UNSET_HEIGHT)
+                {
+                    continue;
+                }
+
                 float jitX = Utils.GetJitterX(i);
                 float jitY = Utils.GetJitterY(i);
 
@@ -1695,7 +1707,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 // getHeightData seeds are given in coordinates with borders
                 stack.Push(new(hdItem.X + BorderSize, hdItem.Y + BorderSize, hdItem.I));
 
-                hp.InitializeData(SPAN_MAX_HEIGHT);
+                // Upstream fills the remaining patch data with 0xff bytes over unsigned shorts,
+                // i.e. RC_UNSET_HEIGHT. Filling it with SPAN_MAX_HEIGHT (0xff = 255) would mark
+                // every cell as a valid height of 255 cells, placing detail samples far above the
+                // scene and disabling the height data BFS (all cells would look "already set").
+                hp.InitializeData(HeightPatch.RC_UNSET_HEIGHT);
                 hp.SetHeight(hdItem, Spans[hdItem.I].Y);
             }
 
@@ -2565,7 +2581,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// </summary>
         private int[] TestConn(int x, int y, int i, int id1, int id2, int[] arr)
         {
-            int[] res = [.. arr];
+            // Mutate the distance field in place. Copying the whole array on every
+            // call made CalculateDistanceField allocate O(4 * SpanCount^2) ints
+            // (GBs for large grids) and trigger thousands of GC collections.
+            int[] res = arr;
 
             var s = Spans[i];
             if (!s.GetCon(id1, out int con1))
