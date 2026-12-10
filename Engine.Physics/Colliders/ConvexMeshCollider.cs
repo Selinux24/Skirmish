@@ -76,18 +76,18 @@ namespace Engine.Physics.Colliders
         }
 
         /// <inheritdoc/>
-        public override Vector3 Support(Vector3 dir)
+        public override Vector3 Support(in Vector3 dir)
         {
             //find support in model space
-            dir = Vector3.TransformNormal(dir, RotationScaleInverse);
+            var dirToModel = DirToModel(dir, RotationScaleInverse);
 
             Vector3 furthest_point = vertices[0];
-            float max_dot = Vector3.Dot(furthest_point, dir);
+            float max_dot = Vector3.Dot(furthest_point, dirToModel);
 
             for (int i = 1; i < vertices.Length; i++)
             {
                 Vector3 v = vertices[i];
-                float d = Vector3.Dot(v, dir);
+                float d = Vector3.Dot(v, dirToModel);
                 if (d > max_dot)
                 {
                     max_dot = d;
@@ -96,7 +96,7 @@ namespace Engine.Physics.Colliders
             }
 
             //convert support to world space
-            return Vector3.TransformNormal(furthest_point, RotationScale) + Position;
+            return PointToWorld(furthest_point, RotationScale, Position);
         }
     }
 }

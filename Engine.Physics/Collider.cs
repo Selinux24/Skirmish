@@ -24,6 +24,34 @@ namespace Engine.Physics
         /// Untransformed oriented bounding box
         /// </summary>
         protected OrientedBoundingBox orientedBoundingBox;
+        /// <summary>
+        /// Cached rotation matrix from the attached rigid body
+        /// </summary>
+        private Matrix4x4 cachedRotationScale = Matrix4x4.Identity;
+        /// <summary>
+        /// Cached transpose of the rotation matrix (inverse of a pure rotation)
+        /// </summary>
+        private Matrix4x4 cachedRotationScaleInverse = Matrix4x4.Identity;
+        /// <summary>
+        /// Rigid body rotation that generated the cache
+        /// </summary>
+        private Quaternion cachedRotation = Quaternion.Identity;
+
+        /// <summary>
+        /// Refreshes the rotation matrix cache when the rigid body rotation has changed
+        /// </summary>
+        private void RefreshRotationCache()
+        {
+            var rotation = RigidBody.Rotation;
+            if (cachedRotation == rotation)
+            {
+                return;
+            }
+
+            cachedRotation = rotation;
+            cachedRotationScale = Matrix4x4.RotationQuaternion(rotation);
+            cachedRotationScaleInverse = Matrix4x4.Transpose(cachedRotationScale);
+        }
 
         /// <inheritdoc/>
         public Vector3 Position
@@ -43,12 +71,15 @@ namespace Engine.Physics
         {
             get
             {
-                if (!HasTransform)
+                if (RigidBody == null)
                 {
                     return Matrix4x4.Identity;
                 }
 
-                return Matrix4x4.RotationQuaternion(RigidBody.Rotation);
+                // An identity transform implies an identity rotation, so using the rotation
+                // directly is equivalent to the previous HasTransform check
+                RefreshRotationCache();
+                return cachedRotationScale;
             }
         }
         /// <inheritdoc/>
@@ -56,12 +87,14 @@ namespace Engine.Physics
         {
             get
             {
-                if (!HasTransform)
+                if (RigidBody == null)
                 {
                     return Matrix4x4.Identity;
                 }
 
-                return Matrix4x4.Invert(RotationScale);
+                // RotationScale is a pure rotation matrix (orthonormal), so its inverse is its transpose
+                RefreshRotationCache();
+                return cachedRotationScaleInverse;
             }
         }
         /// <inheritdoc/>
@@ -138,6 +171,28 @@ namespace Engine.Physics
 
         }
 
+        /// <summary>
+        /// Transforms a direction from world space to model space, skipping the transform when the matrix is identity
+        /// </summary>
+        /// <param name="dir">Direction to transform</param>
+        /// <param name="rotationScaleInverse">Inverse rotation matrix</param>
+        /// <remarks>TransformNormal(v, identity) returns v exactly, so skipping it is bit-equivalent</remarks>
+        protected static Vector3 DirToModel(Vector3 dir, in Matrix4x4 rotationScaleInverse)
+        {
+            return rotationScaleInverse.IsIdentity ? dir : Vector3.TransformNormal(dir, rotationScaleInverse);
+        }
+        /// <summary>
+        /// Transforms a point from model space to world space, skipping the transform when the matrix is identity
+        /// </summary>
+        /// <param name="point">Point to transform</param>
+        /// <param name="rotationScale">Rotation matrix</param>
+        /// <param name="position">World position of the collider</param>
+        /// <remarks>TransformNormal(v, identity) returns v exactly, so skipping it is bit-equivalent</remarks>
+        protected static Vector3 PointToWorld(Vector3 point, in Matrix4x4 rotationScale, Vector3 position)
+        {
+            return rotationScale.IsIdentity ? point + position : Vector3.TransformNormal(point, rotationScale) + position;
+        }
+
         /// <inheritdoc/>
         public void Attach(IRigidBody body)
         {
@@ -157,6 +212,6 @@ namespace Engine.Physics
                 0.3333f * (squares.X + squares.Y));
         }
         /// <inheritdoc/>
-        public abstract Vector3 Support(Vector3 dir);
+        public abstract Vector3 Support(in Vector3 dir);
     }
 }

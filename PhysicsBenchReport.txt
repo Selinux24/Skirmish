@@ -1,0 +1,9 @@
+Physics Bench performance report
+Run time: 1,00 s | Frames: 25 | Status samples: 1
+Average FPS (frame count): 24,89
+Per-frame phase timings (milliseconds):
+FrameInput: avg 0,32 ms | min 0,32 ms | max 0,32 ms | samples 1
+FrameSceneUpdate: avg 13,08 ms | min 13,08 ms | max 13,08 ms | samples 1
+FrameSceneDraw: avg 0,56 ms | min 0,56 ms | max 0,56 ms | samples 1
+FramePresent: avg 2,59 ms | min 2,59 ms | max 2,59 ms | samples 1
+TOTAL: avg 16,98 ms | min 16,98 ms | max 16,98 ms | samples 1

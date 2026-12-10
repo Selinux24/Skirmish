@@ -1,7 +1,7 @@
+using Engine.Mathematics;
+
 namespace Engine.Physics
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Collider interface
     /// </summary>
@@ -55,6 +55,6 @@ namespace Engine.Physics
         /// Gets the support vector of the specified direction
         /// </summary>
         /// <param name="dir">Direction</param>
-        Vector3 Support(Vector3 dir);
+        Vector3 Support(in Vector3 dir);
     }
 }

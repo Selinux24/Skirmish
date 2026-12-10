@@ -78,15 +78,15 @@ namespace Engine.Physics.Colliders
         }
 
         /// <inheritdoc/>
-        public override Vector3 Support(Vector3 dir)
+        public override Vector3 Support(in Vector3 dir)
         {
-            dir = Vector3.TransformNormal(dir, RotationScaleInverse); //find support in model space
+            var dirToModel = DirToModel(dir, RotationScaleInverse); //find support in model space
 
-            var dir_xz = new Vector3(dir.X, 0, dir.Z);
+            var dir_xz = new Vector3(dirToModel.X, 0, dirToModel.Z);
             var result = Vector3.Normalize(dir_xz) * Radius;
-            result.Y = dir.Y > 0 ? CapHeight : BaseHeight;
+            result.Y = dirToModel.Y > 0 ? CapHeight : BaseHeight;
 
-            return Vector3.TransformNormal(result, RotationScale) + Position; //convert support to world space
+            return PointToWorld(result, RotationScale, Position); //convert support to world space
         }
     }
 }

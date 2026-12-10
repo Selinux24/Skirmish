@@ -51,11 +51,11 @@ namespace Engine.Physics
 
             if (GJKSolver.GJK(primitive1, primitive2, out var simplex))
             {
-                var (face, dist) = EPASolver.EPA(simplex, primitive1, primitive2);
+                var (face, dist) = EPASolver.EPA(in simplex, primitive1, primitive2);
                 var normal = face.Normal;
                 var penetration = dist;
                 var mtv = normal * penetration;
-                var position = ComputeContactPoint(face, mtv);
+                var position = ComputeContactPoint(in face, in mtv);
 
                 data.AddContact(primitive1.RigidBody, primitive2.RigidBody, in position, in normal, penetration);
 
@@ -74,7 +74,7 @@ namespace Engine.Physics
         /// Taken from Jacob Tyndall's lattice3d engine
         /// <see cref="https://bitbucket.org/Hacktank/lattice3d/src/adfb28ffe5b51dbd1a173cbd43c6e387f1b4c12d/Lattice3D/src/physics/contact_generator/GJKEPAGenerator.cpp?at=master"/>
         /// </remarks>
-        private static Vector3 ComputeContactPoint(EPAFace face, Vector3 mtv)
+        private static Vector3 ComputeContactPoint(in EPAFace face, in Vector3 mtv)
         {
             // Calculates barycentric coordinates using minimum translation vector as reference point
             var bc = Triangle.CalculateBarycenter(face.A.Point, face.B.Point, face.C.Point, mtv);

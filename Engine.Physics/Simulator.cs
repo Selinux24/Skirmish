@@ -1,12 +1,11 @@
 ﻿using Engine.Collections.Generic;
+using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Engine.Physics
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Simulator
     /// </summary>
@@ -48,6 +47,10 @@ namespace Engine.Physics
         /// Broad phase contact pair list
         /// </summary>
         private readonly List<ContactPair> contactPairs = [];
+        /// <summary>
+        /// Pair index map for O(1) dedup lookups (preserves list order)
+        /// </summary>
+        private readonly Dictionary<ContactPair, int> pairIndex = [];
 
         /// <summary>
         /// Simulation velocity
@@ -126,14 +129,14 @@ namespace Engine.Physics
         private void UpdateForceGenerators(float time)
         {
             //Update local force generators
-            localForceGenerators.ForEach(f => f.UpdateForce(time));
+            foreach (var f in localForceGenerators) f.UpdateForce(time);
 
             //Update global force generators
-            globalForceGenerators.ForEach(f =>
+            foreach (var f in globalForceGenerators)
             {
                 f.UpdateForce(time);
-                physicsObjects.ForEach(o => f.ApplyForce(o.RigidBody));
-            });
+                foreach (var o in physicsObjects) f.ApplyForce(o.RigidBody);
+            }
         }
         /// <summary>
         /// Integrate bodies
@@ -142,7 +145,7 @@ namespace Engine.Physics
         private void IntegrateBodies(float time)
         {
             //Integrate forces
-            physicsObjects.ForEach(o =>
+            foreach (var o in physicsObjects)
             {
                 if (o.RigidBody?.IsAwake == true)
                 {
@@ -150,7 +153,7 @@ namespace Engine.Physics
                 }
 
                 o.Update();
-            });
+            }
         }
         /// <summary>
         /// Updates the contact generators
@@ -175,10 +178,11 @@ namespace Engine.Physics
         {
             // Populate OcTree
             octree.Clear();
-            physicsObjects.ForEach(p => octree.Insert(p.GetBroadPhaseBounds(), p));
+            foreach (var p in physicsObjects) octree.Insert(p.GetBroadPhaseBounds(), p);
 
             // Clear contact pairs
             contactPairs.Clear();
+            pairIndex.Clear();
 
             // Test physics bodies contacts
             foreach (var obj1 in physicsObjects)
@@ -235,18 +239,17 @@ namespace Engine.Physics
         private void AddPair(IPhysicsObject obj1, IPhysicsObject obj2)
         {
             var contactPair = new ContactPair { Obj1 = obj1, Obj2 = obj2 };
+            var reversedPair = new ContactPair { Obj1 = obj2, Obj2 = obj1 };
 
-            if (contactPairs.Contains(contactPair))
+            if (pairIndex.ContainsKey(contactPair) || pairIndex.ContainsKey(reversedPair))
             {
                 return;
             }
 
-            if (contactPairs.Contains(new ContactPair { Obj1 = obj2, Obj2 = obj1 }))
-            {
-                return;
-            }
-
+            int index = contactPairs.Count;
             contactPairs.Add(contactPair);
+            pairIndex[contactPair] = index;
+            pairIndex[reversedPair] = index;
         }
         /// <summary>
         /// Detect contacts between potential contact pairs
@@ -258,13 +261,16 @@ namespace Engine.Physics
                 return;
             }
 
-            contactPairs.ForEach(EvaluateContactPair);
+            foreach (var contactPair in contactPairs)
+            {
+                EvaluateContactPair(in contactPair);
+            }
         }
         /// <summary>
         /// Evaluates the contact pair collision
         /// </summary>
         /// <param name="contactPair">Contact pair</param>
-        private void EvaluateContactPair(ContactPair contactPair)
+        private void EvaluateContactPair(in ContactPair contactPair)
         {
             var colliders1 = contactPair.Obj1.GetBroadPhaseColliders(contactPair.Obj2);
             if (colliders1.Length == 0)

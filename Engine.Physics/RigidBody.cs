@@ -25,6 +25,34 @@ namespace Engine.Physics
         /// </summary>
         private float motionAcum = 0f;
         /// <summary>
+        /// Cached integration time and damping factors from the previous Integrate call
+        /// </summary>
+        private float cachedIntegrateTime = float.NaN;
+        /// <summary>
+        /// Last linear damping factor used in the previous Integrate call. Cached to avoid repeated pow() calls when the integration time is the same.
+        /// </summary>
+        private float lastLinearDampingUsed = 0f;
+        /// <summary>
+        /// Last angular damping factor used in the previous Integrate call. Cached to avoid repeated pow() calls when the integration time is the same.
+        /// </summary>
+        private float lastAngularDampingUsed = 0f;
+        /// <summary>
+        /// Cached linear damping factor (linearDamping^time) reused when the integration time matches
+        /// </summary>
+        private float cachedLinearDampingOnTime = 0f;
+        /// <summary>
+        /// Cached angular damping factor (angularDamping^time) reused when the integration time matches
+        /// </summary>
+        private float cachedAngularDampingOnTime = 0f;
+        /// <summary>
+        /// Cached sleep bias factor (0.5^time) reused when the integration time matches
+        /// </summary>
+        private float cachedSleepBias = 0f;
+        /// <summary>
+        /// True when cachedSleepBias was computed for the current cachedIntegrateTime
+        /// </summary>
+        private bool cachedSleepBiasValid = false;
+        /// <summary>
         /// Force
         /// </summary>
         private Vector3 forceAccum = Vector3.Zero;
@@ -90,7 +118,7 @@ namespace Engine.Physics
         }
 
         /// <inheritdoc/>
-        public void SetInitialState(Matrix4x4 transform)
+        public void SetInitialState(in Matrix4x4 transform)
         {
             if (!transform.Decompose(out var scale, out var rotation, out var translation) || !Vector3.NearEqual(Vector3.One, scale, Constants.ZeroTolerance))
             {
@@ -100,7 +128,7 @@ namespace Engine.Physics
             SetInitialState(translation, rotation);
         }
         /// <inheritdoc/>
-        public void SetInitialState(Vector3 position, Quaternion rotation)
+        public void SetInitialState(in Vector3 position, in Quaternion rotation)
         {
             Position = position;
             Rotation = Quaternion.Normalize(rotation);
@@ -123,7 +151,7 @@ namespace Engine.Physics
         }
 
         /// <inheritdoc/>
-        public void SetState(Matrix4x4 transform)
+        public void SetState(in Matrix4x4 transform)
         {
             if (!transform.Decompose(out var scale, out var rotation, out var translation) || !Vector3.NearEqual(Vector3.One, scale, Constants.ZeroTolerance))
             {
@@ -133,7 +161,7 @@ namespace Engine.Physics
             SetState(translation, rotation);
         }
         /// <inheritdoc/>
-        public void SetState(Vector3 position, Quaternion rotation)
+        public void SetState(in Vector3 position, in Quaternion rotation)
         {
             Position = position;
             Rotation = Quaternion.Normalize(rotation);
@@ -261,9 +289,28 @@ namespace Engine.Physics
                 return;
             }
 
-            // Get the bounce coefficients for this time interval
-            float linearDampingOnTime = MathF.Pow(linearDamping, time);
-            float angularDampingOnTime = MathF.Pow(angularDamping, time);
+            // Get the bounce coefficients for this time interval: reuse cached values when
+            // time and damping match the previous call (frame substeps repeat the same time)
+            float linearDampingOnTime;
+            float angularDampingOnTime;
+
+            if (time == cachedIntegrateTime &&
+                linearDamping == lastLinearDampingUsed &&
+                angularDamping == lastAngularDampingUsed)
+            {
+                linearDampingOnTime = cachedLinearDampingOnTime;
+                angularDampingOnTime = cachedAngularDampingOnTime;
+            }
+            else
+            {
+                linearDampingOnTime = MathF.Pow(linearDamping, time);
+                angularDampingOnTime = MathF.Pow(angularDamping, time);
+                cachedIntegrateTime = time;
+                lastLinearDampingUsed = linearDamping;
+                lastAngularDampingUsed = angularDamping;
+                cachedLinearDampingOnTime = linearDampingOnTime;
+                cachedAngularDampingOnTime = angularDampingOnTime;
+            }
 
             // Calculate the linear acceleration from the forces
             LastFrameAcceleration = Acceleration;
@@ -317,7 +364,20 @@ namespace Engine.Physics
 
             // Calculate current kinetic energy
             float currentMotion = Vector3.Dot(LinearVelocity, LinearVelocity) + Vector3.Dot(AngularVelocity, AngularVelocity);
-            float bias = MathF.Pow(0.5f, time);
+
+            // Reuse cached sleep bias factor when integration time matches previous call
+            float bias;
+            if (cachedSleepBiasValid && time == cachedIntegrateTime)
+            {
+                bias = cachedSleepBias;
+            }
+            else
+            {
+                bias = MathF.Pow(0.5f, time);
+                cachedIntegrateTime = time; // keep cache consistent with damping block
+                cachedSleepBias = bias;
+                cachedSleepBiasValid = true;
+            }
 
             motionAcum = bias * motionAcum + (1f - bias) * currentMotion;
 
@@ -346,7 +406,7 @@ namespace Engine.Physics
         }
 
         /// <inheritdoc/>
-        public void AddForce(Vector3 force)
+        public void AddForce(in Vector3 force)
         {
             if (!HasFiniteMass())
             {
@@ -363,7 +423,7 @@ namespace Engine.Physics
             SetAwakeState(true);
         }
         /// <inheritdoc/>
-        public void AddTorque(Vector3 torque)
+        public void AddTorque(in Vector3 torque)
         {
             if (!HasFiniteMass())
             {
@@ -380,7 +440,7 @@ namespace Engine.Physics
             SetAwakeState(true);
         }
         /// <inheritdoc/>
-        public void AddForceAtPoint(Vector3 force, Vector3 point)
+        public void AddForceAtPoint(in Vector3 force, in Vector3 point)
         {
             if (!HasFiniteMass())
             {
@@ -401,7 +461,7 @@ namespace Engine.Physics
             SetAwakeState(true);
         }
         /// <inheritdoc/>
-        public void AddForceAtBodyPoint(Vector3 force, Vector3 point)
+        public void AddForceAtBodyPoint(in Vector3 force, in Vector3 point)
         {
             if (!HasFiniteMass())
             {
@@ -429,7 +489,7 @@ namespace Engine.Physics
         }
 
         /// <inheritdoc/>
-        public void AddLinearVelocity(Vector3 linearVelocityChange)
+        public void AddLinearVelocity(in Vector3 linearVelocityChange)
         {
             if (!HasFiniteMass())
             {
@@ -444,7 +504,7 @@ namespace Engine.Physics
             LinearVelocity += linearVelocityChange;
         }
         /// <inheritdoc/>
-        public void AddAngularVelocity(Vector3 angularVelocityChange)
+        public void AddAngularVelocity(in Vector3 angularVelocityChange)
         {
             if (!HasFiniteMass())
             {
@@ -459,7 +519,7 @@ namespace Engine.Physics
             AngularVelocity += angularVelocityChange;
         }
         /// <inheritdoc/>
-        public void AddPosition(Vector3 positionChange)
+        public void AddPosition(in Vector3 positionChange)
         {
             if (!HasFiniteMass())
             {
@@ -474,7 +534,7 @@ namespace Engine.Physics
             Position += positionChange;
         }
         /// <inheritdoc/>
-        public void AddOrientation(Quaternion orientationChange)
+        public void AddOrientation(in Quaternion orientationChange)
         {
             if (!HasFiniteMass())
             {
@@ -490,68 +550,24 @@ namespace Engine.Physics
         }
 
         /// <inheritdoc/>
-        public Vector3 GetPointInLocalSpace(Vector3 point)
+        public Vector3 GetPointInLocalSpace(in Vector3 point)
         {
             return Vector3.TransformCoordinate(point, Matrix4x4.Invert(Transform));
         }
         /// <inheritdoc/>
-        public Vector3 GetPointInWorldSpace(Vector3 point)
+        public Vector3 GetPointInWorldSpace(in Vector3 point)
         {
             return Vector3.TransformCoordinate(point, Transform);
         }
         /// <inheritdoc/>
-        public Vector3 GetDirectionInLocalSpace(Vector3 direction)
+        public Vector3 GetDirectionInLocalSpace(in Vector3 direction)
         {
             return Vector3.TransformNormal(direction, Matrix4x4.Invert(Transform));
         }
         /// <inheritdoc/>
-        public Vector3 GetDirectionInWorldSpace(Vector3 direction)
+        public Vector3 GetDirectionInWorldSpace(in Vector3 direction)
         {
             return Vector3.TransformNormal(direction, Transform);
-        }
-    }
-
-    /// <summary>
-    /// Rigid body state parameters
-    /// </summary>
-    public struct RigidBodyState
-    {
-        /// <summary> 
-        /// Friction factor to add in all collisions
-        /// </summary>
-        public const float DefaultFriction = 0.9f;
-        /// <summary> 
-        /// Restitution factor to add on all collisions
-        /// </summary>
-        public const float DefaultRestitution = 0.001f;
-
-        /// <summary>
-        /// Mass
-        /// </summary>
-        public float Mass { get; set; } = 1f;
-        /// <summary>
-        /// Friction factor
-        /// </summary>
-        public float Friction { get; set; } = DefaultFriction;
-        /// <summary>
-        /// Restitution factor
-        /// </summary>
-        public float Restitution { get; set; } = DefaultRestitution;
-        /// <summary>
-        /// Initial transform
-        /// </summary>
-        public Matrix4x4 InitialTransform { get; set; } = Matrix4x4.Identity;
-        /// <summary>
-        /// Static body
-        /// </summary>
-        public bool IsStatic { get; set; } = false;
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public RigidBodyState()
-        {
-
         }
     }
 }

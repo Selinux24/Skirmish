@@ -1,6 +1,5 @@
 ﻿using Engine.Mathematics;
 using System;
-using System.Linq;
 
 namespace Engine.Physics
 {
@@ -185,10 +184,10 @@ namespace Engine.Physics
         /// </remarks>
         private void Prepare(float time)
         {
-            var contactList = Helper.Take(contacts, ContactCount);
-            contactList
-                .AsParallel()
-                .ForAll(c => c.CalculateInternals(time));
+            for (int i = 0; i < ContactCount; i++)
+            {
+                contacts[i].CalculateInternals(time);
+            }
         }
 
         /// <summary>
@@ -202,8 +201,21 @@ namespace Engine.Physics
             // Resolve inter-penetrations in order of severity
             while (positionIterationsUsed < positionIterations)
             {
-                // Find the greatest penetration
-                if (!FindMaxPositionChangeContact(out var contact, out var max))
+                // Find the greatest penetration (inlined to eliminate method call overhead ×2048×6/frame)
+                Contact contact = null;
+                float max = settings.PositionEpsilon;
+                bool found = false;
+                for (int i = 0; i < ContactCount; i++)
+                {
+                    float penetration = contacts[i].Penetration;
+                    if (penetration > max)
+                    {
+                        max = penetration;
+                        contact = contacts[i];
+                        found = true;
+                    }
+                }
+                if (!found)
                 {
                     break;
                 }
@@ -214,60 +226,46 @@ namespace Engine.Physics
                 // Solve penetration
                 contact.ApplyPositionChange(max, out var linearChange1, out var linearChange2, out var angularChange1, out var angularChange2);
 
+                var contactBody0 = contact.GetBody(0);
+                var contactBody1 = contact.GetBody(1);
+
                 for (int i = 0; i < ContactCount; i++)
                 {
                     var other = contacts[i];
+                    var otherBody0 = other.GetBody(0);
+                    var otherBody1 = other.GetBody(1);
 
-                    for (int o = 0; o < 2; o++)
+                    if (contactBody0 == otherBody0)
                     {
-                        var otherBody = other.GetBody(o);
+                        var relativeContactPosition = other.GetRelativeContactPosition(0);
+                        var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
+                        other.AdjustPosition(delta, -1);
+                    }
 
-                        for (int c = 0; c < 2; c++)
-                        {
-                            if (contact.GetBody(c) != otherBody)
-                            {
-                                continue;
-                            }
+                    if (contactBody0 == otherBody1)
+                    {
+                        var relativeContactPosition = other.GetRelativeContactPosition(1);
+                        var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
+                        other.AdjustPosition(delta, 1);
+                    }
 
-                            var relativeContactPosition = other.GetRelativeContactPosition(o);
-                            int direction = o != 0 ? 1 : -1;
-                            var linearChange = c == 0 ? linearChange1 : linearChange2;
-                            var angularChange = c == 0 ? angularChange1 : angularChange2;
-                            var delta = linearChange + Vector3.Cross(angularChange, relativeContactPosition);
-                            other.AdjustPosition(delta, direction);
-                        }
+                    if (contactBody1 == otherBody0)
+                    {
+                        var relativeContactPosition = other.GetRelativeContactPosition(0);
+                        var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
+                        other.AdjustPosition(delta, -1);
+                    }
+
+                    if (contactBody1 == otherBody1)
+                    {
+                        var relativeContactPosition = other.GetRelativeContactPosition(1);
+                        var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
+                        other.AdjustPosition(delta, 1);
                     }
                 }
 
                 positionIterationsUsed++;
             }
-        }
-        /// <summary>
-        /// Finds the contact with greatest penetration
-        /// </summary>
-        /// <param name="contact">Contact</param>
-        /// <param name="maxPenetration">Returns the maximum penetration value</param>
-        /// <returns>Returns true if a contact was found</returns>
-        private bool FindMaxPositionChangeContact(out Contact contact, out float maxPenetration)
-        {
-            contact = null;
-            maxPenetration = settings.PositionEpsilon;
-
-            bool found = false;
-            for (int i = 0; i < ContactCount; i++)
-            {
-                float penetration = contacts[i].Penetration;
-
-                if (penetration > maxPenetration)
-                {
-                    maxPenetration = penetration;
-                    contact = contacts[i];
-
-                    found = true;
-                }
-            }
-
-            return found;
         }
 
         /// <summary>
@@ -282,8 +280,21 @@ namespace Engine.Physics
             // Resolve impacts in order of severity
             while (velocityIterationsUsed < velocityIterations)
             {
-                // Find contacts with maximum magnitude of probable velocity change
-                if (!FindMaxVelocityChangeContact(out var contact))
+                // Find contacts with maximum magnitude of probable velocity change (inlined to eliminate method call overhead ×2048×6/frame)
+                Contact contact = null;
+                float max = settings.VelocityEpsilon;
+                bool found = false;
+                for (int i = 0; i < ContactCount; i++)
+                {
+                    float desiredDeltaVelocity = contacts[i].DesiredDeltaVelocity;
+                    if (desiredDeltaVelocity > max)
+                    {
+                        max = desiredDeltaVelocity;
+                        contact = contacts[i];
+                        found = true;
+                    }
+                }
+                if (!found)
                 {
                     return;
                 }
@@ -294,60 +305,58 @@ namespace Engine.Physics
                 // Resolve contact
                 contact.ApplyVelocityChange(out var linearChange1, out var linearChange2, out var angularChange1, out var angularChange2);
 
+                var contactBody0 = contact.GetBody(0);
+                var contactBody1 = contact.GetBody(1);
+
                 for (int i = 0; i < ContactCount; i++)
                 {
                     var other = contacts[i];
+                    var otherBody0 = other.GetBody(0);
+                    var otherBody1 = other.GetBody(1);
+                    bool adjusted = false;
 
-                    for (int o = 0; o < 2; o++)
+                    if (contactBody0 == otherBody0)
                     {
-                        var otherBody = other.GetBody(o);
+                        var relativeContactPosition = other.GetRelativeContactPosition(0);
+                        var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
+                        other.AdjustVelocities(delta, -1);
+                        adjusted = true;
+                    }
 
-                        for (int c = 0; c < 2; c++)
-                        {
-                            if (contact.GetBody(c) != otherBody)
-                            {
-                                continue;
-                            }
+                    if (contactBody0 == otherBody1)
+                    {
+                        var relativeContactPosition = other.GetRelativeContactPosition(1);
+                        var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
+                        other.AdjustVelocities(delta, 1);
+                        adjusted = true;
+                    }
 
-                            var relativeContactPosition = other.GetRelativeContactPosition(o);
-                            int direction = o != 0 ? 1 : -1;
-                            var linearChange = c == 0 ? linearChange1 : linearChange2;
-                            var angularChange = c == 0 ? angularChange1 : angularChange2;
-                            var delta = linearChange + Vector3.Cross(angularChange, relativeContactPosition);
-                            other.AdjustVelocities(delta, direction);
-                            other.CalculateDesiredDeltaVelocity(time);
-                        }
+                    if (contactBody1 == otherBody0)
+                    {
+                        var relativeContactPosition = other.GetRelativeContactPosition(0);
+                        var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
+                        other.AdjustVelocities(delta, -1);
+                        adjusted = true;
+                    }
+
+                    if (contactBody1 == otherBody1)
+                    {
+                        var relativeContactPosition = other.GetRelativeContactPosition(1);
+                        var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
+                        other.AdjustVelocities(delta, 1);
+                        adjusted = true;
+                    }
+
+                    // Desired delta velocity depends only on the contact's velocity field (unchanged by
+                    // AdjustVelocities), so computing it once here is equivalent to computing after each adjust
+                    if (adjusted)
+                    {
+                        other.CalculateDesiredDeltaVelocity(time);
                     }
                 }
 
                 velocityIterationsUsed++;
             }
-        }
-        /// <summary>
-        /// Finds the contact with maximum magnitude of probable velocity change
-        /// </summary>
-        /// <param name="contact">Returns the maximum velocity change contact</param>
-        /// <returns>Returns true if a contact was found</returns>
-        private bool FindMaxVelocityChangeContact(out Contact contact)
-        {
-            contact = null;
-            float max = settings.VelocityEpsilon;
-
-            bool found = false;
-            for (int i = 0; i < ContactCount; i++)
-            {
-                float desiredDeltaVelocity = contacts[i].DesiredDeltaVelocity;
-
-                if (desiredDeltaVelocity > max)
-                {
-                    max = desiredDeltaVelocity;
-                    contact = contacts[i];
-
-                    found = true;
-                }
-            }
-
-            return found;
         }
     }
 }

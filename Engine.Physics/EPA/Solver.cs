@@ -35,7 +35,7 @@ namespace Engine.Physics.EPA
     /// </summary>
     public static class Solver
     {
-        public const float EPA_TOLERANCE = 0.0005f;
+        private const float EPA_TOLERANCE = 0.0005f;
         private const float EPA_BIAS = 0.000001f;
         private const int EPA_MAX_NUM_FACES = 64;
         private const int EPA_MAX_NUM_LOOSE_EDGES = 32;
@@ -44,17 +44,17 @@ namespace Engine.Physics.EPA
         /// <summary>
         /// Expanding Polytope Algorithm. Used to find the minimum translation vector of two intersecting colliders using the final simplex obtained with the GJK algorithm
         /// </summary>
-        public static (Face face, float dist) EPA(GJKSimplex simplex, ICollider coll1, ICollider coll2)
+        public static (Face face, float dist) EPA(in GJKSimplex simplex, ICollider coll1, ICollider coll2)
         {
             Face[] faces = ArrayPool<Face>.Shared.Rent(EPA_MAX_NUM_FACES);
-            Edge[] looseEdges = Array.Empty<Edge>();
+            Edge[] looseEdges = [];
 
             try
             {
                 looseEdges = ArrayPool<Edge>.Shared.Rent(EPA_MAX_NUM_LOOSE_EDGES);
 
                 // Initialize with final simplex from GJK
-                Initialize(simplex, faces, out int num_faces);
+                Initialize(in simplex, faces, out int num_faces);
                 int closest_face = 0;
 
                 for (int iterations = 0; iterations < EPA_MAX_NUM_ITERATIONS; iterations++)
@@ -74,10 +74,10 @@ namespace Engine.Physics.EPA
                     }
 
                     // Find all triangles that are facing p
-                    FindTriangles(faces, ref num_faces, p, looseEdges, out int num_loose_edges);
+                    FindTriangles(faces, ref num_faces, in p, looseEdges, out int num_loose_edges);
 
                     // Reconstruct polytope with p added
-                    ReconstructPolytope(faces, ref num_faces, looseEdges, num_loose_edges, p);
+                    ReconstructPolytope(faces, ref num_faces, looseEdges, num_loose_edges, in p);
                 }
 
 #if DEBUG
@@ -103,7 +103,7 @@ namespace Engine.Physics.EPA
         /// <param name="simplex">GJK simplex</param>
         /// <param name="faces">Face buffer</param>
         /// <param name="num_faces">Number of initial faces</param>
-        private static void Initialize(GJKSimplex simplex, Face[] faces, out int num_faces)
+        private static void Initialize(in GJKSimplex simplex, Face[] faces, out int num_faces)
         {
             // Initialize with final simplex from GJK
             faces[0] = new Face(simplex.A, simplex.B, simplex.C); //ABC
@@ -143,7 +143,7 @@ namespace Engine.Physics.EPA
         /// <param name="p">Support point</param>
         /// <param name="loose_edges">Buffer for loose edges</param>
         /// <param name="num_loose_edges">Number of loose edges in the list</param>
-        private static void FindTriangles(Face[] faces, ref int num_faces, GJKSupportPoint p, Edge[] loose_edges, out int num_loose_edges)
+        private static void FindTriangles(Face[] faces, ref int num_faces, in GJKSupportPoint p, Edge[] loose_edges, out int num_loose_edges)
         {
             // Keep track of edges we need to fix after removing faces
             num_loose_edges = 0;
@@ -151,7 +151,9 @@ namespace Engine.Physics.EPA
             int i = 0;
             while (i < num_faces)
             {
-                if (Vector3.Dot(faces[i].Normal, p.Point - faces[i].A.Point) <= 0)
+                // Hoist face to a local to avoid repeated array reads (and bounds checks)
+                Face face = faces[i];
+                if (Vector3.Dot(face.Normal, p.Point - face.A.Point) <= 0)
                 {
                     i++;
                     continue;
@@ -161,26 +163,10 @@ namespace Engine.Physics.EPA
                 // Add removed triangle's edges to loose edge list.
                 // If it's already there, remove it (both triangles it belonged to are gone)
 
-                // Three edges per face
-                for (int j = 0; j < 3; j++)
-                {
-                    var current_edge = faces[i].GetEdge(j);
-
-                    //Check if current edge is already in list
-                    bool found_edge = FindEdge(current_edge, loose_edges, ref num_loose_edges);
-                    if (found_edge)
-                    {
-                        continue;
-                    }
-
-                    if (num_loose_edges >= EPA_MAX_NUM_LOOSE_EDGES)
-                    {
-                        break;
-                    }
-
-                    // Add current edge to list
-                    loose_edges[num_loose_edges++] = current_edge;
-                }
+                // Three edges per face (unrolled with constant indices)
+                if (TryAddEdge(new Edge { A = face.A, B = face.B }, loose_edges, ref num_loose_edges)) break;
+                if (TryAddEdge(new Edge { A = face.B, B = face.C }, loose_edges, ref num_loose_edges)) break;
+                if (TryAddEdge(new Edge { A = face.C, B = face.A }, loose_edges, ref num_loose_edges)) break;
 
                 // Remove triangle i from list
                 faces[i] = faces[num_faces - 1];
@@ -188,18 +174,44 @@ namespace Engine.Physics.EPA
             }
         }
         /// <summary>
+        /// Adds an edge to the loose edge list, or removes it if it was already there (shared edge).
+        /// </summary>
+        /// <returns>true if the loose edge buffer is full and no more edges should be processed</returns>
+        private static bool TryAddEdge(in Edge current_edge, Edge[] loose_edges, ref int num_loose_edges)
+        {
+            //Check if current edge is already in list
+            bool found_edge = FindEdge(in current_edge, loose_edges, ref num_loose_edges);
+            if (found_edge)
+            {
+                return false;
+            }
+
+            if (num_loose_edges >= EPA_MAX_NUM_LOOSE_EDGES)
+            {
+                return true;
+            }
+
+            // Add current edge to list
+            loose_edges[num_loose_edges++] = current_edge;
+            return false;
+        }
+        /// <summary>
         /// Checks if the specified edge is already in list
         /// </summary>
         /// <param name="current_edge">Edge to test</param>
         /// <param name="loose_edges">Loose edges</param>
         /// <param name="num_loose_edges">Number of loose edges in the list</param>
-        private static bool FindEdge(Edge current_edge, Edge[] loose_edges, ref int num_loose_edges)
+        private static bool FindEdge(in Edge current_edge, Edge[] loose_edges, ref int num_loose_edges)
         {
             bool found_edge = false;
 
+            // Hoist endpoints out of the scan loop
+            var edgeA = current_edge.A.Point;
+            var edgeB = current_edge.B.Point;
+
             for (int k = 0; k < num_loose_edges; k++)
             {
-                if (loose_edges[k].B.Point == current_edge.A.Point && loose_edges[k].A.Point == current_edge.B.Point)
+                if (loose_edges[k].B.Point == edgeA && loose_edges[k].A.Point == edgeB)
                 {
                     // Edge is already in the list, remove it
                     // THIS ASSUMES EDGE CAN ONLY BE SHARED BY 2 TRIANGLES (which should be true)
@@ -224,7 +236,7 @@ namespace Engine.Physics.EPA
         /// <param name="loose_edges">Loose edges</param>
         /// <param name="num_loose_edges">Number of loose edges in the list</param>
         /// <param name="p">Support point</param>
-        private static void ReconstructPolytope(Face[] faces, ref int num_faces, Edge[] loose_edges, int num_loose_edges, GJKSupportPoint p)
+        private static void ReconstructPolytope(Face[] faces, ref int num_faces, Edge[] loose_edges, int num_loose_edges, in GJKSupportPoint p)
         {
             for (int i = 0; i < num_loose_edges; i++)
             {
@@ -233,14 +245,16 @@ namespace Engine.Physics.EPA
                     break;
                 }
 
-                faces[num_faces] = new(loose_edges[i].A, loose_edges[i].B, p);
+                // Build the face in a local and store it once, instead of multiple array reads/writes
+                var face = new Face(loose_edges[i].A, loose_edges[i].B, p);
 
                 // Check for wrong normal to maintain CCW winding in case dot result is only slightly < 0 (because origin is on face)
-                if (Vector3.Dot(faces[num_faces].A.Point, faces[num_faces].Normal) + EPA_BIAS < 0)
+                if (Vector3.Dot(face.A.Point, face.Normal) + EPA_BIAS < 0)
                 {
-                    faces[num_faces].Reverse();
+                    face.Reverse();
                 }
 
+                faces[num_faces] = face;
                 num_faces++;
             }
         }

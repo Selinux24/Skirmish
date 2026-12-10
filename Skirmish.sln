@@ -125,6 +125,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.Mathematics", "Engin
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.MathematicsTests", "Tests\Engine.MathematicsTests\Engine.MathematicsTests.csproj", "{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "12 PhysicsBench", "Samples\12 PhysicsBench\12 PhysicsBench.csproj", "{A1B7214A-CF88-B45B-025A-25DB2A34D64D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -483,6 +485,18 @@ Global
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}.Release|x64.Build.0 = Release|x64
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}.Release|x86.ActiveCfg = Release|x86
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}.Release|x86.Build.0 = Release|x86
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Debug|x64.ActiveCfg = Debug|x64
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Debug|x64.Build.0 = Debug|x64
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Debug|x86.ActiveCfg = Debug|x86
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Debug|x86.Build.0 = Debug|x86
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Release|x64.ActiveCfg = Release|x64
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Release|x64.Build.0 = Release|x64
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Release|x86.ActiveCfg = Release|x86
+		{A1B7214A-CF88-B45B-025A-25DB2A34D64D}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

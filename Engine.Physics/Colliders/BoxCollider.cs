@@ -1,7 +1,7 @@
+using Engine.Mathematics;
+
 namespace Engine.Physics.Colliders
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Box collider
     /// </summary>
@@ -26,16 +26,16 @@ namespace Engine.Physics.Colliders
         }
 
         /// <inheritdoc/>
-        public override Vector3 Support(Vector3 dir)
+        public override Vector3 Support(in Vector3 dir)
         {
-            dir = Vector3.TransformNormal(dir, RotationScaleInverse); //find support in model space
+            var dirToModel = DirToModel(dir, RotationScaleInverse); //find support in model space
 
             Vector3 result;
-            result.X = dir.X > 0 ? Extents.X : -Extents.X;
-            result.Y = dir.Y > 0 ? Extents.Y : -Extents.Y;
-            result.Z = dir.Z > 0 ? Extents.Z : -Extents.Z;
+            result.X = dirToModel.X > 0 ? Extents.X : -Extents.X;
+            result.Y = dirToModel.Y > 0 ? Extents.Y : -Extents.Y;
+            result.Z = dirToModel.Z > 0 ? Extents.Z : -Extents.Z;
 
-            return Vector3.TransformNormal(result, RotationScale) + Position; //convert support to world space
+            return PointToWorld(result, RotationScale, Position); //convert support to world space
         }
     }
 }

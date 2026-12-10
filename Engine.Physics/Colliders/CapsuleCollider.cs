@@ -1,9 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using Engine.Mathematics;
+using System.Collections.Generic;
 
 namespace Engine.Physics.Colliders
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Capsule collider
     /// </summary>
@@ -66,14 +65,14 @@ namespace Engine.Physics.Colliders
         }
 
         /// <inheritdoc/>
-        public override Vector3 Support(Vector3 dir)
+        public override Vector3 Support(in Vector3 dir)
         {
-            dir = Vector3.TransformNormal(dir, RotationScaleInverse); //find support in model space
+            var dirToModel = DirToModel(dir, RotationScaleInverse); //find support in model space
 
-            Vector3 result = Vector3.Normalize(dir) * Radius;
-            result.Y += dir.Y > 0 ? CapHeight : BaseHeight;
+            var result = Vector3.Normalize(dirToModel) * Radius;
+            result.Y += dirToModel.Y > 0 ? CapHeight : BaseHeight;
 
-            return Vector3.TransformNormal(result, RotationScale) + Position; //convert support to world space
+            return PointToWorld(result, RotationScale, Position); //convert support to world space
         }
     }
 }

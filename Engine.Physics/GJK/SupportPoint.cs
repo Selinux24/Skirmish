@@ -1,8 +1,7 @@
-﻿
+﻿using Engine.Mathematics;
+
 namespace Engine.Physics.GJK
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// GJK simplex support point
     /// </summary>
@@ -13,10 +12,6 @@ namespace Engine.Physics.GJK
         /// </summary>
         public Vector3 Support1 { get; set; }
         /// <summary>
-        /// Second collider support point
-        /// </summary>
-        public Vector3 Support2 { get; set; }
-        /// <summary>
         /// Simplex point
         /// </summary>
         public Vector3 Point { get; set; }
@@ -24,11 +19,13 @@ namespace Engine.Physics.GJK
         /// <summary>
         /// Constructor
         /// </summary>
-        public SupportPoint(ICollider coll1, ICollider coll2, Vector3 searchDir)
+        public SupportPoint(ICollider coll1, ICollider coll2, in Vector3 searchDir)
         {
             Support1 = coll1.Support(-searchDir);
-            Support2 = coll2.Support(searchDir);
-            Point = Support2 - Support1;
+
+            // The second support is only needed to compute the Minkowski point
+            // It is not stored to keep this struct small (it is copied all over the GJK/EPA loops)
+            Point = coll2.Support(searchDir) - Support1;
         }
     }
 }
