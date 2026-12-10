@@ -1,6 +1,7 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation.Recast
@@ -1251,8 +1252,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 head++;
                 if (head >= RETRACT_SIZE)
                 {
-                    // Drop the already processed items and restart from the head,
-                    // keeping any pending items (upstream does a memmove + resize here).
+                    // Drop the already processed items and restart from the head keeping any pending items
                     head = 0;
                     queue.RemoveRange(0, RETRACT_SIZE);
                 }
@@ -1441,10 +1441,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 var pos = vj + vd * u;
                 var (hx, hy) = HeightPatch.PointToPatch(pos, cs);
                 int h = hp.CalculateHeight(hx, hy, pos.Y, ch, heightSearchRadius);
-                // Keep the polygon interpolated height when the patch has no valid height here.
-                // Scaling the RC_UNSET_HEIGHT sentinel would place the vertex far above the scene.
                 if (h != HeightPatch.RC_UNSET_HEIGHT)
                 {
+                    // Keep the polygon interpolated height when the patch has no valid height here.
+                    // Scaling the RC_UNSET_HEIGHT sentinel would place the vertex far above the scene.
                     pos.Y = h * ch;
                 }
 
@@ -1595,11 +1595,12 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                     continue;
                 }
 
-                // Skip samples with no valid height. Their Y holds the RC_UNSET_HEIGHT sentinel,
-                // which scaled by the cell height becomes an enormous world height and would
-                // always be selected as the "sample with most error", adding spikes to the mesh.
                 if (s.Y == HeightPatch.RC_UNSET_HEIGHT)
                 {
+                    // Skip samples with no valid height.
+                    // Their Y holds the RC_UNSET_HEIGHT sentinel, which scaled by the cell height becomes
+                    // an enormous world height and would always be selected as the "sample with most error",
+                    // adding spikes to the mesh.
                     continue;
                 }
 
@@ -1707,10 +1708,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
                 // getHeightData seeds are given in coordinates with borders
                 stack.Push(new(hdItem.X + BorderSize, hdItem.Y + BorderSize, hdItem.I));
 
-                // Upstream fills the remaining patch data with 0xff bytes over unsigned shorts,
-                // i.e. RC_UNSET_HEIGHT. Filling it with SPAN_MAX_HEIGHT (0xff = 255) would mark
-                // every cell as a valid height of 255 cells, placing detail samples far above the
-                // scene and disabling the height data BFS (all cells would look "already set").
                 hp.InitializeData(HeightPatch.RC_UNSET_HEIGHT);
                 hp.SetHeight(hdItem, Spans[hdItem.I].Y);
             }
@@ -2428,7 +2425,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
             // Merge regions and filter out smalle regions.
             MaxRegions = regionId;
-            var merged = MergeAndFilterRegions(minRegionArea, mergeRegionArea, regionId, srcReg, out int[] overlaps, out int maxRegionId);
+            var merged = MergeAndFilterRegions(minRegionArea, mergeRegionArea, regionId, srcReg, out int overlapCount, out int maxRegionId);
             MaxRegions = maxRegionId;
             if (!merged)
             {
@@ -2436,9 +2433,9 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             }
 
             // If overlapping regions were found during merging, split those regions.
-            if (overlaps.Length > 0)
+            if (overlapCount > 0)
             {
-                throw new EngineException($"rcBuildRegions: {overlaps.Length} overlapping regions");
+                throw new EngineException($"rcBuildRegions: {overlapCount} overlapping regions");
             }
 
             // Write the result out.
@@ -2476,15 +2473,15 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             // Pass 1
             foreach (var (x, y, i, _) in IterateCells())
             {
-                res = TestConn(x, y, i, 0, 3, res);
-                res = TestConn(x, y, i, 3, 2, res);
+                TestConn(res, x, y, i, 0, 3);
+                TestConn(res, x, y, i, 3, 2);
             }
 
             // Pass 2
             foreach (var (x, y, i, _) in IterateCellsReverse())
             {
-                res = TestConn(x, y, i, 2, 1, res);
-                res = TestConn(x, y, i, 1, 0, res);
+                TestConn(res, x, y, i, 2, 1);
+                TestConn(res, x, y, i, 1, 0);
             }
 
             MaxDistance = res.Max();
@@ -2579,38 +2576,31 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Test connections
         /// </summary>
-        private int[] TestConn(int x, int y, int i, int id1, int id2, int[] arr)
+        private void TestConn(int[] arr, int x, int y, int i, int id1, int id2)
         {
-            // Mutate the distance field in place. Copying the whole array on every
-            // call made CalculateDistanceField allocate O(4 * SpanCount^2) ints
-            // (GBs for large grids) and trigger thousands of GC collections.
-            int[] res = arr;
-
             var s = Spans[i];
             if (!s.GetCon(id1, out int con1))
             {
-                return res;
+                return;
             }
 
             int ai = GetNeighbourCellIndex(x, y, id1, con1, out int ax, out int ay);
-            if (res[ai] + 2 < res[i])
+            if (arr[ai] + 2 < arr[i])
             {
-                res[i] = res[ai] + 2;
+                arr[i] = arr[ai] + 2;
             }
 
             var a = Spans[ai];
             if (!a.GetCon(id2, out int con2))
             {
-                return res;
+                return;
             }
 
             int aai = GetNeighbourCellIndex(ax, ay, id2, con2);
-            if (res[aai] + 3 < res[i])
+            if (arr[aai] + 3 < arr[i])
             {
-                res[i] = res[aai] + 3;
+                arr[i] = arr[aai] + 3;
             }
-
-            return res;
         }
 
         /// <summary>
@@ -2647,7 +2637,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <summary>
         /// Merge and filter region
         /// </summary>
-        private bool MergeAndFilterRegions(int minRegionArea, int mergeRegionSize, int maxRegionId, int[] srcReg, out int[] overlaps, out int maxRegionIdResult)
+        private bool MergeAndFilterRegions(int minRegionArea, int mergeRegionSize, int maxRegionId, int[] srcReg, out int overlapCount, out int maxRegionIdResult)
         {
             // Construct regions
             int nreg = maxRegionId + 1;
@@ -2696,7 +2686,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             Region.RemapRegions(regions, srcReg, SpanCount);
 
             // Return regions that we found to be overlapping.
-            overlaps = Region.GetOverlapingRegions(regions);
+            overlapCount = Region.GetOverlappingRegionCount(regions);
 
             return true;
         }

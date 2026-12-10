@@ -548,8 +548,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="borderSize">Border size</param>
         public void AddContour(int reg, AreaTypes area, ContourVertex[] rawVerts, ContourVertex[] verts, int borderSize)
         {
-            // Grow based on the actual capacity, not the (obsolete) maxContours argument,
-            // which would cause a reallocation on every call once the cap is exceeded.
             if (nConts >= conts.Length)
             {
                 // Allocate more contours.

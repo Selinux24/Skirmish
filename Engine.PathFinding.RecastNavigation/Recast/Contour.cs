@@ -346,9 +346,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         {
             int parea = 0;
 
-            // IterateSegments yields (previous, current) pairs. Upstream calcAreaOfPolygon2D
-            // sums (current.x * previous.z - previous.x * current.z); using the reversed
-            // term order here would flip the sign and invert winding classification.
             foreach (var (vi, vj) in IterateSegments())
             {
                 parea += vj.X * vi.Z - vi.X * vj.Z;

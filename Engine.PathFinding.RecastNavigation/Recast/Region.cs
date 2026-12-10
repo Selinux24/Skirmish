@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation.Recast
 {
@@ -770,13 +769,21 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         }
 
         /// <summary>
-        /// Gets overlaping regions
+        /// Gets whether there are overlapping regions
         /// </summary>
         /// <param name="regions">Region list</param>
-        /// <returns>Returns the overlaping region ids</returns>
-        public static int[] GetOverlapingRegions(List<Region> regions)
+        /// <returns>Returns the count of overlapping regions</returns>
+        public static int GetOverlappingRegionCount(List<Region> regions)
         {
-            return [.. regions.FindAll(r => r.Overlap).Select(r => r.Id)];
+            int count = 0;
+            regions.ForEach(r =>
+            {
+                if (r.Overlap)
+                {
+                    count++;
+                }
+            });
+            return count;
         }
 
         /// <summary>
