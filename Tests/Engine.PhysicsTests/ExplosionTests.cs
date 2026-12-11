@@ -74,20 +74,27 @@ namespace Engine.PhysicsTests
         }
 
         [TestMethod()]
-        public void ExplosionDescription_CreateBigExplosion_IsValidAndBiggerThanDefault()
+        public void ExplosionDescription_CreateBigExplosion_HasExpectedValues()
         {
             var big = ExplosionDescription.CreateBigExplosion();
-            var standard = ExplosionDescription.CreateExplosion();
 
-            Assert.IsGreaterThan(big.ImplosionMinRadius, big.ImplosionMaxRadius);
-            Assert.IsGreaterThan(0, big.ImplosionDuration);
-            Assert.IsGreaterThan(0, big.ImplosionForce);
-            Assert.IsGreaterThan(0, big.PeakConcussionForce);
-            Assert.IsGreaterThan(big.ImplosionMaxRadius, standard.ImplosionMaxRadius);
-            Assert.IsGreaterThan(big.ImplosionForce, standard.ImplosionForce);
+            Assert.AreEqual(5f, big.ImplosionMinRadius);
+            Assert.AreEqual(300f, big.ImplosionMaxRadius);
+            Assert.AreEqual(2f, big.ImplosionDuration);
+            Assert.AreEqual(10000f, big.ImplosionForce);
+            Assert.AreEqual(50f, big.ShockwaveSpeed);
+            Assert.AreEqual(5f, big.ShockwaveThickness);
+            Assert.AreEqual(0.5f, big.ShockwaveOvertakenAttenuation);
+            Assert.AreEqual(100000f, big.PeakConcussionForce);
+            Assert.AreEqual(1f, big.ConcussionDuration);
+        }
 
-            // The factory description must be constructible
-            var explosion = new Explosion(Vector3.Zero, big);
+        [TestMethod()]
+        public void ExplosionDescription_CreateBigExplosion_IsConstructible()
+        {
+            // The constructor validates the description: if it doesn't throw, the factory values are valid
+            var explosion = new Explosion(Vector3.Zero, ExplosionDescription.CreateBigExplosion());
+
             Assert.IsTrue(explosion.IsActive);
         }
 
