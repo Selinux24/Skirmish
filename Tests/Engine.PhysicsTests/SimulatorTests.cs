@@ -154,7 +154,7 @@ namespace Engine.PhysicsTests
             simulator.AddPhysicsObject(obj);
 
             Assert.AreEqual(1, simulator.PhysicsObjectsCount);
-            Assert.AreEqual(1, simulator.GetPhysicsObjects().Count());
+            Assert.HasCount(1, simulator.GetPhysicsObjects());
             Assert.AreEqual(obj, simulator.GetPhysicsObjects().First());
         }
 
@@ -190,10 +190,10 @@ namespace Engine.PhysicsTests
             simulator.AddPhysicsObjects(null);
             Assert.AreEqual(0, simulator.PhysicsObjectsCount);
 
-            simulator.AddPhysicsObjects(new IPhysicsObject[0]);
+            simulator.AddPhysicsObjects([]);
             Assert.AreEqual(0, simulator.PhysicsObjectsCount);
 
-            simulator.AddPhysicsObjects(new IPhysicsObject[] { obj1, null, obj1, obj2 });
+            simulator.AddPhysicsObjects([obj1, null, obj1, obj2]);
             Assert.AreEqual(2, simulator.PhysicsObjectsCount);
         }
 
@@ -210,8 +210,8 @@ namespace Engine.PhysicsTests
             simulator.AddPhysicsObject(heaviest);
 
             var order = simulator.GetPhysicsObjects().Select(o => o.RigidBody.Mass).ToArray();
-            CollectionAssert.AreEqual(new[] { 1f, 5f, 10f }, order);
-        }
+            Assert.AreSequenceEqual([1f, 5f, 10f], order);
+        }       
 
         [TestMethod()]
         public void Simulator_RemovePhysicsObject_DecreasesCount()
@@ -239,7 +239,7 @@ namespace Engine.PhysicsTests
             simulator.ClearPhysicsObjects();
 
             Assert.AreEqual(0, simulator.PhysicsObjectsCount);
-            Assert.AreEqual(0, simulator.GetPhysicsObjects().Count());
+            Assert.IsEmpty(simulator.GetPhysicsObjects());
         }
 
         [TestMethod()]
@@ -264,12 +264,12 @@ namespace Engine.PhysicsTests
             simulator.RemoveGlobalForce(null);
             Assert.AreEqual(0, simulator.GlobalForcesCount);
 
-            simulator.AddGlobalForces(new IGlobalForceGenerator[] { generator });
+            simulator.AddGlobalForces([generator]);
             Assert.AreEqual(1, simulator.GlobalForcesCount);
 
             // Null and empty lists are ignored
             simulator.AddGlobalForces(null);
-            simulator.AddGlobalForces(new IGlobalForceGenerator[0]);
+            simulator.AddGlobalForces([]);
             Assert.AreEqual(1, simulator.GlobalForcesCount);
 
             simulator.ClearGlobalForces();
@@ -298,12 +298,12 @@ namespace Engine.PhysicsTests
             simulator.RemoveLocalForce(null);
             Assert.AreEqual(0, simulator.LocalForcesCount);
 
-            simulator.AddLocalForces(new ILocalForceGenerator[] { generator });
+            simulator.AddLocalForces([generator]);
             Assert.AreEqual(1, simulator.LocalForcesCount);
 
             // Null and empty lists are ignored
             simulator.AddLocalForces(null);
-            simulator.AddLocalForces(new ILocalForceGenerator[0]);
+            simulator.AddLocalForces([]);
             Assert.AreEqual(1, simulator.LocalForcesCount);
 
             simulator.ClearLocalForces();
@@ -332,12 +332,12 @@ namespace Engine.PhysicsTests
             simulator.RemoveContactGenerator(null);
             Assert.AreEqual(0, simulator.ContactGeneratorsCount);
 
-            simulator.AddContactGenerators(new IContactGenerator[] { generator });
+            simulator.AddContactGenerators([generator]);
             Assert.AreEqual(1, simulator.ContactGeneratorsCount);
 
             // Null and empty lists are ignored
             simulator.AddContactGenerators(null);
-            simulator.AddContactGenerators(new IContactGenerator[0]);
+            simulator.AddContactGenerators([]);
             Assert.AreEqual(1, simulator.ContactGeneratorsCount);
 
             simulator.ClearContactGenerators();
