@@ -27,6 +27,8 @@ namespace PhysicsSamples.ScenePhysics
         private GeometryColorDrawer<Line3D> lineDrawer = null;
         private Joint joint;
         private Rod rod;
+        private Spring spring1;
+        private Spring spring2;
         private IEnumerable<Line3D> endPointMarker = null;
 
         private readonly Simulator simulator = new(new BoundingBox(Vector3.One * -floorSize, Vector3.One * floorSize), 8) { Velocity = 1f, SimulationIterations = 6 };
@@ -82,6 +84,8 @@ namespace PhysicsSamples.ScenePhysics
                     ..tasks,
                     InitializeJoint,
                     InitializeRod,
+                    InitializeSpring1,
+                    InitializeSpring2,
                 ],
                 InitializeComponentsCompleted);
 
@@ -156,7 +160,7 @@ namespace PhysicsSamples.ScenePhysics
             var rbState1 = new RigidBodyState
             {
                 Mass = 20,
-                InitialTransform = Matrix4x4.Translation(new Vector3(-15, 10, 0)),
+                InitialTransform = Matrix4x4.Translation(new Vector3(-15, 10, 15)),
                 Restitution = 0f,
                 Friction = 0.9f,
                 IsStatic = true,
@@ -164,7 +168,7 @@ namespace PhysicsSamples.ScenePhysics
             var rbState2 = new RigidBodyState
             {
                 Mass = 50,
-                InitialTransform = Matrix4x4.Translation(new Vector3(-20, 10, 0)),
+                InitialTransform = Matrix4x4.Translation(new Vector3(-20, 10, 15)),
                 Restitution = 0.95f,
                 Friction = 0.5f,
             };
@@ -210,7 +214,7 @@ namespace PhysicsSamples.ScenePhysics
             var rbState1 = new RigidBodyState
             {
                 Mass = 20,
-                InitialTransform = Matrix4x4.Translation(new Vector3(15, 10, 0)),
+                InitialTransform = Matrix4x4.Translation(new Vector3(15, 10, 15)),
                 Restitution = 0f,
                 Friction = 0.9f,
                 IsStatic = true,
@@ -218,7 +222,7 @@ namespace PhysicsSamples.ScenePhysics
             var rbState2 = new RigidBodyState
             {
                 Mass = 50,
-                InitialTransform = Matrix4x4.Translation(new Vector3(20, 10, 0)),
+                InitialTransform = Matrix4x4.Translation(new Vector3(20, 10, 15)),
                 Restitution = 0.95f,
                 Friction = 0.5f,
             };
@@ -239,6 +243,118 @@ namespace PhysicsSamples.ScenePhysics
             rod = new Rod(endPointOne, endPointTwo, 2f, 0.0001f);
 
             contactGenerators.Add(rod);
+        }
+        private async Task InitializeSpring1()
+        {
+            var mat = MaterialBlinnPhongContent.Default;
+            mat.EmissiveColor = Color.White;
+
+            int slices = 16;
+            int stacks = 8;
+            var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, 0.5f, slices, stacks);
+
+            var desc = new ModelDescription()
+            {
+                Content = ContentDescription.FromContentData(sphere, mat),
+                ColliderType = ColliderTypes.Spheric,
+            };
+
+            var ssphere1Model = await AddComponent<Model, ModelDescription>("ssphere1.1", "ssphere1.1", desc);
+            var ssphere2Model = await AddComponent<Model, ModelDescription>("ssphere1.2", "ssphere1.2", desc);
+
+            ssphere1Model.TintColor = Color4.AdjustSaturation(Color.DarkOliveGreen, 10f);
+            ssphere2Model.TintColor = Color4.AdjustSaturation(Color.LemonChiffon, 10f);
+
+            var rbState1 = new RigidBodyState
+            {
+                Mass = 20,
+                InitialTransform = Matrix4x4.Translation(new Vector3(-15, 10, -15)),
+                Restitution = 0f,
+                Friction = 0.9f,
+                IsStatic = true,
+            };
+            var rbState2 = new RigidBodyState
+            {
+                Mass = 5,
+                InitialTransform = Matrix4x4.Translation(new Vector3(-20, 10, -15)),
+                Restitution = 0.95f,
+                Friction = 0.5f,
+            };
+
+            ColliderData ssphere1 = new(rbState1, ssphere1Model);
+            ColliderData ssphere2 = new(rbState2, ssphere2Model);
+
+            var wiredSphere = Line3D.CreateSphere(Vector3.Zero, 0.5f, slices * 2, stacks * 2);
+            ssphere1.Lines = [.. wiredSphere];
+            ssphere2.Lines = [.. wiredSphere];
+
+            colliders.Add(ssphere1);
+            colliders.Add(ssphere2);
+
+            //Material end-points: fixed to the body surface, they rotate with the sphere
+            var endPointSource = new BodyEndPoint(ssphere1.PhysicsObject.RigidBody, Vector3.Down * 0.5f);
+            var endPointTarget = new BodyEndPoint(ssphere2.PhysicsObject.RigidBody, Vector3.Up * 0.5f);
+
+            //The spring starts stretched: the dynamic sphere is pulled toward the anchor and oscillates
+            spring1 = new Spring(endPointSource, endPointTarget, 100f, 3f, 0.1f);
+
+            simulator.AddLocalForce(spring1);
+        }
+        private async Task InitializeSpring2()
+        {
+            var mat = MaterialBlinnPhongContent.Default;
+            mat.EmissiveColor = Color.White;
+
+            int slices = 16;
+            int stacks = 8;
+            var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, 0.5f, slices, stacks);
+
+            var desc = new ModelDescription()
+            {
+                Content = ContentDescription.FromContentData(sphere, mat),
+                ColliderType = ColliderTypes.Spheric,
+            };
+
+            var ssphere1Model = await AddComponent<Model, ModelDescription>("ssphere2.1", "ssphere2.1", desc);
+            var ssphere2Model = await AddComponent<Model, ModelDescription>("ssphere2.2", "ssphere2.2", desc);
+
+            ssphere1Model.TintColor = Color4.AdjustSaturation(Color.DarkOliveGreen, 10f);
+            ssphere2Model.TintColor = Color4.AdjustSaturation(Color.LemonChiffon, 10f);
+
+            var rbState1 = new RigidBodyState
+            {
+                Mass = 20,
+                InitialTransform = Matrix4x4.Translation(new Vector3(15, 10, -15)),
+                Restitution = 0f,
+                Friction = 0.9f,
+                IsStatic = true,
+            };
+            var rbState2 = new RigidBodyState
+            {
+                Mass = 5,
+                InitialTransform = Matrix4x4.Translation(new Vector3(20, 10, -15)),
+                Restitution = 0.95f,
+                Friction = 0.5f,
+            };
+
+            ColliderData ssphere1 = new(rbState1, ssphere1Model);
+            ColliderData ssphere2 = new(rbState2, ssphere2Model);
+
+            var wiredSphere = Line3D.CreateSphere(Vector3.Zero, 0.5f, slices * 2, stacks * 2);
+            ssphere1.Lines = [.. wiredSphere];
+            ssphere2.Lines = [.. wiredSphere];
+
+            colliders.Add(ssphere1);
+            colliders.Add(ssphere2);
+
+            //Material end-points: fixed to the body surface, they rotate with the sphere
+            var endPointSource = new BodyEndPoint(ssphere1.PhysicsObject.RigidBody, Vector3.Down * 0.5f);
+            var endPointTarget = new BodyEndPoint(ssphere2.PhysicsObject.RigidBody, Vector3.Up * 0.5f);
+
+            //The spring starts stretched: the dynamic sphere is pulled toward the anchor and oscillates
+            spring2 = new Spring(endPointSource, endPointTarget, 100f, 3f, 0.1f);
+
+            simulator.AddLocalForce(spring2);
         }
 
         private async Task CreateCollider(string componentName, int index, ColliderTypes colliderType, GeometryDescriptor geo, IEnumerable<Line3D> wired)
@@ -538,9 +654,14 @@ namespace PhysicsSamples.ScenePhysics
             var rJoint = new Line3D(rod.One.PositionWorld, rod.Two.PositionWorld);
             lineDrawer.AddPrimitives(Color.White, [lJoint, rJoint]);
 
+            //The spring line shows the elastic connection between the anchor and the dynamic sphere
+            var lSpring1 = new Line3D(spring1.Source.PositionWorld, spring1.Target.PositionWorld);
+            var lSpring2 = new Line3D(spring2.Source.PositionWorld, spring2.Target.PositionWorld);
+            lineDrawer.AddPrimitives(Color.LimeGreen, [lSpring1, lSpring2]);
+
             //Mark the end-points with small spheres so their exact position is visible
             List<Line3D> markers = [];
-            foreach (var endPoint in new IContactEndPoint[] { joint.One, joint.Two, rod.One, rod.Two })
+            foreach (var endPoint in new IContactEndPoint[] { joint.One, joint.Two, rod.One, rod.Two, spring1.Source, spring1.Target, spring2.Source, spring2.Target })
             {
                 markers.AddRange(Line3D.Transform(endPointMarker, Matrix4x4.Translation(endPoint.PositionWorld)));
             }

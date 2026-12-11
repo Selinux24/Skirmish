@@ -18,6 +18,16 @@ namespace Engine.Physics
         /// Maximum joint distance
         /// </summary>
         public float Length { get; set; }
+        /// <summary>
+        /// Optional minimum joint distance (Bullet-style min distance). Null means no minimum limit
+        /// </summary>
+        /// <remarks>Must be smaller than or equal to <see cref="Length"/>. When set, the joint also pushes
+        /// the bodies apart if they get closer than this distance</remarks>
+        public float? MinLength { get; set; }
+        /// <summary>
+        /// Damping coefficient in the [0, 1] range. Zero keeps the original fully rigid response
+        /// </summary>
+        public float Damping { get; set; }
 
         /// <summary>
         /// Constructor
@@ -29,7 +39,7 @@ namespace Engine.Physics
 
             if (one is FixedEndPoint && two is FixedEndPoint)
             {
-                throw new ArgumentException("Invalid end-points. No connection between fixed positions permited.", nameof(two));
+                throw new ArgumentException("Invalid end-points. No connection between fixed positions permitted.", nameof(two));
             }
 
             Length = length;
@@ -52,26 +62,32 @@ namespace Engine.Physics
             var positionOneWorld = One.PositionWorld;
             var positionTwoWorld = Two.PositionWorld;
 
-            float distance = Vector3.Distance(positionTwoWorld, positionOneWorld);
-            if (MathF.Abs(distance) <= Length)
+            float distance = Vector3.Distance(positionOneWorld, positionTwoWorld);
+
+            // Joint axis in world coordinates (from the first end-point to the second one).
+            // A coincident pair of end-points has no defined axis, so any one is used
+            Vector3 axis = distance > MathUtils.ZeroTolerance
+                ? Vector3.Normalize(positionTwoWorld - positionOneWorld)
+                : Vector3.Up;
+
+            if (MinLength is float minLength && distance < minLength)
             {
-                // Valid joint
+                // Compressed below the minimum distance: the flipped normal with a positive
+                // penetration pushes the bodies apart
+                Vector3 pushNormal = -axis;
+                contactData.AddContact(One.Body, Two.Body, in positionOneWorld, in positionTwoWorld, in pushNormal, minLength - distance, 0f, 0f, Damping);
+                return true;
+            }
+
+            if (distance <= Length)
+            {
+                // Valid joint: separation inside the allowed range
                 return false;
             }
 
-            // Adjust bodies
-            var normal = Vector3.Normalize(positionTwoWorld - positionOneWorld);
-            float penetration = distance - Length;
-
-            // The contact normal depends on whether it is necessary to extend or contract to preserve the length
-            if (distance <= Length)
-            {
-                normal = -normal;
-                penetration = -penetration;
-            }
-
-            //Each body is pulled at its own end-point. A rope only acts along its axis, so no friction
-            contactData.AddContact(One.Body, Two.Body, in positionOneWorld, in positionTwoWorld, in normal, penetration, 0f, 0f);
+            // Stretched beyond the maximum length: the normal pointing from One to Two
+            // with a positive penetration pulls the bodies together
+            contactData.AddContact(One.Body, Two.Body, in positionOneWorld, in positionTwoWorld, in axis, distance - Length, 0f, 0f, Damping);
 
             return true;
         }

@@ -135,12 +135,32 @@ namespace Engine.Physics
         /// </remarks>
         public void AddContact(IRigidBody one, IRigidBody two, in Vector3 position1, in Vector3 position2, in Vector3 normal, float penetration, float restitution, float friction)
         {
+            AddContact(one, two, in position1, in position2, in normal, penetration, restitution, friction, 0f);
+        }
+        /// <summary>
+        /// Notifies the instance that a contact has been added.
+        /// </summary>
+        /// <param name="one">First body</param>
+        /// <param name="two">Second body</param>
+        /// <param name="position1">First body contact position in world coordinates</param>
+        /// <param name="position2">Second body contact position in world coordinates</param>
+        /// <param name="normal">Contact normal in world coordinates</param>
+        /// <param name="penetration">Contact penetration depth (positive magnitude of the separation to apply)</param>
+        /// <param name="restitution">Restitution</param>
+        /// <param name="friction">Friction</param>
+        /// <param name="damping">Damping coefficient in the [0, 1] range. Zero keeps the original fully rigid velocity response</param>
+        /// <remarks>
+        /// Each body receives the contact impulse at its own position. Used for constraints whose action point
+        /// differs per body, such as rope or rod end-points attached to each body surface
+        /// </remarks>
+        public void AddContact(IRigidBody one, IRigidBody two, in Vector3 position1, in Vector3 position2, in Vector3 normal, float penetration, float restitution, float friction, float damping)
+        {
             if (!HasFreeContacts())
             {
                 return;
             }
 
-            if (CurrentContact?.SetContactData(one, two, in position1, in position2, in normal, penetration, restitution, friction) == true)
+            if (CurrentContact?.SetContactData(one, two, in position1, in position2, in normal, penetration, restitution, friction, damping) == true)
             {
                 currentContactIndex++;
             }
@@ -258,28 +278,28 @@ namespace Engine.Physics
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(0);
                         var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
-                        other.AdjustPosition(delta, -1);
+                        other.AdjustPosition(in delta, -1);
                     }
 
                     if (contactBody0 == otherBody1)
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(1);
                         var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
-                        other.AdjustPosition(delta, 1);
+                        other.AdjustPosition(in delta, 1);
                     }
 
                     if (contactBody1 == otherBody0)
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(0);
                         var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
-                        other.AdjustPosition(delta, -1);
+                        other.AdjustPosition(in delta, -1);
                     }
 
                     if (contactBody1 == otherBody1)
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(1);
                         var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
-                        other.AdjustPosition(delta, 1);
+                        other.AdjustPosition(in delta, 1);
                     }
                 }
 
@@ -338,7 +358,7 @@ namespace Engine.Physics
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(0);
                         var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
-                        other.AdjustVelocities(delta, -1);
+                        other.AdjustVelocities(in delta, -1);
                         adjusted = true;
                     }
 
@@ -346,7 +366,7 @@ namespace Engine.Physics
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(1);
                         var delta = linearChange1 + Vector3.Cross(angularChange1, relativeContactPosition);
-                        other.AdjustVelocities(delta, 1);
+                        other.AdjustVelocities(in delta, 1);
                         adjusted = true;
                     }
 
@@ -354,7 +374,7 @@ namespace Engine.Physics
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(0);
                         var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
-                        other.AdjustVelocities(delta, -1);
+                        other.AdjustVelocities(in delta, -1);
                         adjusted = true;
                     }
 
@@ -362,7 +382,7 @@ namespace Engine.Physics
                     {
                         var relativeContactPosition = other.GetRelativeContactPosition(1);
                         var delta = linearChange2 + Vector3.Cross(angularChange2, relativeContactPosition);
-                        other.AdjustVelocities(delta, 1);
+                        other.AdjustVelocities(in delta, 1);
                         adjusted = true;
                     }
 

@@ -35,6 +35,10 @@ namespace Engine.Physics
         /// </summary>
         private float restitution;
         /// <summary>
+        /// Damping coefficient.
+        /// </summary>
+        private float damping;
+        /// <summary>
         /// Contact velocity.
         /// </summary>
         private Vector3 velocity;
@@ -66,11 +70,11 @@ namespace Engine.Physics
         /// <summary>
         /// First body contact position in world coordinates.
         /// </summary>
-        public Vector3 Position => position1;
+        public Vector3 PositionFirst => position1;
         /// <summary>
         /// Second body contact position in world coordinates.
         /// </summary>
-        public Vector3 Position2 => position2;
+        public Vector3 PositionSecond => position2;
         /// <summary>
         /// Contact normal in world coordinates.
         /// </summary>
@@ -83,6 +87,10 @@ namespace Engine.Physics
         /// Desired delta velocity.
         /// </summary>
         public float DesiredDeltaVelocity => desiredDeltaVelocity;
+        /// <summary>
+        /// Damping coefficient. Zero keeps the original fully rigid velocity response.
+        /// </summary>
+        public float Damping => damping;
 
         /// <summary>
         /// Get contacting body
@@ -190,6 +198,26 @@ namespace Engine.Physics
         /// </remarks>
         public bool SetContactData(IRigidBody body1, IRigidBody body2, in Vector3 position1, in Vector3 position2, in Vector3 normal, float penetration, float restitution, float friction)
         {
+            return SetContactData(body1, body2, in position1, in position2, in normal, penetration, restitution, friction, 0f);
+        }
+        /// <summary>
+        /// Sets the contact data
+        /// </summary>
+        /// <param name="body1">First body</param>
+        /// <param name="body2">Second body</param>
+        /// <param name="position1">First body contact position in world coordinates</param>
+        /// <param name="position2">Second body contact position in world coordinates</param>
+        /// <param name="normal">Normal in world coordinates</param>
+        /// <param name="penetration">Penetration</param>
+        /// <param name="restitution">Restitution</param>
+        /// <param name="friction">Friction</param>
+        /// <param name="damping">Damping coefficient in the [0, 1] range</param>
+        /// <remarks>
+        /// A zero damping keeps the original fully rigid velocity response. Greater values preserve a fraction
+        /// of the relative velocity along the contact normal, softening the constraint at the velocity level
+        /// </remarks>
+        public bool SetContactData(IRigidBody body1, IRigidBody body2, in Vector3 position1, in Vector3 position2, in Vector3 normal, float penetration, float restitution, float friction, float damping)
+        {
             if (!body1.HasFiniteMass() && !body2.HasFiniteMass())
             {
                 return false;
@@ -200,6 +228,7 @@ namespace Engine.Physics
 
             this.restitution = restitution;
             this.friction = friction;
+            this.damping = Math.Clamp(damping, 0f, 1f);
 
             this.position1 = position1;
             this.position2 = position2;
@@ -241,11 +270,11 @@ namespace Engine.Physics
             // Store the relative position of the contact, with respect to each body
             // & find the relative speed of each body at the moment of collision.
             relativeContactPositionsWorld1 = position1 - body1.Position;
-            velocity = CalculateLocalVelocity(body1, relativeContactPositionsWorld1, time);
+            velocity = CalculateLocalVelocity(body1, in relativeContactPositionsWorld1, time);
             if (body2.HasFiniteMass())
             {
                 relativeContactPositionsWorld2 = position2 - body2.Position;
-                velocity -= CalculateLocalVelocity(body2, relativeContactPositionsWorld2, time);
+                velocity -= CalculateLocalVelocity(body2, in relativeContactPositionsWorld2, time);
             }
 
             // Calculate the velocity needed to resolve the contact
@@ -257,7 +286,7 @@ namespace Engine.Physics
         /// <param name="body">Rigid body</param>
         /// <param name="relativeContactPositionWorld">Relative contact position world</param>
         /// <param name="time">Time</param>
-        private Vector3 CalculateLocalVelocity(IRigidBody body, Vector3 relativeContactPositionWorld, float time)
+        private Vector3 CalculateLocalVelocity(IRigidBody body, in Vector3 relativeContactPositionWorld, float time)
         {
             // Extract the velocity at the point of contact.
             var bodyVelocity = Vector3.Cross(body.AngularVelocity, relativeContactPositionWorld);
@@ -305,6 +334,13 @@ namespace Engine.Physics
 
             // Combine dumping speed with speed taken from acceleration
             desiredDeltaVelocity = -velocity.X - thisRestitution * (velocity.X - velocityFromAcc);
+
+            if (!MathUtils.IsZero(damping))
+            {
+                // Partial damping: preserve a fraction of the relative velocity along the normal,
+                // softening the constraint response at the velocity level
+                desiredDeltaVelocity += damping * velocity.X;
+            }
         }
 
         /// <summary>
@@ -504,7 +540,7 @@ namespace Engine.Physics
         /// </summary>
         /// <param name="deltaPosition">Position delta</param>
         /// <param name="penetrationDirection">Penetration direction</param>
-        public void AdjustPosition(Vector3 deltaPosition, int penetrationDirection)
+        public void AdjustPosition(in Vector3 deltaPosition, int penetrationDirection)
         {
             Vector3.Dot(in deltaPosition, in normal, out float pen);
             penetration += pen * penetrationDirection;
@@ -549,12 +585,12 @@ namespace Engine.Physics
             if (MathUtils.IsZero(friction))
             {
                 // Frictionless impulse
-                impulseContact = CalculateFrictionlessImpulse(inverseInertiaTensor1, inverseInertiaTensor2);
+                impulseContact = CalculateFrictionlessImpulse(in inverseInertiaTensor1, in inverseInertiaTensor2);
             }
             else
             {
                 // Friction impulse
-                impulseContact = CalculateFrictionImpulse(inverseInertiaTensor1, inverseInertiaTensor2);
+                impulseContact = CalculateFrictionImpulse(in inverseInertiaTensor1, in inverseInertiaTensor2);
             }
 
             // Convert momentum to world coordinates
@@ -588,7 +624,7 @@ namespace Engine.Physics
         /// <remarks>
         /// The two inertia tensors, one for each body of the contact, are necessary to save calculations.
         /// </remarks>
-        private Vector3 CalculateFrictionlessImpulse(Matrix3x3 inverseInertiaTensor1, Matrix3x3 inverseInertiaTensor2)
+        private Vector3 CalculateFrictionlessImpulse(in Matrix3x3 inverseInertiaTensor1, in Matrix3x3 inverseInertiaTensor2)
         {
             Vector3 impulseContact;
 
@@ -629,7 +665,7 @@ namespace Engine.Physics
         /// <remarks>
         /// The two inertia tensors, one for each body of the contact, are necessary to save calculations.
         /// </remarks>
-        private Vector3 CalculateFrictionImpulse(Matrix3x3 inverseInertiaTensor1, Matrix3x3 inverseInertiaTensor2)
+        private Vector3 CalculateFrictionImpulse(in Matrix3x3 inverseInertiaTensor1, in Matrix3x3 inverseInertiaTensor2)
         {
             float inverseMass = body1.InverseMass;
 
@@ -705,7 +741,7 @@ namespace Engine.Physics
         /// </summary>
         /// <param name="deltaVel">Velocity delta</param>
         /// <param name="penetrationDirection">Penetration direction</param>
-        public void AdjustVelocities(Vector3 deltaVelocity, int penetrationDirection)
+        public void AdjustVelocities(in Vector3 deltaVelocity, int penetrationDirection)
         {
             Matrix3x3.TransformTranspose(in contactToWorld, in deltaVelocity, out var v);
             velocity += v * -penetrationDirection;
@@ -714,7 +750,7 @@ namespace Engine.Physics
         /// <inheritdoc/>
         public override string ToString()
         {
-            return $"Position: {Position}; Normal: {Normal}; Penetration: {Penetration}; From {body1.Mass} mass body1 to {body2.Mass} mass body2.";
+            return $"Position: {PositionFirst}; Normal: {Normal}; Penetration: {Penetration}; From {body1.Mass} mass body1 to {body2.Mass} mass body2.";
         }
     }
 }

@@ -22,7 +22,18 @@ namespace Engine.Physics
         /// Tolerance
         /// </summary>
         public float Tolerance { get; set; }
+        /// <summary>
+        /// Damping coefficient in the [0, 1] range. Zero keeps the original fully rigid response
+        /// </summary>
+        public float Damping { get; set; }
 
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        public Rod(IContactEndPoint one, IContactEndPoint two, float length)
+            : this(one, two, length, MathUtils.ZeroTolerance)
+        {
+        }
         /// <summary>
         /// Constructor
         /// </summary>
@@ -33,7 +44,7 @@ namespace Engine.Physics
 
             if (one is FixedEndPoint && two is FixedEndPoint)
             {
-                throw new ArgumentException("Invalid end-points. No connection between fixed positions permited.", nameof(two));
+                throw new ArgumentException("Invalid end-points. No connection between fixed positions permitted.", nameof(two));
             }
 
             Length = length;
@@ -57,26 +68,36 @@ namespace Engine.Physics
             var positionOneWorld = One.PositionWorld;
             var positionTwoWorld = Two.PositionWorld;
 
-            float distance = Vector3.Distance(positionTwoWorld, positionOneWorld);
-            if (MathUtils.NearEqual(Length - distance, Tolerance))
+            float distance = Vector3.Distance(positionOneWorld, positionTwoWorld);
+            if (MathUtils.WithinEpsilon(distance, Length, Tolerance))
             {
-                // Valid rod
+                // Valid rod: separation preserved within the tolerance band
                 return false;
             }
 
-            // Adjust bodies
-            var normal = Vector3.Normalize(Two.BodyPosition - One.BodyPosition);
-            float penetration = distance - Length;
+            // Rod axis in world coordinates (from the first end-point to the second one).
+            // A coincident pair of end-points has no defined axis, so any one is used
+            Vector3 axis = distance > MathUtils.ZeroTolerance
+                ? Vector3.Normalize(positionTwoWorld - positionOneWorld)
+                : Vector3.Up;
 
-            // The contact normal depends on whether it is necessary to extend or contract to preserve the length
-            if (distance <= Length)
+            // When stretched, the normal pointing from One to Two pulls the bodies together.
+            // When compressed, the flipped normal pushes them apart. Penetration is always positive
+            Vector3 normal;
+            float penetration;
+            if (distance > Length)
             {
-                normal = -normal;
-                penetration = -penetration;
+                normal = axis;
+                penetration = distance - Length;
+            }
+            else
+            {
+                normal = -axis;
+                penetration = Length - distance;
             }
 
-            //Each body is pulled at its own end-point. A rod only acts along its axis, so no friction
-            contactData.AddContact(One.Body, Two.Body, in positionOneWorld, in positionTwoWorld, in normal, penetration, 0f, 0f);
+            // Each body is corrected at its own end-point. A rod only acts along its axis, so no friction
+            contactData.AddContact(One.Body, Two.Body, in positionOneWorld, in positionTwoWorld, in normal, penetration, 0f, 0f, Damping);
 
             return true;
         }

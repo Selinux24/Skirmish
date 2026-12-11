@@ -455,7 +455,7 @@ namespace Engine.Physics
             // Convert point to coordinates relative to the center of mass of the body
             Vector3 pt = point - Position;
 
-            torqueAccum += force;
+            forceAccum += force;
             torqueAccum += Vector3.Cross(pt, force);
 
             SetAwakeState(true);
