@@ -61,7 +61,6 @@ namespace Engine.Physics
 
             // Adjust bodies
             var normal = Vector3.Normalize(positionTwoWorld - positionOneWorld);
-            var point = (positionOneWorld + positionTwoWorld) * 0.5f;
             float penetration = distance - Length;
 
             // The contact normal depends on whether it is necessary to extend or contract to preserve the length
@@ -71,7 +70,8 @@ namespace Engine.Physics
                 penetration = -penetration;
             }
 
-            contactData.AddContact(One.Body, Two.Body, in point, in normal, penetration, 0f, 1f);
+            //Each body is pulled at its own end-point. A rope only acts along its axis, so no friction
+            contactData.AddContact(One.Body, Two.Body, in positionOneWorld, in positionTwoWorld, in normal, penetration, 0f, 0f);
 
             return true;
         }

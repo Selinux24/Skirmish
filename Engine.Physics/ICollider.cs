@@ -33,6 +33,16 @@ namespace Engine.Physics
         bool HasTransform { get; }
 
         /// <summary>
+        /// Center of mass of the collider geometry, in collider local space
+        /// </summary>
+        /// <remarks>
+        /// Offset from the authored geometry origin to the volume center of mass. Physics bodies rotate
+        /// around their position, which tracks this center of mass, so renderers must compensate the
+        /// offset to keep the visual mesh aligned with the physical solid
+        /// </remarks>
+        Vector3 CenterOfMass { get; }
+
+        /// <summary>
         /// Bounding sphere
         /// </summary>
         BoundingSphere BoundingSphere { get; }

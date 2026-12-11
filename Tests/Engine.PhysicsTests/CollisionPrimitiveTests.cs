@@ -134,10 +134,14 @@ namespace Engine.PhysicsTests
         [TestMethod()]
         public void CollisionTriangleSoupTest()
         {
-            var t1 = new Triangle(Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ);
-            var t2 = new Triangle(Vector3.UnitX, -Vector3.UnitY, Vector3.UnitZ);
-            var t3 = new Triangle(Vector3.UnitX, -Vector3.UnitY, -Vector3.UnitZ);
-            var t4 = new Triangle(Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ);
+            //Point-symmetric around the origin, so the collider centering is a no-op
+            var a = new Vector3(1f, 1f, 1f);
+            var b = new Vector3(-1f, -1f, 1f);
+            var c = new Vector3(-1f, 1f, -1f);
+            var t1 = new Triangle(a, b, c);
+            var t2 = new Triangle(a, -b, -c);
+            var t3 = new Triangle(-a, b, -c);
+            var t4 = new Triangle(-a, -b, c);
             Triangle[] allTris = [t1, t2, t3, t4];
             Triangle[] distinctTris = [.. allTris.Distinct()];
             Vector3[] allPoints = [.. allTris.SelectMany(t => t.GetVertices())];

@@ -43,9 +43,13 @@ namespace Engine.Physics
         /// </summary>
         private Matrix3x3 contactToWorld;
         /// <summary>
-        /// Position
+        /// First body contact position in world coordinates.
         /// </summary>
-        private Vector3 position;
+        private Vector3 position1;
+        /// <summary>
+        /// Second body contact position in world coordinates.
+        /// </summary>
+        private Vector3 position2;
         /// <summary>
         /// Normal
         /// </summary>
@@ -60,9 +64,13 @@ namespace Engine.Physics
         private float desiredDeltaVelocity;
 
         /// <summary>
-        /// Contact position in world coordinates.
+        /// First body contact position in world coordinates.
         /// </summary>
-        public Vector3 Position => position;
+        public Vector3 Position => position1;
+        /// <summary>
+        /// Second body contact position in world coordinates.
+        /// </summary>
+        public Vector3 Position2 => position2;
         /// <summary>
         /// Contact normal in world coordinates.
         /// </summary>
@@ -155,12 +163,32 @@ namespace Engine.Physics
         /// </summary>
         /// <param name="body1">First body</param>
         /// <param name="body2">Second body</param>
-        /// <param name="position">Position in world coordinates</param>
+        /// <param name="position">Position in world coordinates (shared by both bodies)</param>
         /// <param name="normal">Normal in world coordinates</param>
         /// <param name="penetration">Penetration</param>
         /// <param name="restitution">Restitution</param>
         /// <param name="friction">Friction</param>
         public bool SetContactData(IRigidBody body1, IRigidBody body2, in Vector3 position, in Vector3 normal, float penetration, float restitution, float friction)
+        {
+            return SetContactData(body1, body2, in position, in position, in normal, penetration, restitution, friction);
+        }
+        /// <summary>
+        /// Sets the contact data
+        /// </summary>
+        /// <param name="body1">First body</param>
+        /// <param name="body2">Second body</param>
+        /// <param name="position1">First body contact position in world coordinates</param>
+        /// <param name="position2">Second body contact position in world coordinates</param>
+        /// <param name="normal">Normal in world coordinates</param>
+        /// <param name="penetration">Penetration</param>
+        /// <param name="restitution">Restitution</param>
+        /// <param name="friction">Friction</param>
+        /// <remarks>
+        /// Each body receives the contact impulse at its own position. This is required for constraints whose
+        /// action point differs per body (rope or rod end-points attached to each body surface). If both positions
+        /// are the same, the contact behaves as a classic single-point contact
+        /// </remarks>
+        public bool SetContactData(IRigidBody body1, IRigidBody body2, in Vector3 position1, in Vector3 position2, in Vector3 normal, float penetration, float restitution, float friction)
         {
             if (!body1.HasFiniteMass() && !body2.HasFiniteMass())
             {
@@ -173,7 +201,8 @@ namespace Engine.Physics
             this.restitution = restitution;
             this.friction = friction;
 
-            this.position = position;
+            this.position1 = position1;
+            this.position2 = position2;
             this.normal = normal;
             this.penetration = penetration;
 
@@ -190,6 +219,7 @@ namespace Engine.Physics
         private void SwapBodies()
         {
             normal *= -1f;
+            (position2, position1) = (position1, position2);
 
             (body2, body1) = (body1, body2);
         }
@@ -210,11 +240,11 @@ namespace Engine.Physics
 
             // Store the relative position of the contact, with respect to each body
             // & find the relative speed of each body at the moment of collision.
-            relativeContactPositionsWorld1 = position - body1.Position;
+            relativeContactPositionsWorld1 = position1 - body1.Position;
             velocity = CalculateLocalVelocity(body1, relativeContactPositionsWorld1, time);
             if (body2.HasFiniteMass())
             {
-                relativeContactPositionsWorld2 = position - body2.Position;
+                relativeContactPositionsWorld2 = position2 - body2.Position;
                 velocity -= CalculateLocalVelocity(body2, relativeContactPositionsWorld2, time);
             }
 

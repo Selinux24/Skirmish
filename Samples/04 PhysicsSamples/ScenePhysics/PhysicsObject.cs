@@ -91,8 +91,13 @@ namespace PhysicsSamples.ScenePhysics
                 return;
             }
 
-            Model.Manipulator.SetRotation(RigidBody.Rotation);
-            Model.Manipulator.SetPosition(RigidBody.Position);
+            //The rigid body position tracks the collider center of mass, so the model origin must be
+            //offset back to keep the visual mesh aligned with the physical solid
+            var rotation = RigidBody.Rotation;
+            var comOffset = Vector3.Transform(colliders[0].CenterOfMass, rotation);
+
+            Model.Manipulator.SetRotation(rotation);
+            Model.Manipulator.SetPosition(RigidBody.Position - comOffset);
         }
         /// <inheritdoc/>
         public bool BroadPhaseTest(IPhysicsObject obj)

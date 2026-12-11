@@ -116,12 +116,31 @@ namespace Engine.Physics
         /// <param name="friction">Friction</param>
         public void AddContact(IRigidBody one, IRigidBody two, in Vector3 position, in Vector3 normal, float penetration, float restitution, float friction)
         {
+            AddContact(one, two, in position, in position, in normal, penetration, restitution, friction);
+        }
+        /// <summary>
+        /// Notifies the instance that a contact has been added.
+        /// </summary>
+        /// <param name="one">First body</param>
+        /// <param name="two">Second body</param>
+        /// <param name="position1">First body contact position in world coordinates</param>
+        /// <param name="position2">Second body contact position in world coordinates</param>
+        /// <param name="normal">Contact normal in world coordinates</param>
+        /// <param name="penetration">Contact penetration depth</param>
+        /// <param name="restitution">Restitution</param>
+        /// <param name="friction">Friction</param>
+        /// <remarks>
+        /// Each body receives the contact impulse at its own position. Used for constraints whose action point
+        /// differs per body, such as rope or rod end-points attached to each body surface
+        /// </remarks>
+        public void AddContact(IRigidBody one, IRigidBody two, in Vector3 position1, in Vector3 position2, in Vector3 normal, float penetration, float restitution, float friction)
+        {
             if (!HasFreeContacts())
             {
                 return;
             }
 
-            if (CurrentContact?.SetContactData(one, two, in position, in normal, penetration, restitution, friction) == true)
+            if (CurrentContact?.SetContactData(one, two, in position1, in position2, in normal, penetration, restitution, friction) == true)
             {
                 currentContactIndex++;
             }

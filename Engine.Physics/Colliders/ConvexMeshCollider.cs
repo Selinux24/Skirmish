@@ -17,6 +17,10 @@ namespace Engine.Physics.Colliders
         /// Vertex list
         /// </summary>
         private readonly Vector3[] vertices;
+        /// <summary>
+        /// Offset from the authored geometry origin to the volume center of mass
+        /// </summary>
+        private readonly Vector3 centerOfMass;
 
         /// <summary>
         /// Constructor
@@ -40,10 +44,85 @@ namespace Engine.Physics.Colliders
 
             vertices = Helper.Distinct(vertices);
 
+            //A rigid body rotates around its position, which is also its center of mass, so the mesh
+            //must be centered at the local origin. An offset mesh would produce huge contact torques
+            //and unstable dynamics. Recenter by the volume center of mass when the mesh encloses a
+            //volume, falling back to the average of the vertices for open meshes. The vertex average
+            //is biased towards densely tessellated regions (e.g., the base of a cone), which would
+            //place the center of mass in physically wrong positions
+            var centroid = ComputeCenterOfMass(this.triangles, vertices);
+            centerOfMass = centroid;
+
+            if (centroid.LengthSquared() > MathUtils.ZeroTolerance)
+            {
+                for (int i = 0; i < triangles.Length; i++)
+                {
+                    var t = triangles[i];
+                    t.Point1 = t.Point1 - centroid;
+                    t.Point2 = t.Point2 - centroid;
+                    t.Point3 = t.Point3 - centroid;
+                    triangles[i] = t;
+                }
+
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    vertices[i] = vertices[i] - centroid;
+                }
+            }
+
             boundingBox = BoundingBox.FromPoints(vertices);
             boundingSphere = BoundingSphere.FromPoints(vertices);
             orientedBoundingBox = new OrientedBoundingBox(boundingBox);
         }
+
+        /// <summary>
+        /// Computes the center of mass of the mesh
+        /// </summary>
+        /// <param name="triangles">Triangle list of a closed mesh</param>
+        /// <param name="vertices">Vertex list</param>
+        /// <remarks>
+        /// The enclosed volume is decomposed into signed tetrahedra from the average of the vertices,
+        /// which acts as an interior reference point for convex meshes. The signed volumes cancel the
+        /// triangle winding order. If the enclosed volume is negligible (open mesh), the average of the
+        /// vertices is returned instead
+        /// </remarks>
+        private static Vector3 ComputeCenterOfMass(Triangle[] triangles, Vector3[] vertices)
+        {
+            var reference = Vector3.Zero;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                reference = reference + vertices[i];
+            }
+            reference = reference / vertices.Length;
+
+            float volume = 0f;
+            var moment = Vector3.Zero;
+            foreach (var t in triangles)
+            {
+                var e1 = t.Point1 - reference;
+                var e2 = t.Point2 - reference;
+                var e3 = t.Point3 - reference;
+
+                //Signed volume of the tetrahedron (reference, Point1, Point2, Point3)
+                float tetraVolume = Vector3.Dot(e1, Vector3.Cross(e2, e3)) / 6f;
+                volume += tetraVolume;
+
+                //The centroid of a tetrahedron is the average of its four vertices
+                var tetraCentroid = reference + t.Point1 + t.Point2 + t.Point3;
+                moment = moment + tetraCentroid * tetraVolume;
+            }
+
+            if (MathF.Abs(volume) <= MathUtils.ZeroTolerance)
+            {
+                //Open mesh: no enclosed volume, fall back to the vertex average
+                return reference;
+            }
+
+            return moment / (volume * 4f);
+        }
+
+        /// <inheritdoc/>
+        public override Vector3 CenterOfMass => centerOfMass;
 
         /// <summary>
         /// Gets the triangle list

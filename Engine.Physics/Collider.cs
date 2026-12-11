@@ -24,6 +24,9 @@ namespace Engine.Physics
         /// Untransformed oriented bounding box
         /// </summary>
         protected OrientedBoundingBox orientedBoundingBox;
+        /// <inheritdoc/>
+        public virtual Vector3 CenterOfMass => Vector3.Zero;
+
         /// <summary>
         /// Cached rotation matrix from the attached rigid body
         /// </summary>

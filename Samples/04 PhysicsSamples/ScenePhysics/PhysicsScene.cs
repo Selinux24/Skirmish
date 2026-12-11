@@ -27,6 +27,7 @@ namespace PhysicsSamples.ScenePhysics
         private GeometryColorDrawer<Line3D> lineDrawer = null;
         private Joint joint;
         private Rod rod;
+        private IEnumerable<Line3D> endPointMarker = null;
 
         private readonly Simulator simulator = new(new BoundingBox(Vector3.One * -floorSize, Vector3.One * floorSize), 8) { Velocity = 1f, SimulationIterations = 6 };
         private readonly float bodyTime = 60f;
@@ -113,6 +114,9 @@ namespace PhysicsSamples.ScenePhysics
                 "EdgeDrawer",
                 "EdgeDrawer",
                 desc);
+
+            //Small wire sphere used to mark joint/rod end-points
+            endPointMarker = [.. Line3D.CreateSphere(Vector3.Zero, 0.08f, 8, 6)];
         }
         private async Task InitializeTerrain()
         {
@@ -175,6 +179,7 @@ namespace PhysicsSamples.ScenePhysics
             colliders.Add(jsphere1);
             colliders.Add(jsphere2);
 
+            //Material end-points: fixed to the body surface, they rotate with the sphere
             var endPointOne = new BodyEndPoint(jsphere1.PhysicsObject.RigidBody, Vector3.Down * 0.5f);
             var endPointTwo = new BodyEndPoint(jsphere2.PhysicsObject.RigidBody, Vector3.Up * 0.5f);
             joint = new Joint(endPointOne, endPointTwo, 2f);
@@ -228,6 +233,7 @@ namespace PhysicsSamples.ScenePhysics
             colliders.Add(rsphere1);
             colliders.Add(rsphere2);
 
+            //Material end-points: fixed to the body surface, they rotate with the sphere
             var endPointOne = new BodyEndPoint(rsphere1.PhysicsObject.RigidBody, Vector3.Down * 0.5f);
             var endPointTwo = new BodyEndPoint(rsphere2.PhysicsObject.RigidBody, Vector3.Up * 0.5f);
             rod = new Rod(endPointOne, endPointTwo, 2f, 0.0001f);
@@ -531,6 +537,14 @@ namespace PhysicsSamples.ScenePhysics
             var lJoint = new Line3D(joint.One.PositionWorld, joint.Two.PositionWorld);
             var rJoint = new Line3D(rod.One.PositionWorld, rod.Two.PositionWorld);
             lineDrawer.AddPrimitives(Color.White, [lJoint, rJoint]);
+
+            //Mark the end-points with small spheres so their exact position is visible
+            List<Line3D> markers = [];
+            foreach (var endPoint in new IContactEndPoint[] { joint.One, joint.Two, rod.One, rod.Two })
+            {
+                markers.AddRange(Line3D.Transform(endPointMarker, Matrix4x4.Translation(endPoint.PositionWorld)));
+            }
+            lineDrawer.AddPrimitives(Color.Yellow, markers);
         }
         private void UpdateText()
         {
