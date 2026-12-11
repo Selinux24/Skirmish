@@ -294,9 +294,9 @@ namespace Engine.Physics
             float linearDampingOnTime;
             float angularDampingOnTime;
 
-            if (time == cachedIntegrateTime &&
-                linearDamping == lastLinearDampingUsed &&
-                angularDamping == lastAngularDampingUsed)
+            if (MathUtils.NearEqual(time, cachedIntegrateTime) &&
+                MathUtils.NearEqual(linearDamping, lastLinearDampingUsed) &&
+                MathUtils.NearEqual(angularDamping, lastAngularDampingUsed))
             {
                 linearDampingOnTime = cachedLinearDampingOnTime;
                 angularDampingOnTime = cachedAngularDampingOnTime;
@@ -367,7 +367,7 @@ namespace Engine.Physics
 
             // Reuse cached sleep bias factor when integration time matches previous call
             float bias;
-            if (cachedSleepBiasValid && time == cachedIntegrateTime)
+            if (cachedSleepBiasValid && MathUtils.NearEqual(time, cachedIntegrateTime))
             {
                 bias = cachedSleepBias;
             }

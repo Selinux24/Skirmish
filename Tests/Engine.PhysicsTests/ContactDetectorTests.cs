@@ -25,6 +25,30 @@ namespace Engine.PhysicsTests
             public Vector3 Point { get; set; }
             public float Penetration { get; set; }
         }
+        public struct HalfSpaceAndCapsuleData
+        {
+            public Matrix4x4 CapsuleTransform { get; set; }
+            public bool IntersectionExpected { get; set; }
+            public HalfSpaceAndCapsuleContactData[] Contacts { get; set; }
+        }
+        public struct HalfSpaceAndCapsuleContactData
+        {
+            public Vector3 Point { get; set; }
+            public float Penetration { get; set; }
+        }
+        public struct SphereAndSphereData
+        {
+            public Matrix4x4 OneTransform { get; set; }
+            public Matrix4x4 TwoTransform { get; set; }
+            public bool IntersectionExpected { get; set; }
+            public SphereAndSphereContactData Contact { get; set; }
+        }
+        public struct SphereAndSphereContactData
+        {
+            public Vector3 Point { get; set; }
+            public Vector3 Normal { get; set; }
+            public float Penetration { get; set; }
+        }
         public struct HalfSpaceAndBoxData
         {
             public Matrix4x4 BoxTransform { get; set; }
@@ -100,6 +124,14 @@ namespace Engine.PhysicsTests
         static SphereCollider FromRadius(float radius, Matrix4x4 transform)
         {
             var c = new SphereCollider(radius);
+            var rb = new RigidBody(new() { Mass = 1, InitialTransform = transform });
+            c.Attach(rb);
+
+            return c;
+        }
+        static CapsuleCollider FromCapsule(float radius, float height, Matrix4x4 transform)
+        {
+            var c = new CapsuleCollider(radius, height);
             var rb = new RigidBody(new() { Mass = 1, InitialTransform = transform });
             c.Attach(rb);
 
@@ -2390,6 +2422,178 @@ namespace Engine.PhysicsTests
             Assert.AreEqual(-1f, rigidContact.DesiredDeltaVelocity, 1e-3f);
             // With damping 0.5, half of the axial relative velocity is preserved
             Assert.AreEqual(-0.5f, dampedContact.DesiredDeltaVelocity, 1e-3f);
+        }
+
+        public static IEnumerable<object[]> HalfSpaceAndCapsuleTestData =>
+        [
+            // Capsule endpoints (local (0,±1,0)) at y=4 and y=6, both farther than the radius from the plane y=0
+            [ new HalfSpaceAndCapsuleData
+                {
+                    CapsuleTransform = Matrix4x4.Translation(0, 5, 0),
+                    IntersectionExpected = false,
+                }
+            ],
+            // Base endpoint exactly one radius above the plane: distance equals radius, zero-penetration contact
+            [ new HalfSpaceAndCapsuleData
+                {
+                    CapsuleTransform = Matrix4x4.Translation(0, 2, 0),
+                    IntersectionExpected = true,
+                    Contacts = [ new HalfSpaceAndCapsuleContactData { Point = new Vector3(0, 0, 0), Penetration = 0 } ]
+                }
+            ],
+            // Capsule straddling the plane: base endpoint 1 below (penetration 2) plus cap endpoint touching
+            [ new HalfSpaceAndCapsuleData
+                {
+                    CapsuleTransform = Matrix4x4.Identity,
+                    IntersectionExpected = true,
+                    Contacts =
+                    [
+                        new HalfSpaceAndCapsuleContactData { Point = new Vector3(0, -2, 0), Penetration = 2 },
+                        new HalfSpaceAndCapsuleContactData { Point = new Vector3(0, 0, 0), Penetration = 0 }
+                    ]
+                }
+            ],
+            // Both endpoints below the plane: penetrations 4 and 2, contacts ordered base first
+            [ new HalfSpaceAndCapsuleData
+                {
+                    CapsuleTransform = Matrix4x4.Translation(0, -2, 0),
+                    IntersectionExpected = true,
+                    Contacts =
+                    [
+                        new HalfSpaceAndCapsuleContactData { Point = new Vector3(0, -4, 0), Penetration = 4 },
+                        new HalfSpaceAndCapsuleContactData { Point = new Vector3(0, -2, 0), Penetration = 2 }
+                    ]
+                }
+            ],
+        ];
+        [TestMethod()]
+        [DynamicData(nameof(HalfSpaceAndCapsuleTestData))]
+        public void ContactDetectorHalfSpaceAndCapsuleTest(HalfSpaceAndCapsuleData testData)
+        {
+            var data = new ContactResolver();
+
+            var plane = FromPlane(Vector3.Up, 0, Matrix4x4.Identity);
+            var capsule = FromCapsule(1f, 4f, testData.CapsuleTransform);
+
+            bool intersection = ContactDetector.BetweenObjects(capsule, plane, data);
+
+            Assert.AreEqual(testData.IntersectionExpected, intersection, "Unexpected intersection state");
+
+            if (!testData.IntersectionExpected)
+            {
+                Assert.AreEqual(0, data.ContactCount, "No contacts expected");
+                return;
+            }
+
+            Assert.AreEqual(testData.Contacts.Length, data.ContactCount, "Unexpected contact count");
+
+            for (int i = 0; i < data.ContactCount; i++)
+            {
+                var contact = data.GetContact(i);
+                var expected = testData.Contacts[i];
+
+                Assert.IsTrue(MathUtils.NearEqual(expected.Penetration, contact.Penetration), $"Contact {i}: expected penetration {expected.Penetration} != {contact.Penetration}");
+                Assert.IsTrue(Vector3.NearEqual(expected.Point, contact.PositionFirst, Epsilon), $"Contact {i}: expected position {expected.Point} != {contact.PositionFirst}");
+                Assert.IsTrue(Vector3.NearEqual(Vector3.Up, contact.Normal, Epsilon), $"Contact {i}: expected normal {Vector3.Up} != {contact.Normal}");
+            }
+        }
+
+        public static IEnumerable<object[]> SphereAndSphereTestData =>
+        [
+            // Separated: center distance 4 >= sum of radii 3
+            [ new SphereAndSphereData
+                {
+                    OneTransform = Matrix4x4.Translation(4, 0, 0),
+                    TwoTransform = Matrix4x4.Identity,
+                    IntersectionExpected = false,
+                }
+            ],
+            // Just touching: center distance exactly equal to the sum of radii does not intersect
+            [ new SphereAndSphereData
+                {
+                    OneTransform = Matrix4x4.Translation(3, 0, 0),
+                    TwoTransform = Matrix4x4.Identity,
+                    IntersectionExpected = false,
+                }
+            ],
+            // Partial overlap: penetration 1, contact on the surface of the first sphere
+            [ new SphereAndSphereData
+                {
+                    OneTransform = Matrix4x4.Translation(2, 0, 0),
+                    TwoTransform = Matrix4x4.Identity,
+                    IntersectionExpected = true,
+                    Contact = new SphereAndSphereContactData
+                    {
+                        Point = new Vector3(1, 0, 0),
+                        Normal = new Vector3(1, 0, 0),
+                        Penetration = 1
+                    }
+                }
+            ],
+            // Deep overlap: center distance 0.5, penetration 2.5, contact behind the first sphere's center
+            [ new SphereAndSphereData
+                {
+                    OneTransform = Matrix4x4.Translation(0.5f, 0, 0),
+                    TwoTransform = Matrix4x4.Identity,
+                    IntersectionExpected = true,
+                    Contact = new SphereAndSphereContactData
+                    {
+                        Point = new Vector3(-0.5f, 0, 0),
+                        Normal = new Vector3(1, 0, 0),
+                        Penetration = 2.5f
+                    }
+                }
+            ],
+            // Concentric spheres: center distance zero is degenerate and reports no intersection
+            [ new SphereAndSphereData
+                {
+                    OneTransform = Matrix4x4.Identity,
+                    TwoTransform = Matrix4x4.Identity,
+                    IntersectionExpected = false,
+                }
+            ],
+            // Normal and contact point follow the actual separation direction (negative Z)
+            [ new SphereAndSphereData
+                {
+                    OneTransform = Matrix4x4.Translation(0, 0, -2),
+                    TwoTransform = Matrix4x4.Identity,
+                    IntersectionExpected = true,
+                    Contact = new SphereAndSphereContactData
+                    {
+                        Point = new Vector3(0, 0, -1),
+                        Normal = new Vector3(0, 0, -1),
+                        Penetration = 1
+                    }
+                }
+            ],
+        ];
+        [TestMethod()]
+        [DynamicData(nameof(SphereAndSphereTestData))]
+        public void ContactDetectorSphereAndSphereTest(SphereAndSphereData testData)
+        {
+            var data = new ContactResolver();
+
+            var one = FromRadius(1f, testData.OneTransform);
+            var two = FromRadius(2f, testData.TwoTransform);
+
+            bool intersection = ContactDetector.BetweenObjects(one, two, data);
+
+            Assert.AreEqual(testData.IntersectionExpected, intersection, "Unexpected intersection state");
+
+            if (!testData.IntersectionExpected)
+            {
+                Assert.AreEqual(0, data.ContactCount, "No contacts expected");
+                return;
+            }
+
+            Assert.AreEqual(1, data.ContactCount, "A single contact is expected");
+
+            var contact = data.GetContact(0);
+            var expected = testData.Contact;
+
+            Assert.IsTrue(Vector3.NearEqual(expected.Point, contact.PositionFirst, Epsilon), $"Expected position {expected.Point} != {contact.PositionFirst}");
+            Assert.IsTrue(Vector3.NearEqual(expected.Normal, contact.Normal, Epsilon), $"Expected normal {expected.Normal} != {contact.Normal}");
+            Assert.IsTrue(MathUtils.NearEqual(expected.Penetration, contact.Penetration), $"Expected penetration {expected.Penetration} != {contact.Penetration}");
         }
     }
 }
