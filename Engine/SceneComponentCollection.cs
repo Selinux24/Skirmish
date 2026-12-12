@@ -61,6 +61,17 @@ namespace Engine
         private readonly ConcurrentBag<ISceneObject> internalComponents = [];
 
         /// <summary>
+        /// Synchronization root for mutations
+        /// </summary>
+        /// <remarks>
+        /// Components can be added or removed concurrently from several background
+        /// initialization tasks. The sort-and-rebuild strategy (snapshot, clear, re-add)
+        /// is not atomic on its own: interleaved calls can drop components that were
+        /// added by another thread, or insert duplicated ones
+        /// </remarks>
+        private readonly object syncRoot = new();
+
+        /// <summary>
         /// Gets the component count
         /// </summary>
         public int Count { get => internalComponents.Count; }
@@ -122,26 +133,26 @@ namespace Engine
 
             try
             {
-                if (internalComponents.Contains(component))
+                lock (syncRoot)
                 {
-                    return;
-                }
+                    if (internalComponents.Contains(component))
+                    {
+                        return;
+                    }
 
-                if (internalComponents.Any(c => component.Id == c.Id))
-                {
-                    throw new EngineException($"{nameof(SceneComponentCollection)} => The specified component id [{component.Id}] already exists.");
-                }
+                    if (internalComponents.Any(c => component.Id == c.Id))
+                    {
+                        throw new EngineException($"{nameof(SceneComponentCollection)} => The specified component id [{component.Id}] already exists.");
+                    }
 
-                component.Usage = usage;
-                component.Layer = layer;
+                    component.Usage = usage;
+                    component.Layer = layer;
 
-                internalComponents.Add(component);
-
-                if (internalComponents.Count > 1)
-                {
                     var tmp = internalComponents.ToList();
-                    internalComponents.Clear();
+                    tmp.Add(component);
                     tmp.Sort(SortComponents);
+
+                    internalComponents.Clear();
                     tmp.ForEach(internalComponents.Add);
                 }
             }
@@ -168,9 +179,17 @@ namespace Engine
 
             try
             {
-                var tmp = internalComponents.Where(x => x != component).ToList();
-                internalComponents.Clear();
-                tmp.ForEach(internalComponents.Add);
+                lock (syncRoot)
+                {
+                    if (!internalComponents.Contains(component))
+                    {
+                        return;
+                    }
+
+                    var tmp = internalComponents.Where(x => x != component).ToList();
+                    internalComponents.Clear();
+                    tmp.ForEach(internalComponents.Add);
+                }
             }
             finally
             {
@@ -197,10 +216,13 @@ namespace Engine
 
             try
             {
-                var tmp = internalComponents.Where(x => !components.Contains(x)).ToList();
-                internalComponents.Clear();
-                tmp.Sort(SortComponents);
-                tmp.ForEach(internalComponents.Add);
+                lock (syncRoot)
+                {
+                    var tmp = internalComponents.Where(x => !components.Contains(x)).ToList();
+                    internalComponents.Clear();
+                    tmp.Sort(SortComponents);
+                    tmp.ForEach(internalComponents.Add);
+                }
             }
             finally
             {

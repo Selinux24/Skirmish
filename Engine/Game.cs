@@ -121,6 +121,10 @@ namespace Engine
         /// </remarks>
         private readonly ConcurrentQueue<string> pendingBufferCreation = [];
         /// <summary>
+        /// Resource groups pending to create their GPU resources on the main thread
+        /// </summary>
+        private readonly ConcurrentQueue<string> pendingResourceCreation = [];
+        /// <summary>
         /// Write errors already raised in the current frame (deduplicates repeated errors)
         /// </summary>
         private readonly HashSet<string> raisedWriteErrors = [];
@@ -297,6 +301,14 @@ namespace Engine
                 Logger.WriteInformation(this, $"BufferManager: Recreating deferred buffers for group {grId ?? NoIdString}");
                 BufferManager.CreateBuffers(grId);
                 Logger.WriteInformation(this, "BufferManager: Buffers recreated");
+            }
+
+            //Process GPU resource creation requests deferred by the background integration thread
+            while (pendingResourceCreation.TryDequeue(out var resGrId))
+            {
+                Logger.WriteInformation(this, $"ResourceManager: Creating deferred resources for group {resGrId ?? NoIdString}");
+                ResourceManager.CreateResources(resGrId);
+                Logger.WriteInformation(this, "ResourceManager: Resources created");
             }
 
             //Process descriptor requests queued without an active integration cycle.
@@ -759,9 +771,11 @@ namespace Engine
                     Logger.WriteInformation(this, $"{logText} => BufferManager: Buffer creation deferred to the main thread");
                     pendingBufferCreation.Enqueue(loadResourceGroup.Id);
 
-                    Logger.WriteInformation(this, $"{logText} => ResourceManager: Creating new resources");
-                    ResourceManager.CreateResources(loadResourceGroup.Id);
-                    Logger.WriteInformation(this, $"{logText} => ResourceManager: New resources created");
+                    //Resource creation is also deferred to the main thread: creating textures and SRVs here
+                    //races with the rendering thread on the immediate device context (D3D11 contexts are not
+                    //thread safe) and can produce intermittent corrupted or missing GPU resources
+                    Logger.WriteInformation(this, $"{logText} => ResourceManager: Resource creation deferred to the main thread");
+                    pendingResourceCreation.Enqueue(loadResourceGroup.Id);
 
                     integratedGroups.Add(loadResourceGroup);
                 }
