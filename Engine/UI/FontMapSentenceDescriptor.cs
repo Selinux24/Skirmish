@@ -78,7 +78,13 @@ namespace Engine.UI
         /// <param name="vertices">Vertex list</param>
         /// <param name="uvs">Uvs</param>
         /// <param name="color">Color</param>
-        public void Add(IEnumerable<uint> indices, IEnumerable<Vector3> vertices, IEnumerable<Vector2> uvs, Color4 color)
+        /// <returns>Whether all the items were added to the descriptor</returns>
+        /// <remarks>
+        /// Items are added atomically (all or nothing). Partial additions are not allowed,
+        /// because they leave the index buffer out of sync with the vertex buffer,
+        /// drawing some characters with missing triangles.
+        /// </remarks>
+        public bool Add(IEnumerable<uint> indices, IEnumerable<Vector3> vertices, IEnumerable<Vector2> uvs, Color4 color)
         {
             Vector3[] vArray = [.. vertices];
             Vector2[] uvArray = [.. uvs];
@@ -88,23 +94,41 @@ namespace Engine.UI
                 throw new ArgumentException("Vertices and uvs must have the same length");
             }
 
+            if (vArray.Length == 0)
+            {
+                return true;
+            }
+
+            if (VertexCount + (uint)vArray.Length > Vertices.Length)
+            {
+                //Not enough space for the whole item set: drop it to keep vertices and indices in sync
+                return false;
+            }
+
+            uint newIndexCount = IndexCount;
+
+            uint addedIndexCount = 0;
+
             foreach (uint idx in indices)
             {
-                if (IndexCount >= Indices.Length)
+                if (newIndexCount >= Indices.Length)
                 {
-                    continue;
+                    //Not enough index space: roll back to keep vertices and indices in sync
+                    IndexCount = newIndexCount - addedIndexCount;
+                    VertexCount -= (uint)vArray.Length;
+
+                    return false;
                 }
 
-                Indices[IndexCount++] = idx + VertexCount;
+                Indices[newIndexCount++] = idx + VertexCount;
+
+                addedIndexCount++;
             }
+
+            IndexCount = newIndexCount;
 
             for (int i = 0; i < vArray.Length; i++)
             {
-                if (VertexCount >= Vertices.Length)
-                {
-                    continue;
-                }
-
                 Vertices[VertexCount].SetChannelValue(Common.VertexDataChannels.Position, vArray[i]);
                 Vertices[VertexCount].SetChannelValue(Common.VertexDataChannels.Texture, uvArray[i]);
                 Vertices[VertexCount].SetChannelValue(Common.VertexDataChannels.Color, color);
@@ -113,6 +137,8 @@ namespace Engine.UI
             }
 
             isDirty = true;
+
+            return true;
         }
 
         /// <summary>

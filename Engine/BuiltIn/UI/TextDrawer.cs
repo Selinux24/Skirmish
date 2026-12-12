@@ -39,6 +39,10 @@ namespace Engine.BuiltIn.UI
         /// </summary>
         private uint indexDrawCount = 0;
         /// <summary>
+        /// Text index count without shadow
+        /// </summary>
+        private uint foreGroundIndexCount = 0;
+        /// <summary>
         /// Sentence descriptor
         /// </summary>
         private FontMapSentenceDescriptor<VertexFont> sentenceDescriptor = FontMapSentenceDescriptor<VertexFont>.Create(maxTextLength);
@@ -405,7 +409,11 @@ namespace Engine.BuiltIn.UI
 
             var dc = context.DeviceContext;
 
-            WriteBuffers(dc);
+            if (!WriteBuffers(dc))
+            {
+                //Do not draw with stale buffer data (it can leave characters with missing triangles)
+                return false;
+            }
 
             var state = new BuiltInFontState
             {
@@ -418,15 +426,15 @@ namespace Engine.BuiltIn.UI
             };
             fontDrawer.UpdateFont(dc, state);
 
-            uint count = indexDrawCount;
+            uint count = foreGroundIndexCount;
 
             bool drawn = false;
 
             if (ShadowColor != Color4.Transparent)
             {
                 //Draw with shadows
-                uint offset = indexDrawCount / 2;
-                count = indexDrawCount / 2;
+                uint offset = foreGroundIndexCount;
+                count = indexDrawCount - foreGroundIndexCount;
 
                 fontDrawer.UpdateText(dc, ShadowManipulator.LocalTransform);
 
@@ -457,7 +465,7 @@ namespace Engine.BuiltIn.UI
         /// Writes text data into buffers
         /// </summary>
         /// <param name="dc">Device context</param>
-        private void WriteBuffers(IEngineDeviceContext dc)
+        private bool WriteBuffers(IEngineDeviceContext dc)
         {
             VertexFont[] vBuffer = [.. sentenceDescriptor.Vertices.Take((int)sentenceDescriptor.VertexCount)];
             uint[] iBuffer = [.. sentenceDescriptor.Indices.Take((int)sentenceDescriptor.IndexCount)];
@@ -466,10 +474,13 @@ namespace Engine.BuiltIn.UI
             bool idxWrited = Game.WriteIndexBuffer(dc, indexBuffer, iBuffer);
             if (!vertsWrited || !idxWrited)
             {
-                return;
+                //Buffers could not be updated: drawing now would use stale data from previous frames
+                return false;
             }
 
             indexDrawCount = sentenceDescriptor.IndexCount;
+
+            return true;
         }
 
         /// <summary>
@@ -484,6 +495,8 @@ namespace Engine.BuiltIn.UI
 
             sentenceDescriptor.Clear();
 
+            foreGroundIndexCount = 0;
+
             var parsed = FontMapParser.ParseSentence(text, textColor, shadowColor);
             ParsedText = parsed.Text;
 
@@ -494,6 +507,8 @@ namespace Engine.BuiltIn.UI
                 false,
                 renderArea.Width,
                 ref sentenceDescriptor);
+
+            foreGroundIndexCount = sentenceDescriptor.IndexCount;
 
             TextSize = sentenceDescriptor.GetSize();
 
