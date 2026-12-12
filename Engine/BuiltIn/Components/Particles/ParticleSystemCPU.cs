@@ -201,7 +201,13 @@ namespace Engine.BuiltIn.Components.Particles
             if (updateParticles)
             {
                 Game.Logger.WriteTrace(this, $"{Name} - updateParticles WriteDiscardBuffer");
-                buffer.Write(dc, particles);
+
+                if (!buffer.TryWrite(dc, particles))
+                {
+                    //Buffer could not be updated: keep pending data to retry on the next frame instead of drawing stale particles
+                    return false;
+                }
+
                 updateParticles = false;
             }
 

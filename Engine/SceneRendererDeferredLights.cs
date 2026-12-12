@@ -268,10 +268,15 @@ namespace Engine
         /// <param name="dc">Device context</param>
         public void WriteBuffers(IEngineDeviceContext dc)
         {
+            LightBuffersWritten = true;
+
             if (!updateLightBuffers)
             {
                 return;
             }
+
+            bool vertexWritten = true;
+            bool indexWritten = true;
 
             if (lightGeometryVertexBuffer == null)
             {
@@ -280,7 +285,7 @@ namespace Engine
             }
             else
             {
-                dc.WriteDiscardBuffer(lightGeometryVertexBuffer, [.. lightGeometryVertices]);
+                vertexWritten = dc.WriteDiscardBuffer(lightGeometryVertexBuffer, [.. lightGeometryVertices]);
             }
 
             if (lightGeometryIndexBuffer == null)
@@ -289,11 +294,16 @@ namespace Engine
             }
             else
             {
-                dc.WriteDiscardBuffer(lightGeometryIndexBuffer, [.. lightGeometryIndices]);
+                indexWritten = dc.WriteDiscardBuffer(lightGeometryIndexBuffer, [.. lightGeometryIndices]);
             }
 
+            LightBuffersWritten = vertexWritten && indexWritten;
             updateLightBuffers = true;
         }
+        /// <summary>
+        /// Gets whether the light geometry buffers were completely written into the GPU
+        /// </summary>
+        public bool LightBuffersWritten { get; private set; } = true;
         /// <summary>
         /// Draws a single light
         /// </summary>

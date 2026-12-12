@@ -156,7 +156,17 @@ namespace Engine.Common
         /// <param name="data">Data to write</param>
         public void Write(IEngineDeviceContext dc, T[] data)
         {
-            dc.WriteDiscardBuffer(VertexBuffer, data);
+            TryWrite(dc, data);
+        }
+        /// <summary>
+        /// Writes data to the buffer, reporting whether the write succeeded
+        /// </summary>
+        /// <param name="dc">Device context</param>
+        /// <param name="data">Data to write</param>
+        /// <returns>True when the data was completely written into the buffer</returns>
+        public bool TryWrite(IEngineDeviceContext dc, T[] data)
+        {
+            return dc.WriteDiscardBuffer(VertexBuffer, data);
         }
 
         /// <inheritdoc/>

@@ -211,11 +211,12 @@ namespace Engine.BuiltIn.Components.Models
         /// <param name="meshName">Mesh name</param>
         /// <param name="instanceList">Instance list</param>
         /// <param name="instancingData">Instancing data</param>
-        private void UpdateIndependentTransforms(IEngineDeviceContext dc, string meshName, ModelInstance[] instanceList, VertexInstancingData[] instancingData)
+        /// <returns>False when the instancing buffer could not be updated</returns>
+        private bool UpdateIndependentTransforms(IEngineDeviceContext dc, string meshName, ModelInstance[] instanceList, VertexInstancingData[] instancingData)
         {
             if (!hasIndependentTransforms)
             {
-                return;
+                return true;
             }
 
             int instanceIndex = 0;
@@ -238,7 +239,7 @@ namespace Engine.BuiltIn.Components.Models
                 instanceIndex++;
             }
 
-            Game.WriteInstancingData(dc, InstancingBuffer, instancingData);
+            return Game.WriteInstancingData(dc, InstancingBuffer, instancingData);
         }
         /// <summary>
         /// Gets the limit of instances to draw
@@ -268,7 +269,11 @@ namespace Engine.BuiltIn.Components.Models
             }
             var cullInstanceData = PrepareInstancingBuffer(cullInstanceList, context.ShadowMap.LightSource.Position);
             Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(DrawShadows)} {context.ShadowMap} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset}");
-            Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData);
+            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
+            {
+                //Instancing buffer could not be updated: drawing now would place instances with stale transforms
+                return false;
+            }
             return DrawShadowsInstances(context, cullInstanceList, cullInstanceData);
         }
         /// <summary>
@@ -350,7 +355,11 @@ namespace Engine.BuiltIn.Components.Models
                     continue;
                 }
 
-                UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData);
+                if (!UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData))
+                {
+                    //Instancing buffer could not be updated: skip this material instead of drawing stale transforms
+                    continue;
+                }
 
                 drawer.UpdateCastingLight(context);
 
@@ -392,7 +401,11 @@ namespace Engine.BuiltIn.Components.Models
             }
             var cullInstanceData = PrepareInstancingBuffer(cullInstanceList, context.Camera.Position);
             Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(Draw)} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset} {context.DrawerMode}");
-            Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData);
+            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
+            {
+                //Instancing buffer could not be updated: drawing now would place instances with stale transforms
+                return false;
+            }
             return DrawInstances(context, cullInstanceList, cullInstanceData);
         }
         /// <summary>
@@ -481,7 +494,11 @@ namespace Engine.BuiltIn.Components.Models
                     continue;
                 }
 
-                UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData);
+                if (!UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData))
+                {
+                    //Instancing buffer could not be updated: skip this material instead of drawing stale transforms
+                    continue;
+                }
 
                 var materialState = new BuiltInDrawerMaterialState
                 {
