@@ -1014,13 +1014,22 @@ namespace Engine.Common
         /// <inheritdoc/>
         public bool UpdateConstantBuffer<T>(IEngineConstantBuffer constantBuffer, T data) where T : unmanaged
         {
-            if (constantBuffer == null)
+            var buffer = constantBuffer?.Buffer;
+
+            if (buffer?.GetBuffer() == null || !ValidateConstantBufferSize(constantBuffer, Marshal.SizeOf<T>()))
             {
                 return false;
             }
 
-            var buffer = constantBuffer.Buffer.GetBuffer();
-            deviceContext.UpdateSubresource(data, buffer);
+            try
+            {
+                deviceContext.UpdateSubresource(data, buffer.GetBuffer());
+            }
+            catch (Exception ex)
+            {
+                Game.Logger.WriteError(this, $"Constant buffer {constantBuffer.Name} update failed", ex);
+                return false;
+            }
 
             frameCounters.SubresourceUpdates++;
 
@@ -1029,7 +1038,9 @@ namespace Engine.Common
         /// <inheritdoc/>
         public bool UpdateConstantBuffer(IEngineConstantBuffer constantBuffer, IBufferData data)
         {
-            if (constantBuffer == null)
+            var buffer = constantBuffer?.Buffer;
+
+            if (data == null || buffer?.GetBuffer() == null || !ValidateConstantBufferSize(constantBuffer, Marshal.SizeOf(data)))
             {
                 return false;
             }
@@ -1043,9 +1054,13 @@ namespace Engine.Common
                 unsafe
                 {
                     var span = new ReadOnlySpan<byte>(ptr.ToPointer(), size);
-                    var buffer = constantBuffer.Buffer.GetBuffer();
-                    deviceContext.UpdateSubresource(span, buffer);
+                    deviceContext.UpdateSubresource(span, buffer.GetBuffer());
                 }
+            }
+            catch (Exception ex)
+            {
+                Game.Logger.WriteError(this, $"Constant buffer {constantBuffer.Name} update failed", ex);
+                return false;
             }
             finally
             {
@@ -1055,6 +1070,23 @@ namespace Engine.Common
             frameCounters.SubresourceUpdates++;
 
             return true;
+        }
+        /// <summary>
+        /// Validates that the data to write fits into the constant buffer
+        /// </summary>
+        /// <param name="constantBuffer">Constant buffer to write into</param>
+        /// <param name="sizeInBytes">Data size in bytes</param>
+        /// <returns>True when the data fits completely into the constant buffer</returns>
+        private static bool ValidateConstantBufferSize(IEngineConstantBuffer constantBuffer, int sizeInBytes)
+        {
+            //A partial write would leave stale data in the constant buffer
+            if (constantBuffer.Buffer.Size >= (uint)sizeInBytes)
+            {
+                return true;
+            }
+
+            Game.Logger.WriteError(constantBuffer, $"Attempt to write {sizeInBytes} bytes in constant buffer {constantBuffer.Name} with size {constantBuffer.Buffer.Size}");
+            return false;
         }
 
         /// <inheritdoc/>
