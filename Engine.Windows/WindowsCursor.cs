@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Drawing;
 
 namespace Engine.Windows
 {
@@ -13,6 +14,35 @@ namespace Engine.Windows
         /// Times Cursor.Hide() were called
         /// </summary>
         private static int hideCount = 0;
+        /// <summary>
+        /// Dispatches an action to the UI thread
+        /// </summary>
+        private static Action<Action> uiMarshal = null;
+        /// <summary>
+        /// UI thread id
+        /// </summary>
+        private static int uiThreadId = -1;
+
+        /// <summary>
+        /// Registers the UI thread dispatcher so cursor show/hide are marshaled to the UI thread
+        /// </summary>
+        /// <param name="marshal">Invokes the given action on the UI thread</param>
+        public static void RegisterUIThread(Action<Action> marshal)
+        {
+            uiMarshal = marshal;
+            uiThreadId = Environment.CurrentManagedThreadId;
+        }
+        private static void Run(Action action)
+        {
+            if (uiMarshal != null && Environment.CurrentManagedThreadId != uiThreadId)
+            {
+                uiMarshal(action);
+            }
+            else
+            {
+                action();
+            }
+        }
 
         /// <summary>
         /// Mouse screen position
@@ -38,21 +68,27 @@ namespace Engine.Windows
         /// </summary>
         public static void Show()
         {
-            for (int i = 0; i < hideCount; i++)
+            Run(() =>
             {
-                SystemCursor.Show();
-            }
+                for (int i = 0; i < hideCount; i++)
+                {
+                    SystemCursor.Show();
+                }
 
-            hideCount = 0;
+                hideCount = 0;
+            });
         }
         /// <summary>
         /// Hides the cursor
         /// </summary>
         public static void Hide()
         {
-            SystemCursor.Hide();
+            Run(() =>
+            {
+                SystemCursor.Hide();
 
-            hideCount++;
+                hideCount++;
+            });
         }
     }
 }

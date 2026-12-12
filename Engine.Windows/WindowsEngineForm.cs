@@ -182,6 +182,8 @@ namespace Engine.Windows
             Size = new System.Drawing.Size(screenWidth, screenHeight);
 
             UpdateSizes(fullScreen);
+
+            WindowsCursor.RegisterUIThread(action => BeginInvoke(action));
         }
         /// <summary>
         /// Update form sizes
