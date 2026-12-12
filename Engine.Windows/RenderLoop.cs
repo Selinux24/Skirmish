@@ -1,12 +1,11 @@
-﻿using System;
+﻿using Engine.Windows.Helpers;
+using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace Engine.Windows
 {
-    using Engine.Windows.Helpers;
-    using System.Threading;
-
     /// <summary>
     /// RenderLoop provides a rendering loop infrastructure. See remarks for usage. 
     /// </summary>

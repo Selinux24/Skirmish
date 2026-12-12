@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -12,6 +13,7 @@ namespace Engine.Windows.Helpers
     /// <summary>
     /// Windows API functions
     /// </summary>
+    [ExcludeFromCodeCoverage]
     static partial class NativeMethods
     {
         /// <summary>
