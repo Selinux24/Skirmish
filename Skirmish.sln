@@ -1,4 +1,4 @@
-ï»¿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.10.12224.181
@@ -57,7 +57,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Engine.Content.FmtColladaTe
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Engine.Audio", "Engine.Audio\Engine.Audio.csproj", "{0179A205-6B71-4555-AFCC-F00E0A9E0F35}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Elementos de la soluciÃ³n", "Elementos de la soluciÃ³n", "{8E5DE9EF-630C-46FB-9891-CE18A4ECD1CC}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Elementos de la solución", "Elementos de la solución", "{8E5DE9EF-630C-46FB-9891-CE18A4ECD1CC}"
 	ProjectSection(SolutionItems) = preProject
 		CODE_OF_CONDUCT.md = CODE_OF_CONDUCT.md
 		CONTRIBUTING.md = CONTRIBUTING.md
@@ -124,6 +124,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.Mathematics", "Engine.Mathematics\Engine.Mathematics.csproj", "{30ECF504-5552-2775-7744-06A8E7B7558A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.MathematicsTests", "Tests\Engine.MathematicsTests\Engine.MathematicsTests.csproj", "{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.WindowsTests", "Tests\Engine.WindowsTests\Engine.WindowsTests.csproj", "{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -483,6 +485,18 @@ Global
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}.Release|x64.Build.0 = Release|x64
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}.Release|x86.ActiveCfg = Release|x86
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA}.Release|x86.Build.0 = Release|x86
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Debug|x64.ActiveCfg = Debug|x64
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Debug|x64.Build.0 = Debug|x64
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Debug|x86.ActiveCfg = Debug|x86
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Debug|x86.Build.0 = Debug|x86
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Release|x64.ActiveCfg = Release|x64
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Release|x64.Build.0 = Release|x64
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Release|x86.ActiveCfg = Release|x86
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -503,6 +517,7 @@ Global
 		{AD944E82-9FF6-4287-BC4C-0AC83A784FDB} = {71B5C84F-0784-436B-A0D9-A56594464201}
 		{6F49D3EB-457F-58DA-F2BE-A04070C9D162} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
 		{0EBFD488-52F9-9F38-CE59-58BE1C5658BA} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
+		{4AFF2965-5FB1-08C0-BF3B-429E8A2B1980} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {37E26178-AF4C-4355-8F20-2DA5F9A09F3E}
