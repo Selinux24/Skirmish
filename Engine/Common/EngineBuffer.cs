@@ -20,13 +20,20 @@ namespace Engine.Common
         public string Name { get; private set; }
 
         /// <summary>
+        /// Buffer size in bytes
+        /// </summary>
+        public uint Size { get; private set; }
+
+        /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="name">Name</param>
         /// <param name="buffer">Buffer</param>
-        internal EngineBuffer(string name, Buffer buffer)
+        /// <param name="sizeInBytes">Buffer size in bytes</param>
+        internal EngineBuffer(string name, Buffer buffer, uint sizeInBytes = 0)
         {
             Name = name;
+            Size = sizeInBytes;
             this.buffer = buffer ?? throw new ArgumentNullException(nameof(buffer));
 
             this.buffer.DebugName = name;

@@ -1158,10 +1158,21 @@ namespace Engine.Common
                 return true;
             }
 
+            if (!ValidateWriteRange(buffer, offset, data, out var byteOffset, out var byteLength))
+            {
+                return false;
+            }
+
             var msr = deviceContext.Map(b, MapMode.WriteDiscard, MapFlags.None);
             frameCounters.SubresourceMaps++;
 
-            nint position = msr.DataPointer + Marshal.SizeOf(default(T)) * (nint)offset;
+            if (msr.DataPointer == 0)
+            {
+                //Map failed: data would not be written to the buffer
+                return false;
+            }
+
+            nint position = msr.DataPointer + (nint)byteOffset;
             var bytes = MemoryMarshal.AsBytes(data);
             unsafe
             {
@@ -1203,10 +1214,21 @@ namespace Engine.Common
                 return true;
             }
 
+            if (!ValidateWriteRange(buffer, offset, data, out var byteOffset, out var byteLength))
+            {
+                return false;
+            }
+
             var msr = deviceContext.Map(b, MapMode.WriteNoOverwrite, MapFlags.None);
             frameCounters.SubresourceMaps++;
 
-            nint position = msr.DataPointer + Marshal.SizeOf(default(T)) * (nint)offset;
+            if (msr.DataPointer == 0)
+            {
+                //Map failed: data would not be written to the buffer
+                return false;
+            }
+
+            nint position = msr.DataPointer + (nint)byteOffset;
             var bytes = MemoryMarshal.AsBytes(data);
             unsafe
             {
@@ -1219,6 +1241,25 @@ namespace Engine.Common
             frameCounters.BufferWrites++;
 
             return true;
+        }
+        /// <summary>
+        /// Validates that the data to write fits completely into the buffer
+        /// </summary>
+        /// <typeparam name="T">Data type</typeparam>
+        /// <param name="buffer">Buffer to write into</param>
+        /// <param name="offset">Element offset into the buffer</param>
+        /// <param name="data">Data to write</param>
+        /// <param name="byteOffset">Returns the byte offset of the write</param>
+        /// <param name="byteLength">Returns the byte length of the write</param>
+        /// <returns>True when the write fits completely into the buffer</returns>
+        private static bool ValidateWriteRange<T>(EngineBuffer buffer, long offset, ReadOnlySpan<T> data, out long byteOffset, out long byteLength)
+            where T : unmanaged
+        {
+            byteOffset = offset * Marshal.SizeOf<T>();
+            byteLength = data.Length * Marshal.SizeOf<T>();
+
+            //A partial write would leave stale or corrupted data in the buffer
+            return offset >= 0 && buffer.Size >= byteOffset + byteLength;
         }
 
         /// <inheritdoc/>

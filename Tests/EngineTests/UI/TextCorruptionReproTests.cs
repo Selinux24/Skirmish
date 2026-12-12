@@ -142,5 +142,37 @@ namespace EngineTests.UI
                 "Index buffer references vertices out of range");
         }
 
+        /// <summary>
+        /// Verifies that buffer write failures are observable by the application:
+        /// the BufferWriteError event must be raised so the app can retry or exit.
+        /// </summary>
+        [TestMethod()]
+        public void WriteBufferWithoutDeviceContext_ShouldRaiseBufferWriteErrorEvent()
+        {
+            BufferWriteErrorEventArgs errorArgs = null;
+
+            void Handler(object sender, BufferWriteErrorEventArgs e)
+            {
+                errorArgs = e;
+            }
+
+            game.BufferWriteError += Handler;
+
+            try
+            {
+                var descriptor = new BufferDescriptor() { Id = "TestBuffer" };
+
+                //Write with no device context: the failure must be surfaced, not silently ignored
+                Assert.IsFalse(game.WriteVertexBuffer(null, descriptor, new VertexFont[0]), "Write without device context unexpectedly succeeded");
+
+                Assert.IsNotNull(errorArgs, "Buffer write failure was not observable: BufferWriteError event was not raised");
+                Assert.AreEqual(BufferWriteErrorReason.NoDeviceContext, errorArgs.Reason, "Unexpected error reason");
+                Assert.AreEqual("TestBuffer", errorArgs.BufferId, "Buffer Id was not propagated with the error");
+            }
+            finally
+            {
+                game.BufferWriteError -= Handler;
+            }
         }
+    }
 }

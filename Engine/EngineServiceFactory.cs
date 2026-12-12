@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 
 namespace Engine
 {
@@ -11,11 +11,12 @@ namespace Engine
         /// <summary>
         /// Services
         /// </summary>
-        private static readonly Dictionary<Type, IGameServiceFactory> serviceFactories = [];
+        private static readonly ConcurrentDictionary<Type, IGameServiceFactory> serviceFactories = [];
 
         /// <summary>
         /// Register a service in the factory
         /// </summary>
+        /// <remarks>Thread-safe: the registration is atomic, so concurrent calls cannot corrupt the collection</remarks>
         /// <typeparam name="I">Interface type</typeparam>
         /// <typeparam name="T">Service type</typeparam>
         public static void Register<I, T>()
@@ -24,14 +25,7 @@ namespace Engine
             Type type = typeof(I);
             var factory = Activator.CreateInstance<T>();
 
-            if (serviceFactories.ContainsKey(type))
-            {
-                serviceFactories[type] = factory;
-            }
-            else
-            {
-                serviceFactories.Add(type, factory);
-            }
+            serviceFactories[type] = factory;
         }
         /// <summary>
         /// Instances a service

@@ -219,11 +219,30 @@ namespace Engine
                 return false;
             }
 
-            if (discard)
+            bool writed = discard
+                ? dc.WriteDiscardBuffer(buffer, descriptor.BufferOffset, data)
+                : WriteNoOverwrite(game, dc, buffer, descriptor, data);
+
+            if (!writed)
             {
-                return dc.WriteDiscardBuffer(buffer, descriptor.BufferOffset, data);
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.GpuWriteFailed, $"GPU write of {data.Length} elements failed at offset {descriptor.BufferOffset}");
+                return false;
             }
 
+            return true;
+        }
+        /// <summary>
+        /// Writes data without overwriting, falling back to discard write on deferred contexts
+        /// </summary>
+        /// <typeparam name="T">Data type</typeparam>
+        /// <param name="game">Game</param>
+        /// <param name="dc">Device context</param>
+        /// <param name="buffer">Buffer to write</param>
+        /// <param name="descriptor">Buffer descriptor</param>
+        /// <param name="data">Data to write</param>
+        private static bool WriteNoOverwrite<T>(Game game, IEngineDeviceContext dc, EngineBuffer buffer, BufferDescriptor descriptor, ReadOnlySpan<T> data)
+            where T : unmanaged
+        {
             if (!dc.IsImmediateContext)
             {
                 Game.Logger.WriteWarning(game, $"Invalid WriteNoOverwriteBuffer action into deferred dc: {dc}. WriteDiscardBuffer action performed instead.");
@@ -245,11 +264,13 @@ namespace Engine
 
             if (dc == null)
             {
+                game.RaiseBufferWriteError(descriptor?.Id, descriptor?.BufferDescriptionIndex ?? -1, BufferWriteErrorReason.NoDeviceContext, "No device context available to write buffer data");
                 return false;
             }
 
             if (descriptor?.Ready != true)
             {
+                game.RaiseBufferWriteError(descriptor?.Id, descriptor?.BufferDescriptionIndex ?? -1, BufferWriteErrorReason.DescriptorNotReady, "Buffer descriptor is not ready (no valid buffer description index)");
                 return false;
             }
 
@@ -257,14 +278,14 @@ namespace Engine
 
             if (!bufferManager.Initilialized)
             {
-                Game.Logger.WriteWarning(game, $"Attempt to write data in buffer description {descriptor.BufferDescriptionIndex} with no initialized manager");
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.ManagerNotInitialized, $"Attempt to write data in buffer description {descriptor.BufferDescriptionIndex} with no initialized manager");
                 return false;
             }
 
             var bufferDescriptor = bufferDescriptors[descriptor.BufferDescriptionIndex];
             if (bufferDescriptor.Dirty)
             {
-                Game.Logger.WriteWarning(game, $"Attempt to write data in buffer description {descriptor.BufferDescriptionIndex} with no allocated buffer");
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.BufferNotAllocated, $"Attempt to write data in buffer description {descriptor.BufferDescriptionIndex} with no allocated buffer");
                 return false;
             }
 

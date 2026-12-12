@@ -150,7 +150,7 @@ namespace Engine
                 throw new EngineException(res.ToString());
             }
 
-            return new EngineBuffer(name, buffer);
+            return new EngineBuffer(name, buffer, sizeInBytes);
         }
 
         /// <summary>
@@ -187,7 +187,7 @@ namespace Engine
                 throw new EngineException(res.ToString());
             }
 
-            return new EngineBuffer(name, buffer);
+            return new EngineBuffer(name, buffer, sizeInBytes);
         }
         /// <summary>
         /// Creates a buffer for the specified data type
@@ -226,7 +226,7 @@ namespace Engine
                 throw new EngineException(res.ToString());
             }
 
-            return new EngineBuffer(name, buffer);
+            return new EngineBuffer(name, buffer, sizeInBytes);
         }
         /// <summary>
         /// Creates a buffer for the specified data type
@@ -257,11 +257,12 @@ namespace Engine
                         throw new EngineException(res.ToString());
                     }
                     return b;
-                });
+                },
+                out var sizeInBytes);
 
             buffer.DebugName = name;
 
-            return new EngineBuffer(name, buffer);
+            return new EngineBuffer(name, buffer, sizeInBytes);
         }
         /// <summary>
         /// Creates a populated resource using a callback function
@@ -277,7 +278,8 @@ namespace Engine
         /// <returns>Returns the created resource</returns>
         private static unsafe TResource CreateWithSubresource<T, TResource>(
             string name, IEnumerable<T> values, ResourceUsage usage, BindFlags binding, CpuAccessFlags access,
-            Func<BufferDescription, SubresourceData, TResource> createResourceFunc)
+            Func<BufferDescription, SubresourceData, TResource> createResourceFunc,
+            out uint byteWidth)
             where T : unmanaged
         {
             uint length;
@@ -321,6 +323,8 @@ namespace Engine
             };
 
             FrameCounters.RegBuffer<T>(name, (int)usage, (int)binding, bytesPerPixel, length);
+
+            byteWidth = bytesPerPixel;
 
             fixed (T* ptr = array)
             {

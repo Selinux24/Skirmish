@@ -229,6 +229,28 @@ namespace Engine
         public event GameStatusCollectedHandler GameStatusCollected;
 
         /// <summary>
+        /// Buffer write error event.
+        /// Raised when data could not be written into a GPU buffer: subscribers can retry the write on the next frame or exit the game
+        /// </summary>
+        public event BufferWriteErrorHandler BufferWriteError;
+
+        /// <summary>
+        /// Raises the buffer write error event and logs the error
+        /// </summary>
+        /// <param name="bufferId">Buffer descriptor Id, when available</param>
+        /// <param name="bufferDescriptionIndex">Buffer description index in the buffer manager</param>
+        /// <param name="reason">Reason of the write error</param>
+        /// <param name="details">Extra details of the error</param>
+        internal void RaiseBufferWriteError(string bufferId, int bufferDescriptionIndex, BufferWriteErrorReason reason, string details)
+        {
+            var errorArgs = new BufferWriteErrorEventArgs(bufferId, bufferDescriptionIndex, reason, details);
+
+            Logger.WriteError(this, $"Buffer write error on buffer {bufferId ?? NoIdString} (description {bufferDescriptionIndex}): {reason}. {details}");
+
+            BufferWriteError?.Invoke(this, errorArgs);
+        }
+
+        /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="name">Name, for the game form</param>
