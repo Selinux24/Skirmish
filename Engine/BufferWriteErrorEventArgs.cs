@@ -26,7 +26,11 @@ namespace Engine
         /// <summary>
         /// GPU buffer write (map or copy) failed
         /// </summary>
-        GpuWriteFailed
+        GpuWriteFailed,
+        /// <summary>
+        /// The font map could not be loaded: text cannot be drawn
+        /// </summary>
+        FontMapNotLoaded
     }
     /// <summary>
     /// Buffer write error event arguments

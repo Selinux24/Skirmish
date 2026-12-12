@@ -1190,7 +1190,7 @@ namespace Engine.Common
                 return true;
             }
 
-            if (!ValidateWriteRange(buffer, offset, data, out var byteOffset, out var byteLength))
+            if (!ValidateWriteRange(buffer, offset, data, out var byteOffset, out _))
             {
                 return false;
             }
@@ -1246,7 +1246,7 @@ namespace Engine.Common
                 return true;
             }
 
-            if (!ValidateWriteRange(buffer, offset, data, out var byteOffset, out var byteLength))
+            if (!ValidateWriteRange(buffer, offset, data, out var byteOffset, out _))
             {
                 return false;
             }

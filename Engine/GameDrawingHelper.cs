@@ -26,12 +26,14 @@ namespace Engine
             if (!bufferManager.Initilialized)
             {
                 Game.Logger.WriteWarning(game, "Attempt to set vertex buffers to Input Assembler with no initialized manager");
+                game.RaiseBufferWriteError("Vertex buffers", -1, BufferWriteErrorReason.ManagerNotInitialized, "Attempt to set vertex buffers to Input Assembler with no initialized manager");
                 return false;
             }
 
             if (bufferManager.HasVertexBufferDescriptorsDirty())
             {
                 Game.Logger.WriteWarning(game, "Attempt to set vertex buffers to Input Assembler with dirty descriptors");
+                game.RaiseBufferWriteError("Vertex buffers", -1, BufferWriteErrorReason.BufferNotAllocated, "Attempt to set vertex buffers to Input Assembler with dirty descriptors");
                 return false;
             }
 
@@ -61,6 +63,7 @@ namespace Engine
 
             if (!descriptor.Ready)
             {
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.DescriptorNotReady, "Attempt to set technique to Input Assembler with a descriptor not ready for use");
                 return false;
             }
 
@@ -69,6 +72,7 @@ namespace Engine
             if (!bufferManager.Initilialized)
             {
                 Game.Logger.WriteWarning(game, "Attempt to set technique to Input Assembler with no initialized manager");
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.ManagerNotInitialized, "Attempt to set technique to Input Assembler with no initialized manager");
                 return false;
             }
 
@@ -76,6 +80,7 @@ namespace Engine
             if (vertexBufferDescriptor.Dirty)
             {
                 Game.Logger.WriteWarning(game, $"Attempt to set technique in buffer description {descriptor.BufferDescriptionIndex} to Input Assembler with no allocated buffer");
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.BufferNotAllocated, $"Attempt to set technique in buffer description {descriptor.BufferDescriptionIndex} to Input Assembler with no allocated buffer");
                 return false;
             }
 
@@ -108,6 +113,7 @@ namespace Engine
 
             if (!descriptor.Ready)
             {
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.DescriptorNotReady, "Attempt to set index buffer to Input Assembler with a descriptor not ready for use");
                 return false;
             }
 
@@ -116,6 +122,7 @@ namespace Engine
             if (!bufferManager.Initilialized)
             {
                 Game.Logger.WriteWarning(game, "Attempt to set index buffers to Input Assembler with no initialized manager");
+                game.RaiseBufferWriteError("Index buffers", -1, BufferWriteErrorReason.ManagerNotInitialized, "Attempt to set index buffers to Input Assembler with no initialized manager");
                 return false;
             }
 
@@ -123,6 +130,7 @@ namespace Engine
             if (indexBufferDescriptor.Dirty)
             {
                 Game.Logger.WriteWarning(game, $"Attempt to set index buffer in buffer description {descriptor.BufferDescriptionIndex} to Input Assembler with no allocated buffer");
+                game.RaiseBufferWriteError(descriptor.Id, descriptor.BufferDescriptionIndex, BufferWriteErrorReason.BufferNotAllocated, $"Attempt to set index buffer in buffer description {descriptor.BufferDescriptionIndex} to Input Assembler with no allocated buffer");
                 return false;
             }
 

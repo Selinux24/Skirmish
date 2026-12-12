@@ -110,6 +110,20 @@ namespace Engine
         /// Resource integration running flag
         /// </summary>
         private bool integratingResources = false;
+        /// <summary>
+        /// Buffer (re)creation requests deferred from the background integration thread
+        /// </summary>
+        /// <remarks>
+        /// Buffer reallocation recreates GPU buffers, disposes the old ones and reassigns
+        /// descriptor offsets, so it must never run concurrently with scene drawing.
+        /// The background integration thread only enqueues here; the main thread processes
+        /// the queue at the beginning of each frame
+        /// </remarks>
+        private readonly ConcurrentQueue<string> pendingBufferCreation = [];
+        /// <summary>
+        /// Write errors already raised in the current frame (deduplicates repeated errors)
+        /// </summary>
+        private readonly HashSet<string> raisedWriteErrors = [];
 
         /// <summary>
         /// Name
@@ -243,11 +257,53 @@ namespace Engine
         /// <param name="details">Extra details of the error</param>
         internal void RaiseBufferWriteError(string bufferId, int bufferDescriptionIndex, BufferWriteErrorReason reason, string details)
         {
+            //Deduplicate repeated identical errors within the same frame to avoid flooding subscribers
+            lock (raisedWriteErrors)
+            {
+                if (!raisedWriteErrors.Add($"{bufferId}|{bufferDescriptionIndex}|{reason}"))
+                {
+                    return;
+                }
+            }
+
             var errorArgs = new BufferWriteErrorEventArgs(bufferId, bufferDescriptionIndex, reason, details);
 
             Logger.WriteError(this, $"Buffer write error on buffer {bufferId ?? NoIdString} (description {bufferDescriptionIndex}): {reason}. {details}");
 
             BufferWriteError?.Invoke(this, errorArgs);
+        }
+
+        /// <summary>
+        /// Processes deferred buffer (re)creation requests on the calling thread
+        /// </summary>
+        /// <remarks>
+        /// The game loop calls this before updating and drawing the scene. Buffer reallocation
+        /// recreates GPU buffers and disposes the old ones, so it must run between frames, never
+        /// concurrently with drawing. It also processes any descriptor request queued outside of
+        /// an integration cycle, so text and mesh buffers never stay stuck waiting for a new
+        /// resource request that may never arrive
+        /// </remarks>
+        public void ProcessBufferCreation()
+        {
+            //Allow raising each distinct write error once per frame
+            lock (raisedWriteErrors)
+            {
+                raisedWriteErrors.Clear();
+            }
+
+            //Process buffer creation requests deferred by the background integration thread
+            while (pendingBufferCreation.TryDequeue(out var grId))
+            {
+                Logger.WriteInformation(this, $"BufferManager: Recreating deferred buffers for group {grId ?? NoIdString}");
+                BufferManager.CreateBuffers(grId);
+                Logger.WriteInformation(this, "BufferManager: Buffers recreated");
+            }
+
+            //Process descriptor requests queued without an active integration cycle.
+            //CreateBuffers is always called (it exits early when there is nothing to do) because
+            //pending request counts are not visible while the buffer manager is not initialized,
+            //and initializing the manager is part of the buffer creation itself
+            BufferManager.CreateBuffers(nameof(ProcessBufferCreation));
         }
 
         /// <summary>
@@ -697,9 +753,11 @@ namespace Engine
 
                     await loadResourceGroup.Process();
 
-                    Logger.WriteInformation(this, $"{logText} => BufferManager: Recreating buffers");
-                    BufferManager.CreateBuffers(loadResourceGroup.Id);
-                    Logger.WriteInformation(this, $"{logText} => BufferManager: Buffers recreated");
+                    //Buffer reallocation is deferred to the main thread: recreating GPU buffers here
+                    //races with the drawing thread (buffers are replaced/disposed and offsets reassigned
+                    //while the render thread is writing and binding them)
+                    Logger.WriteInformation(this, $"{logText} => BufferManager: Buffer creation deferred to the main thread");
+                    pendingBufferCreation.Enqueue(loadResourceGroup.Id);
 
                     Logger.WriteInformation(this, $"{logText} => ResourceManager: Creating new resources");
                     ResourceManager.CreateResources(loadResourceGroup.Id);
@@ -769,6 +827,8 @@ namespace Engine
             frameSW.Restart();
 
             FrameInput();
+
+            ProcessBufferCreation();
 
             FrameSceneUpdate(activeScene);
 
