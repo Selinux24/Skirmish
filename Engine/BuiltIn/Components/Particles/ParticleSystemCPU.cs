@@ -11,12 +11,23 @@ namespace Engine.BuiltIn.Components.Particles
     /// <summary>
     /// CPU particle system
     /// </summary>
-    public class ParticleSystemCpu : IParticleSystem<ParticleEmitter, ParticleSystemParams>
+    public class ParticleSystemCpu : IParticleSystem<ParticleEmitter, ParticleSystemParams>, IBufferWriteError
     {
         /// <summary>
         /// Assigned buffer slot
         /// </summary>
         public static uint BufferSlot { get; set; } = 0;
+
+        /// <inheritdoc/>
+        public bool IsWriteError
+        {
+            get
+            {
+                return WriteError != null;
+            }
+        }
+        /// <inheritdoc/>
+        public string WriteError { get; private set; }
 
         /// <summary>
         /// Particle list
@@ -205,10 +216,22 @@ namespace Engine.BuiltIn.Components.Particles
                 if (!buffer.TryWrite(dc, particles))
                 {
                     //Buffer could not be updated: keep pending data to retry on the next frame instead of drawing stale particles
+                    if (WriteError == null)
+                    {
+                        WriteError = "Particle buffer write failed: particles could not be uploaded to the GPU buffer";
+
+                        Game.Logger.WriteWarning(this, WriteError);
+                    }
+
                     return false;
                 }
 
                 updateParticles = false;
+
+                if (WriteError != null)
+                {
+                    WriteError = null;
+                }
             }
 
             dc.SetDepthStencilState(graphics.GetDepthStencilRDZEnabled());

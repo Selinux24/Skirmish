@@ -13,12 +13,53 @@ namespace Engine.Common
     /// <param name="scene">Scene</param>
     /// <param name="id">Id</param>
     /// <param name="name">Name</param>
-    public abstract class Drawable<T>(Scene scene, string id, string name) : BaseSceneObject<T>(scene, id, name), IUpdatable, IDrawable, ICullable, IDisposable where T : SceneObjectDescription
+    public abstract class Drawable<T>(Scene scene, string id, string name) : BaseSceneObject<T>(scene, id, name), IUpdatable, IDrawable, ICullable, IBufferWriteError, IDisposable where T : SceneObjectDescription
     {
         /// <summary>
         /// Buffer manager
         /// </summary>
         protected BufferManager BufferManager { get { return Game.BufferManager; } }
+
+        /// <inheritdoc/>
+        public bool IsWriteError
+        {
+            get
+            {
+                return WriteError != null;
+            }
+        }
+        /// <inheritdoc/>
+        public virtual string WriteError { get; protected set; }
+
+        /// <summary>
+        /// Marks the component as dirty because a buffer write could not be produced
+        /// </summary>
+        /// <param name="details">Descriptive text of the write problem</param>
+        /// <remarks>
+        /// Repeated identical errors are logged only once: the state is kept until a
+        /// successful write clears it or a new (different) problem replaces it
+        /// </remarks>
+        protected void MarkWriteError(string details)
+        {
+            if (string.Equals(WriteError, details))
+            {
+                return;
+            }
+
+            WriteError = details;
+
+            Game.Logger.WriteWarning(this, $"Buffer write error: {details}");
+        }
+        /// <summary>
+        /// Clears the write error state after a successful buffer write
+        /// </summary>
+        protected void ClearWriteError()
+        {
+            if (WriteError != null)
+            {
+                WriteError = null;
+            }
+        }
 
         /// <inheritdoc/>
         public virtual bool Visible { get; set; }

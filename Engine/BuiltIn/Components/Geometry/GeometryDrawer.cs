@@ -349,6 +349,12 @@ namespace Engine.BuiltIn.Components.Geometry
             {
                 vertexCount = (uint)copy.Length;
                 bagChanged = false;
+
+                ClearWriteError();
+            }
+            else
+            {
+                MarkWriteError("Vertex buffer write failed: geometry data could not be uploaded to the GPU buffer");
             }
         }
         /// <summary>

@@ -239,7 +239,18 @@ namespace Engine.BuiltIn.Components.Models
                 instanceIndex++;
             }
 
-            return Game.WriteInstancingData(dc, InstancingBuffer, instancingData);
+            bool written = Game.WriteInstancingData(dc, InstancingBuffer, instancingData);
+
+            if (!written)
+            {
+                MarkWriteError("Instancing buffer write failed: independent instance transforms could not be uploaded to the GPU buffer");
+            }
+            else
+            {
+                ClearWriteError();
+            }
+
+            return written;
         }
         /// <summary>
         /// Gets the limit of instances to draw
@@ -260,6 +271,8 @@ namespace Engine.BuiltIn.Components.Models
 
             if (!InstancingBuffer.Ready)
             {
+                MarkWriteError($"Instancing buffer is not ready for shadow drawing (buffer description index: {InstancingBuffer.BufferDescriptionIndex})");
+
                 return false;
             }
 
@@ -272,6 +285,8 @@ namespace Engine.BuiltIn.Components.Models
             if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
             {
                 //Instancing buffer could not be updated: drawing now would place instances with stale transforms
+                MarkWriteError("Instancing buffer write failed during shadow drawing: instances would be drawn with stale transforms");
+
                 return false;
             }
             return DrawShadowsInstances(context, cullInstanceList, cullInstanceData);
@@ -392,6 +407,8 @@ namespace Engine.BuiltIn.Components.Models
 
             if (!InstancingBuffer.Ready)
             {
+                MarkWriteError($"Instancing buffer is not ready for drawing (buffer description index: {InstancingBuffer.BufferDescriptionIndex})");
+
                 return false;
             }
 
@@ -404,6 +421,8 @@ namespace Engine.BuiltIn.Components.Models
             if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
             {
                 //Instancing buffer could not be updated: drawing now would place instances with stale transforms
+                MarkWriteError("Instancing buffer write failed during drawing: instances would be drawn with stale transforms");
+
                 return false;
             }
             return DrawInstances(context, cullInstanceList, cullInstanceData);

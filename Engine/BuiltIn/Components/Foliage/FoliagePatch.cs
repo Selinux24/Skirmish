@@ -266,20 +266,21 @@ namespace Engine.BuiltIn.Components.Foliage
         /// Attaches the specified patch to buffer
         /// </summary>
         /// <param name="dc">Device context</param>
-        public void WriteData(IEngineDeviceContext dc)
+        /// <returns>False when the buffer write could not be produced</returns>
+        public bool WriteData(IEngineDeviceContext dc)
         {
             if (Buffer == null)
             {
-                return;
+                return true;
             }
 
             var data = GetData();
             if (data.Length == 0)
             {
-                return;
+                return true;
             }
 
-            Buffer.WriteData(dc, data);
+            return Buffer.WriteData(dc, data);
         }
 
         /// <inheritdoc/>

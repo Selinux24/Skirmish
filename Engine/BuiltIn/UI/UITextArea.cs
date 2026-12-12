@@ -59,6 +59,21 @@ namespace Engine.BuiltIn.UI
         private float alpha;
 
         /// <summary>
+        /// Gets the write error state of the underlying text drawer
+        /// </summary>
+        /// <remarks>
+        /// The text drawer is the component that actually writes the text buffers, so its
+        /// write problems must be observable from the control itself
+        /// </remarks>
+        public override string WriteError
+        {
+            get
+            {
+                return textDrawer?.WriteError ?? base.WriteError;
+            }
+        }
+
+        /// <summary>
         /// Gets or sets the control text
         /// </summary>
         public string Text

@@ -339,12 +339,16 @@ namespace Engine.BuiltIn.Components.Geometry
 
             if (!Game.WriteVertexBuffer(dc, vertexBuffer, CollectionsMarshal.AsSpan(bufferData)))
             {
+                MarkWriteError("Vertex buffer write failed: colored geometry data could not be uploaded to the GPU buffer");
+
                 return;
             }
 
             drawCount = (uint)bufferData.Count;
 
             dictionaryChanged = false;
+
+            ClearWriteError();
         }
         /// <summary>
         /// Updates buffer data

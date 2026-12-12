@@ -368,7 +368,15 @@ namespace Engine.BuiltIn.Components.Foliage
                     //Assign a new free buffer to the node data
                     patch.SetBuffer(freeBuffer);
                     patch.SortData(eyePosition, transparent);
-                    patch.WriteData(ic);
+
+                    if (!patch.WriteData(ic))
+                    {
+                        MarkWriteError($"Foliage patch {patch.Id} data could not be written to the vertex buffer");
+                    }
+                    else
+                    {
+                        ClearWriteError();
+                    }
                 }
             }
         }
@@ -553,7 +561,15 @@ namespace Engine.BuiltIn.Components.Foliage
                 //Assign a new free buffer to the node data
                 patch.SetBuffer(freeBuffer);
                 patch.SortData(eyePosition, transparent);
-                patch.WriteData(ic);
+
+                if (!patch.WriteData(ic))
+                {
+                    MarkWriteError($"Foliage patch {patch.Id} data could not be written to the vertex buffer");
+                }
+                else
+                {
+                    ClearWriteError();
+                }
             }
         }
 

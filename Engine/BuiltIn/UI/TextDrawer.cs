@@ -394,14 +394,22 @@ namespace Engine.BuiltIn.UI
             if (fontMap == null)
             {
                 //Make this skip observable: without a font map the text can never be drawn
-                Game.RaiseBufferWriteError(Name, -1, BufferWriteErrorReason.FontMapNotLoaded, "Font map is not available: check the font description (file name, mapping or family)");
+                const string details = "Font map is not available: check the font description (file name, mapping or family)";
+
+                Game.RaiseBufferWriteError(Name, -1, BufferWriteErrorReason.FontMapNotLoaded, details);
+                MarkWriteError(details);
+
                 return false;
             }
 
             if (!BuffersReady)
             {
                 //Make this skip observable: text buffers stuck in a pending request would otherwise never draw
-                Game.RaiseBufferWriteError(Name, vertexBuffer?.BufferDescriptionIndex ?? indexBuffer?.BufferDescriptionIndex ?? -1, BufferWriteErrorReason.DescriptorNotReady, $"Text buffers are not ready (vertex: {vertexBuffer?.BufferDescriptionIndex ?? -1}, index: {indexBuffer?.BufferDescriptionIndex ?? -1})");
+                var notReadyDetails = $"Text buffers are not ready (vertex: {vertexBuffer?.BufferDescriptionIndex ?? -1}, index: {indexBuffer?.BufferDescriptionIndex ?? -1})";
+
+                Game.RaiseBufferWriteError(Name, vertexBuffer?.BufferDescriptionIndex ?? indexBuffer?.BufferDescriptionIndex ?? -1, BufferWriteErrorReason.DescriptorNotReady, notReadyDetails);
+                MarkWriteError(notReadyDetails);
+
                 return false;
             }
 
@@ -479,10 +487,14 @@ namespace Engine.BuiltIn.UI
             if (!vertsWrited || !idxWrited)
             {
                 //Buffers could not be updated: drawing now would use stale data from previous frames
+                MarkWriteError($"Text buffer write failed (vertex: {(vertsWrited ? "written" : "failed")}, index: {(idxWrited ? "written" : "failed")})");
+
                 return false;
             }
 
             indexDrawCount = sentenceDescriptor.IndexCount;
+
+            ClearWriteError();
 
             return true;
         }

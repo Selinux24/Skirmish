@@ -98,20 +98,23 @@ namespace Engine.BuiltIn.Components.Foliage
         /// </summary>
         /// <param name="dc">Device context</param>
         /// <param name="data">Data</param>
-        public void WriteData(IEngineDeviceContext dc, VertexBillboard[] data)
+        /// <returns>False when the buffer write could not be produced</returns>
+        public bool WriteData(IEngineDeviceContext dc, VertexBillboard[] data)
         {
             if (data.Length == 0)
             {
-                return;
+                return true;
             }
 
             //Attach data to buffer
             if (!game.WriteVertexBuffer(dc, vertexBuffer, data, false))
             {
-                return;
+                return false;
             }
 
             vertexDrawCount = (uint)data.Length;
+
+            return true;
         }
         /// <summary>
         /// Clears the buffer

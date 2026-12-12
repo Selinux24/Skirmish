@@ -139,9 +139,25 @@ namespace Engine.BuiltIn.Components.Particles
             var particles = particleSystems.Where(p => p.Emitter.IsDrawable).ToList();
 
             bool drawn = false;
+            IBufferWriteError failing = null;
             foreach (var p in particles)
             {
                 drawn = p.Draw(context) || drawn;
+
+                //Aggregate the write error state of the particle systems into the manager
+                if (failing == null && p is IBufferWriteError writeError && writeError.IsWriteError)
+                {
+                    failing = writeError;
+                }
+            }
+
+            if (failing != null)
+            {
+                MarkWriteError(failing.WriteError);
+            }
+            else
+            {
+                ClearWriteError();
             }
 
             return drawn;
