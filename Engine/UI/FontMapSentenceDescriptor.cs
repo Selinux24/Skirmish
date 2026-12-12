@@ -1,10 +1,9 @@
-﻿using System;
+﻿using Engine.Mathematics;
+using System;
 using System.Collections.Generic;
 
 namespace Engine.UI
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Sentence descriptor
     /// </summary>
@@ -113,9 +112,9 @@ namespace Engine.UI
             {
                 if (newIndexCount >= Indices.Length)
                 {
-                    //Not enough index space: roll back to keep vertices and indices in sync
+                    //Not enough index space: roll back the index count to keep vertices and indices in sync.
+                    //The vertex count is not touched, because the item vertices are not written yet
                     IndexCount = newIndexCount - addedIndexCount;
-                    VertexCount -= (uint)vArray.Length;
 
                     return false;
                 }

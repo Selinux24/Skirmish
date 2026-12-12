@@ -254,6 +254,8 @@ namespace Engine
             if (!dc.IsImmediateContext)
             {
                 Game.Logger.WriteWarning(game, $"Invalid WriteNoOverwriteBuffer action into deferred dc: {dc}. WriteDiscardBuffer action performed instead.");
+
+                return dc.WriteDiscardBuffer(buffer, descriptor.BufferOffset, data);
             }
 
             return dc.WriteNoOverwriteBuffer(buffer, descriptor.BufferOffset, data);

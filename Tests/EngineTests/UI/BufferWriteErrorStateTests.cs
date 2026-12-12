@@ -1,5 +1,4 @@
 using Engine;
-using Engine.BuiltIn.Components.Foliage;
 using Engine.BuiltIn.Components.Geometry;
 using Engine.BuiltIn.Components.Models;
 using Engine.BuiltIn.Components.Particles;
@@ -122,7 +121,7 @@ namespace EngineTests.UI
             Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(GeometryDrawer<VertexFont>)), "GeometryDrawer must expose the buffer write error state");
             Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(GeometryColorDrawer<Line3D>)), "GeometryColorDrawer must expose the buffer write error state");
             Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(ModelInstanced)), "ModelInstanced must expose the buffer write error state");
-            Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(Foliage)), "Foliage must expose the buffer write error state");
+            Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(Engine.BuiltIn.Components.Foliage.Foliage)), "Foliage must expose the buffer write error state");
             Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(ParticleManager)), "ParticleManager must expose the buffer write error state");
             Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(ParticleSystemCpu)), "ParticleSystemCpu must expose the buffer write error state");
             Assert.IsTrue(typeof(IBufferWriteError).IsAssignableFrom(typeof(UITextArea)), "UITextArea must expose the buffer write error state");
