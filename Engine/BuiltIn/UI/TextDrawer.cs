@@ -81,6 +81,14 @@ namespace Engine.BuiltIn.UI
         /// </summary>
         private bool updateInternals = false;
         /// <summary>
+        /// Mapping complete flag
+        /// </summary>
+        /// <remarks>
+        /// When the mapping could not add all the characters to the sentence descriptor,
+        /// the text is incomplete: writing it must not clear the write error state
+        /// </remarks>
+        private bool mappingComplete = true;
+        /// <summary>
         /// Font drawer
         /// </summary>
         private readonly BuiltInFonts fontDrawer = BuiltInShaders.GetDrawer<BuiltInFonts>();
@@ -290,6 +298,9 @@ namespace Engine.BuiltIn.UI
             vertexBuffer = BufferManager.AddVertexData(Name, true, sentenceDescriptor.Vertices);
             indexBuffer = BufferManager.AddIndexData(Name, true, sentenceDescriptor.Indices);
 
+            //Text set before the font map was available must be mapped now
+            updateInternals = true;
+
             UseTextureColor = Description.UseTextureColor;
             FineSampling = Description.FineSampling;
 
@@ -311,9 +322,12 @@ namespace Engine.BuiltIn.UI
 
             if (updateInternals)
             {
-                MapText();
+                if (MapText())
+                {
+                    updateInternals = false;
+                }
 
-                updateInternals = false;
+                //If the mapping could not be done (font map not available yet), keep the flag and retry on the next update
             }
 
             var renderArea = GetRenderArea();
@@ -494,7 +508,12 @@ namespace Engine.BuiltIn.UI
 
             indexDrawCount = sentenceDescriptor.IndexCount;
 
-            ClearWriteError();
+            if (mappingComplete)
+            {
+                //Only a complete mapping restores the clean state: writing incomplete data
+                //successfully does not mean the text is correct
+                ClearWriteError();
+            }
 
             return true;
         }
@@ -502,11 +521,16 @@ namespace Engine.BuiltIn.UI
         /// <summary>
         /// Map text
         /// </summary>
-        private void MapText()
+        /// <returns>True when the text mapping could be produced</returns>
+        private bool MapText()
         {
             if (fontMap == null)
             {
-                return;
+                //Make this failure observable: the update flag is kept so the text is mapped
+                //as soon as the font map becomes available
+                MarkWriteError("Font map is not available: check the font description (file name, mapping or family)");
+
+                return false;
             }
 
             sentenceDescriptor.Clear();
@@ -518,7 +542,7 @@ namespace Engine.BuiltIn.UI
 
             var renderArea = GetRenderArea();
 
-            fontMap.MapSentence(
+            bool complete = fontMap.MapSentence(
                 parsed,
                 false,
                 renderArea.Width,
@@ -530,7 +554,7 @@ namespace Engine.BuiltIn.UI
 
             if (ShadowColor != Color4.Transparent)
             {
-                fontMap.MapSentence(
+                complete &= fontMap.MapSentence(
                     parsed,
                     true,
                     renderArea.Width,
@@ -538,6 +562,17 @@ namespace Engine.BuiltIn.UI
             }
 
             sentenceDescriptor.Adjust(renderArea, horizontalAlign, verticalAlign);
+
+            mappingComplete = complete;
+
+            if (!complete)
+            {
+                //Make this failure observable: some characters were dropped and the drawn text
+                //would be incomplete even though the buffer writes succeed
+                MarkWriteError("Text mapping is incomplete: some characters could not be added to the text buffers (text may exceed the maximum length)");
+            }
+
+            return true;
         }
         /// <summary>
         /// Gets the render area in absolute coordinates from screen origin

@@ -143,6 +143,37 @@ namespace EngineTests.UI
         }
 
         /// <summary>
+        /// A truncated mapping must be observable: MapSentence reports false
+        /// when some characters could not be added to the descriptor
+        /// </summary>
+        [TestMethod()]
+        public void MapSentenceTruncated_ShouldReportIncompleteMapping()
+        {
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(3);
+
+            var sentence = FontMapParser.ParseSentence(sample, Color.White, Color.White);
+
+            bool complete = font.MapSentence(sentence, false, float.MaxValue, ref desc);
+
+            Assert.IsFalse(complete, "Truncated mapping must be reported as incomplete");
+        }
+
+        /// <summary>
+        /// A sentence that fits entirely must be reported as completely mapped
+        /// </summary>
+        [TestMethod()]
+        public void MapSentenceFitting_ShouldReportCompleteMapping()
+        {
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(100);
+
+            var sentence = FontMapParser.ParseSentence(sample, Color.White, Color.White);
+
+            bool complete = font.MapSentence(sentence, false, float.MaxValue, ref desc);
+
+            Assert.IsTrue(complete, "A sentence that fits must be reported as completely mapped");
+        }
+
+        /// <summary>
         /// Verifies that buffer write failures are observable by the application:
         /// the BufferWriteError event must be raised so the app can retry or exit.
         /// </summary>

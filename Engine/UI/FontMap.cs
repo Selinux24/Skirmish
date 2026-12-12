@@ -361,8 +361,8 @@ namespace Engine.UI
         /// <param name="rect">Bounds rectangle</param>
         /// <param name="horizontalAlign">Horizontal align</param>
         /// <param name="verticalAlign">Vertical align</param>
-        /// <returns>Returns a sentence descriptor</returns>
-        public void MapSentence(
+        /// <returns>True when the whole sentence was mapped; false when some characters could not be added to the descriptor</returns>
+        public bool MapSentence(
             FontMapParsedSentence sentenceDesc,
             bool processShadows,
             float width,
@@ -370,11 +370,12 @@ namespace Engine.UI
         {
             if (sentenceDesc.Count() <= 0)
             {
-                return;
+                return true;
             }
 
             var pos = Vector2.Zero;
             bool firstPartInLine = true;
+            bool complete = true;
 
             for (int i = 0; i < sentenceDesc.Count(); i++)
             {
@@ -406,8 +407,10 @@ namespace Engine.UI
                 }
 
                 //Map the part
-                MapPart(partDesc, processShadows, width, ref firstPartInLine, ref pos, ref desc, out _);
+                complete &= MapPart(partDesc, processShadows, width, ref firstPartInLine, ref pos, ref desc, out _);
             }
+
+            return complete;
         }
         /// <summary>
         /// Maps a part
@@ -419,7 +422,7 @@ namespace Engine.UI
         /// <param name="pos">Position</param>
         /// <param name="desc">Sentence descriptor</param>
         /// <param name="height">Returns the mapped part height</param>
-        private void MapPart(
+        private bool MapPart(
             FontMapParsedPart partDesc,
             bool processShadows,
             float width,
@@ -429,6 +432,7 @@ namespace Engine.UI
             out float height)
         {
             height = 0;
+            bool complete = true;
 
             //Store current character position and index
             int prevIndex = (int)desc.VertexCount;
@@ -447,7 +451,7 @@ namespace Engine.UI
                 var chr = map[c];
                 var chrColor = processShadows ? partDesc.GetShadowColor(i) : partDesc.GetColor(i);
 
-                MapChar(chr, chrColor, ref pos, ref desc);
+                complete &= MapChar(chr, chrColor, ref pos, ref desc);
 
                 //Store maximum height
                 height = MathF.Max(height, chr.Height);
@@ -462,7 +466,7 @@ namespace Engine.UI
                     //The first part remains in the same position
                     firstPartInLine = false;
 
-                    return;
+                    return complete;
                 }
 
                 //Move the position to the last character of the new line
@@ -480,6 +484,8 @@ namespace Engine.UI
             }
 
             firstPartInLine = false;
+
+            return complete;
         }
         /// <summary>
         /// Maps a character
@@ -489,7 +495,7 @@ namespace Engine.UI
         /// <param name="pos">Position</param>
         /// <param name="vertList">Vertex list to fill</param>
         /// <param name="indexList">Index list to fill</param>
-        private void MapChar(
+        private bool MapChar(
             FontMapChar chr,
             Color4 color,
             ref Vector2 pos,
@@ -511,7 +517,7 @@ namespace Engine.UI
             pos.X += chr.Width - MathF.Sqrt(chr.Width);
 
             //Store data
-            desc.Add(s.Indices, s.Vertices, s.Uvs, color);
+            return desc.Add(s.Indices, s.Vertices, s.Uvs, color);
         }
         /// <summary>
         /// Gets the font's white space size
