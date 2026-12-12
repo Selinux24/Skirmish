@@ -78,11 +78,6 @@ namespace Engine
         /// </summary>
         private readonly Stopwatch presentSW = new();
         /// <summary>
-        /// Integrates the resource groups in the resource queue
-        /// </summary>
-        /// <returns>Returns the integrated resource groups</returns>
-        private readonly List<ILoadResourceGroup> integratedGroups = [];
-        /// <summary>
         /// Resource request queue
         /// </summary>
         private readonly ConcurrentQueue<ILoadResourceGroup> resourceRequests = [];
@@ -755,7 +750,9 @@ namespace Engine
         }
         private async Task<List<ILoadResourceGroup>> IntegrateResourcesAsync()
         {
-            integratedGroups.Clear();
+            //Local accumulator: a fresh list per run so concurrent integration cycles
+            //never mutate a list another thread is enumerating
+            List<ILoadResourceGroup> integratedGroups = [];
 
             try
             {
