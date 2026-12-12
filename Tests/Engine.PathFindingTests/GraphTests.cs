@@ -1049,7 +1049,7 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
             Vector3 position = new(0, 0, 0);
 
-            // Create tile first — wait for async completion via callback
+            // Create tile first â€” wait for async completion via callback
             graph.CreateAt(position, state =>
             {
                 if (state == GraphUpdateStates.Updated)
@@ -1088,7 +1088,7 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
             var bounds = graph.Bounds;
 
-            // Create tiles — wait for async completion via callback
+            // Create tiles â€” wait for async completion via callback
             graph.CreateAt(bounds, state =>
             {
                 if (state == GraphUpdateStates.Updated)
@@ -1127,7 +1127,7 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
             Vector3[] positions = [new(-5, 0, -5), new(5, 0, 5)];
 
-            // Create tiles — wait for async completion via callback
+            // Create tiles â€” wait for async completion via callback
             graph.CreateAt(positions, state =>
             {
                 if (state == GraphUpdateStates.Updated)
@@ -1166,7 +1166,7 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
             Vector3 position = new(0, 0, 0);
 
-            // Create tile — wait for async completion via callback
+            // Create tile â€” wait for async completion via callback
             graph.CreateAt(position, state =>
             {
                 if (state == GraphUpdateStates.Updated)
@@ -1205,7 +1205,7 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
             var bounds = graph.Bounds;
 
-            // Create tiles — wait for async completion via callback
+            // Create tiles â€” wait for async completion via callback
             graph.CreateAt(bounds, state =>
             {
                 if (state == GraphUpdateStates.Updated)
@@ -1244,7 +1244,7 @@ namespace Engine.PathFindingTests
             var states = new List<GraphUpdateStates>();
             Vector3[] positions = [new(-5, 0, -5), new(5, 0, 5)];
 
-            // Create tiles — wait for async completion via callback
+            // Create tiles â€” wait for async completion via callback
             graph.CreateAt(positions, state =>
             {
                 if (state == GraphUpdateStates.Updated)

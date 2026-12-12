@@ -1,0 +1,11 @@
+root = true
+
+# Encoding policy: avoid non-UTF-8 files (e.g. stray Windows-1252 bytes),
+# which break tools like the SonarCloud scanner.
+[*]
+charset = utf-8
+
+# C# sources in this repository follow the long-standing MonoGame/Visual Studio
+# convention of UTF-8 with BOM (1400+ files already use it).
+[*.{cs,vb}]
+charset = utf-8-bom

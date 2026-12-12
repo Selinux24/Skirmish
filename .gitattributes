@@ -2,7 +2,9 @@
 * text=auto
 
 # Custom for Visual Studio
-*.cs     diff=csharp
+# Source files must be UTF-8 (see .editorconfig); working-tree-encoding guards
+# against accidentally committing Windows-1252 bytes, which break SonarCloud.
+*.cs     text working-tree-encoding=UTF-8 diff=csharp
 *.sln    merge=union
 *.csproj merge=union
 *.vbproj merge=union
