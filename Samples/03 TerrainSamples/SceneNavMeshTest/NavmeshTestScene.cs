@@ -544,7 +544,7 @@ namespace TerrainSamples.SceneNavMeshTest
             {
                 dialogVisible = false;
 
-                string fileName = loadMapDialog.SelectedFileName;
+                string fileName = loadGraphDialog.SelectedFileName;
                 if (string.IsNullOrWhiteSpace(fileName))
                 {
                     return;

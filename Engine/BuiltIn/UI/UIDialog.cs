@@ -53,6 +53,10 @@ namespace Engine.BuiltIn.UI
         /// Fires when the close button was just released
         /// </summary>
         public event EventHandler OnCloseHandler;
+        /// <summary>
+        /// Fires when the dialog has been resized
+        /// </summary>
+        public event EventHandler OnResizeHandler;
 
         /// <inheritdoc/>
         public override async Task ReadAssets(UIDialogDescription description)
@@ -147,7 +151,12 @@ namespace Engine.BuiltIn.UI
         {
             base.Resize();
 
+            // Applies the anchor position immediately, so layouts that read this
+            // dialog rect after a screen resize get the new coordinates
+            UpdateInternalState();
             UpdateLayout();
+
+            OnResizeHandler?.Invoke(this, EventArgs.Empty);
         }
         /// <summary>
         /// Update dialog layout

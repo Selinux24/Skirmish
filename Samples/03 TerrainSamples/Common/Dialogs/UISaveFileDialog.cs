@@ -93,6 +93,7 @@ namespace TerrainSamples.Common.Dialogs
                 OnCancelHandler?.Invoke(sender, args);
                 HideDialog();
             };
+            dialog.OnResizeHandler += (sender, args) => UpdateLayout();
 
             var buttonsFont = FontDescription.FromFamily(editorFont, 14);
             buttonsFont.ContentPath = resourcesFolder;
@@ -264,6 +265,21 @@ namespace TerrainSamples.Common.Dialogs
             dialog.Visible = true;
             dialog.ShowDialog(caption);
 
+            UpdateLayout();
+
+            selectedText.Text = Path.GetFileName(fileName);
+            selectedText.SetFocusControl();
+        }
+        /// <summary>
+        /// Repositions the dialog controls to match the dialog layout
+        /// </summary>
+        private void UpdateLayout()
+        {
+            if (dialog == null || !dialog.Visible)
+            {
+                return;
+            }
+
             var first = buttons[0];
             var last = buttons[^1];
             var renderArea = dialog.GetRenderArea(true);
@@ -296,9 +312,7 @@ namespace TerrainSamples.Common.Dialogs
             pageDownButton.Visible = true;
 
             selectedText.SetPosition(x, y);
-            selectedText.Text = Path.GetFileName(fileName);
             selectedText.Visible = true;
-            selectedText.SetFocusControl();
         }
         public void HideDialog()
         {
