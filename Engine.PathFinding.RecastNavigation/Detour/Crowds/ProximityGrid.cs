@@ -191,6 +191,58 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             return [.. itemList];
         }
         /// <summary>
+        /// Query the items at position by range, filling the provided list without allocating
+        /// </summary>
+        /// <param name="position">Position</param>
+        /// <param name="range">Range</param>
+        /// <param name="items">Resulting grid items list, cleared and filled</param>
+        public void QueryItems(Vector3 position, float range, List<ProximityGridItem<T>> items)
+        {
+            items.Clear();
+
+            var min = new Vector2(position.X - range, position.Z - range);
+            var max = new Vector2(position.X + range, position.Z + range);
+
+            int iminx = (int)MathF.Floor(min.X * m_invCellSize);
+            int iminy = (int)MathF.Floor(min.Y * m_invCellSize);
+            int imaxx = (int)MathF.Floor(max.X * m_invCellSize);
+            int imaxy = (int)MathF.Floor(max.Y * m_invCellSize);
+
+            for (int y = iminy; y <= imaxy; ++y)
+            {
+                for (int x = iminx; x <= imaxx; ++x)
+                {
+                    int h = HashPos2(x, y, m_bucketsSize);
+                    int idx = m_buckets[h];
+
+                    while (idx != int.MaxValue)
+                    {
+                        var item = m_pool[idx];
+
+                        if (item.X == x && item.Y == y)
+                        {
+                            bool duplicated = false;
+                            for (int i = 0; i < items.Count; i++)
+                            {
+                                if (items[i].Item == item.Item)
+                                {
+                                    duplicated = true;
+                                    break;
+                                }
+                            }
+
+                            if (!duplicated)
+                            {
+                                items.Add(item);
+                            }
+                        }
+
+                        idx = item.Next;
+                    }
+                }
+            }
+        }
+        /// <summary>
         /// Gets the item count at proximity grid coordinates
         /// </summary>
         /// <param name="x">X coordinate</param>

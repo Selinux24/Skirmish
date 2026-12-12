@@ -118,11 +118,11 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             return m_center;
         }
         /// <summary>
-        /// Gets the segment list
+        /// Gets the segment list (read-only, do not mutate)
         /// </summary>
         public IEnumerable<LocalBoundarySegment> GetSegments()
         {
-            return [.. m_segs];
+            return m_segs;
         }
     }
 }

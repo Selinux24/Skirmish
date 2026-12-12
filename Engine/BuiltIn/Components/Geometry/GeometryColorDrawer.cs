@@ -362,11 +362,10 @@ namespace Engine.BuiltIn.Components.Geometry
 
             bufferData.Clear();
 
-            var copy = dictionary.ToArray();
             drawPrimitives.Clear();
             int order = 0;
 
-            foreach (var pair in copy)
+            foreach (var pair in dictionary)
             {
                 foreach (var primitive in pair.Value)
                 {

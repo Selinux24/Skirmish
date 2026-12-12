@@ -212,11 +212,11 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         }
 
         /// <summary>
-        /// The known neighbors of the agent.
+        /// The known neighbors of the agent (read-only, do not mutate).
         /// </summary>
         public IEnumerable<CrowdNeighbour> GetNeighbours()
         {
-            return [.. neighbours];
+            return neighbours;
         }
         /// <summary>
         /// Adds new neighbour to list, based on distance (nearest first)

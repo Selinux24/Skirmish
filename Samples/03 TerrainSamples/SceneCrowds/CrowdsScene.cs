@@ -54,6 +54,9 @@ namespace TerrainSamples.SceneCrowds
         private GeometryColorDrawer<Line3D> lineDrawer = null;
         private GeometryColorDrawer<Triangle> terrainGraphDrawer = null;
 
+        private readonly List<Line3D> proximityGridLines = [];
+        private readonly List<ProximityGridItem<CrowdAgent>> proximityGridItems = [];
+
         private readonly Dictionary<string, AnimationPlan> animations = [];
 
         private bool objectsReady = false;
@@ -251,7 +254,6 @@ namespace TerrainSamples.SceneCrowds
             Renderer.ClearPostProcessingEffects();
             Renderer.PostProcessingObjectsEffects = postProcessingState;
 
-            StartNodes();
             StartAnimations();
             StartTerrain();
             StartItems(out Vector3 cameraPosition, out int modelCount);
@@ -287,29 +289,6 @@ namespace TerrainSamples.SceneCrowds
                 {
                     help.Text = $"Loading navigation mesh {progress:0.0%}...";
                 });
-        }
-        private void StartNodes()
-        {
-            terrainGraphDrawer.Clear();
-
-            var nodes = GetNodes(tankAgentType).OfType<GraphNode>();
-            if (!nodes.Any())
-            {
-                return;
-            }
-
-            var clrRnd = Helper.NewGenerator(1);
-            Vector4[] regions = new Vector4[nodes.Count()];
-            for (int i = 0; i < nodes.Count(); i++)
-            {
-                regions[i] = new(clrRnd.NextSingle(0, 1), clrRnd.NextSingle(0, 1), clrRnd.NextSingle(0, 1), 0.55f);
-            }
-
-            foreach (var node in nodes)
-            {
-                var color = Color4.IntToCol(node.Id, 128);
-                terrainGraphDrawer.AddPrimitives(color, node.Triangles);
-            }
         }
         private void StartAnimations()
         {
@@ -500,8 +479,6 @@ namespace TerrainSamples.SceneCrowds
                 return;
             }
 
-            var lines = new List<Line3D>();
-
             var grid = crowd.GetGrid();
 
             var rect = grid.GetBounds();
@@ -518,18 +495,24 @@ namespace TerrainSamples.SceneCrowds
             FindFirstGroundPosition<Triangle>(c3.X, c3.Y, out var r3);
             FindFirstGroundPosition<Triangle>(ct.X, ct.Y, out var rt);
 
-            lines.AddRange(Line3D.CreateSquare([r0.Position, r1.Position, r2.Position, r3.Position]));
+            proximityGridLines.Clear();
+
+            proximityGridLines.Add(new(r0.Position, r1.Position));
+            proximityGridLines.Add(new(r1.Position, r2.Position));
+            proximityGridLines.Add(new(r2.Position, r3.Position));
+            proximityGridLines.Add(new(r3.Position, r0.Position));
 
             float r = Vector3.Distance(r0.Position, r2.Position) * 0.5f;
-            grid.QueryItems(rt.Position, r, out var items);
-            foreach (var item in items)
+
+            grid.QueryItems(rt.Position, r, proximityGridItems);
+            foreach (var item in proximityGridItems)
             {
-                lines.AddRange(Line3D.CreateCircle(item.RealPosition, item.Radius, 32));
+                Line3D.AddCircle(proximityGridLines, item.RealPosition, item.Radius, 32);
             }
 
-            lines.AddRange(Line3D.CreateCircle(rt.Position, r, 64));
+            Line3D.AddCircle(proximityGridLines, rt.Position, r, 64);
 
-            lineDrawer.SetPrimitives(Color.Orange, lines);
+            lineDrawer.SetPrimitives(Color.Orange, proximityGridLines);
         }
 
         public override void GameGraphicsResized()

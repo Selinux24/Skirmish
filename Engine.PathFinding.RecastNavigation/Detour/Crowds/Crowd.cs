@@ -94,6 +94,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         /// </summary>
         private readonly ObstacleAvoidanceQuery obstacleQuery;
         /// <summary>
+        /// Reused obstacle avoidance sample request
+        /// </summary>
+        private readonly ObstacleAvoidanceSampleRequest avoidanceRequest = new();
+        /// <summary>
         /// Proximity grid
         /// </summary>
         private readonly ProximityGrid<CrowdAgent> grid;
@@ -957,17 +961,17 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         /// <param name="debug">Crowd debug information</param>
         private void VelocityPlanning(AgentInfo[] walkingAgents)
         {
-            foreach (var (ag, debug) in walkingAgents.Select(a => (a.Agent, a.DebugInfo)))
+            foreach (var info in walkingAgents)
             {
-                if (!ag.Settings.ObstacleAvoidance)
+                if (!info.Agent.Settings.ObstacleAvoidance)
                 {
                     // If not using velocity planning, new velocity is directly the desired velocity.
-                    ag.NVel = ag.DVel;
+                    info.Agent.NVel = info.Agent.DVel;
 
                     continue;
                 }
 
-                ObstacleAvoidance(ag, debug);
+                ObstacleAvoidance(info.Agent, info.DebugInfo);
             }
         }
         /// <summary>
@@ -980,14 +984,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             obstacleQuery.Reset();
 
             // Add neighbours as obstacles.
-            var crowdNeiAgents = ag
-                .GetNeighbours()
-                .Select(crowdNei => crowdNei.Agent)
-                .ToArray();
-
-            foreach (var nei in crowdNeiAgents)
+            foreach (var nei in ag.GetNeighbours())
             {
-                obstacleQuery.AddCircle(nei.NPos, nei.Settings.Radius, nei.Vel, nei.DVel);
+                var neiAgent = nei.Agent;
+                obstacleQuery.AddCircle(neiAgent.NPos, neiAgent.Settings.Radius, neiAgent.Vel, neiAgent.DVel);
             }
 
             // Append neighbour segments as obstacles.
@@ -1001,25 +1001,22 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             }
 
             // Sample new safe velocity.
-            var req = new ObstacleAvoidanceSampleRequest
-            {
-                Pos = ag.NPos,
-                Rad = ag.Settings.Radius,
-                MaxSpeed = ag.DesiredSpeed,
-                Vel = ag.Vel,
-                DVel = ag.DVel,
-                Param = obstacleQueryParams[ag.Settings.AvoidanceQuality],
-                Debug = d.Vod,
-            };
+            avoidanceRequest.Pos = ag.NPos;
+            avoidanceRequest.Rad = ag.Settings.Radius;
+            avoidanceRequest.MaxSpeed = ag.DesiredSpeed;
+            avoidanceRequest.Vel = ag.Vel;
+            avoidanceRequest.DVel = ag.DVel;
+            avoidanceRequest.Param = obstacleQueryParams[ag.Settings.AvoidanceQuality];
+            avoidanceRequest.Debug = d.Vod;
 
             Vector3 nvel;
             if (sampleVelocityAdaptative)
             {
-                obstacleQuery.SampleVelocityAdaptive(req, out nvel);
+                obstacleQuery.SampleVelocityAdaptive(avoidanceRequest, out nvel);
             }
             else
             {
-                obstacleQuery.SampleVelocityGrid(req, out nvel);
+                obstacleQuery.SampleVelocityGrid(avoidanceRequest, out nvel);
             }
             ag.NVel = nvel;
         }

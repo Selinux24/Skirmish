@@ -239,25 +239,28 @@ namespace Engine
         {
             List<Line3D> lines = [];
 
-            float[] dir = new float[segments * 2];
-
-            for (int i = 0; i < segments; ++i)
-            {
-                float a = i / (float)segments * MathUtils.TwoPi;
-                dir[i * 2 + 0] = MathF.Cos(a);
-                dir[i * 2 + 1] = MathF.Sin(a);
-            }
-
-            for (int i = 0, j = segments - 1; i < segments; j = i++)
-            {
-                Line3D line = new(
-                    new(center.X + dir[j * 2 + 0] * r, center.Y, center.Z + dir[j * 2 + 1] * r),
-                    new(center.X + dir[i * 2 + 0] * r, center.Y, center.Z + dir[i * 2 + 1] * r));
-
-                lines.Add(line);
-            }
+            AddCircle(lines, center, r, segments);
 
             return lines;
+        }
+        /// <summary>
+        /// Appends circle segments to the provided line list, reusing it as buffer
+        /// </summary>
+        /// <param name="lines">Target line list</param>
+        /// <param name="center">Circle center</param>
+        /// <param name="r">Circle radius</param>
+        /// <param name="segments">Segment count</param>
+        public static void AddCircle(List<Line3D> lines, Vector3 center, float r, int segments)
+        {
+            for (int i = 0, j = segments - 1; i < segments; j = i++)
+            {
+                float aj = j / (float)segments * MathUtils.TwoPi;
+                float ai = i / (float)segments * MathUtils.TwoPi;
+
+                lines.Add(new(
+                    new(center.X + MathF.Cos(aj) * r, center.Y, center.Z + MathF.Sin(aj) * r),
+                    new(center.X + MathF.Cos(ai) * r, center.Y, center.Z + MathF.Sin(ai) * r)));
+            }
         }
         public static IEnumerable<Line3D> CreateCircle(IEnumerable<(Vector3 center, float r)> circles, int segments)
         {
