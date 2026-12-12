@@ -50,7 +50,7 @@ namespace EngineTests.UI
 
             Assert.IsFalse(component.IsWriteError, "A new component should not be dirty");
             Assert.IsNull(component.WriteError, "A new component should not have a write error description");
-            Assert.IsInstanceOfType(component, typeof(IBufferWriteError), "Drawable components must expose the buffer write error state");
+            Assert.IsInstanceOfType<IBufferWriteError>(component, "Drawable components must expose the buffer write error state");
         }
 
         /// <summary>

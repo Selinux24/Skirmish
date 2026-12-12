@@ -35,37 +35,30 @@ namespace Engine
     /// <summary>
     /// Buffer write error event arguments
     /// </summary>
-    public class BufferWriteErrorEventArgs : EventArgs
+    /// <remarks>
+    /// Constructor
+    /// </remarks>
+    /// <param name="bufferId">Buffer descriptor Id, when available</param>
+    /// <param name="bufferDescriptionIndex">Buffer description index in the buffer manager</param>
+    /// <param name="reason">Reason of the write error</param>
+    /// <param name="details">Extra details of the error</param>
+    public class BufferWriteErrorEventArgs(string bufferId, int bufferDescriptionIndex, BufferWriteErrorReason reason, string details) : EventArgs
     {
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        /// <param name="bufferId">Buffer descriptor Id, when available</param>
-        /// <param name="bufferDescriptionIndex">Buffer description index in the buffer manager</param>
-        /// <param name="reason">Reason of the write error</param>
-        /// <param name="details">Extra details of the error</param>
-        public BufferWriteErrorEventArgs(string bufferId, int bufferDescriptionIndex, BufferWriteErrorReason reason, string details)
-        {
-            BufferId = bufferId;
-            BufferDescriptionIndex = bufferDescriptionIndex;
-            Reason = reason;
-            Details = details;
-        }
         /// <summary>
         /// Buffer descriptor Id, when available
         /// </summary>
-        public string BufferId { get; }
+        public string BufferId { get; } = bufferId;
         /// <summary>
         /// Buffer description index in the buffer manager
         /// </summary>
-        public int BufferDescriptionIndex { get; }
+        public int BufferDescriptionIndex { get; } = bufferDescriptionIndex;
         /// <summary>
         /// Reason of the write error
         /// </summary>
-        public BufferWriteErrorReason Reason { get; }
+        public BufferWriteErrorReason Reason { get; } = reason;
         /// <summary>
         /// Extra details of the error
         /// </summary>
-        public string Details { get; }
+        public string Details { get; } = details;
     }
 }

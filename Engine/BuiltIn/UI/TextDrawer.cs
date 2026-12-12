@@ -405,6 +405,13 @@ namespace Engine.BuiltIn.UI
                 return false;
             }
 
+            if (!mappingComplete)
+            {
+                //An incomplete mapping leaves the component in error state (MarkWriteError was already
+                //raised during mapping): draw nothing at all instead of painting the truncated prefix
+                return false;
+            }
+
             if (fontMap == null)
             {
                 //Make this skip observable: without a font map the text can never be drawn

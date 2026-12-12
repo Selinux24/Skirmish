@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace Engine
 {
@@ -69,7 +70,7 @@ namespace Engine
         /// is not atomic on its own: interleaved calls can drop components that were
         /// added by another thread, or insert duplicated ones
         /// </remarks>
-        private readonly object syncRoot = new();
+        private readonly Lock syncRoot = new();
 
         /// <summary>
         /// Gets the component count

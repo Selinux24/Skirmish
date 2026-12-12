@@ -551,12 +551,6 @@ namespace PhysicsSamples.ScenePhysics
             UpdateStateBodies(gameTime);
 
             UpdateText();
-
-            if (runtimeText.IsWriteError)
-            {
-                // Reintentar, registrar, o salir de la ejecución
-                Game.Logger.WriteError(this, $"Componente sucio: {runtimeText.WriteError}");
-            }
         }
         private void UpdateInputCamera(IGameTime gameTime)
         {
