@@ -320,12 +320,9 @@ namespace Engine.BuiltIn.UI
                 return;
             }
 
-            if (updateInternals)
+            if (updateInternals && MapText())
             {
-                if (MapText())
-                {
-                    updateInternals = false;
-                }
+                updateInternals = false;
 
                 //If the mapping could not be done (font map not available yet), keep the flag and retry on the next update
             }
