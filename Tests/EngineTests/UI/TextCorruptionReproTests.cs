@@ -83,7 +83,7 @@ namespace EngineTests.UI
             Assert.AreEqual(0u, shadowOffset % 6u, "Shadow draw offset falls in the middle of a character: one of the two triangles per character is lost");
 
             //The shadow is truncated to whole characters, never overflowing the text content
-            Assert.IsTrue(shadowIndexCount <= foreGroundIndexCount, "Shadow draws more indices than the text it is supposed to mirror");
+            Assert.IsLessThanOrEqualTo(foreGroundIndexCount, shadowIndexCount, "Shadow draws more indices than the text it is supposed to mirror");
             Assert.AreEqual(0u, shadowIndexCount % 6u, "Shadow truncation leaves a partial character: it lost one of its two triangles");
 
             //Vertices and indices must remain in sync (a multiple of 4 vertices and 6 indices per character)
@@ -163,7 +163,7 @@ namespace EngineTests.UI
                 var descriptor = new BufferDescriptor() { Id = "TestBuffer" };
 
                 //Write with no device context: the failure must be surfaced, not silently ignored
-                Assert.IsFalse(game.WriteVertexBuffer(null, descriptor, new VertexFont[0]), "Write without device context unexpectedly succeeded");
+                Assert.IsFalse(game.WriteVertexBuffer(null, descriptor, Array.Empty<VertexFont>()), "Write without device context unexpectedly succeeded");
 
                 Assert.IsNotNull(errorArgs, "Buffer write failure was not observable: BufferWriteError event was not raised");
                 Assert.AreEqual(BufferWriteErrorReason.NoDeviceContext, errorArgs.Reason, "Unexpected error reason");
