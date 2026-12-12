@@ -256,41 +256,103 @@ namespace Engine.PathFindingTests
             // We can verify the method exists and was callable via reflection
         }
 
-        [TestMethod]
-        public void Graph_Finalizer_DoesNotThrow()
-        {
-            // Arrange - create a graph that will be finalized
-#pragma warning disable IDE0059
-            Graph graph = new();
-#pragma warning restore IDE0059
+        /// <summary>
+        /// Counts how many finalizer runs were observed on <see cref="FinalizingGraphProbe"/> instances.
+        /// The counter is static because the instance is no longer reachable when the finalizer runs.
+        /// </summary>
+        private static int s_finalizedProbeCount;
 
-            // Act & Assert - force finalization and ensure no exception
+        /// <summary>
+        /// Graph probe that records each finalizer run in a shared counter.
+        /// </summary>
+        private sealed class FinalizingGraphProbe : Graph
+        {
+            protected override void Dispose(bool disposing)
+            {
+                if (!disposing)
+                {
+                    Interlocked.Increment(ref s_finalizedProbeCount);
+                }
+
+                base.Dispose(disposing);
+            }
+        }
+
+        /// <summary>
+        /// Forces full collections so any unreachable finalizable object is finalized
+        /// </summary>
+        private static void ForceFinalization()
+        {
             // Use LargeObjectHeapCompactionMode for aggressive GC
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
             GC.WaitForPendingFinalizers();
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+            GC.WaitForPendingFinalizers();
+        }
 
-            // If we reach here without exception, the finalizer did not throw
-            // Note: GC may not collect the object in all environments; reaching here = pass
+        /// <summary>
+        /// Creates a probe graph in its own stack frame, so the reference dies when the method returns
+        /// and the object becomes unreachable (locals of a live frame may otherwise stay rooted).
+        /// </summary>
+        private static void CreateAndAbandonProbeGraph()
+        {
+            var graph = new FinalizingGraphProbe();
+            GC.KeepAlive(graph);
+        }
+
+        /// <summary>
+        /// Creates a probe graph with one agent in its own stack frame, so the reference dies
+        /// when the method returns and the object becomes unreachable.
+        /// </summary>
+        private static void CreateAndAbandonProbeGraphWithAgent(BuildSettings settings, GraphAgentType agent, NavMesh navMesh)
+        {
+            var graph = new FinalizingGraphProbe { Settings = settings };
+            graph.AddAgent(agent, navMesh);
+            GC.KeepAlive(graph);
+        }
+
+        /// <summary>
+        /// Forces collections until the probe finalization count reaches the expected value,
+        /// tolerating finalizer queue latency.
+        /// </summary>
+        private static void WaitForProbeFinalization(int expectedCount)
+        {
+            for (var attempt = 0; attempt < 5 && Volatile.Read(ref s_finalizedProbeCount) < expectedCount; attempt++)
+            {
+                ForceFinalization();
+            }
+        }
+
+        [TestMethod]
+        public void Graph_Finalizer_DoesNotThrow()
+        {
+            // Arrange
+            int finalizationsBefore = s_finalizedProbeCount;
+
+            // Act - create and abandon the graph, then force its finalization
+            CreateAndAbandonProbeGraph();
+            WaitForProbeFinalization(finalizationsBefore + 1);
+
+            // Assert - the finalizer ran exactly once and completed without throwing
+            Assert.AreEqual(finalizationsBefore + 1, s_finalizedProbeCount,
+                "The graph finalizer should have run exactly once");
         }
 
         [TestMethod]
         public void Graph_Finalizer_WithAgents_DoesNotThrow()
         {
-            // Arrange - create a graph with agents then let it be finalized
-#pragma warning disable IDE0059
-            Graph graph = new();
-#pragma warning restore IDE0059
+            // Arrange - a nav mesh and a graph that will hold an agent
+            int finalizationsBefore = s_finalizedProbeCount;
+            var navMesh = NavMesh.Build(_settings, _input, _agentDefault);
 
-            // Act & Assert - ensure finalization doesn't throw
-            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
-            GC.WaitForPendingFinalizers();
-            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+            // Act - create and abandon the graph with an agent, then force its finalization
+            CreateAndAbandonProbeGraphWithAgent(_settings, _agentDefault, navMesh);
+            WaitForProbeFinalization(finalizationsBefore + 1);
 
-            // If we reach here without exception, the finalizer did not throw
-            // (GC may or may not collect the object; no exception = pass)
+            // Assert - the finalizer ran exactly once and completed without throwing
+            Assert.AreEqual(finalizationsBefore + 1, s_finalizedProbeCount,
+                "The graph finalizer should have run exactly once");
         }
 
         #endregion
