@@ -59,7 +59,7 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <summary>
         /// Foliage map channel
         /// </summary>
-        public int Channel { get; protected set; } = -1;
+        public int Channel { get; set; } = -1;
         /// <summary>
         /// Foliage populated flag
         /// </summary>

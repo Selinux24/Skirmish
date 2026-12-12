@@ -95,10 +95,10 @@ namespace Engine.BuiltIn.Components.Foliage
                 return;
             }
 
-            Textures?.Dispose();
+            // Textures and NormalMaps are owned by the global ResourceManager cache,
+            // which disposes them on Game.Dispose. Disposing them here would poison
+            // the cache, returning a dead SRV on subsequent scene entries.
             Textures = null;
-
-            NormalMaps?.Dispose();
             NormalMaps = null;
         }
 

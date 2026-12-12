@@ -71,6 +71,7 @@ F7 to F10: Toggle object visibility.";
 
         private Model tree = null;
         private ModelInstanced trees = null;
+        private Foliage vegetation = null;
 
         private UITextureRenderer bufferDrawer = null;
         private bool bufferDrawerFullscreen = false;
@@ -303,7 +304,7 @@ F7 to F10: Toggle object visibility.";
                 },
                 StartsVisible = false,
             };
-            await AddComponentEffect<Foliage, FoliageDescription>("Vegetation", "Vegetation", desc);
+            vegetation = await AddComponentEffect<Foliage, FoliageDescription>("Vegetation", "Vegetation", desc);
         }
         private void LoadingTaskTerrainCompleted(LoadResourcesResult res)
         {
@@ -341,6 +342,7 @@ F7 to F10: Toggle object visibility.";
 
             tree.Visible = true;
             trees.Visible = true;
+            vegetation.Visible = true;
         }
         private void StartItems(out Vector3 cameraPosition, out int modelCount)
         {

@@ -279,7 +279,7 @@ namespace Engine.BuiltIn.Components.Foliage
             {
                 for (int i = 0; i < channelCount; i++)
                 {
-                    foliagePatches.Add(new(node));
+                    foliagePatches.Add(new(node) { Channel = i });
                 }
             }
         }
@@ -323,7 +323,7 @@ namespace Engine.BuiltIn.Components.Foliage
             //Writes data into graphics device
             WritePatches(ic, eyePosition, transparent);
 
-            Task.Run(() =>
+            Task.Run(async () =>
             {
                 try
                 {
@@ -331,7 +331,7 @@ namespace Engine.BuiltIn.Components.Foliage
                     SortVisibleNodes(time, eyePosition);
 
                     //Update visible patches data
-                    UpdatePatches();
+                    await UpdatePatches();
                 }
                 finally
                 {
@@ -485,7 +485,7 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <summary>
         /// Updates patches state
         /// </summary>
-        private void UpdatePatches()
+        private async Task UpdatePatches()
         {
             var gbbox = foliageQuadtree.BoundingBox;
 
@@ -498,7 +498,7 @@ namespace Engine.BuiltIn.Components.Foliage
                 var patchList = foliagePatches.Where(p => p.Node == node).ToArray();
 
                 //Initialize the patch list, and enqueue the resulting action in the assign buffer queue
-                DoPlant(patchList, gbbox, nbbox, toAssignQueue.Enqueue);
+                await DoPlant(patchList, gbbox, nbbox, toAssignQueue.Enqueue);
             }
         }
         /// <summary>
@@ -515,18 +515,16 @@ namespace Engine.BuiltIn.Components.Foliage
         ///   - If not, add to toAssign list
         /// - If not planted, launch planting task y do nothing more. The node will be processed next time
         /// </remarks>
-        private void DoPlant(FoliagePatch[] patches, BoundingBox gbbox, BoundingBox nbbox, Action<FoliagePatch> callback)
+        private async Task DoPlant(FoliagePatch[] patches, BoundingBox gbbox, BoundingBox nbbox, Action<FoliagePatch> callback)
         {
             //Select all patches without calculated data
             var toPlant = patches
                 .Where(p => !p.ReadyForDrawing && !p.Planting && !p.Planted)
                 .ToArray();
 
-            Parallel.For(0, toPlant.Length, async (i) =>
+            await Parallel.ForEachAsync(toPlant, async (p, cancellationToken) =>
             {
-                var p = toPlant[i];
-
-                await p.Plant(Scene, foliageMap, foliageMapChannels[i], gbbox, nbbox, () =>
+                await p.Plant(Scene, foliageMap, foliageMapChannels[p.Channel], gbbox, nbbox, () =>
                 {
                     //Enqueue
                     callback?.Invoke(p);
@@ -545,14 +543,14 @@ namespace Engine.BuiltIn.Components.Foliage
                 if (patch.ReadyForDrawing)
                 {
                     //Already has a buffer
-                    return;
+                    continue;
                 }
 
                 if (patch.Planted && !patch.HasData)
                 {
                     //No data
                     patch.SetBuffer(null);
-                    return;
+                    continue;
                 }
 
                 // Find a free buffer
