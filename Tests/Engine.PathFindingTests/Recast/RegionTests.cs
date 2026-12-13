@@ -3,9 +3,8 @@ using Engine.PathFinding.RecastNavigation.Recast;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 
-namespace Engine.PathFindingTests
+namespace Engine.PathFindingTests.Recast
 {
     /// <summary>
     /// Region tests

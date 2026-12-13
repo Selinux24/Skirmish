@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-namespace Engine.PathFindingTests
+namespace Engine.PathFindingTests.Recast
 {
     /// <summary>
     /// Test class for DelaunayHull unit tests

@@ -6,7 +6,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-namespace Engine.PathFindingTests
+namespace Engine.PathFindingTests.Recast
 {
     /// <summary>
     /// Contour tests

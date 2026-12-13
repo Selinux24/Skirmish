@@ -1,7 +1,7 @@
 ﻿using Engine.PathFinding.RecastNavigation.Recast;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Engine.PathFindingTests
+namespace Engine.PathFindingTests.Recast
 {
     /// <summary>
     /// Test class for CompactCell unit tests

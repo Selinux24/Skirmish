@@ -2,7 +2,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
 
-namespace Engine.PathFindingTests
+namespace Engine.PathFindingTests.Recast
 {
     /// <summary>
     /// Test class for CompactSpan unit tests
