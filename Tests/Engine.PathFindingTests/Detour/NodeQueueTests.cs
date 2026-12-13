@@ -77,13 +77,12 @@ namespace Engine.PathFindingTests.Detour
         }
 
         [TestMethod]
-        public void GetMemUsed_ThrowsForManagedQueueType()
+        public void GetMemUsed_ReturnsTheHeapArraySize()
         {
             using var queue = new NodeQueue(4);
 
-            // GetMemUsed calls Marshal.SizeOf on the queue instance itself, which .NET
-            // rejects for managed reference types.
-            Assert.ThrowsExactly<ArgumentException>(() => queue.GetMemUsed());
+            // The queue owns a heap array of capacity + 1 node references.
+            Assert.AreEqual((4 + 1) * IntPtr.Size, queue.GetMemUsed());
         }
 
         [TestMethod]

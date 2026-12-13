@@ -161,8 +161,9 @@ namespace Engine.PathFindingTests.Detour
             Assert.AreEqual(Status.DT_FAILURE | Status.DT_INVALID_PARAM, query.FindPath(start, start, null, 16, out _));
             Assert.AreEqual(Status.DT_FAILURE | Status.DT_INVALID_PARAM, query.FindPath(new PathPoint(0, Vector3.Zero), start, Filter(), 16, out _));
 
-            // A non positive capacity is rejected by the path buffer itself.
-            Assert.ThrowsExactly<ArgumentException>(() => query.FindPath(start, start, Filter(), 0, out _));
+            // A non positive capacity is validated before allocating the path buffer.
+            Assert.AreEqual(Status.DT_FAILURE | Status.DT_INVALID_PARAM, query.FindPath(start, start, Filter(), 0, out var emptyPath));
+            Assert.IsNull(emptyPath);
         }
 
         [TestMethod]
@@ -389,8 +390,9 @@ namespace Engine.PathFindingTests.Detour
             Assert.AreEqual(Status.DT_FAILURE | Status.DT_INVALID_PARAM, query.MoveAlongSurface(0, pos, pos, Filter(), 32, out _, out _));
             Assert.AreEqual(Status.DT_FAILURE | Status.DT_INVALID_PARAM, query.MoveAlongSurface(startRef, pos, pos, null, 32, out _, out _));
 
-            // A non positive visited capacity is rejected by the visited buffer itself.
-            Assert.ThrowsExactly<ArgumentException>(() => query.MoveAlongSurface(startRef, pos, pos, Filter(), 0, out _, out _));
+            // A non positive visited capacity is validated before allocating the buffer.
+            Assert.AreEqual(Status.DT_FAILURE | Status.DT_INVALID_PARAM, query.MoveAlongSurface(startRef, pos, pos, Filter(), 0, out _, out var emptyVisited));
+            Assert.IsNull(emptyVisited);
         }
 
         [TestMethod]
@@ -415,7 +417,9 @@ namespace Engine.PathFindingTests.Detour
             Assert.AreEqual(Status.DT_SUCCESS, query.FindNearestPoly(center, new Vector3(1f, 1f, 1f), Filter(), out int startRef, out _));
 
             Assert.AreEqual(Status.DT_SUCCESS, query.FindDistanceToWall(startRef, center, 2f, Filter(), out float dist, out Vector3 hitPos, out Vector3 normal));
-            Assert.IsLessThanOrEqualTo(dist, 2f);
+
+            // The center of a 1x1 quad is 0.5 away from its nearest wall, not maxRadius.
+            Assert.AreEqual(0.5f, dist, 0.01f);
             Assert.IsFalse(hitPos.IsInfinity);
             Assert.AreEqual(1f, normal.Length(), 0.01f);
         }

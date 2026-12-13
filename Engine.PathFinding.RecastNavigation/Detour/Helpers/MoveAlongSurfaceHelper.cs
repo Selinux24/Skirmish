@@ -65,24 +65,26 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
         /// <param name="endPos">The desired end position of the mover.</param>
         /// <param name="filter">The polygon filter to apply to the query.</param>
         /// <param name="resultPos">The result position of the mover.</param>
-        /// <param name="visited">The reference ids of the polygons visited during the move.</param>
+        /// <param name="visited">The reference ids of the polygons visited during the move. Null when the input is invalid.</param>
         /// <param name="visitedCount">The number of polygons visited during the move.</param>
         /// <param name="maxVisitedSize">The maximum number of polygons the visited array can hold.</param>
         /// <returns>The status flags for the query.</returns>
         public Status MoveAlongSurface(int startRef, Vector3 startPos, Vector3 endPos, IGraphQueryFilter filter, int maxVisitedSize, out Vector3 resultPos, out SimplePath visited)
         {
             resultPos = Vector3.Zero;
-            visited = new(maxVisitedSize);
 
-            // Validate input
+            // Validate input before allocating the visited buffer.
             if (!m_nav.IsValidPolyRef(startRef) ||
                 startPos.IsInfinity ||
                 endPos.IsInfinity ||
                 filter == null ||
                 maxVisitedSize <= 0)
             {
+                visited = null;
                 return Status.DT_FAILURE | Status.DT_INVALID_PARAM;
             }
+
+            visited = new(maxVisitedSize);
 
             Status status = Status.DT_SUCCESS;
 

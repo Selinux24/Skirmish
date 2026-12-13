@@ -78,17 +78,18 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
         /// <param name="endPos">A position within the end polygon.</param>
         /// <param name="filter">The polygon filter to apply to the query.</param>
         /// <param name="maxPath">The maximum number of polygons the @p path array can hold.</param>
-        /// <param name="resultPath">Result path</param>
+        /// <param name="resultPath">Result path. Null when the input is invalid.</param>
         /// <returns>The status flags for the query.</returns>
         public Status FindPath(PathPoint start, PathPoint end, IGraphQueryFilter filter, int maxPath, out SimplePath resultPath)
         {
-            resultPath = new(maxPath);
-
-            // Validate input
+            // Validate input before allocating the result path.
             if (filter == null || maxPath <= 0 || !start.IsValid(m_nav) || !end.IsValid(m_nav))
             {
+                resultPath = null;
                 return Status.DT_FAILURE | Status.DT_INVALID_PARAM;
             }
+
+            resultPath = new(maxPath);
 
             if (start.Reference == end.Reference)
             {

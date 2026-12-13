@@ -104,6 +104,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
 
             float radiusSqr = (maxRadius * maxRadius);
 
+            // Distance to the closest wall found so far, the search radius when no wall is hit.
+            float hitDistSqr = radiusSqr;
+
             Status status = Status.DT_SUCCESS;
 
             while (!m_openList.Empty())
@@ -123,8 +126,13 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                     parentRef = m_nodePool.GetNodeAtIdx(bestNode.PIdx).Ref;
                 }
 
-                // Hit test walls.
-                hitPos = HitTestWalls(best, filter, centerPos, radiusSqr);
+                // Hit test walls, keeping the closest hit found so far.
+                var (hPos, dSqr) = HitTestWalls(best, filter, centerPos, radiusSqr);
+                if (dSqr < hitDistSqr)
+                {
+                    hitDistSqr = dSqr;
+                    hitPos = hPos;
+                }
 
                 // Process the links
                 status = ProcessLinksFindDistance(best, parentRef, centerPos, radiusSqr, filter);
@@ -134,7 +142,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             hitNormal = Vector3.Subtract(centerPos, hitPos);
             hitNormal.Normalize();
 
-            hitDist = MathF.Sqrt(radiusSqr);
+            hitDist = MathF.Sqrt(hitDistSqr);
 
             return status;
         }
@@ -145,10 +153,11 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
         /// <param name="filter">Query filter</param>
         /// <param name="centerPos">Circle center position</param>
         /// <param name="radiusSqr">Circle squared radius</param>
-        /// <returns>Returns the closest hit position</returns>
-        private Vector3 HitTestWalls(TileRef best, IGraphQueryFilter filter, Vector3 centerPos, float radiusSqr)
+        /// <returns>Returns the closest hit position and its squared distance</returns>
+        private (Vector3 HitPos, float DistSqr) HitTestWalls(TileRef best, IGraphQueryFilter filter, Vector3 centerPos, float radiusSqr)
         {
             var hitPos = Vector3.Zero;
+            var hitDistSqr = radiusSqr;
 
             for (int i = 0, j = best.Poly.VertCount - 1; i < best.Poly.VertCount; j = i++)
             {
@@ -177,19 +186,18 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                 var vi = best.Tile.Verts[best.Poly.Verts[i]];
                 float distSqr = Utils.DistancePtSegSqr2D(centerPos, vj, vi, out float tseg);
 
-                // Edge is too far, skip.
-                if (distSqr > radiusSqr)
+                // Edge is too far or not closer than the current hit, skip.
+                if (distSqr >= hitDistSqr)
                 {
                     continue;
                 }
 
-                // Hit wall, update radius.
-                radiusSqr = distSqr;
-                // Calculate hit pos.
+                // Hit wall, update the closest hit.
+                hitDistSqr = distSqr;
                 hitPos = vj + (vi - vj) * tseg;
             }
 
-            return hitPos;
+            return (hitPos, hitDistSqr);
         }
         /// <summary>
         /// Gets whether a border is solid or not

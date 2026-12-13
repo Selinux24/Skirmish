@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Runtime.InteropServices;
 
 namespace Engine.PathFinding.RecastNavigation.Detour
 {
@@ -91,9 +90,13 @@ namespace Engine.PathFinding.RecastNavigation.Detour
             return m_size == 0;
         }
 
+        /// <summary>
+        /// Gets the memory used by the queue in bytes: the heap array of node references.
+        /// Nodes themselves are owned by the node pool.
+        /// </summary>
         public int GetMemUsed()
         {
-            return Marshal.SizeOf(this) + Marshal.SizeOf<Node>() * (m_capacity + 1);
+            return (m_capacity + 1) * IntPtr.Size;
         }
 
         public int GetCapacity()
