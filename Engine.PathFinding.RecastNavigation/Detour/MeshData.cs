@@ -538,6 +538,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// <param name="param">Creation parameters</param>
         private void StoreRealDetailMeshes(NavMeshCreateParams param)
         {
+            NavDMeshes.EnsureCapacity(param.PolyCount);
+
             for (int i = 0; i < param.PolyCount; ++i)
             {
                 int vb = param.DetailMeshes[i].VertBase;
@@ -568,6 +570,8 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         private void StoreDummyDetailsMeshes(NavMeshCreateParams param)
         {
             // Create dummy detail mesh by triangulating polys.
+            NavDMeshes.EnsureCapacity(param.PolyCount);
+
             int tbase = 0;
             for (int i = 0; i < param.PolyCount; ++i)
             {

@@ -150,6 +150,17 @@ namespace Engine.PathFinding
             var positionArray = positions.ToArray();
             var normalArray = normals.ToArray();
 
+            // Estimate the refined control point count so the lists never grow repeatedly
+            float totalLength = 0f;
+            for (int i = 0; i < positionArray.Length - 1; i++)
+            {
+                totalLength += (positionArray[i + 1] - positionArray[i]).Length();
+            }
+
+            int estimated = Math.Max(2, (int)MathF.Ceiling(totalLength / delta) + 1);
+            lPositions.EnsureCapacity(estimated);
+            lNormals.EnsureCapacity(estimated);
+
             lPositions.Add(positionArray[0]);
             lNormals.Add(normalArray[0]);
 

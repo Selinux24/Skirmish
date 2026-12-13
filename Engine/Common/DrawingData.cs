@@ -67,6 +67,13 @@ namespace Engine.Common
         /// </summary>
         private readonly List<Triangle> hullMesh = [];
         /// <summary>
+        /// Cached hull mesh array.
+        /// </summary>
+        /// <remarks>
+        /// The hull is read once and only consumed (never mutated) by its callers, so the copy is built lazily and reused instead of allocating a new large triangle array on every call.
+        /// </remarks>
+        private Triangle[] hullMeshCache = null;
+        /// <summary>
         /// Light list
         /// </summary>
         private readonly List<ISceneLight> lights = [];
@@ -130,7 +137,12 @@ namespace Engine.Common
         /// <returns>The hull mesh</returns>
         public Triangle[] GetHullMesh()
         {
-            return [.. hullMesh];
+            if (hullMeshCache is null && hullMesh.Count > 0)
+            {
+                hullMeshCache = [.. hullMesh];
+            }
+
+            return hullMeshCache ?? [];
         }
 
         /// <summary>

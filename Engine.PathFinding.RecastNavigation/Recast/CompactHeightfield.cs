@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation.Recast
@@ -285,14 +284,11 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="col">X coordinate</param>
         /// <param name="row">Y coordinate</param>
         /// <returns>Returns the span and the span index</returns>
-        public IEnumerable<(CompactSpan Span, int CellIndex)> IterateCellSpans(int col, int row)
+        public CellSpanEnumerator IterateCellSpans(int col, int row)
         {
             var c = Cells[col + row * Width];
 
-            for (int i = c.Index, ni = c.Index + c.Count; i < ni; ++i)
-            {
-                yield return (Spans[i], i);
-            }
+            return new CellSpanEnumerator(Spans, c.Index, c.Count);
         }
         /// <summary>
         /// Iterates over row cell spans
@@ -317,19 +313,9 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="cs">Compact span</param>
         /// <param name="x">X position</param>
         /// <param name="y">Y position</param>
-        public IEnumerable<(int dir, int ax, int ay, int ai, AreaTypes area, CompactSpan s)> IterateSpanConnections(CompactSpan cs, int x, int y)
+        public SpanConnectionEnumerator IterateSpanConnections(CompactSpan cs, int x, int y)
         {
-            for (int dir = 0; dir < 4; ++dir)
-            {
-                if (!cs.GetCon(dir, out int d))
-                {
-                    continue;
-                }
-
-                int ai = GetNeighbourCellIndex(x, y, dir, d, out int ax, out int ay);
-
-                yield return (dir, ax, ay, ai, Areas[ai], Spans[ai]);
-            }
+            return new SpanConnectionEnumerator(this, cs, x, y);
         }
 
         /// <summary>
@@ -1523,8 +1509,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="hp">Height patch</param>
         private List<SampleVertex> InitializeSamples(Vector3[] polygon, BuildPolyDetailParams param, HeightPatch hp)
         {
-            var samples = new List<SampleVertex>();
-
             float sampleDist = param.SampleDist;
             float samplePDist = -sampleDist / 2;
             int heightSearchRadius = param.HeightSearchRadius;
@@ -1536,6 +1520,10 @@ namespace Engine.PathFinding.RecastNavigation.Recast
             int x1 = (int)MathF.Ceiling(bbox.Maximum.X / sampleDist);
             int z0 = (int)MathF.Floor(bbox.Minimum.Z / sampleDist);
             int z1 = (int)MathF.Ceiling(bbox.Maximum.Z / sampleDist);
+
+            // Pre-size with the grid cell count so the list never reallocates while filling
+            int gridCells = Math.Max(0, (x1 - x0) * (z1 - z0));
+            var samples = new List<SampleVertex>(gridCells);
 
             float cs = CellSize;
             float ch = CellHeight;

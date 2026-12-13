@@ -41,10 +41,10 @@ namespace Engine.PathFinding.RecastNavigation
             foreach (var rItem in rItems)
             {
                 // Rasterize.
-                var rData = RasterizeTriangle(rItem, settings);
-                foreach (var r in rData)
+                var enumerator = new RasterizeTriangleEnumerator(rItem, settings);
+                while (enumerator.MoveNext())
                 {
-                    yield return r;
+                    yield return enumerator.Current;
                 }
             }
         }
@@ -81,63 +81,11 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="settings">Settings</param>
         internal static IEnumerable<RasterizeData> RasterizeTriangle(RasterizeItem item, RasterizerSettings settings)
         {
-            var bounds = settings.Bounds;
+            var enumerator = new RasterizeTriangleEnumerator(item, settings);
 
-            var polyBounds = item.Triangle.GetBounds();
-            if (bounds.Contains(polyBounds) == ContainmentType.Disjoint)
+            while (enumerator.MoveNext())
             {
-                // If the triangle does not touch the bbox of the heightfield, skip the triangle.
-                yield break;
-            }
-            float min = polyBounds.Minimum.Z;
-            float max = polyBounds.Maximum.Z;
-            float ics = settings.InverseCellSize;
-            int h = settings.Height;
-            int maxHeight = RasterizerSettings.MaxHeight;
-
-            // Calculate the footprint of the triangle on the grid's z-axis
-            var (found, z0, z1) = FindFootPrint(min, max, bounds, ics, Axis.Z, h);
-            if (!found)
-            {
-                yield break;
-            }
-
-            AddDebugData(new() { Triangle = item.Triangle, });
-
-            float ich = settings.InverseCellHeight;
-            int flagMergeThr = settings.WalkableClimb;
-            float by = bounds.Height;
-
-            // Clip the triangle into all grid cells it touches.
-            var poly = item.Triangle.GetVertices();
-            foreach (var (x, z, p) in SubdividePoly(z0, z1, poly, settings))
-            {
-                // Calculate min and max of the span.
-                var (minY, maxY) = CalculateSpanMinMax(p, Axis.Y);
-                minY -= bounds.Minimum.Y;
-                maxY -= bounds.Minimum.Y;
-
-                // Clamp the span to the heightfield bbox.
-                var (inside, nminY, nmaxY) = SpanInsideBBox(minY, maxY, by);
-                if (!inside)
-                {
-                    // Skip the span if it is outside the heightfield bbox
-                    continue;
-                }
-                minY = nminY;
-                maxY = nmaxY;
-
-                // Snap the span to the heightfield height grid.
-                int ismin = Math.Clamp((int)MathF.Floor(minY * ich), 0, maxHeight);
-                int rawIsmax = (int)MathF.Ceiling(maxY * ich);
-                if (ismin >= maxHeight)
-                {
-                    // Span entirely above the heightfield; skip it.
-                    continue;
-                }
-                int ismax = Math.Clamp(rawIsmax, ismin + 1, maxHeight);
-
-                yield return new(x, z, ismin, ismax, item.AreaType, flagMergeThr);
+                yield return enumerator.Current;
             }
         }
         /// <summary>
@@ -150,43 +98,24 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns a list of x, z coordinates and the span polygon</returns>
         internal static IEnumerable<(int X, int Z, Vector3[] Poly)> SubdividePoly(int z0, int z1, Vector3[] poly, RasterizerSettings settings)
         {
-            float cs = settings.CellSize;
-            float ics = settings.InverseCellSize;
-            int w = settings.Width;
-            var bounds = settings.Bounds;
+            return SubdividePoly(z0, z1, poly, settings, new float[poly.Length + 2]);
+        }
+        /// <summary>
+        /// Subdivides the specified poly into rows, sharing the axis delta buffer across all divisions
+        /// </summary>
+        /// <param name="z0">Z index from</param>
+        /// <param name="z1">Z index to</param>
+        /// <param name="poly">Polygon vertices</param>
+        /// <param name="settings">Rasterizer settings</param>
+        /// <param name="deltaBuffer">Reusable axis delta buffer</param>
+        /// <returns>Returns a list of x, z coordinates and the span polygon</returns>
+        private static IEnumerable<(int X, int Z, Vector3[] Poly)> SubdividePoly(int z0, int z1, Vector3[] poly, RasterizerSettings settings, float[] deltaBuffer)
+        {
+            var enumerator = new SubdividePolyEnumerator(z0, z1, poly, settings, deltaBuffer);
 
-            for (int z = z0; z <= z1; ++z)
+            while (enumerator.MoveNext())
             {
-                // Clip polygon to row. Store the remaining polygon as well
-                float cz = bounds.Minimum.Z + z * cs;
-                var (row, newPoly) = DividePoly(poly, Axis.Z, cz + cs);
-
-                RasterizerDivisionData divZ = new()
-                {
-                    X = -1,
-                    Z = z,
-                    SourcePoly = [.. poly],
-                    DividedPolys = [row, newPoly],
-                };
-
-                poly = newPoly;
-                if (row.Length < 3) continue;
-                if (z < 0) continue;
-
-                AddDivisionData(divZ);
-
-                // find the horizontal bounds in the row
-                var (minX, maxX) = CalculateSpanMinMax(row, Axis.X);
-                var (found, x0, x1) = FindFootPrint(minX, maxX, bounds, ics, Axis.X, w);
-                if (!found)
-                {
-                    continue;
-                }
-
-                foreach (var (x, p) in SubdivideRow(x0, x1, z, row, settings))
-                {
-                    yield return (x, z, p);
-                }
+                yield return (enumerator.CurrentX, enumerator.CurrentZ, enumerator.CurrentPoly);
             }
         }
         /// <summary>
@@ -199,30 +128,24 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns a list of x coordinates and the span polygon</returns>
         internal static IEnumerable<(int X, Vector3[] Poly)> SubdivideRow(int x0, int x1, int z, Vector3[] row, RasterizerSettings settings)
         {
-            float cs = settings.CellSize;
-            var bounds = settings.Bounds;
+            return SubdivideRow(x0, x1, z, row, settings, new float[row.Length + 2]);
+        }
+        /// <summary>
+        /// Subdivides the specified row into spans, sharing the axis delta buffer across all divisions
+        /// </summary>
+        /// <param name="x0">X index from</param>
+        /// <param name="x1">X index to</param>
+        /// <param name="row">Row</param>
+        /// <param name="settings">Rasterizer settings</param>
+        /// <param name="deltaBuffer">Reusable axis delta buffer</param>
+        /// <returns>Returns a list of x coordinates and the span polygon</returns>
+        private static IEnumerable<(int X, Vector3[] Poly)> SubdivideRow(int x0, int x1, int z, Vector3[] row, RasterizerSettings settings, float[] deltaBuffer)
+        {
+            var enumerator = new SubdivideRowEnumerator(row, x0, x1, z, settings, deltaBuffer);
 
-            for (int x = x0; x <= x1; ++x)
+            while (enumerator.MoveNext())
             {
-                // Clip polygon to column. store the remaining polygon as well
-                float cx = bounds.Minimum.X + x * cs;
-                var (patch, newRow) = DividePoly(row, Axis.X, cx + cs);
-
-                RasterizerDivisionData divX = new()
-                {
-                    X = x,
-                    Z = z,
-                    SourcePoly = [.. row],
-                    DividedPolys = [patch, newRow],
-                };
-
-                row = newRow;
-                if (patch.Length < 3) continue;
-                if (x < 0) continue;
-
-                AddDivisionData(divX);
-
-                yield return (x, patch);
+                yield return (enumerator.CurrentX, enumerator.CurrentPoly);
             }
         }
 
@@ -295,10 +218,27 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the resulting polygons</returns>
         internal static (Vector3[] Poly1, Vector3[] Poly2) DividePoly(Vector3[] poly, Axis axis, float axisOffset)
         {
-            List<Vector3> outPoly1 = [];
-            List<Vector3> outPoly2 = [];
+            return DividePoly(poly, axis, axisOffset, new float[poly.Length]);
+        }
+        /// <summary>
+        /// Divides the specified polygon along the axis, reusing the provided delta buffer to avoid per-call allocations
+        /// </summary>
+        /// <param name="poly">Polygon vertices to divide</param>
+        /// <param name="axis">Division axis</param>
+        /// <param name="axisOffset">Axis offset</param>
+        /// <param name="vertAxisDelta">Reusable axis delta buffer</param>
+        /// <returns>Returns the resulting polygons</returns>
+        internal static (Vector3[] Poly1, Vector3[] Poly2) DividePoly(Vector3[] poly, Axis axis, float axisOffset, float[] vertAxisDelta)
+        {
+            // Each side can hold at most one extra vertex beyond the input polygon
+            List<Vector3> outPoly1 = new(poly.Length + 1);
+            List<Vector3> outPoly2 = new(poly.Length + 1);
 
-            float[] vertAxisDelta = new float[poly.Length];
+            if (vertAxisDelta.Length < poly.Length)
+            {
+                Array.Resize(ref vertAxisDelta, poly.Length);
+            }
+
             for (int i = 0; i < poly.Length; i++)
             {
                 vertAxisDelta[i] = axisOffset - poly[i][(int)axis];
@@ -358,7 +298,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// Adds debug date to the collection
         /// </summary>
         /// <param name="data">Data</param>
-        private static void AddDebugData(RasterizerTriangleData data)
+        internal static void AddDebugData(RasterizerTriangleData data)
         {
             if (!EnableDebug)
             {

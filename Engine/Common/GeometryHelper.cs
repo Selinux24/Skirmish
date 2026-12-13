@@ -90,8 +90,7 @@ namespace Engine.Common
 
             if (!update)
             {
-                //Copy collection
-                return [.. triangleCache];
+                return triangleCache;
             }
 
             if (drawingData == null)
@@ -115,8 +114,7 @@ namespace Engine.Common
 
             updateTriangles = false;
 
-            //Copy collection
-            return [.. triangleCache];
+            return triangleCache;
         }
     }
 }

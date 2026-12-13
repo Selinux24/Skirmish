@@ -21,6 +21,14 @@ namespace Engine.Content
     public class SubMeshContent(Topology topology, string material, bool isTextured, bool isHull, Matrix4x4 transform)
     {
         /// <summary>
+        /// Cached triangle list.
+        /// </summary>
+        /// <remarks>
+        /// Rebuilt only when vertices, indices or the transform change, so repeated geometry reads do not reallocate it.
+        /// </remarks>
+        private Triangle[] triangleCache = null;
+
+        /// <summary>
         /// Vertex Topology
         /// </summary>
         public Topology Topology { get; set; } = topology;
@@ -126,6 +134,7 @@ namespace Engine.Content
         public void SetVertices(VertexData[] vertices)
         {
             Vertices = vertices?.ToArray() ?? [];
+            triangleCache = null;
         }
         /// <summary>
         /// Sets the submesh index list
@@ -134,6 +143,7 @@ namespace Engine.Content
         public void SetIndices(uint[] indices)
         {
             Indices = indices?.ToArray() ?? [];
+            triangleCache = null;
         }
         /// <summary>
         /// Sets whether the submesh is textured or not
@@ -255,6 +265,11 @@ namespace Engine.Content
                 throw new InvalidOperationException($"Bad source topology for triangle list: {Topology}");
             }
 
+            if (triangleCache != null)
+            {
+                return triangleCache;
+            }
+
             var vertices = GetVertices().ToArray();
 
             List<Triangle> triangles = [];
@@ -280,13 +295,15 @@ namespace Engine.Content
                 }
             }
 
-            return [.. triangles];
+            triangleCache = [.. triangles];
+
+            return triangleCache;
         }
         /// <summary>
         /// Transforms the vertex data and resets de internal transform to identity
         /// </summary>
         /// <param name="transform">Transform to apply</param>
-        public void BakeTransform(Matrix4x4 transform)
+        public void BakeTransform(in Matrix4x4 transform)
         {
             if (transform.IsIdentity)
             {
@@ -294,15 +311,20 @@ namespace Engine.Content
             }
 
             Transform = Matrix4x4.Identity;
-            Vertices = [.. Vertices.Select(v => v.Transform(transform))];
+            for (int i = 0; i < Vertices.Length; i++)
+            {
+                Vertices[i] = Vertices[i].Transform(transform);
+            }
+            triangleCache = null;
         }
         /// <summary>
         /// Sets the specified transform matrix
         /// </summary>
         /// <param name="transform">Transform matrix</param>
-        public void SetTransform(Matrix4x4 transform)
+        public void SetTransform(in Matrix4x4 transform)
         {
             Transform = transform;
+            triangleCache = null;
         }
 
         /// <summary>

@@ -225,7 +225,7 @@ namespace Engine.Common
         {
             if (!refresh && triangleCache != null)
             {
-                return [.. triangleCache];
+                return triangleCache;
             }
 
             var positions = GetPoints(refresh);
@@ -243,14 +243,14 @@ namespace Engine.Common
                 triangleCache = GeometryUtil.ComputeTriangleList(positions, indices);
             }
 
-            return [.. triangleCache];
+            return triangleCache;
         }
         /// <inheritdoc/>
         public Triangle[] GetTriangles(Matrix4x4[] boneTransforms, bool refresh = false)
         {
             if (!refresh && triangleCache != null)
             {
-                return [.. triangleCache];
+                return triangleCache;
             }
 
             var positions = GetPoints(boneTransforms, refresh);
@@ -268,7 +268,7 @@ namespace Engine.Common
                 triangleCache = GeometryUtil.ComputeTriangleList(positions, indices);
             }
 
-            return [.. triangleCache];
+            return triangleCache;
         }
 
         /// <inheritdoc/>
