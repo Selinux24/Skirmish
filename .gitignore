@@ -216,3 +216,6 @@ BenchmarkDotNet.Artifacts/
 
 #Agent session artifacts
 session-state/
+
+#Benchmark geometry data (large .obj files)
+Benchmarks/BenchmarkSuite/Geometry/

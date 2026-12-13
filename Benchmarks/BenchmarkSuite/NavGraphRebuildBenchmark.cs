@@ -5,8 +5,11 @@ using Engine.Content.Persistence;
 using Engine.Mathematics;
 using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Linq;
 
 namespace BenchmarkSuite
 {
@@ -14,7 +17,6 @@ namespace BenchmarkSuite
     [MemoryDiagnoser]
     public class NavGraphRebuildBenchmark
     {
-        private const string ModelPath = @"C:\Users\Usuario\Documents\Desert Catacombs of the Golden Witchnm.obj";
         private Triangle[] tris = null;
         private BuildSettings settings = null;
         private PathFinderDescription pfDesc = null;
@@ -30,7 +32,7 @@ namespace BenchmarkSuite
         public void Setup()
         {
             GameResourceManager.RegisterLoader<LoaderObj>();
-            var contentData = ContentDataFile.ReadContentData("", ModelPath).GetAwaiter().GetResult();
+            var contentData = ContentDataFile.ReadContentData("", ResolveModelPath()).GetAwaiter().GetResult();
 
             var triangles = new List<Triangle>();
             foreach (var cd in contentData)
@@ -82,6 +84,21 @@ namespace BenchmarkSuite
                 EnableDebugInfo = false,
             };
             pfDesc = new PathFinderDescription(settings, new InputGeometry(() => tris), agents);
+        }
+
+        /// <summary>
+        /// Returns the first .obj file found in the Geometry folder next to the benchmark output.
+        /// </summary>
+        private static string ResolveModelPath()
+        {
+            var dir = Path.Combine(AppContext.BaseDirectory, "Geometry");
+            if (!Directory.Exists(dir))
+            {
+                throw new DirectoryNotFoundException($"Geometry folder not found at '{dir}'.");
+            }
+
+            var file = Directory.EnumerateFiles(dir, "*.obj", SearchOption.TopDirectoryOnly).FirstOrDefault();
+            return file ?? throw new FileNotFoundException($"No .obj file found in the Geometry folder '{dir}'.");
         }
 
         [Benchmark]
