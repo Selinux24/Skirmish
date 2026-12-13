@@ -240,7 +240,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the triangle list</returns>
         public Triangle[] GetTriangles()
         {
-            return [.. triangles];
+            return triangles;
         }
         /// <summary>
         /// Gets the triangles in the specified node
@@ -258,17 +258,14 @@ namespace Engine.PathFinding.RecastNavigation
         /// <returns>Returns the triangles in the specified node</returns>
         public Triangle[] GetTriangles(in ChunkyTriMeshNode node)
         {
-            if (node.Index < 0) return [];
-
-            var tris = GetTriangles();
-            if (tris.Length == 0) return [];
+            if (node.Index < 0 || triangles.Length == 0) return [];
 
             ArraySegment<int> segment = new(triangleIndices, node.Index, node.Count);
 
             Triangle[] res = new Triangle[segment.Count];
             for (int i = 0; i < segment.Count; i++)
             {
-                res[i] = tris[segment[i]];
+                res[i] = triangles[segment[i]];
             }
             return res;
         }

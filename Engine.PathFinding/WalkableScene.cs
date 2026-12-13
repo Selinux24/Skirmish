@@ -311,11 +311,23 @@ namespace Engine.PathFinding
         {
             var navComponents = Components.Get<IDrawable>(c => !c.HasOwner && c.Usage == SceneObjectUsages.Ground);
 
-            var allTris = navComponents.SelectMany(GetGeometryForNavigationGraph<Triangle>).ToArray();
+            // Deduplicate while collecting so the whole triangle list is not
+            // materialized twice (two large array copies) before returning.
+            var seen = new HashSet<Triangle>();
+            var distinct = new List<Triangle>();
 
-            var navTris = allTris.Distinct();
+            foreach (var component in navComponents)
+            {
+                foreach (var triangle in GetGeometryForNavigationGraph<Triangle>(component))
+                {
+                    if (seen.Add(triangle))
+                    {
+                        distinct.Add(triangle);
+                    }
+                }
+            }
 
-            return [.. navTris];
+            return [.. distinct];
         }
 
         /// <summary>
