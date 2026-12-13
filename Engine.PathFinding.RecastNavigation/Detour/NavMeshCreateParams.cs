@@ -1,5 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
+using System.Collections.Generic;
 
 namespace Engine.PathFinding.RecastNavigation.Detour
 {
@@ -51,11 +52,11 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// <summary>
         /// The height detail sub-mesh data. [Size: 4 * #polyCount]
         /// </summary>
-        public PolyMeshIndices[] DetailMeshes { get; set; }
+        public IList<PolyMeshIndices> DetailMeshes { get; set; }
         /// <summary>
         /// The detail mesh vertices. [Size: 3 * #detailVertsCount] [Unit: wu]
         /// </summary>
-        public Vector3[] DetailVerts { get; set; }
+        public IList<Vector3> DetailVerts { get; set; }
         /// <summary>
         /// The number of vertices in the detail mesh.
         /// </summary>
@@ -63,7 +64,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// <summary>
         /// The detail mesh triangles. [Size: 4 * #detailTriCount]
         /// </summary>
-        public PolyMeshTriangleIndices[] DetailTris { get; set; }
+        public IList<PolyMeshTriangleIndices> DetailTris { get; set; }
         /// <summary>
         /// The number of triangles in the detail mesh.
         /// </summary>

@@ -1,5 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -151,6 +152,13 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// Array containing area id data. [Size: spanCount] 
         /// </summary>
         public AreaTypes[] Areas { get; set; }
+
+        /// <summary>
+        /// Shared pools to reuse the compact heightfield backing arrays across builds.
+        /// </summary>
+        static readonly ArrayPool<CompactCell> cellPool = ArrayPool<CompactCell>.Shared;
+        static readonly ArrayPool<CompactSpan> spanPool = ArrayPool<CompactSpan>.Shared;
+        static readonly ArrayPool<AreaTypes> areaPool = ArrayPool<AreaTypes>.Shared;
 
         /// <summary>
         /// Builds a new compact heightfield
@@ -571,10 +579,14 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         {
             int spanCount = hf.GetSpanCount();
 
-            Cells = new CompactCell[Width * Height];
-            Spans = new CompactSpan[spanCount];
-            Areas = new AreaTypes[spanCount];
+            Cells = cellPool.Rent(Width * Height);
+            Spans = spanPool.Rent(spanCount);
+            Areas = areaPool.Rent(spanCount);
             SpanCount = spanCount;
+
+            // Pooled arrays hold stale data; every cell must start at {0,0} so
+            // non-walkable cells read as empty during neighbour enumeration.
+            Array.Clear(Cells, 0, Width * Height);
 
             // Fill in cells and spans.
             int idx = 0;
@@ -606,6 +618,30 @@ namespace Engine.PathFinding.RecastNavigation.Recast
 
                 Cells[x + y * Width] = c;
             }
+        }
+
+        /// <summary>
+        /// Returns the backing arrays to the shared pools once the compact
+        /// heightfield is no longer needed after the build.
+        /// </summary>
+        public void Release()
+        {
+            if (Cells != null)
+            {
+                cellPool.Return(Cells);
+                Cells = null;
+            }
+            if (Spans != null)
+            {
+                spanPool.Return(Spans);
+                Spans = null;
+            }
+            if (Areas != null)
+            {
+                areaPool.Return(Areas);
+                Areas = null;
+            }
+            BorderDistances = null;
         }
 
         /// <summary>

@@ -120,7 +120,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// </summary>
         /// <param name="dm">Detail mesh</param>
         /// <param name="detailVerts">Detail vertices</param>
-        public void CalcDetailBounds(PolyMeshIndices dm, Vector3[] detailVerts, Vector3 bMin, float quantFactor)
+        public void CalcDetailBounds(PolyMeshIndices dm, IList<Vector3> detailVerts, Vector3 bMin, float quantFactor)
         {
             int vb = dm.VertBase;
             int ndv = dm.VertCount;

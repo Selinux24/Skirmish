@@ -195,6 +195,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
 
             // Build polygon navmesh from the contours.
             var dmesh = PolyMeshDetail.Build(pmesh, chf, cfg.DetailSampleDist, cfg.DetailSampleMaxError) ?? throw new EngineException("buildNavigation: Could not build detail mesh.");
+            chf.Release();
             if (cfg.MaxVertsPerPoly > IndexedPolygon.DT_VERTS_PER_POLYGON)
             {
                 throw new EngineException($"buildNavigation: {cfg.MaxVertsPerPoly} is bigger than {nameof(IndexedPolygon.DT_VERTS_PER_POLYGON)} ({IndexedPolygon.DT_VERTS_PER_POLYGON}).");
@@ -214,10 +215,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour
                 PolyAreas = pmesh.GetAreas(),
                 PolyFlags = pmesh.GetFlags(),
                 NVP = pmesh.NVP,
-                DetailMeshes = [.. dmesh.Meshes],
-                DetailVerts = [.. dmesh.Vertices],
+                DetailMeshes = dmesh.Meshes,
+                DetailVerts = dmesh.Vertices,
                 DetailVertsCount = dmesh.Vertices.Count,
-                DetailTris = [.. dmesh.Triangles],
+                DetailTris = dmesh.Triangles,
                 DetailTriCount = dmesh.Triangles.Count,
                 OffMeshCon = geometry.GetConnections(),
                 OffMeshConCount = geometry.GetConnectionCount(),
@@ -370,6 +371,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
 
             // Build detail mesh.
             var dmesh = PolyMeshDetail.Build(pmesh, chf, tiledCfg.DetailSampleDist, tiledCfg.DetailSampleMaxError);
+            chf.Release();
             if (dmesh == null)
             {
                 return null;
@@ -387,10 +389,10 @@ namespace Engine.PathFinding.RecastNavigation.Detour
                 PolyAreas = pmesh.GetAreas(),
                 PolyFlags = pmesh.GetFlags(),
                 NVP = pmesh.NVP,
-                DetailMeshes = [.. dmesh.Meshes],
-                DetailVerts = [.. dmesh.Vertices],
+                DetailMeshes = dmesh.Meshes,
+                DetailVerts = dmesh.Vertices,
                 DetailVertsCount = dmesh.Vertices.Count,
-                DetailTris = [.. dmesh.Triangles],
+                DetailTris = dmesh.Triangles,
                 DetailTriCount = dmesh.Triangles.Count,
                 OffMeshCon = geometry.GetConnections(),
                 OffMeshConCount = geometry.GetConnectionCount(),

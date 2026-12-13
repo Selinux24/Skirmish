@@ -847,7 +847,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <param name="point">Point list</param>
         /// <param name="startIndex">Start index</param>
         /// <param name="length">Length</param>
-        public static BoundingBox GetMinMaxBounds(Vector3[] point, int startIndex, int length)
+        public static BoundingBox GetMinMaxBounds(IList<Vector3> point, int startIndex, int length)
         {
             var bmin = point[startIndex];
             var bmax = point[startIndex];
