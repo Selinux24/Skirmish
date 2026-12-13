@@ -1,16 +1,16 @@
 ﻿using BenchmarkDotNet.Attributes;
 using Engine;
-using Engine.Common;
-using Engine.Content;
 using Engine.Content.FmtObj.Fmt;
 using Engine.Content.Persistence;
 using Engine.Mathematics;
 using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace BenchmarkSuite
 {
+    [ExcludeFromCodeCoverage]
     [MemoryDiagnoser]
     public class NavGraphRebuildBenchmark
     {
