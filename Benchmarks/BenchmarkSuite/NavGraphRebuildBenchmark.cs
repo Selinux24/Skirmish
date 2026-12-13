@@ -79,7 +79,7 @@ namespace BenchmarkSuite
                 UseTileCache = false,
                 BuildAllTiles = true,
                 MaxNodes = 2048,
-                EnableDebugInfo = true,
+                EnableDebugInfo = false,
             };
             pfDesc = new PathFinderDescription(settings, new InputGeometry(() => tris), agents);
         }
