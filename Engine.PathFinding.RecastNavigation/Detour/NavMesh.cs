@@ -2371,7 +2371,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// <summary>
         /// Creates the tile cache
         /// </summary>
-        /// <param name="geometry">Input geometry</param>
+        /// <param name="geometry">Input geometry; null when restoring a cache from a file</param>
         /// <param name="cacheParams">Parameters</param>
         public void CreateTileCache(InputGeometry geometry, TileCacheParams cacheParams)
         {

@@ -1,10 +1,9 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Engine.PathFindingTests
+namespace Engine.PathFindingTests.Detour.Crowds
 {
     using Engine.Common;
     using Engine.Mathematics;

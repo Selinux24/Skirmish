@@ -112,6 +112,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                 // Get poly and tile.
                 // The API input has been cheked already, skip checking internal data.
                 var best = m_nav.GetTileAndPolyByRefUnsafe(bestNode.Ref);
+                // The tile reference does not carry the node, attach it so the link
+                // processing can read the cost of the current polygon.
+                best.Node = bestNode;
 
                 // Get parent poly and tile.
                 int parentRef = 0;
@@ -193,6 +196,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                 // Get poly and tile.
                 // The API input has been cheked already, skip checking internal data.
                 var best = m_nav.GetTileAndPolyByRefUnsafe(bestNode.Ref);
+                // The tile reference does not carry the node, attach it so the link
+                // processing can read the cost of the current polygon.
+                best.Node = bestNode;
 
                 // Get parent poly and tile.
                 int parentRef = 0;

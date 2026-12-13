@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigation.Detour
 {
@@ -99,10 +98,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         {
             if (path.Count > length)
             {
-                var tmp = path.Take(length);
-
-                path.Clear();
-                path.AddRange(tmp);
+                path.RemoveRange(length, path.Count - length);
             }
         }
         /// <summary>

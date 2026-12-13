@@ -36,7 +36,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// </summary>
         private TileCacheParams m_params;
         /// <summary>
-        /// Mesh processor
+        /// Input geometry. Null for caches restored from a file, which cannot build new tiles.
         /// </summary>
         private readonly InputGeometry m_geom;
         /// <summary>
@@ -82,7 +82,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         public TileCache(NavMesh navMesh, InputGeometry geometry, TileCacheParams tcparams)
         {
             m_navMesh = navMesh ?? throw new ArgumentNullException(nameof(navMesh));
-            m_geom = geometry ?? throw new ArgumentNullException(nameof(geometry));
+            m_geom = geometry;
             m_params = tcparams;
 
             // Alloc space for obstacles.
@@ -414,6 +414,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         {
             data = TileCacheLayerData.Empty;
 
+            // The navmesh tile built from this layer is stale once the layer is gone.
+            m_navMesh.RemoveTileAt(tile.Header);
+
             // Remove tile from hash lookup.
             int h = Utils.ComputeTileHash(tile.Header.TX, tile.Header.TY, m_tileLutMask);
             CompressedTile prev = null;
@@ -705,6 +708,12 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="agent">Agent</param>
         private bool BuildTile(CompressedTile tile, GraphAgentType agent)
         {
+            if (m_geom == null)
+            {
+                // Caches restored from a file hold compressed layers but no geometry to build from.
+                throw new EngineException("Tile cache has no geometry to build tiles from.");
+            }
+
             // Decompress tile layer data.
             TileCacheLayer tlayer = new(tile);
 
