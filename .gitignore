@@ -211,5 +211,8 @@ Thumbs.db
 dumpDEBUG.txt
 /.testagent
 
+#BenchmarkDotNet
+BenchmarkDotNet.Artifacts/
+
 #Agent session artifacts
 session-state/
