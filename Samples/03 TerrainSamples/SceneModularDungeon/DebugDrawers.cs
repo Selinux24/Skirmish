@@ -218,7 +218,7 @@ namespace TerrainSamples.SceneModularDungeon
                 return;
             }
 
-            modelDrawer.SetPrimitives(Color.Red, Line3D.CreateLineList(path.Positions));
+            modelDrawer.SetPrimitives(Color.Red, Line3D.CreateLineList(path.GetPositions()));
         }
 
         public void ToggleConnections()

@@ -548,7 +548,7 @@ namespace TerrainSamples.SceneRts.AI
         /// <param name="speed">Speed</param>
         public virtual void FollowPath(PathFindingPath path, float speed)
         {
-            Controller.Follow(new NormalPath(path.Positions, path.Normals));
+            Controller.Follow(new NormalPath(path.GetPositions(), path.GetNormals()));
             Controller.MaximumSpeed = speed;
         }
         /// <summary>

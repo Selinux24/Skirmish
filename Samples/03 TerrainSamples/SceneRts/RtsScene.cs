@@ -1787,7 +1787,7 @@ namespace TerrainSamples.SceneRts
                 var result = FindPath(tankAgentType, in t1Position, in pPos);
                 if (result != null)
                 {
-                    DEBUGDrawPath(result.Positions, Color.Red);
+                    DEBUGDrawPath(result.GetPositions(), Color.Red);
                 }
             }
         }

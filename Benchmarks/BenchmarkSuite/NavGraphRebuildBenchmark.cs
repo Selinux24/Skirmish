@@ -20,7 +20,6 @@ namespace BenchmarkSuite
         private Triangle[] tris = null;
         private BuildSettings settings = null;
         private PathFinderDescription pfDesc = null;
-        private AgentType[] agents = null;
 
         [Params(BuildModes.Solo, BuildModes.Tiled)]
         public BuildModes BuildMode;
@@ -50,7 +49,7 @@ namespace BenchmarkSuite
             }
             tris = [.. triangles];
 
-            agents =
+            AgentType[] agents =
             [
                 new GraphAgentType
                 {

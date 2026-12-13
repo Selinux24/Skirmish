@@ -872,7 +872,7 @@ namespace TerrainSamples.SceneModularDungeon
             path.InsertControlPoint(0, from, Vector3.Up);
             path.AddControlPoint(to, Vector3.Up);
 
-            ratController.Follow(new NormalPath(path.Positions, path.Normals));
+            ratController.Follow(new NormalPath(path.GetPositions(), path.GetNormals()));
             ratController.MaximumSpeed = ratAgentType.Velocity;
             rat.Visible = true;
             rat.AnimationController.Start(0);

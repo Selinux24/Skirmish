@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace BenchmarkSuite
 {
     [ExcludeFromCodeCoverage]
-    internal class Program
+    static class Program
     {
         static void Main(string[] args)
         {

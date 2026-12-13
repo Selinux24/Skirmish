@@ -20,26 +20,6 @@ namespace Engine.PathFinding
         private readonly List<Vector3> normals = [];
 
         /// <summary>
-        /// Gets the position control points
-        /// </summary>
-        public Vector3[] Positions
-        {
-            get
-            {
-                return [.. positions];
-            }
-        }
-        /// <summary>
-        /// Gets the normal control points
-        /// </summary>
-        public Vector3[] Normals
-        {
-            get
-            {
-                return [.. normals];
-            }
-        }
-        /// <summary>
         /// Gets the control point count
         /// </summary>
         public int Count
@@ -84,6 +64,21 @@ namespace Engine.PathFinding
             {
                 this.normals.AddRange(Helper.CreateArray(positions.Count(), Vector3.Up));
             }
+        }
+
+        /// <summary>
+        /// Gets the position control points
+        /// </summary>
+        public Vector3[] GetPositions()
+        {
+            return [.. positions];
+        }
+        /// <summary>
+        /// Gets the normal control points
+        /// </summary>
+        public Vector3[] GetNormals()
+        {
+            return [.. normals];
         }
 
         /// <summary>

@@ -1722,7 +1722,7 @@ namespace TerrainSamples.SceneNavMeshTest
         }
         private void DrawPath(PathFindingPath path, Color4 color)
         {
-            var pathLines = Line3D.CreateLineList(path?.Positions ?? []);
+            var pathLines = Line3D.CreateLineList(path?.GetPositions() ?? []);
             lineDrawer.AddPrimitives(color, pathLines);
         }
         private void DrawDividedPolys(Color4 color, Color4 srcColor, Color4 div1Color, Color4 div2Color)

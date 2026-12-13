@@ -1195,7 +1195,7 @@ namespace TerrainSamples.SceneGrid
             var path = FindPath(agentType, in origin, in destination);
             if (path != null)
             {
-                return new SegmentPath(origin, path.Positions);
+                return new SegmentPath(origin, path.GetPositions());
             }
 
             return null;
