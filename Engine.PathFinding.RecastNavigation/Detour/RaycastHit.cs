@@ -24,16 +24,6 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         /// </summary>
         public int HitEdgeIndex { get; set; }
         /// <summary>
-        /// Pointer to an array of reference ids of the visited polygons. [opt]
-        /// </summary>
-        public int[] Path
-        {
-            get
-            {
-                return [.. path];
-            }
-        }
-        /// <summary>
         /// The number of visited polygons. [opt]
         /// </summary>
         public int PathCount
@@ -108,9 +98,16 @@ namespace Engine.PathFinding.RecastNavigation.Detour
         public SimplePath CreateSimplePath()
         {
             var res = new SimplePath(MaxPath);
-            res.StartPath(Path);
+            res.StartPath([.. path]);
 
             return res;
+        }
+        /// <summary>
+        /// Pointer to an array of reference ids of the visited polygons. [opt]
+        /// </summary>
+        public int[] GetPath()
+        {
+            return [.. path];
         }
     }
 }

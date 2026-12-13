@@ -381,7 +381,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
             }
 
             path.Clear();
-            path.StartPath([..tmp]);
+            path.StartPath([.. tmp]);
 
             if (length > maxPath)
             {

@@ -23,7 +23,7 @@ namespace Engine.PathFindingTests.Detour
             Assert.AreEqual(0f, hit.PathCost);
             Assert.AreEqual(0, hit.PrevReference);
             Assert.AreEqual(0, hit.PathCount);
-            Assert.IsEmpty(hit.Path);
+            Assert.IsEmpty(hit.GetPath());
         }
 
         [TestMethod]
@@ -58,20 +58,20 @@ namespace Engine.PathFindingTests.Detour
             hit.Add(9);
 
             Assert.AreEqual(2, hit.PathCount);
-            Assert.AreSequenceEqual([7, 9], hit.Path);
+            Assert.AreSequenceEqual([7, 9], hit.GetPath());
         }
 
         [TestMethod]
-        public void Path_ReturnsCopyNotInternalList()
+        public void GetPath_ReturnsCopyNotInternalList()
         {
             var hit = new RaycastHit();
             hit.Add(1);
 
-            int[] copy = hit.Path;
+            int[] copy = hit.GetPath();
             copy[0] = 99;
 
             Assert.AreEqual(1, hit.PathCount);
-            Assert.AreSequenceEqual([1], hit.Path);
+            Assert.AreSequenceEqual([1], hit.GetPath());
         }
 
         [TestMethod]
@@ -92,7 +92,7 @@ namespace Engine.PathFindingTests.Detour
             Assert.AreEqual(2f, hit.T);
             Assert.AreEqual(3, hit.HitEdgeIndex);
             Assert.AreEqual(1, hit.PathCount);
-            Assert.AreSequenceEqual([11], hit.Path);
+            Assert.AreSequenceEqual([11], hit.GetPath());
         }
 
         [TestMethod]
@@ -126,7 +126,7 @@ namespace Engine.PathFindingTests.Detour
             Assert.AreEqual(2, n);
             Assert.AreEqual(4, hit.HitEdgeIndex);
             Assert.AreEqual(2, hit.PathCount);
-            Assert.AreSequenceEqual([1, 2], hit.Path);
+            Assert.AreSequenceEqual([1, 2], hit.GetPath());
         }
 
         [TestMethod]
@@ -140,7 +140,7 @@ namespace Engine.PathFindingTests.Detour
             hit.Cut(2);
 
             Assert.AreEqual(2, hit.PathCount);
-            Assert.AreSequenceEqual([1, 2], hit.Path);
+            Assert.AreSequenceEqual([1, 2], hit.GetPath());
         }
 
         [TestMethod]
@@ -150,10 +150,10 @@ namespace Engine.PathFindingTests.Detour
             hit.Add(1);
 
             hit.Cut(5);
-            Assert.AreSequenceEqual([1], hit.Path);
+            Assert.AreSequenceEqual([1], hit.GetPath());
 
             hit.Cut(1);
-            Assert.AreSequenceEqual([1], hit.Path);
+            Assert.AreSequenceEqual([1], hit.GetPath());
         }
 
         [TestMethod]
