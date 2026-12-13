@@ -24,109 +24,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         const int MAX_VERTICES = 0xffff;
 
         /// <summary>
-        /// Polygon remapping parameters
-        /// </summary>
-        readonly struct RemapParams(bool isMinX, bool isMinZ, bool isMaxX, bool isMaxZ)
-        {
-            /// <summary>
-            /// Is min X
-            /// </summary>
-            public readonly bool IsMinX = isMinX;
-            /// <summary>
-            /// Is min Z
-            /// </summary>
-            public readonly bool IsMinZ = isMinZ;
-            /// <summary>
-            /// Is max X
-            /// </summary>
-            public readonly bool IsMaxX = isMaxX;
-            /// <summary>
-            /// Is max Z
-            /// </summary>
-            public readonly bool IsMaxZ = isMaxZ;
-            /// <summary>
-            /// Gets whether the intex in on border
-            /// </summary>
-            public readonly bool IsOnBorder => IsMinX || IsMinZ || IsMaxX || IsMaxZ;
-
-            /// <summary>
-            /// Updates the polygon with the portal definition
-            /// </summary>
-            /// <param name="src">Source index list</param>
-            /// <param name="vertexCount">Indexed polygon vertex count</param>
-            /// <param name="vremap">Remap list</param>
-            /// <param name="tgt">Target index list</param>
-            public readonly void Remap(IndexedPolygon src, int vertexCount, int[] vremap, IndexedPolygon tgt)
-            {
-                for (int k = 0; k < vertexCount; ++k)
-                {
-                    if (src.VertexIsNull(k)) break;
-
-                    tgt.SetVertex(k, vremap[src.GetVertex(k)]);
-                }
-
-                if (!IsOnBorder) return;
-
-                for (int k = 0; k < vertexCount; ++k)
-                {
-                    if (!src.IsExternalLink(k) || src.GetVertex(k) == 0xffff) continue;
-
-                    int dir = src.GetDirection(k);
-                    if (RemapDirection(dir))
-                    {
-                        tgt.SetAdjacency(k, src.GetAdjacency(k));
-                    }
-                }
-            }
-            /// <summary>
-            /// Remap direction
-            /// </summary>
-            /// <param name="dir">Direction</param>
-            private readonly bool RemapDirection(int dir)
-            {
-                return dir switch
-                {
-                    0 => IsMinX, // Portal x-
-                    1 => IsMaxZ, // Portal z+
-                    2 => IsMaxX, // Portal x+
-                    3 => IsMinZ, // Portal z-
-                    _ => false,
-                };
-            }
-        }
-        /// <summary>
-        /// Triangulation hole
-        /// </summary>
-        /// <param name="triVerts">Triangle vertex indices</param>
-        /// <param name="triHole">Triangle hole indices</param>
-        /// <param name="vHole">Hole indices</param>
-        /// <param name="hArea">Hole areas</param>
-        /// <param name="hReg">Hole regions</param>
-        readonly struct Hole(Vector3I[] triVerts, int[] triHole, int[] vHole, int[] hArea, int[] hReg)
-        {
-            /// <summary>
-            /// Triangle vertex indices
-            /// </summary>
-            public readonly Vector3I[] TriVerts = triVerts;
-            /// <summary>
-            /// Triangle hole indices
-            /// </summary>
-            public readonly int[] TriHole = triHole;
-            /// <summary>
-            /// Hole indices
-            /// </summary>
-            public readonly int[] VHole = vHole;
-            /// <summary>
-            /// Hole areas
-            /// </summary>
-            public readonly int[] HArea = hArea;
-            /// <summary>
-            /// Hole regions
-            /// </summary>
-            public readonly int[] HReg = hReg;
-        }
-
-        /// <summary>
         /// The bounds in world space.
         /// </summary>
         private BoundingBox bounds = bounds;
@@ -753,7 +650,7 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <param name="hole">Hole indices</param>
         /// <returns>Retusn the triangulated vertices and the triangulated hole</returns>
-        private void GetTriangulateHole(IndexedRegionEdge[] edges, int numRemovedVerts, out Hole hole)
+        private void GetTriangulateHole(IndexedRegionEdge[] edges, int numRemovedVerts, out PolyMeshHole hole)
         {
             var vhole = new int[numRemovedVerts * NVP];
             var harea = new int[numRemovedVerts * NVP];

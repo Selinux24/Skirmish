@@ -52,38 +52,6 @@ namespace Engine.PathFinding.RecastNavigation.Recast
         ];
 
         /// <summary>
-        /// Sample vertex
-        /// </summary>
-        /// <remarks>
-        /// Constructor
-        /// </remarks>
-        struct SampleVertex(int x, int y, int z, bool added)
-        {
-            /// <summary>
-            /// X position index
-            /// </summary>
-            public int X { get; set; } = x;
-            /// <summary>
-            /// Y position index
-            /// </summary>
-            public int Y { get; set; } = y;
-            /// <summary>
-            /// Z position index
-            /// </summary>
-            public int Z { get; set; } = z;
-            /// <summary>
-            /// Sample added
-            /// </summary>
-            public bool Added { get; set; } = added;
-
-            /// <inheritdoc/>
-            public readonly override string ToString()
-            {
-                return $"X: {X}; Y: {Y}; Z: {Z}; Added: {Added};";
-            }
-        }
-
-        /// <summary>
         /// Direction values
         /// </summary>
         private readonly int[] dirs = [0, 1, 2, 3];

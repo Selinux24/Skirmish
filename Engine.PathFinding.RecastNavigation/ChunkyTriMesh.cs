@@ -47,7 +47,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// An <see cref="IComparer{T}"/> implementation that only compares two <see cref="BoundsItem"/>s on the X axis.
         /// </summary>
-        class BoundsItemComparerX : IComparer<BoundsItem>
+        internal class BoundsItemComparerX : IComparer<BoundsItem>
         {
             /// <summary>
             /// Compares two nodes's bounds on the X axis.
@@ -69,7 +69,7 @@ namespace Engine.PathFinding.RecastNavigation
         /// <summary>
         /// An <see cref="IComparer{T}"/> implementation that only compares two <see cref="BoundsItem"/>s on the Y axis.
         /// </summary>
-        class BoundsItemComparerY : IComparer<BoundsItem>
+        internal class BoundsItemComparerY : IComparer<BoundsItem>
         {
             /// <summary>
             /// Compares two nodes's bounds on the Y axis.

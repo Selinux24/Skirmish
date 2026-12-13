@@ -1,6 +1,7 @@
 ﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace Engine.PathFinding.RecastNavigation
 {
@@ -19,6 +20,11 @@ namespace Engine.PathFinding.RecastNavigation
         public static bool EnableDebug { get; set; } = false;
 
         /// <summary>
+        /// Guards all mutations of the shared debug state so concurrent rasterization stays consistent
+        /// </summary>
+        private static readonly Lock DebugSync = new();
+
+        /// <summary>
         /// Rasterizes the specified triangle list
         /// </summary>
         /// <param name="tris">Triangle list</param>
@@ -28,7 +34,10 @@ namespace Engine.PathFinding.RecastNavigation
         {
             if (EnableDebug)
             {
-                DebugData.Clear();
+                lock (DebugSync)
+                {
+                    DebugData.Clear();
+                }
             }
 
             if (tris == null || tris.Length <= 0)
@@ -305,7 +314,10 @@ namespace Engine.PathFinding.RecastNavigation
                 return;
             }
 
-            DebugData.Add(data);
+            lock (DebugSync)
+            {
+                DebugData.Add(data);
+            }
         }
         /// <summary>
         /// Adds debug division data to the last debug data instance
@@ -318,12 +330,15 @@ namespace Engine.PathFinding.RecastNavigation
                 return;
             }
 
-            if (DebugData.Count <= 0)
+            lock (DebugSync)
             {
-                return;
-            }
+                if (DebugData.Count <= 0)
+                {
+                    return;
+                }
 
-            DebugData[^1].Divisions.Add(data);
+                DebugData[^1].Divisions.Add(data);
+            }
         }
     }
 }
