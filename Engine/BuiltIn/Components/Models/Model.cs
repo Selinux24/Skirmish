@@ -134,7 +134,7 @@ namespace Engine.BuiltIn.Components.Models
 
             if (Description.TransformDependences.Length != 0)
             {
-                partHelper.AddModelParts(description.TransformNames, description.TransformDependences, ManipulatorUpdated);
+                partHelper.AddModelParts(description.TransformNames, description.TransformDependences, Manipulator, ManipulatorUpdated);
                 partHelper.SetWorldTransforms(drawData);
             }
 
