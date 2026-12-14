@@ -603,6 +603,14 @@ namespace Engine.PathFinding.RecastNavigationTests
             // Assert
             Assert.IsNotNull(poly1);
             Assert.IsNotNull(poly2);
+            Assert.HasCount(4, poly1);
+            Assert.HasCount(4, poly2);
+            Assert.IsTrue(Array.Exists(poly1, v => v.X <= axisOffset));
+            Assert.IsTrue(Array.Exists(poly2, v => v.X >= axisOffset));
+            Assert.IsTrue(Array.Exists(poly1, v => v.X == 0.0f));
+            Assert.IsTrue(Array.Exists(poly2, v => v.X == 10.0f));
+            Assert.IsTrue(Array.Exists(poly1, v => v.X == axisOffset));
+            Assert.IsTrue(Array.Exists(poly2, v => v.X == axisOffset));
         }
 
         /// <summary>
@@ -701,6 +709,8 @@ namespace Engine.PathFinding.RecastNavigationTests
             // Assert
             Assert.IsNotNull(poly1);
             Assert.IsNotNull(poly2);
+            Assert.IsEmpty(poly1);
+            Assert.IsEmpty(poly2);
         }
 
         /// <summary>
@@ -725,6 +735,9 @@ namespace Engine.PathFinding.RecastNavigationTests
             // Assert
             Assert.IsNotNull(poly1);
             Assert.IsNotNull(poly2);
+            Assert.HasCount(3, poly1);
+            Assert.IsEmpty(poly2);
+            Assert.IsTrue(Array.Exists(poly1, v => v.X <= axisOffset));
         }
         #endregion
 

@@ -1,6 +1,5 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
-using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Detour.Crowds;
@@ -508,14 +507,23 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour
             query.FindNearestPoly(pos, new Vector3(1f, 1f, 1f), Filter(), out _, out _);
             query.FindRandomPoint(Filter(), out _, out _);
 
-            query.Dispose();
-            query.Dispose();
+            Exception ex = null;
+            try
+            {
+                query.Dispose();
+                query.Dispose();
+            }
+            catch (Exception e)
+            {
+                ex = e;
+            }
+            Assert.IsNull(ex, "Dispose must be idempotent and free the query helpers");
         }
 
         // One quad polygon with no neighbours, so every edge is a wall.
         private static NavMesh SingleQuadMesh()
         {
-            var polygon = new Engine.PathFinding.RecastNavigation.IndexedPolygon(6, true);
+            var polygon = new IndexedPolygon(6, true);
             polygon.SetVertex(0, 0);
             polygon.SetVertex(1, 1);
             polygon.SetVertex(2, 2);

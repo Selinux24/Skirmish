@@ -1,6 +1,5 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
-using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Detour.Crowds;
@@ -8,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
 {
@@ -130,13 +130,24 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_UpdateSettings_AllAndById()
         {
             var crowd = NewCrowd();
-            crowd.AddAgent(startA);
+            Assert.AreEqual(1, crowd.AddAgent(startA));
 
             var settings = CrowdAgentSettings.FromAgent(agentDefault);
             settings.MaxSpeed = 2f;
 
             crowd.UpdateSettings(settings);
             crowd.UpdateSettings(1, settings);
+
+            // Agents are registered in the proximity grid once the crowd updates.
+            crowd.Update(MockTime().Object);
+            var agents = crowd.GetGrid().QueryItems(crowd.GetPosition(1), settings.CollisionQueryRange).ToList();
+            Assert.HasCount(1, agents);
+            Assert.AreEqual(2f, agents[0].Settings.MaxSpeed);
+
+            // Updating an unknown id must leave the agent settings untouched.
+            settings.MaxSpeed = 3f;
+            crowd.UpdateSettings(999, settings);
+            Assert.AreEqual(2f, agents[0].Settings.MaxSpeed);
         }
 
         [TestMethod()]

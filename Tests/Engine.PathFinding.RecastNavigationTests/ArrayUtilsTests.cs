@@ -1,4 +1,4 @@
-using Engine.Mathematics;
+﻿using Engine.Mathematics;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -653,10 +653,24 @@ namespace Engine.PathFinding.RecastNavigationTests
             int[] arr = null;
 
             // Act — should not throw (null-conditional handles this)
-            ArrayUtils.ResetArray(arr, 3, 99);
+            Exception ex = null;
+            try
+            {
+                ArrayUtils.ResetArray(arr, 3, 99);
+            }
+            catch (Exception e)
+            {
+                ex = e;
+            }
 
-            // Assert — remains null
+            // Assert — null stays null and nothing is thrown
             Assert.IsNull(arr);
+            Assert.IsNull(ex, "ResetArray must tolerate a null array");
+
+            // Control — the guard is specific to null arrays, not a blanket no-op
+            var real = new int[] { 1, 2, 3, 4, 5 };
+            ArrayUtils.ResetArray(real, 3, 99);
+            Assert.AreEqual(99, real[0]);
         }
 
         [TestMethod]

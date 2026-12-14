@@ -1,6 +1,5 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
-using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Detour.Helpers;
@@ -112,8 +111,17 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Helpers
         public void Dispose_CanBeCalledTwice()
         {
             var helper = new MoveAlongSurfaceHelper(mesh);
-            helper.Dispose();
-            helper.Dispose();
+            Exception ex = null;
+            try
+            {
+                helper.Dispose();
+                helper.Dispose();
+            }
+            catch (Exception e)
+            {
+                ex = e;
+            }
+            Assert.IsNull(ex, "Dispose must be idempotent");
         }
     }
 }
