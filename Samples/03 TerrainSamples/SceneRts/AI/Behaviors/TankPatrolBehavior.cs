@@ -21,6 +21,10 @@ namespace TerrainSamples.SceneRts.AI.Behaviors
         /// <inheritdoc/>
         public override void Task(IGameTime gameTime)
         {
+            // Run the base patrol task first: it initializes the current check point,
+            // without which NextCheckPoint stays null and the tank never navigates.
+            base.Task(gameTime);
+
             if (!NextCheckPoint.HasValue)
             {
                 return;
@@ -55,8 +59,6 @@ namespace TerrainSamples.SceneRts.AI.Behaviors
 
             model.GetModelPartByName("Turret-mesh").Manipulator.RotateTo(viewTarget, Vector3.Up, Axis.Y, 0.01f);
             model.GetModelPartByName("Barrel-mesh").Manipulator.RotateTo(barrelTarget, Vector3.Up, Axis.X, 0.01f);
-
-            base.Task(gameTime);
         }
     }
 }
