@@ -1,5 +1,4 @@
-﻿using Engine;
-using Engine.PathFinding.RecastNavigation;
+﻿using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour.Tiles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
