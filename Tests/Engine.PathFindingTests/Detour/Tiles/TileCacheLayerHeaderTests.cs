@@ -32,10 +32,17 @@ namespace Engine.PathFindingTests.Detour.Tiles
         {
             var header = new TileCacheLayerHeader
             {
-                TX = 2, TY = 3, TLayer = 1,
-                Width = 8, Height = 8,
-                HMin = -1, HMax = 5,
-                MinX = 0, MaxX = 7, MinY = 0, MaxY = 7,
+                TX = 2,
+                TY = 3,
+                TLayer = 1,
+                Width = 8,
+                Height = 8,
+                HMin = -1,
+                HMax = 5,
+                MinX = 0,
+                MaxX = 7,
+                MinY = 0,
+                MaxY = 7,
             };
 
             Assert.AreEqual(2, header.TX);
@@ -58,7 +65,10 @@ namespace Engine.PathFindingTests.Detour.Tiles
             var header = new TileCacheLayerHeader
             {
                 Bounds = new BoundingBox(new Vector3(0, 0, 0), new Vector3(8, 2, 8)),
-                MinX = 1, MaxX = 2, MinY = 1, MaxY = 2,
+                MinX = 1,
+                MaxX = 2,
+                MinY = 1,
+                MaxY = 2,
             };
 
             var bounds = header.GetTightTileBounds(1f);

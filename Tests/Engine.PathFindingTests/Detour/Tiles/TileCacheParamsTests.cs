@@ -39,7 +39,9 @@ namespace Engine.PathFindingTests.Detour.Tiles
             var p = new TileCacheParams
             {
                 Origin = new Vector3(0, 0, 0),
-                Width = 4, Height = 4, CellSize = 1f,
+                Width = 4,
+                Height = 4,
+                CellSize = 1f,
             };
 
             var tiles = p.IterateTilesInBounds(new BoundingBox(new Vector3(0, 0, 0), new Vector3(8, 1, 8))).ToList();
@@ -64,11 +66,18 @@ namespace Engine.PathFindingTests.Detour.Tiles
         {
             var p = new TileCacheParams
             {
-                CellSize = 0.5f, CellHeight = 0.25f,
-                Width = 8, Height = 8,
-                WalkableHeight = 2f, WalkableRadius = 0.6f, WalkableClimb = 0.9f,
-                MaxSimplificationError = 1.5f, MaxTiles = 32,
-                TileWidth = 4, TileHeight = 4, MaxObstacles = 64,
+                CellSize = 0.5f,
+                CellHeight = 0.25f,
+                Width = 8,
+                Height = 8,
+                WalkableHeight = 2f,
+                WalkableRadius = 0.6f,
+                WalkableClimb = 0.9f,
+                MaxSimplificationError = 1.5f,
+                MaxTiles = 32,
+                TileWidth = 4,
+                TileHeight = 4,
+                MaxObstacles = 64,
                 EnableDebugInfo = true,
             };
 

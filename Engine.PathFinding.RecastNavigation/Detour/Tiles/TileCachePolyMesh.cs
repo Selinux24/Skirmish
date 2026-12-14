@@ -24,21 +24,6 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         const int MAX_REM_EDGES = 48;
 
         /// <summary>
-        /// Hole description
-        /// </summary>
-        /// <param name="triVerts"></param>
-        /// <param name="triHole"></param>
-        /// <param name="vHole"></param>
-        /// <param name="hArea"></param>
-        struct Hole(Vector3I[] triVerts, int[] triHole, int[] vHole, int[] hArea)
-        {
-            public Vector3I[] TriVerts = triVerts;
-            public int[] TriHole = triHole;
-            public int[] VHole = vHole;
-            public int[] HArea = hArea;
-        }
-
-        /// <summary>
         /// Number of vertices.
         /// </summary>
         private int vertCount = 0;
@@ -460,7 +445,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Tiles
         /// <param name="edges">Edge list</param>
         /// <param name="numRemovedVerts">Number of removed vertices</param>
         /// <returns>Returns the triangulated vertices and the triangulated hole</returns>
-        private bool GetTriangulateHole(IndexedRegionEdge[] edges, int numRemovedVerts, out Hole hole)
+        private bool GetTriangulateHole(IndexedRegionEdge[] edges, int numRemovedVerts, out TileCachePolyMeshHole hole)
         {
             var vhole = new int[numRemovedVerts * NVP];
             var harea = new int[numRemovedVerts * NVP];
