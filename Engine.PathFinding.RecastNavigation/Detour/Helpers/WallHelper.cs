@@ -118,6 +118,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Helpers
                 // Get poly and tile.
                 // The API input has been cheked already, skip checking internal data.
                 var best = m_nav.GetTileAndPolyByRefUnsafe(bestNode.Ref);
+                best.Node = bestNode;
 
                 // Get parent poly and tile.
                 int parentRef = 0;
