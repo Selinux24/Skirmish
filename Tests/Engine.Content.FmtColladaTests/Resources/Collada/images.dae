@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA version="1.4.1" xmlns="http://www.collada.org/2005/11/COLLADASchema">
+  <library_images>
+	<image id="img1" name="img1">
+	  <init_from>tank.bmp</init_from>
+	</image>
+	<image id="img2" name="img2">
+	  <init_from>tank2.bmp</init_from>
+	</image>
+  </library_images>
+  <library_visual_scenes>
+	<visual_scene id="scene1" name="scene1"/>
+  </library_visual_scenes>
+  <scene>
+	<instance_visual_scene url="#scene1"/>
+  </scene>
+</COLLADA>

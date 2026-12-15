@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA version="1.4.1" xmlns="http://www.collada.org/2005/11/COLLADASchema">
+  <library_animations>
+	<animation id="walk" name="walk">
+	  <source id="time">
+		<float_array>0 1</float_array>
+		<technique_common>
+		  <accessor count="2" stride="1"/>
+		</technique_common>
+	  </source>
+	  <source id="out">
+		<float_array>1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</float_array>
+		<technique_common>
+		  <accessor count="2" stride="16"/>
+		</technique_common>
+	  </source>
+	  <source id="interp">
+		<Name_array>LINEAR LINEAR</Name_array>
+		<technique_common>
+		  <accessor count="2" stride="1"/>
+		</technique_common>
+	  </source>
+	  <sampler id="sampler1">
+		<input semantic="INPUT" source="#time"/>
+		<input semantic="OUTPUT" source="#out"/>
+		<input semantic="INTERPOLATION" source="#interp"/>
+	  </sampler>
+	  <channel target="joint1/rotate"/>
+	</animation>
+  </library_animations>
+  <library_visual_scenes>
+	<visual_scene id="scene1" name="scene1"/>
+  </library_visual_scenes>
+  <scene>
+	<instance_visual_scene url="#scene1"/>
+  </scene>
+</COLLADA>

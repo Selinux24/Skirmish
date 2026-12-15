@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA version="1.4.1" xmlns="http://www.collada.org/2005/11/COLLADASchema">
+  <library_geometries>
+	<geometry id="bumpgeom" name="bumpgeom">
+	  <mesh>
+		<source id="bupports">
+		  <float_array>0 0 0 1 0 0 0 1 0</float_array>
+		  <technique_common>
+			<accessor count="3" stride="3">
+			  <param name="X" type="float"/>
+			  <param name="Y" type="float"/>
+			  <param name="Z" type="float"/>
+			</accessor>
+		  </technique_common>
+		</source>
+		<triangles count="1" material="bumpmat">
+		  <input semantic="POSITION" offset="0" source="#bupports"/>
+		  <p>0 1 2</p>
+		</triangles>
+	  </mesh>
+	</geometry>
+	<geometry id="lamgeom" name="lamgeom">
+	  <mesh>
+		<source id="lampos">
+		  <float_array>0 0 0 1 0 0 0 1 0</float_array>
+		  <technique_common>
+			<accessor count="3" stride="3">
+			  <param name="X" type="float"/>
+			  <param name="Y" type="float"/>
+			  <param name="Z" type="float"/>
+			</accessor>
+		  </technique_common>
+		</source>
+		<triangles count="1" material="lammat">
+		  <input semantic="POSITION" offset="0" source="#lampos"/>
+		  <p>0 1 2</p>
+		</triangles>
+	  </mesh>
+	</geometry>
+  </library_geometries>
+  <library_materials>
+	<material id="bumpmat" name="bumpmat">
+	  <instance_effect url="#bumpeffect"/>
+	</material>
+	<material id="lammat" name="lammat">
+	  <instance_effect url="#lampeffect"/>
+	</material>
+  </library_materials>
+  <library_effects>
+	<effect id="bumpeffect" name="bumpeffect">
+	  <profile_COMMON>
+		<newparam sid="diffSampler">
+		  <sampler2D>
+			<source>diffSurface</source>
+		  </sampler2D>
+		</newparam>
+		<newparam sid="normSampler">
+		  <sampler2D>
+			<source>normSurface</source>
+		  </sampler2D>
+		</newparam>
+		<newparam sid="diffSurface">
+		  <surface type="2D">
+			<init_from>diffuse.bmp</init_from>
+		  </surface>
+		</newparam>
+		<newparam sid="normSurface">
+		  <surface type="2D">
+			<init_from>normal.bmp</init_from>
+		  </surface>
+		</newparam>
+		<technique>
+		  <blinn>
+			<diffuse>
+			  <texture texture="diffSampler"/>
+			</diffuse>
+			<specular>
+			  <color>1 1 1</color>
+			</specular>
+			<shininess>
+			  <float>16</float>
+			</shininess>
+		  </blinn>
+		  <extra>
+			<technique profile="COMMON">
+			  <bump>
+				<texture texture="normSampler"/>
+			  </bump>
+			</technique>
+		  </extra>
+		</technique>
+	  </profile_COMMON>
+	</effect>
+	<effect id="lampeffect" name="lampeffect">
+	  <profile_COMMON>
+		<technique>
+		  <lambert>
+			<emission>
+			  <color>0.1 0.2 0.3</color>
+			</emission>
+		  </lambert>
+		</technique>
+	  </profile_COMMON>
+	</effect>
+  </library_effects>
+  <library_visual_scenes>
+	<visual_scene id="scene1" name="scene1">
+	  <node id="bumpnode" name="bumpnode" type="NODE">
+		<instance_geometry url="#bumpgeom">
+		  <bind_material>
+			<technique_common>
+			  <instance_material symbol="bumpmat" target="#bumpmat"/>
+			</technique_common>
+		  </bind_material>
+		</instance_geometry>
+	  </node>
+	  <node id="lamnode" name="lamnode" type="NODE">
+		<instance_geometry url="#lamgeom">
+		  <bind_material>
+			<technique_common>
+			  <instance_material symbol="lammat" target="#lammat"/>
+			</technique_common>
+		  </bind_material>
+		</instance_geometry>
+	  </node>
+	</visual_scene>
+  </library_visual_scenes>
+  <scene>
+	<instance_visual_scene url="#scene1"/>
+  </scene>
+</COLLADA>

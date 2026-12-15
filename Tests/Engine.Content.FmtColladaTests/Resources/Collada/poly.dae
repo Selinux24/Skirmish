@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA version="1.4.1" xmlns="http://www.collada.org/2005/11/COLLADASchema">
+  <library_geometries>
+	<geometry id="polygeom" name="polygeom">
+	  <mesh>
+		<source id="polypositions">
+		  <float_array>0 0 0 1 0 0 0 1 0 1 1 0 1 0 1 0 1 1 1</float_array>
+		  <technique_common>
+			<accessor count="7" stride="3">
+			  <param name="X" type="float"/>
+			  <param name="Y" type="float"/>
+			  <param name="Z" type="float"/>
+			</accessor>
+		  </technique_common>
+		</source>
+		<polylist count="2" material="polymat">
+		  <input semantic="POSITION" offset="0" source="#polypositions"/>
+		  <vcount>3 4</vcount>
+		  <p>0 1 2 3 4 5 6</p>
+		</polylist>
+	  </mesh>
+	</geometry>
+	<geometry id="polygeom2" name="polygeom2">
+	  <mesh>
+		<source id="polypositions2">
+		  <float_array>0 0 0 1 0 0 0 1 0 1 1 0 1 0 1 0 1 1 1</float_array>
+		  <technique_common>
+			<accessor count="6" stride="3">
+			  <param name="X" type="float"/>
+			  <param name="Y" type="float"/>
+			  <param name="Z" type="float"/>
+			</accessor>
+		  </technique_common>
+		</source>
+		<polygons count="2" material="polymat2">
+		  <input semantic="POSITION" offset="0" source="#polypositions2"/>
+		  <p>0 1 2</p>
+		  <p>3 4 5</p>
+		</polygons>
+	  </mesh>
+	</geometry>
+  </library_geometries>
+  <library_materials>
+	<material id="polymat" name="polymat">
+	  <instance_effect url="#polyeffect"/>
+	</material>
+	<material id="polymat2" name="polymat2">
+	  <instance_effect url="#polyeffect"/>
+	</material>
+  </library_materials>
+  <library_effects>
+	<effect id="polyeffect" name="polyeffect">
+	  <profile_COMMON>
+		<newparam sid="polyDiffSampler">
+		  <sampler2D>
+			<source>polyDiffSurface</source>
+		  </sampler2D>
+		</newparam>
+		<newparam sid="polyDiffSurface">
+		  <surface type="2D">
+			<init_from>polydiff.bmp</init_from>
+		  </surface>
+		</newparam>
+		<technique>
+		  <blinn>
+			<diffuse>
+			  <texture texture="polyDiffSampler"/>
+			</diffuse>
+		  </blinn>
+		</technique>
+	  </profile_COMMON>
+	</effect>
+  </library_effects>
+  <library_visual_scenes>
+	<visual_scene id="scene1" name="scene1">
+	  <node id="polynode" name="polynode" type="NODE">
+		<instance_geometry url="#polygeom">
+		  <bind_material>
+			<technique_common>
+			  <instance_material symbol="polymat" target="#polymat"/>
+			</technique_common>
+		  </bind_material>
+		</instance_geometry>
+	  </node>
+	  <node id="poly2node" name="poly2node" type="NODE">
+		<instance_geometry url="#polygeom2"/>
+	  </node>
+	</visual_scene>
+  </library_visual_scenes>
+  <scene>
+	<instance_visual_scene url="#scene1"/>
+  </scene>
+</COLLADA>

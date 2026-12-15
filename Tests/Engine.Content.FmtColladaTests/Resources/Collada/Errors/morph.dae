@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA version="1.4.1" xmlns="http://www.collada.org/2005/11/COLLADASchema">
+  <library_controllers>
+	<controller id="morphctrl" name="morphctrl">
+	  <morph source="#morphmesh"/>
+	</controller>
+  </library_controllers>
+  <library_visual_scenes>
+	<visual_scene id="scene1" name="scene1"/>
+  </library_visual_scenes>
+  <scene>
+	<instance_visual_scene url="#scene1"/>
+  </scene>
+</COLLADA>
