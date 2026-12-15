@@ -1521,9 +1521,30 @@ You will lost all the game progress.",
         }
         private void RotateTankTurretTo(ModelInstance model, Vector3 position)
         {
-            // The turret manipulator is parented to the hull through TransformDependences,
-            // so RotateTo converts the world target into the hull frame automatically.
-            model.GetModelPartByName(tankTurretPart).Manipulator.RotateTo(position, Vector3.Up, Axis.Y, 0.01f);
+            //Gets the current barrel transform
+            var barrelTransform = model.GetPartTransformByName(tankTurretPart);
+
+            //Gets the position and direction of the barrel
+            var barrelDir = barrelTransform.Forward;
+            var barrelPos = barrelTransform.TranslationVector;
+
+            //Calculates the angle between the barrel direction, and the new direction (barrel position to designated position)
+            var newDir = Vector3.Normalize(barrelPos - position);
+
+            var angle = Vector3.AngleSigned(barrelDir, newDir);
+            if (MathUtils.IsZero(angle))
+            {
+                return;
+            }
+
+            //Apply the angle correction to the local manipulator direction
+            var barrelManipulator = model.GetModelPartByName(tankTurretPart).Manipulator;
+            var localPos = barrelManipulator.Position;
+            var c = Vector3.Cross(barrelDir, newDir);
+            var localDir = Vector3.TransformNormal(barrelManipulator.Forward, Matrix4x4.RotationAxis(c, angle));
+
+            //Apply de local delta
+            barrelManipulator.RotateTo(localPos + localDir, Vector3.Up, Axis.Y, 0.01f);
         }
         private void PaintMinimap()
         {
