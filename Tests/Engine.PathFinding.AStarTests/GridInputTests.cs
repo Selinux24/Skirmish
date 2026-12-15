@@ -14,9 +14,9 @@ namespace Engine.PathFinding.AStarTests
     [TestClass]
     public class GridInputTests
     {
-        private static GridInput NewInput() => new GridInput(TestGeometry.Ground);
+        private static GridInput NewInput() => new(TestGeometry.Ground);
 
-        private static GridGenerationSettings Settings() => new GridGenerationSettings();
+        private static GridGenerationSettings Settings() => new();
 
         private static Grid BuildGrid()
         {
@@ -34,7 +34,7 @@ namespace Engine.PathFinding.AStarTests
             var input = NewInput();
             var graph = input.CreateGraph(Settings(), [new GridAgentType()]);
 
-            Assert.IsInstanceOfType(graph, typeof(Grid));
+            Assert.IsInstanceOfType<Grid>(graph);
             Assert.IsTrue(((Grid)graph).Initialized);
         }
 
@@ -44,7 +44,7 @@ namespace Engine.PathFinding.AStarTests
             var input = NewInput();
             var graph = await input.CreateGraphAsync(Settings(), [new GridAgentType()]);
 
-            Assert.IsInstanceOfType(graph, typeof(Grid));
+            Assert.IsInstanceOfType<Grid>(graph);
             Assert.IsTrue(((Grid)graph).Initialized);
         }
 
@@ -125,8 +125,11 @@ namespace Engine.PathFinding.AStarTests
         public void Refresh_IsNoOp()
         {
             var input = NewInput();
+            var before = input.GetTriangles(null).Length;
 
             input.Refresh(Settings());
+
+            Assert.HasCount(before, input.GetTriangles(null), "Refresh leaves geometry unchanged");
         }
 
         [TestMethod]
@@ -134,7 +137,10 @@ namespace Engine.PathFinding.AStarTests
         {
             var input = NewInput();
 
-            await input.RefreshAsync(Settings());
+            var task = input.RefreshAsync(Settings());
+
+            Assert.IsTrue(task.IsCompleted, "RefreshAsync completes synchronously");
+            await task;
         }
     }
 }

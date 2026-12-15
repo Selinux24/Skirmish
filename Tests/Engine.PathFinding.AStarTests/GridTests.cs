@@ -1,7 +1,7 @@
-﻿using System;
-using Engine.Mathematics;
+﻿using Engine.Mathematics;
 using Engine.PathFinding.AStar;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 
 namespace Engine.PathFinding.AStarTests
 {
@@ -227,8 +227,11 @@ namespace Engine.PathFinding.AStarTests
         public void UpdateObstacles_IsNoOp()
         {
             using var grid = NewGrid();
+            var before = grid.Nodes.Length;
 
             grid.UpdateObstacles();
+
+            Assert.HasCount(before, grid.Nodes, "UpdateObstacles leaves nodes unchanged");
         }
 
         [TestMethod]
