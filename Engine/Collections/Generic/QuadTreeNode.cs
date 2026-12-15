@@ -188,13 +188,14 @@ namespace Engine.Collections.Generic
         /// <inheritdoc/>
         public Vector3 Center { get => BoundingBox.Center; }
         /// <inheritdoc/>
-        public QuadTreeNode<T>[] Children { get => [.. children.AsReadOnly()]; }
-        /// <inheritdoc/>
         public bool IsLeaf { get => children.Count == 0; }
+
+        /// <inheritdoc/>
+        public QuadTreeNode<T>[] GetChildren() => [.. children.AsReadOnly()];
         /// <summary>
         /// Node item collection
         /// </summary>
-        public T[] Items { get => [.. items.AsReadOnly()]; }
+        public T[] GetItems() => [.. items.AsReadOnly()];
 
         /// <inheritdoc/>
         public override string ToString()

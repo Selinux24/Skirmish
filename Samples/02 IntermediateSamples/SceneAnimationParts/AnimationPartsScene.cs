@@ -323,7 +323,8 @@ namespace IntermediateSamples.SceneAnimationParts
 
             if (Game.Input.KeyJustReleased(Keys.C))
             {
-                Lights.DirectionalLights[0].CastShadow = !Lights.DirectionalLights[0].CastShadow;
+                var dirLight = Lights.GetDirectionalLights()[0];
+                dirLight.CastShadow = !dirLight.CastShadow;
             }
         }
 

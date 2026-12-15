@@ -107,7 +107,7 @@ namespace Engine
         /// <inheritdoc/>
         public virtual Triangle[] GetGeometry(bool refresh = false)
         {
-            return GroundPickingQuadtree?.GetLeafNodes().SelectMany(n => n.Items).ToArray() ?? [];
+            return GroundPickingQuadtree?.GetLeafNodes().SelectMany(n => n.GetItems()).ToArray() ?? [];
         }
         /// <inheritdoc/>
         public virtual Vector3[] GetPoints(bool refresh = false)
@@ -139,7 +139,7 @@ namespace Engine
             float minDistance = float.MaxValue;
             foreach (var node in nodes)
             {
-                if (Collision.SphereIntersectsMesh(in sphere.Sphere, node.Items, out var res))
+                if (Collision.SphereIntersectsMesh(in sphere.Sphere, node.GetItems(), out var res))
                 {
                     intersects = true;
 

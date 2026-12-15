@@ -234,19 +234,22 @@ namespace BasicSamples.SceneStencilPass
             var pos1 = position + new Vector3(0, h, 0);
             var col1 = animateLightColors ? new Color3(pos1.X, pos1.Y, pos1.Z) : Color3.White;
 
+            var pointlights = Lights.GetPointLights();
+            var spotlights = Lights.GetSpotLights();
+
             lightEmitter1.Manipulator.SetPosition(pos1);
-            Lights.PointLights[0].Position = pos1;
-            Lights.PointLights[0].DiffuseColor = col1;
-            Lights.PointLights[0].SpecularColor = col1;
+            pointlights[0].Position = pos1;
+            pointlights[0].DiffuseColor = col1;
+            pointlights[0].SpecularColor = col1;
 
             var pos2 = (position * -1) + new Vector3(0, h, 0);
             var col2 = animateLightColors ? new Color3(pos2.X, pos2.Y, pos2.Z) : Color3.White;
 
             lightEmitter2.Manipulator.SetPosition(pos2);
-            Lights.SpotLights[0].Position = pos2;
-            Lights.SpotLights[0].Direction = -Vector3.Normalize(new Vector3(pos2.X, 0, pos2.Z));
-            Lights.SpotLights[0].DiffuseColor = col2;
-            Lights.SpotLights[0].SpecularColor = col2;
+            spotlights[0].Position = pos2;
+            spotlights[0].Direction = -Vector3.Normalize(new Vector3(pos2.X, 0, pos2.Z));
+            spotlights[0].DiffuseColor = col2;
+            spotlights[0].SpecularColor = col2;
         }
         private void UpdateDebug()
         {
@@ -268,7 +271,7 @@ namespace BasicSamples.SceneStencilPass
 
             if (drawDrawVolumes)
             {
-                foreach (var spot in Lights.SpotLights)
+                foreach (var spot in Lights.GetSpotLights())
                 {
                     var color = new Color4(spot.DiffuseColor, 0.25f);
 
@@ -277,7 +280,7 @@ namespace BasicSamples.SceneStencilPass
                     lightsVolumeDrawer.AddPrimitives(color, lines);
                 }
 
-                foreach (var point in Lights.PointLights)
+                foreach (var point in Lights.GetPointLights())
                 {
                     var color = new Color4(point.DiffuseColor, 0.25f);
 
@@ -291,14 +294,14 @@ namespace BasicSamples.SceneStencilPass
             {
                 var color = new Color4(Color.Red, 0.5f);
 
-                foreach (var spot in Lights.SpotLights)
+                foreach (var spot in Lights.GetSpotLights())
                 {
                     var lines = Line3D.CreateSphere(spot.BoundingSphere, 24, 24);
 
                     lightsVolumeDrawer.AddPrimitives(color, lines);
                 }
 
-                foreach (var point in Lights.PointLights)
+                foreach (var point in Lights.GetPointLights())
                 {
                     var lines = Line3D.CreateSphere(point.BoundingSphere, 24, 24);
 

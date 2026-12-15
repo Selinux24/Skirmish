@@ -1009,13 +1009,13 @@ namespace BasicSamples.SceneTest
         {
             volumeDrawer.Clear();
 
-            var spotLines = Lights.SpotLights.Select(l => new { Color = new Color4(l.DiffuseColor, 0.15f), Volume = l.GetVolume(10) });
+            var spotLines = Lights.GetSpotLights().Select(l => new { Color = new Color4(l.DiffuseColor, 0.15f), Volume = l.GetVolume(10) });
             foreach (var spot in spotLines)
             {
                 volumeDrawer.AddPrimitives(spot.Color, spot.Volume);
             }
 
-            var pointLines = Lights.PointLights.Select(l => new { Color = new Color4(l.DiffuseColor, 0.15f), Volume = l.GetVolume(12, 5) });
+            var pointLines = Lights.GetPointLights().Select(l => new { Color = new Color4(l.DiffuseColor, 0.15f), Volume = l.GetVolume(12, 5) });
             foreach (var point in pointLines)
             {
                 volumeDrawer.AddPrimitives(point.Color, point.Volume);
@@ -1030,14 +1030,14 @@ namespace BasicSamples.SceneTest
         {
             volumeDrawer.Clear();
 
-            foreach (var spot in Lights.SpotLights)
+            foreach (var spot in Lights.GetSpotLights())
             {
                 var lines = Line3D.CreateSphere(spot.BoundingSphere, 12, 5);
 
                 volumeDrawer.AddPrimitives(new Color4(Color.Red, 0.55f), lines);
             }
 
-            foreach (var point in Lights.PointLights)
+            foreach (var point in Lights.GetPointLights())
             {
                 var lines = Line3D.CreateSphere(point.BoundingSphere, 12, 5);
 

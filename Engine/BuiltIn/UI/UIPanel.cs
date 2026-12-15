@@ -142,7 +142,7 @@ namespace Engine.BuiltIn.UI
         /// <inheritdoc/>
         protected override void UpdateInternalState()
         {
-            IUIControl[] childs = [.. Children.Where(c => c != background)];
+            IUIControl[] childs = [.. GetChildren().Where(c => c != background)];
             if (childs.Length > 0)
             {
                 gridLayout = GridLayout.UpdateLayout(childs, gridLayout, AbsoluteRectangle.Size, Padding, Spacing);
@@ -206,7 +206,7 @@ namespace Engine.BuiltIn.UI
         {
             Rect rect = Rect.Empty;
 
-            foreach (var item in Children)
+            foreach (var item in GetChildren())
             {
                 if (rect == Rect.Empty)
                 {

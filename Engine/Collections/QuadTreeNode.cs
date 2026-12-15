@@ -175,9 +175,10 @@ namespace Engine.Collections
         /// <inheritdoc/>
         public Vector3 Center { get => BoundingBox.Center; }
         /// <inheritdoc/>
-        public QuadTreeNode[] Children { get => [.. children.AsReadOnly()]; }
-        /// <inheritdoc/>
         public bool IsLeaf { get => children.Count == 0; }
+
+        /// <inheritdoc/>
+        public QuadTreeNode[] GetChildren() => [.. children.AsReadOnly()];
 
         /// <inheritdoc/>
         public override string ToString()

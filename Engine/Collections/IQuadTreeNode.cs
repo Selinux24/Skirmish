@@ -79,12 +79,13 @@ namespace Engine.Collections
         /// </summary>
         Vector3 Center { get; }
         /// <summary>
-        /// Children list
-        /// </summary>
-        T[] Children { get; }
-        /// <summary>
         /// Gets whether the node is a leaf node
         /// </summary>
         bool IsLeaf { get; }
+
+        /// <summary>
+        /// Children list
+        /// </summary>
+        T[] GetChildren();
     }
 }

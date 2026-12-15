@@ -38,10 +38,6 @@ namespace Engine
         /// Gets whether the control is the root control
         /// </summary>
         bool IsRoot { get; }
-        /// <summary>
-        /// Children collection
-        /// </summary>
-        IUIControl[] Children { get; }
 
         /// <summary>
         /// Gets or sets the drawable height
@@ -150,6 +146,11 @@ namespace Engine
         /// Tool-tip text
         /// </summary>
         string TooltipText { get; set; }
+
+        /// <summary>
+        /// Children collection
+        /// </summary>
+        IUIControl[] GetChildren();
 
         /// <summary>
         /// Gets the rotation and scaling absolute pivot point

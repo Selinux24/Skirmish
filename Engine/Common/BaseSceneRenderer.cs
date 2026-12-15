@@ -953,8 +953,8 @@ namespace Engine.Common
 #endif
 
             int cullIndexDir = CullShadows;
-            int cullIndexPoint = cullIndexDir + Scene.Lights.DirectionalLights.Length;
-            int cullIndexSpot = cullIndexPoint + Scene.Lights.PointLights.Length;
+            int cullIndexPoint = cullIndexDir + Scene.Lights.DirectionalLightCount;
+            int cullIndexSpot = cullIndexPoint + Scene.Lights.PointLightCount;
 
             //Get directional lights which cast shadows
             var dirLights = Scene.Lights.GetDirectionalShadowCastingLights(Scene.GameEnvironment);

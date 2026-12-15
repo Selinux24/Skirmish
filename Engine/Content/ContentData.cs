@@ -482,12 +482,12 @@ namespace Engine.Content
         /// <param name="content">Animation content</param>
         public void AddAnimationContent(AnimationLibContentData content)
         {
-            if (content?.Animations?.Any() != true)
+            if (content?.GetAnimations()?.Any() != true)
             {
                 return;
             }
 
-            foreach (var animationLib in content.Animations)
+            foreach (var animationLib in content.GetAnimations())
             {
                 foreach (var animation in animationLib)
                 {

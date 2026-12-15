@@ -45,7 +45,7 @@ namespace Engine.PathFinding.AStarTests
 
             grid.SetNodes([]);
 
-            Assert.IsEmpty(grid.Nodes);
+            Assert.IsEmpty(grid.GetNodes());
         }
 
         [TestMethod]
@@ -60,7 +60,7 @@ namespace Engine.PathFinding.AStarTests
 
             grid.SetNodes([a, b]);
 
-            Assert.HasCount(2, grid.Nodes);
+            Assert.HasCount(2, grid.GetNodes());
             Assert.HasCount(1, a.GetNodeConnections(), "FillConnections links adjacent nodes");
         }
 
@@ -196,7 +196,7 @@ namespace Engine.PathFinding.AStarTests
             using var grid = Grid.CreateGrid(settings, input, TestGeometry.Ground(), null);
 
             Assert.IsTrue(grid.Initialized, "Created grid must be initialized");
-            Assert.IsGreaterThan(0, grid.Nodes.Length, "Ground must produce nodes");
+            Assert.IsGreaterThan(0, grid.GetNodes().Length, "Ground must produce nodes");
         }
 
         [TestMethod]
@@ -220,18 +220,18 @@ namespace Engine.PathFinding.AStarTests
 
             Assert.IsNull(grid.Input);
             Assert.IsNull(grid.Settings);
-            Assert.IsEmpty(grid.Nodes);
+            Assert.IsEmpty(grid.GetNodes());
         }
 
         [TestMethod]
         public void UpdateObstacles_IsNoOp()
         {
             using var grid = NewGrid();
-            var before = grid.Nodes.Length;
+            var before = grid.GetNodes().Length;
 
             grid.UpdateObstacles();
 
-            Assert.HasCount(before, grid.Nodes, "UpdateObstacles leaves nodes unchanged");
+            Assert.HasCount(before, grid.GetNodes(), "UpdateObstacles leaves nodes unchanged");
         }
 
         [TestMethod]

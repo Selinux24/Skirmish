@@ -362,7 +362,7 @@ namespace BasicSamples.SceneUI
         private void UpdateDebugInfo(IGameTime gameTime)
         {
             var mousePos = Game.Input.MousePosition;
-            var but = dynamicPan?.Children.OfType<UIButton>().FirstOrDefault();
+            var but = dynamicPan?.GetChildren().OfType<UIButton>().FirstOrDefault();
 
             textDebug.Text = $@"GameTime paused {paused}|{gameTime.Paused}: Elapsed -> {gameTime.ElapsedTime}  Total -> {gameTime.TotalTime}
 PanPressed: {dynamicPan?.PressedState ?? MouseButtons.None}; PanRect: {dynamicPan?.AbsoluteRectangle}; 

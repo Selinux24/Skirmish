@@ -68,43 +68,13 @@ namespace Engine
         /// </summary>
         public ISceneLightHemispheric HemisphericLigth { get; set; }
         /// <summary>
-        /// Gets or sets directional lights
-        /// </summary>
-        public ISceneLightDirectional[] DirectionalLights
-        {
-            get
-            {
-                return [.. directionalLights];
-            }
-        }
-        /// <summary>
-        /// Gets or sets point lights
-        /// </summary>
-        public ISceneLightPoint[] PointLights
-        {
-            get
-            {
-                return [.. pointLights];
-            }
-        }
-        /// <summary>
-        /// Gets or sets spot lights
-        /// </summary>
-        public ISceneLightSpot[] SpotLights
-        {
-            get
-            {
-                return [.. spotLights];
-            }
-        }
-        /// <summary>
         /// Key light
         /// </summary>
         public ISceneLightDirectional KeyLight
         {
             get
             {
-                return DirectionalLights.Length > 0 ? DirectionalLights[0] : null;
+                return directionalLights.Count > 0 ? directionalLights[0] : null;
             }
         }
         /// <summary>
@@ -114,7 +84,7 @@ namespace Engine
         {
             get
             {
-                return DirectionalLights.Length > 1 ? DirectionalLights[1] : null;
+                return directionalLights.Count > 1 ? directionalLights[1] : null;
             }
         }
         /// <summary>
@@ -124,9 +94,21 @@ namespace Engine
         {
             get
             {
-                return DirectionalLights.Length > 2 ? DirectionalLights[2] : null;
+                return directionalLights.Count > 2 ? directionalLights[2] : null;
             }
         }
+        /// <summary>
+        /// Gets the directional light count
+        /// </summary>
+        public int DirectionalLightCount { get => directionalLights.Count; }
+        /// <summary>
+        /// Gets the point light count
+        /// </summary>
+        public int PointLightCount { get => pointLights.Count; }
+        /// <summary>
+        /// Gets the spot light count
+        /// </summary>
+        public int SpotLightCount { get => spotLights.Count; }
         /// <summary>
         /// Fog start value
         /// </summary>
@@ -212,11 +194,33 @@ namespace Engine
         public float ShadowIntensity { get; set; } = 0.5f;
 
         /// <summary>
+        /// Gets or sets directional lights
+        /// </summary>
+        public ISceneLightDirectional[] GetDirectionalLights()
+        {
+            return [.. directionalLights];
+        }
+        /// <summary>
+        /// Gets or sets point lights
+        /// </summary>
+        public ISceneLightPoint[] GetPointLights()
+        {
+            return [.. pointLights];
+        }
+        /// <summary>
+        /// Gets or sets spot lights
+        /// </summary>
+        public ISceneLightSpot[] GetSpotLights()
+        {
+            return [.. spotLights];
+        }
+
+        /// <summary>
         /// Gets the light count of all types
         /// </summary>
         public int Count()
         {
-            return DirectionalLights.Length + PointLights.Length + SpotLights.Length;
+            return directionalLights.Count + pointLights.Count + spotLights.Count;
         }
         /// <summary>
         /// Sets the hemispheric ambient light

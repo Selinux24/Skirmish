@@ -262,7 +262,7 @@ namespace TerrainSamples.SceneStart
                     }
                 };
 
-                modularDungeonTabs.TabPanels[i].AddChild(button, true);
+                modularDungeonTabs.GetTabPanels()[i].AddChild(button, true);
             }
 
             var buttonBasicDesc = UIButtonDescription.Default(largeFont, "basicdungeon/basicdungeon.png");
@@ -279,9 +279,9 @@ namespace TerrainSamples.SceneStart
                     Game.SetScene(new SceneModularDungeon.ModularDungeonScene(Game, false, "basicdungeon", null, null), SceneModes.DeferredLightning);
                 }
             };
-            modularDungeonTabs.TabPanels[basicIndex].AddChild(buttonBasic, true);
+            modularDungeonTabs.GetTabPanels()[basicIndex].AddChild(buttonBasic, true);
 
-            var backButton = modularDungeonTabs.TabButtons[backIndex];
+            var backButton = modularDungeonTabs.GetTabButtons()[backIndex];
             backButton.MouseClick += (s, o) =>
             {
                 if (o.Buttons.HasFlag(MouseButtons.Left))

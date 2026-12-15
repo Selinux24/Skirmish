@@ -32,16 +32,6 @@ namespace Engine.PathFinding.AStar
         /// Build settings
         /// </summary>
         public GridGenerationSettings Settings { get; private set; } = settings ?? throw new ArgumentNullException(nameof(settings), "Must specify the grid generation settings.");
-        /// <summary>
-        /// Graph node list
-        /// </summary>
-        public GridNode[] Nodes
-        {
-            get
-            {
-                return [.. nodes];
-            }
-        }
 
         /// <summary>
         /// Creates a new grid
@@ -174,6 +164,13 @@ namespace Engine.PathFinding.AStar
             }
         }
 
+        /// <summary>
+        /// Graph node list
+        /// </summary>
+        public GridNode[] GetNodes()
+        {
+            return [.. nodes];
+        }
         /// <summary>
         /// Adds a list of nodes
         /// </summary>

@@ -111,9 +111,9 @@ namespace EngineTests.UI
             Assert.IsNotNull(cancel, "The cancel button must be created");
             Assert.AreEqual("Accept", accept.Caption.Text);
             Assert.AreEqual("Cancel", cancel.Caption.Text);
-            Assert.HasCount(1, dialog.Children);
-            Assert.HasCount(1, backPanel.Children.OfType<UITextArea>());
-            Assert.HasCount(2, backPanel.Children.OfType<UIButton>());
+            Assert.HasCount(1, dialog.GetChildren());
+            Assert.HasCount(1, backPanel.GetChildren().OfType<UITextArea>());
+            Assert.HasCount(2, backPanel.GetChildren().OfType<UIButton>());
 
             Assert.AreEqual(0, backPanel.Top);
             Assert.AreEqual(0, backPanel.Left);
@@ -151,7 +151,7 @@ namespace EngineTests.UI
             Assert.IsNull(accept, "No accept button must exist without the Accept flag");
             Assert.IsNotNull(cancel, "The cancel button must be created");
             Assert.AreEqual("Cancel", cancel.Caption.Text);
-            Assert.HasCount(1, backPanel.Children.OfType<UIButton>());
+            Assert.HasCount(1, backPanel.GetChildren().OfType<UIButton>());
         }
 
         /// <summary>
@@ -172,7 +172,7 @@ namespace EngineTests.UI
             Assert.IsNull(accept, "No accept button must exist without the Accept flag");
             Assert.IsNotNull(close, "The close button must be created");
             Assert.AreEqual("Close", close.Caption.Text);
-            Assert.HasCount(1, backPanel.Children.OfType<UIButton>());
+            Assert.HasCount(1, backPanel.GetChildren().OfType<UIButton>());
         }
 
         /// <summary>
@@ -193,8 +193,8 @@ namespace EngineTests.UI
             // Assert
             Assert.IsNull(accept, "No accept button must exist without any button flag");
             Assert.IsNull(cancel, "No close or cancel button must exist without any button flag");
-            Assert.HasCount(1, dialog.Children);
-            Assert.IsEmpty(backPanel.Children.OfType<UIButton>());
+            Assert.HasCount(1, dialog.GetChildren());
+            Assert.IsEmpty(backPanel.GetChildren().OfType<UIButton>());
             Assert.AreEqual(dialog.Height, dialogText.Height, "Without buttons the text area must keep the full dialog height");
         }
 

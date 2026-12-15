@@ -1429,7 +1429,7 @@ namespace TerrainSamples.SceneModularDungeon
         }
         private void InitializeLevelLights()
         {
-            var controllers = Lights.PointLights
+            var controllers = Lights.GetPointLights()
                 .Where(l => l.Name.Contains("Dn_Torch") || l.Name.Contains("Dn_Temple"))
                 .Select(l =>
                 {

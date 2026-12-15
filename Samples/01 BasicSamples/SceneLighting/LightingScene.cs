@@ -309,17 +309,20 @@ namespace BasicSamples.SceneLighting
             position.Y = hv * MathF.Sin(av * Game.GameTime.TotalSeconds);
             position.Z = r * MathF.Sin(av * Game.GameTime.TotalSeconds);
 
+            var pointLights = Lights.GetPointLights();
+            var spotLights = Lights.GetSpotLights();
+
             var pPos = (position * +1) + new Vector3(0, h, 0);
             lightEmitters[0].Manipulator.SetPosition(pPos);
-            Lights.PointLights[0].Position = pPos;
+            pointLights[0].Position = pPos;
 
             var sPos1 = (position * -1) + new Vector3(0, h, 0);
             var sDir1 = -Vector3.Normalize(new Vector3(sPos1.X, sPos1.Y, sPos1.Z));
             lightEmitters[1].Manipulator.SetPosition(sPos1);
             lanterns[0].Manipulator.SetPosition(sPos1);
             lanterns[0].Manipulator.LookAt(sPos1 + sDir1);
-            Lights.SpotLights[0].Position = sPos1;
-            Lights.SpotLights[0].Direction = sDir1;
+            spotLights[0].Position = sPos1;
+            spotLights[0].Direction = sDir1;
 
             position.X = r * MathF.Cos(av * (Game.GameTime.TotalSeconds + s));
             position.Y = hv * MathF.Sin(av * (Game.GameTime.TotalSeconds + s));
@@ -330,32 +333,32 @@ namespace BasicSamples.SceneLighting
             lightEmitters[2].Manipulator.SetPosition(sPos2);
             lanterns[1].Manipulator.SetPosition(sPos2);
             lanterns[1].Manipulator.LookAt(sPos2 + sDir2);
-            Lights.SpotLights[1].Position = sPos2;
-            Lights.SpotLights[1].Direction = sDir2;
+            spotLights[1].Position = sPos2;
+            spotLights[1].Direction = sDir2;
 
             var sPos3 = (position * -1) + new Vector3(0, h, 0);
             var sDir3 = -Vector3.Normalize(new Vector3(sPos3.X, sPos3.Y, sPos3.Z));
             lightEmitters[3].Manipulator.SetPosition(sPos3);
             lanterns[2].Manipulator.SetPosition(sPos3);
             lanterns[2].Manipulator.LookAt(sPos3 + sDir3);
-            Lights.SpotLights[2].Position = sPos3;
-            Lights.SpotLights[2].Direction = sDir3;
+            spotLights[2].Position = sPos3;
+            spotLights[2].Direction = sDir3;
 
             if (Game.Input.KeyJustReleased(Keys.D1))
             {
-                UpdateSingleLight(Lights.PointLights[0]);
+                UpdateSingleLight(pointLights[0]);
             }
             if (Game.Input.KeyJustReleased(Keys.D2))
             {
-                UpdateSingleLight(Lights.SpotLights[0]);
+                UpdateSingleLight(spotLights[0]);
             }
             if (Game.Input.KeyJustReleased(Keys.D3))
             {
-                UpdateSingleLight(Lights.SpotLights[1]);
+                UpdateSingleLight(spotLights[1]);
             }
             if (Game.Input.KeyJustReleased(Keys.D4))
             {
-                UpdateSingleLight(Lights.SpotLights[2]);
+                UpdateSingleLight(spotLights[2]);
             }
         }
         private void UpdateSingleLight(ISceneLight light)
@@ -389,7 +392,7 @@ namespace BasicSamples.SceneLighting
 
             if (drawDrawVolumes)
             {
-                foreach (var spot in Lights.SpotLights)
+                foreach (var spot in Lights.GetSpotLights())
                 {
                     var color = new Color4(spot.DiffuseColor, 0.25f);
 
@@ -398,7 +401,7 @@ namespace BasicSamples.SceneLighting
                     lightsVolumeDrawer.AddPrimitives(color, lines);
                 }
 
-                foreach (var point in Lights.PointLights)
+                foreach (var point in Lights.GetPointLights())
                 {
                     var color = new Color4(point.DiffuseColor, 0.25f);
 
@@ -413,14 +416,14 @@ namespace BasicSamples.SceneLighting
                 var spotColor = new Color4(Color.Red, 0.5f);
                 var pointColor = new Color4(Color.Green, 0.5f);
 
-                foreach (var spot in Lights.SpotLights)
+                foreach (var spot in Lights.GetSpotLights())
                 {
                     var lines = Line3D.CreateSphere(spot.BoundingSphere, 24, 24);
 
                     lightsVolumeDrawer.AddPrimitives(spotColor, lines);
                 }
 
-                foreach (var point in Lights.PointLights)
+                foreach (var point in Lights.GetPointLights())
                 {
                     var lines = Line3D.CreateSphere(point.BoundingSphere, 24, 24);
 

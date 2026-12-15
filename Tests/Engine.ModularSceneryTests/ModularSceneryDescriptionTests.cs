@@ -10,6 +10,7 @@ namespace Engine.ModularSceneryTests
 {
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [OSCondition(OperatingSystems.Windows)]
     public class ModularSceneryDescriptionTests
     {
         public TestContext TestContext { get; set; }

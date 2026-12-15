@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.BuiltIn.Drawers.PostProcess
 {
@@ -28,17 +27,6 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// Effect list
         /// </summary>
         private readonly List<BuiltInPostProcessEffects> effects = [];
-
-        /// <summary>
-        /// Gets the effect list
-        /// </summary>
-        public IEnumerable<BuiltInPostProcessEffects> Effects
-        {
-            get
-            {
-                return [.. effects];
-            }
-        }
 
         /// <summary>
         /// Gray scale intensity
@@ -146,7 +134,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         {
             get
             {
-                return Effects?.Any() == true;
+                return effects.Count > 0;
             }
         }
 
@@ -163,7 +151,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// </summary>
         public IEnumerable<BuiltInPostProcessEffects> GetEffects()
         {
-            return effects.Where(e => e != BuiltInPostProcessEffects.None).ToArray();
+            return [.. effects.FindAll(e => e != BuiltInPostProcessEffects.None)];
         }
 
         /// <summary>

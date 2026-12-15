@@ -56,7 +56,7 @@ namespace Engine.PathFinding.AStar
             //Calculate hash
             string hash = GetHash(grid.Settings, tris);
 
-            var nodes = grid.Nodes.Select(GridNodeFile.FromNode).ToList();
+            var nodes = grid.GetNodes().Select(GridNodeFile.FromNode).ToList();
 
             return new GridFile()
             {
@@ -77,7 +77,7 @@ namespace Engine.PathFinding.AStar
             //Calculate hash
             string hash = GetHash(grid.Settings, tris);
 
-            var nodes = grid.Nodes.Select(GridNodeFile.FromNode).ToList();
+            var nodes = grid.GetNodes().Select(GridNodeFile.FromNode).ToList();
 
             return new GridFile()
             {

@@ -869,10 +869,11 @@ namespace TerrainSamples.SceneRts
         }
         private void StartLights()
         {
-            Lights.DirectionalLights[0].Enabled = true;
-            Lights.DirectionalLights[0].CastShadow = true;
-            Lights.DirectionalLights[1].Enabled = true;
-            Lights.DirectionalLights[2].Enabled = true;
+            var dirLights = Lights.GetDirectionalLights();
+            dirLights[0].Enabled = true;
+            dirLights[0].CastShadow = true;
+            dirLights[1].Enabled = true;
+            dirLights[2].Enabled = true;
         }
         private void StartAudio()
         {
@@ -2306,14 +2307,14 @@ namespace TerrainSamples.SceneRts
 
             lightsVolumeDrawer.Clear();
 
-            foreach (var spot in Lights.SpotLights)
+            foreach (var spot in Lights.GetSpotLights())
             {
                 var lines = spot.GetVolume(10);
 
                 lightsVolumeDrawer.AddPrimitives(new(spot.DiffuseColor, 0.15f), lines);
             }
 
-            foreach (var point in Lights.PointLights)
+            foreach (var point in Lights.GetPointLights())
             {
                 var lines = point.GetVolume(12, 5);
 
@@ -2332,8 +2333,8 @@ namespace TerrainSamples.SceneRts
             lightsVolumeDrawer.Clear();
 
             var spheres =
-                Lights.SpotLights.Select(l => l.BoundingSphere)
-                .Concat(Lights.PointLights.Select(l => l.BoundingSphere));
+                Lights.GetSpotLights().Select(l => l.BoundingSphere)
+                .Concat(Lights.GetPointLights().Select(l => l.BoundingSphere));
 
             lightsVolumeDrawer.AddPrimitives(new(Color.Red, 0.55f), Line3D.CreateSpheres(spheres, 10, 10));
 

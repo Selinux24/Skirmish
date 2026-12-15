@@ -92,7 +92,7 @@ namespace Engine.PathFinding.AStarTests
 
                 Assert.IsNotNull(loaded);
                 Assert.IsTrue(loaded.Initialized);
-                Assert.HasCount(1, loaded.Nodes);
+                Assert.HasCount(1, loaded.GetNodes());
             }
             finally
             {

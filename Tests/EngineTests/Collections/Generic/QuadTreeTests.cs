@@ -1,3 +1,6 @@
+﻿using Engine.Collections;
+using Engine.Collections.Generic;
+using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -5,11 +8,6 @@ using System.Linq;
 
 namespace EngineTests.Collections.Generic
 {
-    using Engine;
-    using Engine.Collections;
-    using Engine.Collections.Generic;
-    using Engine.Mathematics;
-
     [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
@@ -71,7 +69,7 @@ namespace EngineTests.Collections.Generic
             Assert.IsNotNull(q);
             Assert.IsNotNull(q.Root);
 
-            var children = q.Root.Children.ToArray();
+            var children = q.Root.GetChildren().ToArray();
             Assert.IsNotNull(children);
 
             Assert.HasCount(4, children);
@@ -80,10 +78,10 @@ namespace EngineTests.Collections.Generic
             Assert.IsNotNull(children[2]);
             Assert.IsNotNull(children[3]);
 
-            Assert.AreSequenceEqual([], children[0].Children.ToArray(), SequenceOrder.InAnyOrder);
-            Assert.AreSequenceEqual([], children[1].Children.ToArray(), SequenceOrder.InAnyOrder);
-            Assert.AreSequenceEqual([], children[2].Children.ToArray(), SequenceOrder.InAnyOrder);
-            Assert.AreSequenceEqual([], children[3].Children.ToArray(), SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual([], children[0].GetChildren(), SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual([], children[1].GetChildren(), SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual([], children[2].GetChildren(), SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual([], children[3].GetChildren(), SequenceOrder.InAnyOrder);
         }
 
         [TestMethod]
@@ -93,31 +91,31 @@ namespace EngineTests.Collections.Generic
             QuadTree<int> q = new(new(), [], options);
             Assert.IsNull(q.Root.Parent);
 
-            var children = q.Root.Children.ToArray();
+            var children = q.Root.GetChildren();
             Assert.AreEqual(q.Root, children[0].Parent);
             Assert.AreEqual(q.Root, children[1].Parent);
             Assert.AreEqual(q.Root, children[2].Parent);
             Assert.AreEqual(q.Root, children[3].Parent);
 
-            var children0 = children[0].Children.ToArray();
+            var children0 = children[0].GetChildren();
             Assert.AreEqual(children[0], children0[0].Parent);
             Assert.AreEqual(children[0], children0[1].Parent);
             Assert.AreEqual(children[0], children0[2].Parent);
             Assert.AreEqual(children[0], children0[3].Parent);
 
-            var children1 = children[1].Children.ToArray();
+            var children1 = children[1].GetChildren();
             Assert.AreEqual(children[1], children1[0].Parent);
             Assert.AreEqual(children[1], children1[1].Parent);
             Assert.AreEqual(children[1], children1[2].Parent);
             Assert.AreEqual(children[1], children1[3].Parent);
 
-            var children2 = children[2].Children.ToArray();
+            var children2 = children[2].GetChildren();
             Assert.AreEqual(children[2], children2[0].Parent);
             Assert.AreEqual(children[2], children2[1].Parent);
             Assert.AreEqual(children[2], children2[2].Parent);
             Assert.AreEqual(children[2], children2[3].Parent);
 
-            var children3 = children[3].Children.ToArray();
+            var children3 = children[3].GetChildren();
             Assert.AreEqual(children[3], children3[0].Parent);
             Assert.AreEqual(children[3], children3[1].Parent);
             Assert.AreEqual(children[3], children3[2].Parent);
@@ -131,31 +129,31 @@ namespace EngineTests.Collections.Generic
             QuadTree<int> q = new(new(), [], options);
             Assert.IsFalse(q.Root.IsLeaf);
 
-            var children = q.Root.Children.ToArray();
+            var children = q.Root.GetChildren();
             Assert.IsFalse(children[0].IsLeaf);
             Assert.IsFalse(children[1].IsLeaf);
             Assert.IsFalse(children[2].IsLeaf);
             Assert.IsFalse(children[3].IsLeaf);
 
-            var children0 = children[0].Children.ToArray();
+            var children0 = children[0].GetChildren();
             Assert.IsTrue(children0[0].IsLeaf);
             Assert.IsTrue(children0[1].IsLeaf);
             Assert.IsTrue(children0[2].IsLeaf);
             Assert.IsTrue(children0[3].IsLeaf);
 
-            var children1 = children[1].Children.ToArray();
+            var children1 = children[1].GetChildren();
             Assert.IsTrue(children1[0].IsLeaf);
             Assert.IsTrue(children1[1].IsLeaf);
             Assert.IsTrue(children1[2].IsLeaf);
             Assert.IsTrue(children1[3].IsLeaf);
 
-            var children2 = children[2].Children.ToArray();
+            var children2 = children[2].GetChildren();
             Assert.IsTrue(children2[0].IsLeaf);
             Assert.IsTrue(children2[1].IsLeaf);
             Assert.IsTrue(children2[2].IsLeaf);
             Assert.IsTrue(children2[3].IsLeaf);
 
-            var children3 = children[3].Children.ToArray();
+            var children3 = children[3].GetChildren();
             Assert.IsTrue(children3[0].IsLeaf);
             Assert.IsTrue(children3[1].IsLeaf);
             Assert.IsTrue(children3[2].IsLeaf);
@@ -169,31 +167,31 @@ namespace EngineTests.Collections.Generic
             QuadTree<int> q = new(new(), [], options);
             Assert.AreEqual(-1, q.Root.Id);
 
-            var children = q.Root.Children.ToArray();
+            var children = q.Root.GetChildren();
             Assert.AreEqual(-1, children[0].Id);
             Assert.AreEqual(-1, children[1].Id);
             Assert.AreEqual(-1, children[2].Id);
             Assert.AreEqual(-1, children[3].Id);
 
-            var children0 = children[0].Children.ToArray();
+            var children0 = children[0].GetChildren();
             Assert.AreEqual(0, children0[0].Id);
             Assert.AreEqual(1, children0[1].Id);
             Assert.AreEqual(2, children0[2].Id);
             Assert.AreEqual(3, children0[3].Id);
 
-            var children1 = children[1].Children.ToArray();
+            var children1 = children[1].GetChildren();
             Assert.AreEqual(4, children1[0].Id);
             Assert.AreEqual(5, children1[1].Id);
             Assert.AreEqual(6, children1[2].Id);
             Assert.AreEqual(7, children1[3].Id);
 
-            var children2 = children[2].Children.ToArray();
+            var children2 = children[2].GetChildren();
             Assert.AreEqual(8, children2[0].Id);
             Assert.AreEqual(9, children2[1].Id);
             Assert.AreEqual(10, children2[2].Id);
             Assert.AreEqual(11, children2[3].Id);
 
-            var children3 = children[3].Children.ToArray();
+            var children3 = children[3].GetChildren();
             Assert.AreEqual(12, children3[0].Id);
             Assert.AreEqual(13, children3[1].Id);
             Assert.AreEqual(14, children3[2].Id);
@@ -207,13 +205,13 @@ namespace EngineTests.Collections.Generic
             QuadTree<int> q = new(new(), [], options);
             Assert.AreEqual(0, q.Root.Level);
 
-            var children = q.Root.Children.ToArray();
+            var children = q.Root.GetChildren();
             Assert.AreEqual(1, children[0].Level);
             Assert.AreEqual(1, children[1].Level);
             Assert.AreEqual(1, children[2].Level);
             Assert.AreEqual(1, children[3].Level);
 
-            var children2 = children[0].Children.ToArray();
+            var children2 = children[0].GetChildren();
             Assert.AreEqual(2, children2[0].Level);
             Assert.AreEqual(2, children2[1].Level);
             Assert.AreEqual(2, children2[2].Level);
@@ -230,7 +228,7 @@ namespace EngineTests.Collections.Generic
             Assert.AreEqual(q.Root.BoundingBox, q.BoundingBox);
             Assert.AreEqual(Vector3.Zero, q.Root.Center);
 
-            var children = q.Root.Children.ToArray();
+            var children = q.Root.GetChildren();
 
             Assert.AreEqual(ContainmentType.Contains, tenBox.Contains(children[0].BoundingBox));
             Assert.AreEqual(ContainmentType.Contains, tenBox.Contains(children[1].BoundingBox));
@@ -318,10 +316,10 @@ namespace EngineTests.Collections.Generic
 
             QuadTreeNode<int>[] lNodes =
             [
-                .. q.Root.Children.ToArray()[0].Children,
-                .. q.Root.Children.ToArray()[1].Children,
-                .. q.Root.Children.ToArray()[2].Children,
-                .. q.Root.Children.ToArray()[3].Children
+                .. q.Root.GetChildren()[0].GetChildren(),
+                .. q.Root.GetChildren()[1].GetChildren(),
+                .. q.Root.GetChildren()[2].GetChildren(),
+                .. q.Root.GetChildren()[3].GetChildren()
             ];
 
             Assert.AreSequenceEqual(lNodes, nodes, SequenceOrder.InAnyOrder);
@@ -417,15 +415,15 @@ namespace EngineTests.Collections.Generic
             var nodes = q.GetLeafNodes().ToArray();
             Assert.HasCount(4, nodes);
 
-            Assert.HasCount(2, nodes[0].Items);
-            Assert.HasCount(2, nodes[1].Items);
-            Assert.HasCount(2, nodes[2].Items);
-            Assert.HasCount(2, nodes[3].Items);
+            Assert.HasCount(2, nodes[0].GetItems());
+            Assert.HasCount(2, nodes[1].GetItems());
+            Assert.HasCount(2, nodes[2].GetItems());
+            Assert.HasCount(2, nodes[3].GetItems());
 
-            Assert.AreSequenceEqual(expectedArray0, [.. nodes[0].Items], SequenceOrder.InAnyOrder);
-            Assert.AreSequenceEqual(expectedArray1, [.. nodes[1].Items], SequenceOrder.InAnyOrder);
-            Assert.AreSequenceEqual(expectedArray2, [.. nodes[2].Items], SequenceOrder.InAnyOrder);
-            Assert.AreSequenceEqual(expectedArray3, [.. nodes[3].Items], SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual(expectedArray0, [.. nodes[0].GetItems()], SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual(expectedArray1, [.. nodes[1].GetItems()], SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual(expectedArray2, [.. nodes[2].GetItems()], SequenceOrder.InAnyOrder);
+            Assert.AreSequenceEqual(expectedArray3, [.. nodes[3].GetItems()], SequenceOrder.InAnyOrder);
         }
     }
 }

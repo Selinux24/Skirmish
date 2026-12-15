@@ -15,12 +15,9 @@ namespace Engine.Content
         /// <summary>
         /// Animation list
         /// </summary>
-        public IEnumerable<IDictionary<string, IEnumerable<AnimationContent>>> Animations
+        public IEnumerable<IDictionary<string, IEnumerable<AnimationContent>>> GetAnimations()
         {
-            get
-            {
-                return [.. animationList];
-            }
+            return [..animationList];
         }
 
         /// <summary>

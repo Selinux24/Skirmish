@@ -1,4 +1,4 @@
-using Engine.Mathematics;
+﻿using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
 
@@ -57,36 +57,12 @@ namespace Engine
         /// </summary>
         private readonly Dictionary<int, float> curveTimes = [];
 
-        /// <summary>
-        /// Control points
-        /// </summary>
-        public Vector3[] Points
-        {
-            get
-            {
-                if (PositionCount <= 0)
-                {
-                    return [];
-                }
-
-                List<Vector3> points = [controlPoints[0]];
-
-                for (int i = 0; i < PositionCount; i++)
-                {
-                    int index = (i * 3) + 3;
-
-                    points.Add(controlPoints[index]);
-                }
-
-                return [.. points];
-            }
-        }
         /// <inheritdoc/>
         public Vector3 First
         {
             get
             {
-                return Points[0];
+                return GetPoints()[0];
             }
         }
         /// <inheritdoc/>
@@ -94,7 +70,7 @@ namespace Engine
         {
             get
             {
-                return Points[^1];
+                return GetPoints()[^1];
             }
         }
         /// <inheritdoc/>
@@ -289,6 +265,28 @@ namespace Engine
             }
         }
 
+        /// <summary>
+        /// Control points
+        /// </summary>
+        public Vector3[] GetPoints()
+        {
+            if (PositionCount <= 0)
+            {
+                return [];
+            }
+
+            Vector3[] points = new Vector3[PositionCount + 1];
+            points[0] = controlPoints[0];
+
+            for (int i = 0; i < PositionCount; i++)
+            {
+                int index = (i * 3) + 3;
+
+                points[i + 1] = controlPoints[index];
+            }
+
+            return points;
+        }
         /// <summary>
         /// Adds new control point to curve
         /// </summary>

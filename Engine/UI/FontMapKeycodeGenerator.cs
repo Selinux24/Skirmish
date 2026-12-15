@@ -12,35 +12,7 @@ namespace Engine.UI
         /// Key codes
         /// </summary>
         public const uint KeyCodes = 512;
-        /// <summary>
-        /// Gets the default key list
-        /// </summary>
-        public static char[] DefaultKeys
-        {
-            get
-            {
-                var cList = new List<char>((int)KeyCodes);
 
-                for (uint i = 1; i < KeyCodes; i++)
-                {
-                    char c = (char)i;
-
-                    if (char.IsWhiteSpace(c))
-                    {
-                        continue;
-                    }
-
-                    if (char.IsControl(c))
-                    {
-                        continue;
-                    }
-
-                    cList.Add(c);
-                }
-
-                return [.. cList];
-            }
-        }
 
         /// <summary>
         /// Creates a keycode generator
@@ -50,7 +22,7 @@ namespace Engine.UI
         {
             return new FontMapKeycodeGenerator
             {
-                Keys = DefaultKeys,
+                Keys = GetDefaultKeys(),
             };
         }
         /// <summary>
@@ -60,7 +32,7 @@ namespace Engine.UI
         /// <returns>Returns a new FontMapKeycodeGenerator</returns>
         public static FontMapKeycodeGenerator DefaultWithCustom(IEnumerable<char> customKeys)
         {
-            var keys = DefaultKeys.ToList();
+            var keys = GetDefaultKeys().ToList();
 
             if (customKeys?.Any() == true)
             {
@@ -83,6 +55,33 @@ namespace Engine.UI
             {
                 Keys = customKeys ?? [],
             };
+        }
+
+        /// <summary>
+        /// Gets the default key list
+        /// </summary>
+        public static char[] GetDefaultKeys()
+        {
+            var cList = new List<char>((int)KeyCodes);
+
+            for (uint i = 1; i < KeyCodes; i++)
+            {
+                char c = (char)i;
+
+                if (char.IsWhiteSpace(c))
+                {
+                    continue;
+                }
+
+                if (char.IsControl(c))
+                {
+                    continue;
+                }
+
+                cList.Add(c);
+            }
+
+            return [.. cList];
         }
 
         /// <summary>

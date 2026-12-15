@@ -148,7 +148,7 @@ namespace Engine.BuiltIn.Components.Ground
             var nodes = res.drawingQuadTree.GetLeafNodes();
             foreach (var node in nodes)
             {
-                var data = await VertexTerrain.Convert(node.Items);
+                var data = await VertexTerrain.Convert(node.GetItems());
 
                 res.dictVB.Add(node.Id, game.BufferManager.AddVertexData(mapName, false, data));
             }

@@ -74,8 +74,8 @@ namespace Engine.Content.FmtColladaTests
 
             var data = loader.Load("Resources/Collada", new AnimationLibContentDataFile { AnimationFileName = "anim.dae" });
 
-            Assert.HasCount(1, data.Animations);
-            var dict = data.Animations.First();
+            Assert.HasCount(1, data.GetAnimations());
+            var dict = data.GetAnimations().First();
             Assert.IsTrue(dict.ContainsKey("walk"));
             var content = dict["walk"].First();
             Assert.AreEqual("joint1", content.JointName);

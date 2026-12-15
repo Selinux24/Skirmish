@@ -486,7 +486,8 @@ F7 to F10: Toggle object visibility.";
 
             if (Game.Input.KeyJustReleased(Keys.G))
             {
-                Lights.DirectionalLights[0].CastShadow = !Lights.DirectionalLights[0].CastShadow;
+                var dirLight = Lights.GetDirectionalLights()[0];
+                dirLight.CastShadow = !dirLight.CastShadow;
             }
 
             if (Game.Input.KeyJustReleased(Keys.L))
@@ -633,16 +634,17 @@ F7 to F10: Toggle object visibility.";
                 lineDrawer.Clear(Color.White);
             }
 
-            if (animateLights && Lights.PointLights.Length > 0)
+            if (animateLights && Lights.PointLightCount > 0)
             {
                 UpdatePointLightsAnimation(gameTime);
             }
         }
         private void UpdatePointLightsAnimation(IGameTime gameTime)
         {
-            for (int i = 1; i < Lights.PointLights.Length; i++)
+            var pointlights = Lights.GetPointLights();
+            for (int i = 1; i < pointlights.Length; i++)
             {
-                var l = Lights.PointLights[i];
+                var l = pointlights[i];
 
                 if ((int?)l.State == 1) l.Radius += 0.5f * gameTime.ElapsedSeconds * 50f;
                 if ((int?)l.State == -1) l.Radius -= 2f * gameTime.ElapsedSeconds * 50f;
@@ -814,9 +816,9 @@ F7 to F10: Toggle object visibility.";
             title.Text = string.Format(
                 titleMask,
                 GetRenderMode(),
-                Lights.DirectionalLights.Length,
-                Lights.PointLights.Length,
-                Lights.SpotLights.Length,
+                Lights.DirectionalLightCount,
+                Lights.PointLightCount,
+                Lights.SpotLightCount,
                 Lights.GetDirectionalShadowCastingLights(GameEnvironment).Length);
         }
 
@@ -892,7 +894,7 @@ F7 to F10: Toggle object visibility.";
                     var color = new Vector3(Helper.RandomGenerator.NextSingle(0, 1), Helper.RandomGenerator.NextSingle(0, 1), Helper.RandomGenerator.NextSingle(0, 1));
 
                     var pointLight = new SceneLightPoint(
-                        $"Point {Lights.PointLights.Length}",
+                        $"Point {Lights.PointLightCount}",
                         castShadows,
                         color,
                         color,

@@ -243,26 +243,6 @@ namespace Engine.BuiltIn.UI
                 updateLayout = true;
             }
         }
-        /// <summary>
-        /// Gets the tab button list
-        /// </summary>
-        public UIButton[] TabButtons
-        {
-            get
-            {
-                return [.. tabButtons];
-            }
-        }
-        /// <summary>
-        /// Gets the tab panel list
-        /// </summary>
-        public UIPanel[] TabPanels
-        {
-            get
-            {
-                return [.. tabPanels];
-            }
-        }
         /// <inheritdoc/>
         public override bool Visible
         {
@@ -441,6 +421,21 @@ namespace Engine.BuiltIn.UI
             base.UpdateInternalState();
 
             updateLayout = true;
+        }
+
+        /// <summary>
+        /// Gets the tab button list
+        /// </summary>
+        public UIButton[] GetTabButtons()
+        {
+            return [.. tabButtons];
+        }
+        /// <summary>
+        /// Gets the tab panel list
+        /// </summary>
+        public UIPanel[] GetTabPanels()
+        {
+            return [.. tabPanels];
         }
 
         /// <summary>

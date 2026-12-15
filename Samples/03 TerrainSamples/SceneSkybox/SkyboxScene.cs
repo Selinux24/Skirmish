@@ -615,9 +615,10 @@ namespace TerrainSamples.SceneSkybox
         }
         private void UpdateInputEnabledLights()
         {
-            Lights.DirectionalLights[0].Enabled = directionalLightCount > 0;
-            Lights.DirectionalLights[1].Enabled = directionalLightCount > 1;
-            Lights.DirectionalLights[2].Enabled = directionalLightCount > 2;
+            var dirLights = Lights.GetDirectionalLights();
+            dirLights[0].Enabled = directionalLightCount > 0;
+            dirLights[1].Enabled = directionalLightCount > 1;
+            dirLights[2].Enabled = directionalLightCount > 2;
         }
         private void UpdateInputDebug()
         {
@@ -701,7 +702,7 @@ namespace TerrainSamples.SceneSkybox
             var volumeFountain = fountain.GetBoundingBox();
             volumesDrawer.SetPrimitives(fountainVolumeColor, Line3D.CreateBox(volumeFountain));
 
-            var lights = Lights.PointLights.Select(l => new { Color = l.DiffuseColor, Sphere = l.BoundingSphere });
+            var lights = Lights.GetPointLights().Select(l => new { Color = l.DiffuseColor, Sphere = l.BoundingSphere });
             foreach (var light in lights)
             {
                 volumesDrawer.SetPrimitives(new(light.Color, alpha), Line3D.CreateSphere(light.Sphere, bsphSlices, bsphStacks));
@@ -709,7 +710,7 @@ namespace TerrainSamples.SceneSkybox
         }
         private void DEBUGUpdateMovingVolumesDrawer()
         {
-            var light = Lights.PointLights[0];
+            var light = Lights.GetPointLights()[0];
 
             volumesDrawer.SetPrimitives(new(light.DiffuseColor, alpha), Line3D.CreateSphere(light.BoundingSphere, bsphSlices, bsphStacks));
         }
@@ -764,14 +765,15 @@ namespace TerrainSamples.SceneSkybox
         }
         private void StartScene()
         {
-            Lights.DirectionalLights[0].Enabled = true;
-            Lights.DirectionalLights[0].CastShadow = true;
+            var dirLights = Lights.GetDirectionalLights();
+            dirLights[0].Enabled = true;
+            dirLights[0].CastShadow = true;
 
-            Lights.DirectionalLights[1].Enabled = true;
+            dirLights[1].Enabled = true;
 
-            Lights.DirectionalLights[2].Enabled = false;
+            dirLights[2].Enabled = false;
 
-            directionalLightCount = Lights.DirectionalLights.Length;
+            directionalLightCount = dirLights.Length;
 
             movingFireLight = new SceneLightPoint(
                 "Moving fire light",

@@ -1857,14 +1857,14 @@ namespace TerrainSamples.SceneHeightmap
         {
             lightsDrawer.Clear();
 
-            foreach (var spot in Lights.SpotLights)
+            foreach (var spot in Lights.GetSpotLights())
             {
                 var lines = spot.GetVolume(12);
 
                 lightsDrawer.AddPrimitives(new Color4(spot.DiffuseColor, 0.15f), lines);
             }
 
-            foreach (var point in Lights.PointLights)
+            foreach (var point in Lights.GetPointLights())
             {
                 var lines = point.GetVolume(6, 12);
 
@@ -1879,8 +1879,8 @@ namespace TerrainSamples.SceneHeightmap
 
             BoundingSphere[] sphList =
             [
-                .. Lights.SpotLights.Select(s => s.BoundingSphere).ToArray(),
-                .. Lights.PointLights.Select(s => s.BoundingSphere).ToArray(),
+                .. Lights.GetSpotLights().Select(s => s.BoundingSphere).ToArray(),
+                .. Lights.GetPointLights().Select(s => s.BoundingSphere).ToArray(),
             ];
 
             foreach (var sph in sphList)

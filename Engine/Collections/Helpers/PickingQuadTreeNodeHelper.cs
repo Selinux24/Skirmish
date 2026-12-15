@@ -30,7 +30,7 @@ namespace Engine.Collections.Helpers
 
             if (node.IsLeaf)
             {
-                return RayPickingHelper.PickNearestFromList(node.Items, in ray, out result);
+                return RayPickingHelper.PickNearestFromList(node.GetItems(), in ray, out result);
             }
             else
             {
@@ -86,7 +86,7 @@ namespace Engine.Collections.Helpers
         {
             SortedDictionary<float, PickingQuadTreeNode<T>> boxHitsByDistance = [];
 
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 var obb = child.BoundingBox;
                 if (Collision.RayIntersectsBox(in ray, in obb, out float d))
@@ -123,7 +123,7 @@ namespace Engine.Collections.Helpers
 
             if (node.IsLeaf)
             {
-                return RayPickingHelper.PickFirstFromList(node.Items, in ray, out result);
+                return RayPickingHelper.PickFirstFromList(node.GetItems(), in ray, out result);
             }
             else
             {
@@ -139,7 +139,7 @@ namespace Engine.Collections.Helpers
         /// <returns>Returns true if picked position found</returns>
         private static bool PickFirstNode(PickingQuadTreeNode<T> node, in PickingRay ray, out PickingResult<T> result)
         {
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 var bbox = child.BoundingBox;
                 var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);
@@ -182,7 +182,7 @@ namespace Engine.Collections.Helpers
 
             if (node.IsLeaf)
             {
-                return RayPickingHelper.PickAllFromlist(node.Items, in ray, out results);
+                return RayPickingHelper.PickAllFromlist(node.GetItems(), in ray, out results);
             }
             else
             {
@@ -202,7 +202,7 @@ namespace Engine.Collections.Helpers
 
             List<PickingResult<T>> hits = [];
 
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 var bbox = child.BoundingBox;
                 var inBox = Collision.RayIntersectsBox(in ray, in bbox, out _);

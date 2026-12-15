@@ -68,7 +68,7 @@ namespace Engine.PathFinding.AStarTests
             using var rebuilt = GridFile.FromGraphFile(file, new GridInput(TestGeometry.Ground));
 
             Assert.IsTrue(rebuilt.Initialized);
-            Assert.HasCount(1, rebuilt.Nodes);
+            Assert.HasCount(1, rebuilt.GetNodes());
         }
 
         [TestMethod]

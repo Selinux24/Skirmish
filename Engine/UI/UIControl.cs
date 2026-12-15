@@ -139,14 +139,6 @@ namespace Engine.UI
         public bool HasParent { get { return Parent != null; } }
         /// <inheritdoc/>
         public bool IsRoot { get { return Root == null; } }
-        /// <inheritdoc/>
-        public IUIControl[] Children
-        {
-            get
-            {
-                return [.. children];
-            }
-        }
 
         /// <inheritdoc/>
         public override bool Active
@@ -747,6 +739,12 @@ namespace Engine.UI
         }
 
         /// <inheritdoc/>
+        public IUIControl[] GetChildren()
+        {
+            return [.. children];
+        }
+
+        /// <inheritdoc/>
         public virtual Matrix4x4 GetTransform()
         {
             return fitWithParent && HasParent ? Parent.GetTransform() : Manipulator.LocalTransform;
@@ -1249,12 +1247,12 @@ namespace Engine.UI
                 PressedState = MouseButtons.None;
             }
 
-            if (Children.Length == 0)
+            if (children.Count == 0)
             {
                 return;
             }
 
-            foreach (var child in Children)
+            foreach (var child in children)
             {
                 child.InitControlState();
             }
@@ -1280,7 +1278,7 @@ namespace Engine.UI
                 }
 
                 //Get the new evaluable top most control in the children list
-                topControl = Array.FindLast(topControl.Children, c => c.IsEvaluable() && c.IsMouseOver);
+                topControl = Array.FindLast(topControl.GetChildren(), c => c.IsEvaluable() && c.IsMouseOver);
             }
         }
         /// <inheritdoc/>

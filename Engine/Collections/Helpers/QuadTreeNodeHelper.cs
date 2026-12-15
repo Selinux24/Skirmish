@@ -171,7 +171,7 @@ namespace Engine.Collections.Helpers
                 return [node.BoundingBox];
             }
 
-            return [.. node.Children.SelectMany(c => GetBoundingBoxes(c, maxDepth))];
+            return [.. node.GetChildren().SelectMany(c => GetBoundingBoxes(c, maxDepth))];
         }
         /// <summary>
         /// Gets all leaf nodes
@@ -190,7 +190,7 @@ namespace Engine.Collections.Helpers
                 return [node];
             }
 
-            return [.. node.Children.SelectMany(GetLeafNodes)];
+            return [.. node.GetChildren().SelectMany(GetLeafNodes)];
         }
         /// <summary>
         /// Gets maximum level value
@@ -210,7 +210,7 @@ namespace Engine.Collections.Helpers
 
             int level = 0;
 
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 int cLevel = GetMaxLevel(child);
 
@@ -245,7 +245,7 @@ namespace Engine.Collections.Helpers
                 return node;
             }
 
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 var nIn = GetNodeAtPosition(child, position);
                 if (nIn != null)
@@ -276,7 +276,7 @@ namespace Engine.Collections.Helpers
 
             T n = null;
             float dist = float.MaxValue;
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 float d = Vector3.DistanceSquared(position, child.Center);
                 if (d < dist)
@@ -309,7 +309,7 @@ namespace Engine.Collections.Helpers
             }
 
             List<T> res = [];
-            foreach (var child in node.Children)
+            foreach (var child in node.GetChildren())
             {
                 var nodesIn = GetNodesInVolume(child, volume);
                 foreach (var nIn in nodesIn)
