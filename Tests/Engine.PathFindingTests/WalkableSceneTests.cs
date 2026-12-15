@@ -354,6 +354,10 @@ namespace Engine.PathFindingTests
             scene.UpdateGraph(new Vector3(1f, 0f, 0f));
             scene.UpdateGraph(null);
             scene.UpdateGraph([]);
+
+            // Without a description, graph updates are a no-op.
+            Assert.AreEqual(0, input.RefreshCalls);
+            Assert.AreEqual(0, graph.UpdateAtCalls);
         }
 
         [TestMethod()]

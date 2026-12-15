@@ -33,11 +33,15 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod()]
-        public void GroupManagerWithoutGroups()
+        public void GroupManagerWithoutGroups_UpdateIsNoOp()
         {
             var manager = new GroupManager<FakeAgentSettings>();
+            var time = new Mock<IGameTime>();
 
-            manager.Update(new Mock<IGameTime>().Object);
+            manager.Update(time.Object);
+
+            // An empty manager must not touch the game time: a true no-op.
+            Assert.IsEmpty(time.Invocations);
         }
 
         [TestMethod()]
