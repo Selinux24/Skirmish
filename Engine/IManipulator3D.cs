@@ -14,6 +14,12 @@ namespace Engine
         event EventHandler Updated;
 
         /// <summary>
+        /// Parent manipulator. When set, the manipulator's transforms and aim
+        /// (RotateTo, LookAt, GlobalTransform) resolve relative to the parent frame.
+        /// </summary>
+        IManipulator3D Parent { get; set; }
+
+        /// <summary>
         /// Update internal state
         /// </summary>
         /// <param name="gameTime">Game time</param>

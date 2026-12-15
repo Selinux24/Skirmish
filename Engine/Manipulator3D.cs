@@ -5,7 +5,10 @@ using System;
 namespace Engine
 {
     /// <summary>
-    /// 3D manipulator
+    /// 3D manipulator that composes position, rotation and scaling into a local
+    /// transform, optionally chained to a parent whose GlobalTransform composes
+    /// this one. Direction vectors (Forward, Up, ...) derive from the local
+    /// rotation; Forward is the negated matrix forward axis.
     /// </summary>
     public class Manipulator3D : IManipulator3D
     {
@@ -13,11 +16,11 @@ namespace Engine
         public event EventHandler Updated;
 
         /// <summary>
-        /// Transform update needed flag
+        /// Flag marking that localTransform must be recomputed on next access or update
         /// </summary>
         protected bool transformUpdateNeeded = true;
         /// <summary>
-        /// Final transform for the controller
+        /// Local transform composed as scaling * rotation * translation
         /// </summary>
         protected Matrix4x4 localTransform = Matrix4x4.Identity;
         /// <summary>
@@ -137,7 +140,7 @@ namespace Engine
             UpdateLocalTransform();
         }
         /// <summary>
-        /// Update internal state
+        /// Recompute the local transform and direction vectors; fires Updated when the transform actually changes
         /// </summary>
         private void UpdateLocalTransform()
         {
@@ -450,7 +453,7 @@ namespace Engine
         {
             if (Parent != null)
             {
-                //Set parameters to local space
+                // Convert the world-space target into the parent's local space
                 var parentTransform = Matrix4x4.Invert(Parent.GlobalTransform);
 
                 target = Vector3.TransformCoordinate(target, parentTransform);
@@ -476,7 +479,7 @@ namespace Engine
         {
             if (Parent != null)
             {
-                //Set parameters to local space
+                // Convert the world-space target into the parent's local space
                 var parentTransform = Matrix4x4.Invert(Parent.GlobalTransform);
 
                 target = Vector3.TransformCoordinate(target, parentTransform);
@@ -544,10 +547,19 @@ namespace Engine
             rotation = manipulator3DState.Rotation;
             scaling = manipulator3DState.Scaling;
             position = manipulator3DState.Position;
+            // Restore parent state only when a parent exists; otherwise the state cannot be applied.
             if (manipulator3DState.Parent != null)
             {
+                if (Parent == null)
+                {
+                    throw new InvalidOperationException("Cannot restore parent state: the manipulator has no parent.");
+                }
+
                 Parent.SetState(manipulator3DState.Parent);
             }
+
+            transformUpdateNeeded = true;
+            UpdateLocalTransform();
         }
     }
 }

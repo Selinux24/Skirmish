@@ -1,5 +1,4 @@
-﻿using Engine;
-using Engine.Common;
+﻿using Engine.Common;
 using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
@@ -43,8 +42,7 @@ namespace Engine.BuiltIn.Components.Models
         /// </summary>
         /// <param name="names">Part names</param>
         /// <param name="dependences">Part dependences</param>
-        /// <param name="rootManipulator">Model root manipulator; parent of the root part manipulator</param>
-        public IEnumerable<IModelPart> AddModelParts(string[] names, int[] dependences, IManipulator3D rootManipulator, EventHandler manipulatorChangedEvent)
+        public IEnumerable<IModelPart> AddModelParts(string[] names, int[] dependences, EventHandler manipulatorChangedEvent)
         {
             int parents = dependences.Count(i => i == -1);
             if (parents != 1)
@@ -77,11 +75,6 @@ namespace Engine.BuiltIn.Components.Models
 
                     var parentPart = modelParts.Find(p => p.Name == names[parentIndex]);
                     thisPart.SetParent(parentPart);
-                    ((Manipulator3D)thisPart.Manipulator).Parent = parentPart.Manipulator;
-                }
-                else
-                {
-                    ((Manipulator3D)thisPart.Manipulator).Parent = rootManipulator;
                 }
             }
 
