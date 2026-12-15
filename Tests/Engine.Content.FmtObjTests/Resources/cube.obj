@@ -1,0 +1,32 @@
+# Test cube model
+# Comment lines are ignored
+
+mtllib cube.mtl
+
+v 0 0 0
+v 1 0 0
+v 1 1 0
+v 0 1 0
+v 0 0 1
+v 1 0 1
+v 1 1 1
+v 0 1 1
+
+vt 0 0
+vt 1 0
+vt 1 1
+vt 0 1
+
+vn 0 0 1
+vn 0 1 0
+vn 1 0 0
+
+usemtl mat_tex
+f 1/1/1 2/2/1 3/3/1
+f 1/1/1 3/3/1 4/4/1
+
+usemtl mat_plain
+f 5/1/2 6/2/2 7/3/2
+
+usemtl mat_missing
+f 6/1/1 7/2/1 8/3/1
