@@ -275,18 +275,17 @@ namespace Engine.BuiltIn.Drawers
                 return new(graphics, name);
             }
 
-            if (constantBuffers.TryGetValue(name, out var cb))
+            lock (constantBuffers)
             {
-                return cb as EngineConstantBuffer<T>;
-            }
+                if (constantBuffers.TryGetValue(name, out var cb))
+                {
+                    return cb as EngineConstantBuffer<T>;
+                }
 
-            cb = new EngineConstantBuffer<T>(graphics, name);
-            if (constantBuffers.TryAdd(name, cb))
-            {
-                return cb as EngineConstantBuffer<T>;
+                var newCb = new EngineConstantBuffer<T>(graphics, name);
+                constantBuffers[name] = newCb;
+                return newCb;
             }
-
-            throw new EngineException($"Error adding constant buffer to collection in {nameof(GetConstantBuffer)}");
         }
 
         /// <summary>
@@ -446,15 +445,18 @@ namespace Engine.BuiltIn.Drawers
                 return (T)Activator.CreateInstance(typeof(T), game);
             }
 
-            T dr = drawers.OfType<T>().FirstOrDefault();
-            if (!Equals(dr, default(T)))
+            lock (drawers)
             {
+                T dr = drawers.OfType<T>().FirstOrDefault();
+                if (!Equals(dr, default(T)))
+                {
+                    return dr;
+                }
+
+                dr = (T)Activator.CreateInstance(typeof(T), game);
+                drawers.Add(dr);
                 return dr;
             }
-
-            dr = (T)Activator.CreateInstance(typeof(T), game);
-            drawers.Add(dr);
-            return dr;
         }
 
         /// <summary>
