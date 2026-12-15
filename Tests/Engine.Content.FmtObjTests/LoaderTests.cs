@@ -3,6 +3,7 @@ using Engine.Content.Persistence;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -10,6 +11,7 @@ using System.Threading.Tasks;
 
 namespace Engine.Content.FmtObjTests
 {
+    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class LoaderTests
     {
