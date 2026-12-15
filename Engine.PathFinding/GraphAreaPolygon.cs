@@ -1,11 +1,10 @@
-﻿using System;
+﻿using Engine.Mathematics;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Engine.PathFinding
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Graph area
     /// </summary>
@@ -71,6 +70,11 @@ namespace Engine.PathFinding
         /// <inheritdoc/>
         public override BoundingBox GetBounds()
         {
+            if (Vertices == null || Vertices.Length == 0)
+            {
+                return default;
+            }
+
             return GetPolygonBounds(Vertices, MinHeight, MaxHeight);
         }
 

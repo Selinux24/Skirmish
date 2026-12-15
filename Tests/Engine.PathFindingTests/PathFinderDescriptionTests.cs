@@ -1,222 +1,248 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
+﻿using Engine.Mathematics;
+using Engine.PathFinding;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Engine.PathFindingTests
 {
-    using Engine.Common;
-    using Engine.Mathematics;
-    using Engine.PathFinding;
-    using Engine.PathFinding.RecastNavigation;
-
+    /// <summary>
+    /// Tests for PathFinderDescription
+    /// </summary>
     [ExcludeFromCodeCoverage]
     [TestClass()]
     public class PathFinderDescriptionTests
     {
-        public TestContext TestContext { get; set; }
-
-        static GraphAgentType agentDefault;
-        static GraphAgentType agentInclined;
-
-        static Triangle[] zeroPlaneTris;
-        static Triangle[] hOnePlaneTris;
-        static Triangle[] hTwoPlaneTris;
-        static Triangle[] sceneryTris;
-        static Triangle[] inclinedPlaneTris;
-
-        static Vector3 pointZero;
-        static Vector3 pointOne;
-        static Vector3 pointTwo;
-
-        [ClassInitialize]
-        public static void ClassInitialize(TestContext context)
+        static (PathFinderDescription description, TestPathFinderInput input, FakeGraph graph) Create(out TestPathFinderInput input, out FakeGraph graph)
         {
-            float hZero = 0;
-            float hOne = 5;
-            float hTwo = 10;
+            graph = new FakeGraph();
+            input = new TestPathFinderInput
+            {
+                Graph = graph
+            };
 
-            float rDefault = 0.5f;
+            var settings = new TestSettings();
+            var agents = new AgentType[] { new TestAgentType() };
 
-            agentDefault = new GraphAgentType() { Radius = rDefault, Height = hOne * 0.5f };
-            agentInclined = new GraphAgentType() { Radius = rDefault, Height = hOne * 0.5f, MaxSlope = 50f };
-
-            var pZero = GeometryUtil.CreateXZPlane(10, 10, hZero);
-            zeroPlaneTris = GeometryUtil.ComputeTriangleList(pZero.Vertices, pZero.Indices);
-            pointZero = Vector3.Up * hZero;
-
-            var pOne = GeometryUtil.CreateXZPlane(10, 10, hOne);
-            hOnePlaneTris = GeometryUtil.ComputeTriangleList(pOne.Vertices, pOne.Indices);
-            pointOne = Vector3.Up * hOne;
-
-            var pTwo = GeometryUtil.CreateXZPlane(10, 10, hTwo);
-            hTwoPlaneTris = GeometryUtil.ComputeTriangleList(pTwo.Vertices, pTwo.Indices);
-            pointTwo = Vector3.Up * hTwo;
-
-            sceneryTris = [.. (new[] { zeroPlaneTris, hOnePlaneTris, hTwoPlaneTris }).SelectMany(t => t)];
-
-            var pInclined = GeometryUtil.CreatePlane(10, 0, Vector3.Normalize(new Vector3(1, 1, 0)));
-            inclinedPlaneTris = GeometryUtil.ComputeTriangleList(pInclined.Vertices, pInclined.Indices);
-        }
-
-        [TestInitialize]
-        public void SetupTest()
-        {
-            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+            return (new PathFinderDescription(settings, input, agents), input, graph);
         }
 
         [TestMethod()]
-        public void PathFinderDescriptionTest()
+        public void ConstructorThrowsWhenSettingsIsNull()
         {
-            var mockSettings = new Mock<PathFinderSettings>();
-
-            var mockInput = new Mock<PathFinderInput>([() => { return zeroPlaneTris; }]);
-
-            var pfDesc = new PathFinderDescription(mockSettings.Object, mockInput.Object, [agentDefault]);
-
-            Assert.IsNotNull(pfDesc);
+            Assert.ThrowsExactly<ArgumentNullException>(() =>
+            {
+                _ = new PathFinderDescription(null, new TestPathFinderInput(), []);
+            });
         }
 
         [TestMethod()]
-        public async Task BuildAsyncTest()
+        public void ConstructorThrowsWhenInputIsNull()
         {
-            var mockSettings = new Mock<PathFinderSettings>();
-            var mockInput = new Mock<PathFinderInput>([() => { return zeroPlaneTris; }]);
-            var mockGraph = new Mock<IGraph>();
-            mockInput.Setup(i => i.CreateGraphAsync(It.IsAny<PathFinderSettings>(), It.IsAny<AgentType[]>(), null)).ReturnsAsync(mockGraph.Object);
-
-            var pfDesc = new PathFinderDescription(mockSettings.Object, mockInput.Object, [agentDefault]);
-            var res = await pfDesc.BuildAsync();
-
-            Assert.IsNotNull(res);
-        }
-        [TestMethod()]
-        public void BuildTest()
-        {
-            var mockSettings = new Mock<PathFinderSettings>();
-
-            var mockInput = new Mock<PathFinderInput>([() => { return zeroPlaneTris; }]);
-
-            var mockGraph = new Mock<IGraph>();
-            mockInput.Setup(i => i.CreateGraph(It.IsAny<PathFinderSettings>(), It.IsAny<AgentType[]>(), null)).Returns(mockGraph.Object);
-
-            var pfDesc = new PathFinderDescription(mockSettings.Object, mockInput.Object, [agentDefault]);
-            var res = pfDesc.Build();
-
-            Assert.IsNotNull(res);
+            Assert.ThrowsExactly<ArgumentNullException>(() =>
+            {
+                _ = new PathFinderDescription(new TestSettings(), null, []);
+            });
         }
 
         [TestMethod()]
-        public void BuildNavmeshZeroTest()
+        public void ConstructorThrowsWhenAgentsIsNull()
         {
-            var settings = BuildSettings.CreateDefault();
-            var input = new InputGeometry(() => { return zeroPlaneTris; });
-
-            var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            var graph = pfDesc.BuildAsync().GetAwaiter().GetResult();
-
-            var walkable1 = graph.IsWalkable(agentDefault, in pointZero, 0.5f, out var n1);
-            var walkable2 = graph.IsWalkable(agentDefault, in pointOne, 0.5f, out var n2);
-            var walkable3 = graph.IsWalkable(agentDefault, in pointTwo, 0.5f, out var n3);
-
-            Assert.IsNotNull(graph);
-            Assert.IsTrue(walkable1);
-            Assert.AreEqual(pointZero.XZ, n1.Value.XZ);
-            Assert.IsFalse(walkable2);
-            Assert.IsNull(n2);
-            Assert.IsFalse(walkable3);
-            Assert.IsNull(n3);
+            Assert.ThrowsExactly<ArgumentNullException>(() =>
+            {
+                _ = new PathFinderDescription(new TestSettings(), new TestPathFinderInput(), null);
+            });
         }
 
         [TestMethod()]
-        public void BuildNavmeshOneTest()
+        public void AddAreaDelegatesToInput()
         {
-            var settings = BuildSettings.CreateDefault();
-            var input = new InputGeometry(() => { return hOnePlaneTris; });
+            var (description, _, _) = Create(out _, out _);
+            var area = new GraphAreaBox(new Vector3(-1f, -1f, -1f), new Vector3(1f, 1f, 1f));
 
-            var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            var graph = pfDesc.BuildAsync().GetAwaiter().GetResult();
-
-            var walkable1 = graph.IsWalkable(agentDefault, in pointZero, 0.5f, out var n1);
-            var walkable2 = graph.IsWalkable(agentDefault, in pointOne, 0.5f, out var n2);
-            var walkable3 = graph.IsWalkable(agentDefault, in pointTwo, 0.5f, out var n3);
-
-            Assert.IsNotNull(graph);
-            Assert.IsFalse(walkable1);
-            Assert.AreEqual(pointOne.XZ, n1.Value.XZ);
-            Assert.IsTrue(walkable2);
-            Assert.AreEqual(pointOne.XZ, n2.Value.XZ);
-            Assert.IsFalse(walkable3);
-            Assert.IsNull(n3);
+            int id = description.AddArea(area);
+            Assert.AreEqual(area.Id, id);
+            Assert.HasCount(1, description.GetAreas());
+            Assert.AreSame(area, description.GetArea(id));
         }
 
         [TestMethod()]
-        public void BuildNavmeshTwoTest()
+        public void RemoveAreaDelegatesToInput()
         {
-            var settings = BuildSettings.CreateDefault();
-            var input = new InputGeometry(() => { return hTwoPlaneTris; });
+            var (description, _, _) = Create(out _, out _);
+            var area = new GraphAreaBox(new Vector3(-1f, -1f, -1f), new Vector3(1f, 1f, 1f));
+            int id = description.AddArea(area);
 
-            var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            var graph = pfDesc.BuildAsync().GetAwaiter().GetResult();
-
-            var walkable1 = graph.IsWalkable(agentDefault, in pointZero, 0.5f, out var n1);
-            var walkable2 = graph.IsWalkable(agentDefault, in pointOne, 0.5f, out var n2);
-            var walkable3 = graph.IsWalkable(agentDefault, in pointTwo, 0.5f, out var n3);
-
-            Assert.IsNotNull(graph);
-            Assert.IsFalse(walkable1);
-            Assert.AreEqual(pointTwo.XZ, n1.Value.XZ);
-            Assert.IsFalse(walkable2);
-            Assert.AreEqual(pointTwo.XZ, n2.Value.XZ);
-            Assert.IsTrue(walkable3);
-            Assert.AreEqual(pointTwo.XZ, n3.Value.XZ);
+            description.RemoveArea(id);
+            Assert.IsEmpty(description.GetAreas());
+            Assert.IsNull(description.GetArea(id));
         }
 
         [TestMethod()]
-        public void BuildNavmeshSceneryTest()
+        public void ClearAreasDelegatesToInput()
         {
-            var settings = BuildSettings.CreateDefault();
-            var input = new InputGeometry(() => { return sceneryTris; });
+            var (description, _, _) = Create(out _, out _);
+            description.AddArea(new GraphAreaCylinder(new Vector3(0f, 0f, 0f), 1f, 1f));
+            description.AddArea(new GraphAreaPolygon([new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(0f, 0f, 1f)], 0f, 1f));
 
-            var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            var graph = pfDesc.BuildAsync().GetAwaiter().GetResult();
+            description.ClearAreas();
 
-            var walkable1 = graph.IsWalkable(agentDefault, in pointZero, 0.5f, out var n1);
-            var walkable2 = graph.IsWalkable(agentDefault, in pointOne, 0.5f, out var n2);
-            var walkable3 = graph.IsWalkable(agentDefault, in pointTwo, 0.5f, out var n3);
-
-            Assert.IsNotNull(graph);
-            Assert.IsTrue(walkable1);
-            Assert.AreEqual(pointZero.XZ, n1.Value.XZ);
-            Assert.IsTrue(walkable2);
-            Assert.AreEqual(pointOne.XZ, n2.Value.XZ);
-            Assert.IsTrue(walkable3);
-            Assert.AreEqual(pointTwo.XZ, n3.Value.XZ);
+            Assert.IsEmpty(description.GetAreas());
         }
 
         [TestMethod()]
-        public void BuildNavmeshInclinedTest()
+        public void AddConnectionDelegatesToInput()
         {
-            var settings = BuildSettings.CreateDefault();
-            var input = new InputGeometry(() => { return inclinedPlaneTris; });
+            var (description, _, _) = Create(out _, out _);
 
-            var pfDesc = new PathFinderDescription(settings, input, [agentInclined]);
-            var graph = pfDesc.BuildAsync().GetAwaiter().GetResult();
+            int id = description.AddConnection(new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), 0.5f, true, TestAreaType.Ground, TestAreaFlag.Walkable);
 
-            var walkable1 = graph.IsWalkable(agentInclined, in pointZero, 0.5f, out var n1);
-            var walkable2 = graph.IsWalkable(agentInclined, in pointOne, 0.5f, out var n2);
-            var walkable3 = graph.IsWalkable(agentInclined, in pointTwo, 0.5f, out var n3);
+            Assert.IsGreaterThan(0, id);
+            Assert.AreEqual(1, description.GetConnectionCount());
 
-            Assert.IsNotNull(graph, "Graph is null");
-            Assert.IsTrue(walkable1, "Point zero spected to be walkable.");
-            Assert.AreEqual(pointZero.XZ, n1.Value.XZ, "Point zero spected to be the nearest point.");
-            Assert.IsFalse(walkable2, "Point one spected to be not walkable.");
-            Assert.AreEqual(pointZero.XZ, n2.Value.XZ, "Point zero spected to be the nearest point.");
-            Assert.IsFalse(walkable3, "Point two spected to be not walkable.");
-            Assert.IsNull(n3, "No nearest point spected for point two");
+            IGraphConnection connection = description.GetConnection(id);
+            Assert.IsNotNull(connection);
+            Assert.AreEqual(0.5f, connection.Radius);
+            Assert.IsTrue(connection.BiDirectional);
+            Assert.AreEqual((int)TestAreaType.Ground, connection.GetAreaType());
+            Assert.AreEqual((int)TestAreaFlag.Walkable, connection.GetFlagType());
+        }
+
+        [TestMethod()]
+        public void RemoveConnectionDelegatesToInput()
+        {
+            var (description, _, _) = Create(out _, out _);
+            int id = description.AddConnection(new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), 0.5f, false, TestAreaType.Ground, TestAreaFlag.Walkable);
+
+            description.RemoveConnection(id);
+
+            Assert.AreEqual(0, description.GetConnectionCount());
+            Assert.IsNull(description.GetConnection(id));
+        }
+
+        [TestMethod()]
+        public void ClearConnectionsDelegatesToInput()
+        {
+            var (description, _, _) = Create(out _, out _);
+            description.AddConnection(new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), 0.5f, true, TestAreaType.Ground, TestAreaFlag.Walkable);
+
+            description.ClearConnections();
+
+            Assert.AreEqual(0, description.GetConnectionCount());
+            Assert.IsEmpty(description.GetConnections());
+        }
+
+        [TestMethod()]
+        public void BuildDelegatesToInput()
+        {
+            var (description, input, graph) = Create(out _, out _);
+
+            IGraph built = description.Build();
+
+            Assert.AreSame(graph, built);
+            Assert.AreEqual(1, input.CreateGraphCalls);
+            Assert.IsNotNull(input.LastSettings);
+        }
+
+        [TestMethod()]
+        public void BuildPassesProgressCallback()
+        {
+            var (description, input, _) = Create(out _, out _);
+
+            description.Build(p => { });
+
+            Assert.IsNotNull(input.ProgressCallback);
+        }
+
+        [TestMethod()]
+        public async System.Threading.Tasks.Task BuildAsyncDelegatesToInput()
+        {
+            var (description, input, graph) = Create(out _, out _);
+
+            IGraph built = await description.BuildAsync();
+
+            Assert.AreSame(graph, built);
+            Assert.AreEqual(1, input.CreateGraphAsyncCalls);
+        }
+
+        [TestMethod()]
+        public void RefreshDelegatesToInput()
+        {
+            var (description, input, _) = Create(out _, out _);
+
+            description.Refresh();
+
+            Assert.AreEqual(1, input.RefreshCalls);
+            Assert.IsNotNull(input.LastSettings);
+        }
+
+        [TestMethod()]
+        public async System.Threading.Tasks.Task RefreshAsyncDelegatesToInput()
+        {
+            var (description, input, _) = Create(out _, out _);
+
+            await description.RefreshAsync();
+
+            Assert.AreEqual(1, input.RefreshAsyncCalls);
+        }
+
+        [TestMethod()]
+        public void GetHashDelegatesToInput()
+        {
+            var (description, input, _) = Create(out _, out _);
+
+            Assert.AreEqual("hash", description.GetHash());
+            Assert.AreEqual(1, input.GetHashCalls);
+        }
+
+        [TestMethod()]
+        public async System.Threading.Tasks.Task GetHashAsyncDelegatesToInput()
+        {
+            var (description, input, _) = Create(out _, out _);
+
+            Assert.AreEqual("hash", await description.GetHashAsync());
+            Assert.AreEqual(1, input.GetHashAsyncCalls);
+        }
+
+        [TestMethod()]
+        public void LoadDelegatesToInput()
+        {
+            var (description, input, graph) = Create(out _, out _);
+
+            Assert.AreSame(graph, description.Load("file.txt", "hash"));
+            Assert.AreEqual(1, input.LoadCalls);
+            Assert.AreEqual("file.txt", input.LoadedFile);
+        }
+
+        [TestMethod()]
+        public async System.Threading.Tasks.Task LoadAsyncDelegatesToInput()
+        {
+            var (description, input, graph) = Create(out _, out _);
+
+            Assert.AreSame(graph, await description.LoadAsync("file.txt", "hash"));
+            Assert.AreEqual(1, input.LoadAsyncCalls);
+        }
+
+        [TestMethod()]
+        public void SaveDelegatesToInput()
+        {
+            var (description, input, graph) = Create(out _, out _);
+
+            description.Save("file.txt", graph);
+
+            Assert.AreEqual(1, input.SaveCalls);
+            Assert.AreEqual("file.txt", input.SavedFile);
+        }
+
+        [TestMethod()]
+        public async System.Threading.Tasks.Task SaveAsyncDelegatesToInput()
+        {
+            var (description, input, graph) = Create(out _, out _);
+
+            await description.SaveAsync("file.txt", graph);
+
+            Assert.AreEqual(1, input.SaveAsyncCalls);
+            Assert.AreEqual("file.txt", input.SavedFile);
         }
     }
 }

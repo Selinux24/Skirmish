@@ -238,6 +238,8 @@ namespace Engine.PathFinding
         {
             if (navigationGraphUpdating) return;
 
+            navigationGraphUpdating = true;
+
             Task.Run(() =>
             {
                 UpdateNavigationGraph(callback, progressCallback);
@@ -353,7 +355,7 @@ namespace Engine.PathFinding
 
             if (path.Length <= 1)
             {
-                return new();
+                return null;
             }
 
             return ComputeGroundPositions(path, useGround);

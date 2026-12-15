@@ -29,7 +29,7 @@ namespace Engine.PathFinding
         /// <inheritdoc/>
         public override TAction EvaluateArea<TArea, TAction>(TArea area)
         {
-            return (TAction)(object)0;
+            return (TAction)Enum.ToObject(typeof(TAction), 0);
         }
     }
 }

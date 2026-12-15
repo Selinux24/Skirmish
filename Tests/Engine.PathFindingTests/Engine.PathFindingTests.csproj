@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Engine.PathFinding.RecastNavigation\Engine.PathFinding.RecastNavigation.csproj" />
+    <ProjectReference Include="..\..\Engine.PathFinding\Engine.PathFinding.csproj" />
   </ItemGroup>
 
 </Project>
