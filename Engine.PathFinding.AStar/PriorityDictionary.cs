@@ -215,7 +215,15 @@ namespace Engine.PathFinding.AStar
         /// <returns>Returns true if the element is in the queue. False in all other cases</returns>
         public bool Contains(TValue item)
         {
-            return Array.Exists(items, qItem => qItem.Value.Equals(item));
+            for (int i = 0; i < Count; i++)
+            {
+                if (items[i].Value.Equals(item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
         /// <summary>
         /// Copies the elements in a queue, starting from the specified index
