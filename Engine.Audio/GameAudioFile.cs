@@ -10,7 +10,7 @@ namespace Engine.Audio
     /// <summary>
     /// Game audio file
     /// </summary>
-    class GameAudioFile : IDisposable
+    public class GameAudioFile : IDisposable
     {
         private const int DefaultBufferCount = 3;
         private const int DefaultBufferSize = 32 * 1024; //32Kb

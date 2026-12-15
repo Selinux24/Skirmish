@@ -803,6 +803,8 @@ namespace Engine.Audio
         {
             InitializeOutputMatrix();
 
+            dspSettings ??= new DspSettings((uint)audioFile.WaveFormat.Channels, gameAudio.InputChannelCount);
+
             var outputMatrix = dspSettings.MatrixCoefficients.ToArray();
 
             uint sourceChannels = sourceVoice.VoiceDetails.InputChannels;

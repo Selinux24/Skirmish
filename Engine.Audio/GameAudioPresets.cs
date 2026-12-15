@@ -7,7 +7,7 @@ namespace Engine.Audio
     /// <summary>
     /// Game audio presets
     /// </summary>
-    static class GameAudioPresets
+    public static class GameAudioPresets
     {
         /// <summary>
         /// Reverb effect preset list
@@ -56,12 +56,12 @@ namespace Engine.Audio
         /// <returns>Return the preset name list</returns>
         public static IEnumerable<string> GetPresetNames()
         {
-            var propNames = typeof(Presets)
-                .GetProperties()
-                .Select(p => p.Name)
+            var fieldNames = typeof(Presets)
+                .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Select(f => f.Name)
                 .ToArray();
 
-            return propNames;
+            return fieldNames;
         }
         /// <summary>
         /// Converts from presets enumeration to ReverbParameters type
