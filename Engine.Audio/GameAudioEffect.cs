@@ -205,6 +205,11 @@ namespace Engine.Audio
         /// <param name="disposing">Free managed resources</param>
         protected virtual void Dispose(bool disposing)
         {
+            if (disposed)
+            {
+                return;
+            }
+
             if (disposing)
             {
                 disposed = true;

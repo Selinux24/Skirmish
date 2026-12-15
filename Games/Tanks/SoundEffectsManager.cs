@@ -252,8 +252,8 @@ namespace Tanks
                 Task.Run(async () =>
                 {
                     await Task.Delay(10000);
+                    //Stop only; the audio manager owns disposal at shutdown
                     tankMoveEffectInstance.Stop();
-                    tankMoveEffectInstance.Dispose();
                     tankMoveEffectInstance = null;
                 });
             }
