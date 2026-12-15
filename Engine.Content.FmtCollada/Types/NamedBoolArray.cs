@@ -11,7 +11,7 @@ namespace Engine.Content.FmtCollada.Types
         {
             get
             {
-                return Collada.ConvertToString(Values);
+                return Collada.ConvertArrayToString(Values);
             }
             set
             {

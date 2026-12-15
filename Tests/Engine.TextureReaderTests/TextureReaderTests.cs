@@ -735,6 +735,10 @@ namespace Engine.TextureReaderTests
         {
             var texture = TextureData.ReadTexture(Exposable(BuildBmp24(2, 2)));
             texture.Dispose();
+
+            // Dispose clears the backing memory; reading data afterwards must fail.
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+                () => texture.GetDataOffset(0, 0, out _));
         }
 
         [TestMethod]
