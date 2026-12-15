@@ -65,6 +65,7 @@ namespace EngineTests.Common
 
             Assert.IsNotNull(result, $"Failed for LOD: {lod}");
             Assert.IsNotEmpty(result, $"Collection should not be empty for LOD {lod}");
+            Assert.AreEqual(0, result.Length % 3, $"Index count {result.Length} is not a multiple of 3 (triangle list) for LOD {lod}");
         }
 
         [TestMethod]
@@ -76,23 +77,32 @@ namespace EngineTests.Common
         {
             var result = GeometryUtil.GenerateIndices(lod, IndexBufferShapes.Full, triangles).ToArray();
 
+            uint offset = (uint)lod;
+            uint fullSide = (uint)MathF.Sqrt(triangles / 2f);
+            int tris = triangles / (int)MathF.Pow(offset, 2);
+            uint side = (uint)MathF.Sqrt(tris / 2);
+            // Safe upper bound for any generated vertex index.
+            uint maxIndex = side * offset * (fullSide + 1) + side * offset + offset;
+
+            Assert.IsNotEmpty(result, $"No indices generated for LOD {lod}");
             foreach (var index in result)
             {
-                Assert.IsLessThanOrEqualTo(uint.MaxValue, index, $"Index {index} exceeds uint.MaxValue for LOD {lod}");
+                Assert.IsLessThan(maxIndex, index, $"Index {index} exceeds expected vertex bound {maxIndex} for LOD {lod}");
             }
         }
 
         [TestMethod]
-        [DataRow(LevelOfDetail.High, 64)]
-        [DataRow(LevelOfDetail.Medium, 64)]
-        [DataRow(LevelOfDetail.Low, 256)]
-        [DataRow(LevelOfDetail.Minimum, 1024)]
-        public void GenerateIndices_FullShape_ReturnsCorrectTriangleCount_ForAllLODLevels(LevelOfDetail lod, int triangles)
+        [DataRow(LevelOfDetail.High, 64, 32)]
+        [DataRow(LevelOfDetail.Medium, 64, 8)]
+        [DataRow(LevelOfDetail.Low, 256, 8)]
+        [DataRow(LevelOfDetail.Minimum, 1024, 8)]
+        public void GenerateIndices_FullShape_ReturnsCorrectTriangleCount_ForAllLODLevels(LevelOfDetail lod, int triangles, int expectedTriangles)
         {
             var result = GeometryUtil.GenerateIndices(lod, IndexBufferShapes.Full, triangles).ToArray();
 
             Assert.IsNotNull(result);
-            Assert.IsNotEmpty(result, $"Expected non-zero indices for LOD {lod}");
+            Assert.AreEqual(expectedTriangles, result.Length / 3, $"LOD {lod} should encode {expectedTriangles} triangles, got {result.Length / 3}");
+            Assert.AreEqual(0, result.Length % 3, $"Index count {result.Length} is not a multiple of 3 for LOD {lod}");
         }
 
         #endregion
@@ -176,6 +186,9 @@ namespace EngineTests.Common
             var result = GeometryUtil.GenerateIndices(lod, shape, triangles);
 
             Assert.IsInstanceOfType<IEnumerable<uint>>(result);
+            var materialized = result.ToArray();
+            Assert.IsNotEmpty(materialized, "Index sequence should not be empty");
+            Assert.HasCount(96, materialized, $"High/64/Full should yield 96 indices, got {materialized.Length}");
         }
 
         #endregion
@@ -261,6 +274,9 @@ namespace EngineTests.Common
 
             // Assert
             Assert.IsInstanceOfType<IEnumerable<uint>>(result);
+            uint[] expected = [0u, 2u, 1u, 3u, 5u, 4u];
+            Assert.HasCount(6, result);
+            Assert.AreSequenceEqual(expected, result, "ChangeCoordinate should swap Y/Z within each triangle");
         }
 
         #endregion
