@@ -54,10 +54,8 @@ namespace TerrainSamples.SceneRts.AI.Behaviors
                 viewTarget = NextCheckPoint.Value;
             }
 
-            var barrelTarget = viewTarget + (model.GetBoundingBox().Height * 0.5f);
-
-            model.GetModelPartByName("Turret-mesh").Manipulator.RotateTo(viewTarget, Vector3.Up, Axis.Y, 0.01f);
-            model.GetModelPartByName("Barrel-mesh").Manipulator.RotateTo(barrelTarget, Vector3.Up, Axis.X, 0.01f);
+            TankTurretAiming.RotateTo(model, RtsScene.TankTurretName, viewTarget);
+            TankBarrelAiming.PitchToward(gameTime, model, viewTarget);
         }
     }
 }

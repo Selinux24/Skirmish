@@ -26,8 +26,8 @@ namespace TerrainSamples.SceneRts.AI.Behaviors
         /// <param name="target">Target world position</param>
         public static void PitchToward(IGameTime gameTime, Engine.BuiltIn.Components.Models.Model model, Vector3 target)
         {
-            var barrel = model.GetModelPartByName("Barrel-mesh").Manipulator;
-            var world = model.GetWorldTransformByName("Barrel-mesh");
+            var barrel = model.GetModelPartByName(RtsScene.TankBarrelName).Manipulator;
+            var world = model.GetWorldTransformByName(RtsScene.TankBarrelName);
 
             Vector3 dir = target - world.TranslationVector;
             float horizontal = MathF.Sqrt(dir.X * dir.X + dir.Z * dir.Z);

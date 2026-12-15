@@ -1521,30 +1521,30 @@ You will lost all the game progress.",
         }
         private void RotateTankTurretTo(ModelInstance model, Vector3 position)
         {
-            //Gets the current barrel transform
-            var barrelTransform = model.GetPartTransformByName(tankTurretPart);
+            //Gets the current turret transform
+            var turretTransform = model.GetPartTransformByName(tankTurretPart);
 
             //Gets the position and direction of the barrel
-            var barrelDir = barrelTransform.Forward;
-            var barrelPos = barrelTransform.TranslationVector;
+            var turretDir = turretTransform.Forward;
+            var turretPos = turretTransform.TranslationVector;
 
-            //Calculates the angle between the barrel direction, and the new direction (barrel position to designated position)
-            var newDir = Vector3.Normalize(barrelPos - position);
+            //Calculates the angle between the turret direction, and the new direction (turret position to designated position)
+            var newDir = Vector3.Normalize(turretPos - position);
 
-            var angle = Vector3.AngleSigned(barrelDir, newDir);
+            var angle = Vector3.AngleSigned(turretDir, newDir);
             if (MathUtils.IsZero(angle))
             {
                 return;
             }
 
             //Apply the angle correction to the local manipulator direction
-            var barrelManipulator = model.GetModelPartByName(tankTurretPart).Manipulator;
-            var localPos = barrelManipulator.Position;
-            var c = Vector3.Cross(barrelDir, newDir);
-            var localDir = Vector3.TransformNormal(barrelManipulator.Forward, Matrix4x4.RotationAxis(c, angle));
+            var turret = model.GetModelPartByName(tankTurretPart).Manipulator;
+            var localPos = turret.Position;
+            var axis = Vector3.Cross(turretDir, newDir);
+            var localDir = Vector3.TransformNormal(turret.Forward, Matrix4x4.RotationAxis(axis, angle));
 
             //Apply de local delta
-            barrelManipulator.RotateTo(localPos + localDir, Vector3.Up, Axis.Y, 0.01f);
+            turret.RotateTo(localPos + localDir, Vector3.Up, Axis.Y, 0.01f);
         }
         private void PaintMinimap()
         {

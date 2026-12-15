@@ -1,3 +1,4 @@
 {
-  "modelFilename": "Leopard.dae"
+  "modelFilename": "Leopard.dae",
+  "bakeTransforms": false
 }

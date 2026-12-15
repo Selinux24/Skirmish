@@ -65,6 +65,9 @@ namespace TerrainSamples.SceneRts
         private const string resourceTankFile = "Leopard.json";
         private const string resourceTank1Name = "Tank1";
         private const string resourceTank2Name = "Tank2";
+        public const string TankHullName = "Hull-mesh";
+        public const string TankTurretName = "Turret-mesh";
+        public const string TankBarrelName = "Barrel-mesh";
 
         private const string resourceEffectsFolder = "Common/Audio/Effects/";
 
@@ -562,7 +565,7 @@ namespace TerrainSamples.SceneRts
                 CastShadow = ShadowCastingAlgorihtms.All,
                 Optimize = false,
                 Content = ContentDescription.FromFile(resourceTankFolder, resourceTankFile),
-                TransformNames = ["Barrel-mesh", "Turret-mesh", "Hull-mesh"],
+                TransformNames = [TankBarrelName, TankTurretName, TankHullName],
                 TransformDependences = [1, 2, -1],
                 StartsVisible = false,
             };
