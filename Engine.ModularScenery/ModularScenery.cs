@@ -241,7 +241,7 @@ namespace Engine.Modular
 
             string modelId = $"{Name ?? nameof(ModularScenery)}.Particle Manager";
 
-            particleManager = await Scene.AddComponentEffect<ParticleManager, ParticleManagerDescription>(
+            particleManager ??= await Scene.AddComponentEffect<ParticleManager, ParticleManagerDescription>(
                 modelId,
                 Name,
                 ParticleManagerDescription.Default(),
