@@ -53,16 +53,16 @@ namespace Engine
         /// </summary>
         private readonly List<Vector3> controlPoints = [];
         /// <summary>
-        /// Curve times dictionary
+        /// Per-segment length (indexed by curve)
         /// </summary>
-        private readonly Dictionary<int, float> curveTimes = [];
+        private readonly List<float> curveTimes = [];
 
         /// <inheritdoc/>
         public Vector3 First
         {
             get
             {
-                return GetPoints()[0];
+                return controlPoints[0];
             }
         }
         /// <inheritdoc/>
@@ -70,7 +70,7 @@ namespace Engine
         {
             get
             {
-                return GetPoints()[^1];
+                return controlPoints[^1];
             }
         }
         /// <inheritdoc/>
@@ -261,7 +261,7 @@ namespace Engine
 
                 Length += length;
 
-                curveTimes.Add(i, length);
+                curveTimes.Add(length);
             }
         }
 
@@ -408,17 +408,13 @@ namespace Engine
         /// <inheritdoc/>
         public IEnumerable<Vector3> SamplePath(float sampleTime)
         {
-            List<Vector3> returnPath = [];
-
             float time = 0;
             while (time < Length)
             {
-                returnPath.Add(GetPosition(time));
+                yield return GetPosition(time);
 
                 time += sampleTime;
             }
-
-            return returnPath;
         }
     }
 }
