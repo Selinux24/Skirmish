@@ -1,4 +1,7 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using Engine.BuiltIn.Components.Models;
+using Engine.Content.FmtCollada.Fmt;
+using Engine.Mathematics;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -8,10 +11,6 @@ using System.Threading.Tasks;
 
 namespace Engine.Content.FmtColladaTests
 {
-    using Engine.BuiltIn.Components.Models;
-    using Engine.Content.FmtCollada.Fmt;
-    using Engine.Mathematics;
-
     [ExcludeFromCodeCoverage]
     [TestClass()]
     public class LoaderTests
@@ -79,6 +78,17 @@ namespace Engine.Content.FmtColladaTests
                             TestCase = "Backed",
                             Resource = resourceTank,
                             FileName = tankBacked,
+                            P1 = [0f, 0f, 0f],
+                            P2 = [0f, 0f, 0f],
+                            P3 = [0f, 0f, 0f],
+                        }
+                    ],
+                    [
+                        new LoadWithPartsParams
+                        {
+                            TestCase = "DefaultNoKey",
+                            Resource = resourceTank,
+                            FileName = "Leopard_default.json",
                             P1 = [0f, 0f, 0f],
                             P2 = [0f, 0f, 0f],
                             P3 = [0f, 0f, 0f],
@@ -211,6 +221,130 @@ namespace Engine.Content.FmtColladaTests
             AssertMatrix.AreEqual(Matrix4x4.Translation(tankHullPos), trnPoseHull, tolerance, $"{param.TestCase} => Pose transform test hull failed");
             AssertMatrix.AreEqual(Matrix4x4.Translation(tankHullPos + tankTurretPos), trnPoseTurret, tolerance, $"{param.TestCase} => Pose transform test turret failed");
             AssertMatrix.AreEqual(Matrix4x4.Translation(tankHullPos + tankTurretPos + tankBarrelPos), trnPoseBarrel, tolerance, $"{param.TestCase} => Pose transform test barrel failed");
+        }
+
+        [TestMethod()]
+        [DynamicData(nameof(LoadWithPartsTestData))]
+        public async Task LoadModelWithPartsTest(LoadWithPartsParams param)
+        {
+            Vector3 tankHullPos = new(param.P1);
+            Vector3 tankTurretPos = new(param.P2);
+            Vector3 tankBarrelPos = new(param.P3);
+
+            var tDesc = new ModelDescription()
+            {
+                Content = ContentDescription.FromFile(param.Resource, param.FileName),
+                Optimize = false,
+                CastShadow = ShadowCastingAlgorihtms.Directional | ShadowCastingAlgorihtms.Spot,
+                StartsVisible = false,
+                TransformNames = [tankBarrelPart, tankTurretPart, tankHullPart],
+                TransformDependences = [1, 2, -1],
+            };
+
+            Mock<Scene> mockScene = new(null);
+            mockScene.SetupAllProperties();
+
+            Model model = new(mockScene.Object, "Tets", "Test");
+            await model.ReadAssets(tDesc);
+
+            //Sets the transform of the model and the part manipulators
+            Matrix4x4 instanceTrn = Matrix4x4.Translation(Vector3.One);
+            Matrix4x4 hullTrn = Matrix4x4.Identity;
+            Matrix4x4 turretTrn = Matrix4x4.RotationQuaternion(Quaternion.RotationAxis(Vector3.Up, MathUtils.PiOver2));
+            Matrix4x4 barrelTrn = Matrix4x4.RotationQuaternion(Quaternion.RotationAxis(Vector3.Left, MathUtils.PiOver4));
+
+            model.Manipulator.SetTransform(instanceTrn);
+            model.GetModelPartByName(tankHullPart).Manipulator.SetTransform(hullTrn);
+            model.GetModelPartByName(tankTurretPart).Manipulator.SetTransform(turretTrn);
+            model.GetModelPartByName(tankBarrelPart).Manipulator.SetTransform(barrelTrn);
+
+            //Local - must return the local * parent local transform
+            var trnLocalHull = model.GetLocalTransformByName(tankHullPart);
+            var trnLocalTurret = model.GetLocalTransformByName(tankTurretPart);
+            var trnLocalBarrel = model.GetLocalTransformByName(tankBarrelPart);
+            var expectedHull = hullTrn * instanceTrn;
+            var expectedTurret = turretTrn * expectedHull;
+            var expectedBarrel = barrelTrn * expectedTurret;
+            AssertMatrix.AreEqual(expectedHull, trnLocalHull, tolerance, $"{param.TestCase} => Model local transform test hull failed");
+            AssertMatrix.AreEqual(expectedTurret, trnLocalTurret, tolerance, $"{param.TestCase} => Model local transform test turret failed");
+            AssertMatrix.AreEqual(expectedBarrel, trnLocalBarrel, tolerance, $"{param.TestCase} => Model local transform test barrel failed");
+
+            //World - returns each part position, transformed with the instance transform
+            var trnWorldHull = model.GetWorldTransformByName(tankHullPart);
+            var trnWorldTurret = model.GetWorldTransformByName(tankTurretPart);
+            var trnWorldBarrel = model.GetWorldTransformByName(tankBarrelPart);
+            expectedHull *= Matrix4x4.Translation(tankHullPos);
+            expectedTurret *= Matrix4x4.Translation(tankTurretPos);
+            expectedBarrel *= Matrix4x4.Translation(tankBarrelPos);
+            expectedHull = Matrix4x4.Translation(Vector3.Zero) * expectedHull;
+            expectedTurret = Matrix4x4.Translation(tankHullPos) * expectedTurret;
+            expectedBarrel = Matrix4x4.Translation(tankTurretPos) * expectedBarrel;
+            AssertMatrix.AreEqual(expectedHull, trnWorldHull, tolerance, $"{param.TestCase} => Model world transform test hull failed");
+            AssertMatrix.AreEqual(expectedTurret, trnWorldTurret, tolerance, $"{param.TestCase} => Model world transform test turret failed");
+            AssertMatrix.AreEqual(expectedBarrel, trnWorldBarrel, tolerance, $"{param.TestCase} => Model world transform test barrel failed");
+
+            //Part - returns each part transformed with the instance transform, pivoting at the pose
+            var trnPartHull = model.GetPartTransformByName(tankHullPart);
+            var trnPartTurret = model.GetPartTransformByName(tankTurretPart);
+            var trnPartBarrel = model.GetPartTransformByName(tankBarrelPart);
+            expectedHull = Matrix4x4.Translation(-tankHullPos) * hullTrn * Matrix4x4.Translation(tankHullPos);
+            expectedTurret = Matrix4x4.Translation(-tankTurretPos - tankHullPos) * turretTrn * Matrix4x4.Translation(tankTurretPos + tankHullPos);
+            expectedBarrel = Matrix4x4.Translation(-tankBarrelPos - tankTurretPos - tankHullPos) * barrelTrn * Matrix4x4.Translation(tankBarrelPos + tankTurretPos + tankHullPos);
+            expectedHull *= instanceTrn;
+            expectedTurret *= expectedHull;
+            expectedBarrel *= expectedTurret;
+            AssertMatrix.AreEqual(expectedHull, trnPartHull, tolerance, $"{param.TestCase} => Model part transform test hull failed");
+            AssertMatrix.AreEqual(expectedTurret, trnPartTurret, tolerance, $"{param.TestCase} => Model part transform test turret failed");
+            AssertMatrix.AreEqual(expectedBarrel, trnPartBarrel, tolerance, $"{param.TestCase} => Model part transform test barrel failed");
+
+            //Pose - returns each part position
+            var trnPoseHull = model.GetPoseTransformByName(tankHullPart);
+            var trnPoseTurret = model.GetPoseTransformByName(tankTurretPart);
+            var trnPoseBarrel = model.GetPoseTransformByName(tankBarrelPart);
+            AssertMatrix.AreEqual(Matrix4x4.Translation(tankHullPos), trnPoseHull, tolerance, $"{param.TestCase} => Model pose transform test hull failed");
+            AssertMatrix.AreEqual(Matrix4x4.Translation(tankHullPos + tankTurretPos), trnPoseTurret, tolerance, $"{param.TestCase} => Model pose transform test turret failed");
+            AssertMatrix.AreEqual(Matrix4x4.Translation(tankHullPos + tankTurretPos + tankBarrelPos), trnPoseBarrel, tolerance, $"{param.TestCase} => Model pose transform test barrel failed");
+        }
+
+        [TestMethod()]
+        public async Task SetWorldTransform_ChangesPoseAndPivot()
+        {
+            var tDesc = new ModelInstancedDescription()
+            {
+                Content = ContentDescription.FromFile(resourceTank, tank),
+                Instances = 1,
+                Optimize = false,
+                PickingHull = PickingHullTypes.Hull,
+                CastShadow = ShadowCastingAlgorihtms.Directional | ShadowCastingAlgorihtms.Spot,
+                StartsVisible = false,
+                TransformNames = [tankBarrelPart, tankTurretPart, tankHullPart],
+                TransformDependences = [1, 2, -1],
+            };
+
+            Mock<Scene> mockScene = new(null);
+            mockScene.SetupAllProperties();
+
+            ModelInstanced model = new(mockScene.Object, "Tets", "Test");
+            await model.ReadAssets(tDesc);
+
+            Matrix4x4 instanceTrn = Matrix4x4.Translation(Vector3.One);
+            Matrix4x4 turretTrn = Matrix4x4.RotationQuaternion(Quaternion.RotationAxis(Vector3.Up, MathUtils.PiOver2));
+            Matrix4x4 barrelTrn = Matrix4x4.RotationQuaternion(Quaternion.RotationAxis(Vector3.Left, MathUtils.PiOver4));
+
+            model[0].Manipulator.SetTransform(instanceTrn);
+            model[0].GetModelPartByName(tankTurretPart).Manipulator.SetTransform(turretTrn);
+            model[0].GetModelPartByName(tankBarrelPart).Manipulator.SetTransform(barrelTrn);
+
+            //Moving the part pose moves the pivot the part rotates around
+            Vector3 newBarrelPose = new(1f, 2f, 3f);
+            model[0].GetModelPartByName(tankBarrelPart).SetWorldTransform(Matrix4x4.Translation(newBarrelPose));
+
+            AssertMatrix.AreEqual(Matrix4x4.Translation(newBarrelPose), model[0].GetPoseTransformByName(tankBarrelPart), tolerance, "Pose transform should follow SetWorldTransform");
+
+            Vector3 turretPosePos = model[0].GetPoseTransformByName(tankTurretPart).TranslationVector;
+            var expectedTurretPart = Matrix4x4.Translation(-turretPosePos) * turretTrn * Matrix4x4.Translation(turretPosePos) * instanceTrn;
+            var expectedBarrelPart = Matrix4x4.Translation(-newBarrelPose) * barrelTrn * Matrix4x4.Translation(newBarrelPose) * expectedTurretPart;
+            AssertMatrix.AreEqual(expectedBarrelPart, model[0].GetPartTransformByName(tankBarrelPart), tolerance, "Part transform should pivot at the new pose position");
         }
     }
 }
