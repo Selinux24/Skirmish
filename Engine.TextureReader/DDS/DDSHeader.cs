@@ -69,7 +69,7 @@ namespace Engine.TextureReader.DDS
                     return false;
                 }
 
-                header10 = data.ToStructure<DdsHeaderDX10>(4, DdsHeaderDX10.StructSize);
+                header10 = data.ToStructure<DdsHeaderDX10>(4 + StructSize, DdsHeaderDX10.StructSize);
 
                 offset = h10Offset;
             }
