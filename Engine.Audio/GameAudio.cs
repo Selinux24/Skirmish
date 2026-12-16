@@ -9,7 +9,7 @@ namespace Engine.Audio
     /// <summary>
     /// Game audio
     /// </summary>
-    class GameAudio : IGameAudio
+    class GameAudio : IGameAudio, IAudioEngine
     {
         /// <summary>
         /// Gets or sets the distance scaling ratio. Default is 1f.
@@ -23,7 +23,7 @@ namespace Engine.Audio
         /// <summary>
         /// Device
         /// </summary>
-        private readonly IXAudio2 device;
+        private readonly IAudioDevice device;
         /// <summary>
         /// 3D audio instance
         /// </summary>
@@ -48,7 +48,9 @@ namespace Engine.Audio
         /// <summary>
         /// Mastering voice
         /// </summary>
-        internal IXAudio2MasteringVoice MasteringVoice { get; private set; }
+        private IAudioMasteringVoice masteringVoice;
+        /// <inheritdoc/>
+        public IAudioDestinationVoice MasteringDestination => masteringVoice;
 
         /// <inheritdoc/>
         public bool Running { get; private set; } = false;
@@ -62,7 +64,7 @@ namespace Engine.Audio
         /// <inheritdoc/>
         public float MasterVolume
         {
-            get => MasteringVoice.Volume; set => MasteringVoice.Volume = Math.Clamp(value, 0.0f, 1.0f);
+            get => masteringVoice.Volume; set => masteringVoice.Volume = Math.Clamp(value, 0.0f, 1.0f);
         }
         /// <inheritdoc/>
         public bool UseMasteringLimiter => useMasteringLimiter;
@@ -86,30 +88,55 @@ namespace Engine.Audio
         /// </summary>
         public GameAudio(uint sampleRate)
         {
-            XAudio2.XAudio2Create(ProcessorSpecifier.DefaultProcessor, out device).CheckError();
-            device.StopEngine();
+            XAudio2.XAudio2Create(ProcessorSpecifier.DefaultProcessor, out var audioDevice).CheckError();
+            audioDevice.StopEngine();
 #if DEBUG
             DebugConfiguration debugConfiguration = new()
             {
                 TraceMask = LogType.Errors | LogType.Warnings,
                 BreakMask = LogType.Errors,
             };
-            device.SetDebugConfiguration(debugConfiguration);
+            audioDevice.SetDebugConfiguration(debugConfiguration);
 #endif
 
-            MasteringVoice = device.CreateMasteringVoice(2, sampleRate);
+            device = new AudioDeviceAdapter(audioDevice);
 
-            var details = MasteringVoice.VoiceDetails;
-            InputSampleRate = details.InputSampleRate;
-            InputChannelCount = details.InputChannels;
-            speakers = (GameAudioSpeakers)MasteringVoice.ChannelMask;
+            var mastering = new MasteringVoiceAdapter(audioDevice.CreateMasteringVoice(2, sampleRate));
+            masteringVoice = mastering;
+            speakers = Initialize(mastering);
+        }
+        /// <summary>
+        /// Constructor used by tests. It uses injected audio device and mastering voice seams instead
+        /// of creating native ones, so no audio endpoint is required.
+        /// </summary>
+        /// <param name="device">Audio device seam</param>
+        /// <param name="masteringVoice">Mastering voice seam</param>
+        internal GameAudio(IAudioDevice device, IAudioMasteringVoice masteringVoice)
+        {
+            this.device = device;
+            this.masteringVoice = masteringVoice;
 
-            if (speakers == GameAudioSpeakers.None)
+            speakers = Initialize(masteringVoice);
+        }
+        /// <summary>
+        /// Applies the mastering voice configuration
+        /// </summary>
+        /// <param name="mastering">Mastering voice</param>
+        /// <returns>Returns the configured speakers layout</returns>
+        private GameAudioSpeakers Initialize(IAudioMasteringVoice mastering)
+        {
+            InputSampleRate = mastering.InputSampleRate;
+            InputChannelCount = mastering.InputChannels;
+
+            var configured = (GameAudioSpeakers)mastering.ChannelMask;
+            if (configured == GameAudioSpeakers.None)
             {
-                speakers = GameAudioSpeakers.Stereo;
+                configured = GameAudioSpeakers.Stereo;
             }
 
-            MasteringVoice.SetVolume(1f).CheckError();
+            mastering.SetVolume(1f).CheckError();
+
+            return configured;
         }
         /// <summary>
         /// Destructor
@@ -137,9 +164,9 @@ namespace Engine.Audio
             {
                 x3DInstance = null;
 
-                MasteringVoice?.DestroyVoice();
-                MasteringVoice?.Dispose();
-                MasteringVoice = null;
+                masteringVoice?.DestroyVoice();
+                masteringVoice?.Dispose();
+                masteringVoice = null;
 
                 device?.StopEngine();
                 device?.Dispose();
@@ -188,7 +215,7 @@ namespace Engine.Audio
                 Loudness = loudness,
             };
 
-            MasteringVoice?.SetEffectParameters(0, parameters, operationSet).CheckError();
+            masteringVoice?.SetEffectParameters(0, parameters, operationSet).CheckError();
 
             ReleaseLimit = release;
             LoudnessLimit = loudness;
@@ -208,7 +235,7 @@ namespace Engine.Audio
                 OutputChannelCount = InputChannelCount,
             };
 
-            MasteringVoice?.SetEffectChain(descriptor).CheckError();
+            masteringVoice?.SetEffectChain(descriptor).CheckError();
 
             ReleaseLimit = 0;
             LoudnessLimit = 0;
@@ -220,7 +247,7 @@ namespace Engine.Audio
         {
             if (!useMasteringLimiter) return;
 
-            MasteringVoice?.DisableEffect(0, operationSet).CheckError();
+            masteringVoice?.DisableEffect(0, operationSet).CheckError();
 
             ReleaseLimit = 0;
             LoudnessLimit = 0;
@@ -236,14 +263,17 @@ namespace Engine.Audio
         /// <returns>Returns the souce voice</returns>
         public IXAudio2SourceVoice CreateSourceVoice(WaveFormat waveFormat, bool useFilter = false)
         {
-            if (useFilter)
-            {
-                return device.CreateSourceVoice(waveFormat, VoiceFlags.UseFilter, XAudio2.MaximumFilterFrequency);
-            }
-            else
-            {
-                return device.CreateSourceVoice(waveFormat);
-            }
+            return device.CreateSourceVoice(waveFormat, useFilter).NativeSourceVoice;
+        }
+        /// <summary>
+        /// Creates the source voice used by an effect (managed seam)
+        /// </summary>
+        /// <param name="waveFormat">Wave format</param>
+        /// <param name="useFilter">Use filters</param>
+        /// <returns>Returns the source voice seam</returns>
+        public IAudioSourceVoice CreateEffectSourceVoice(WaveFormat waveFormat, bool useFilter = false)
+        {
+            return device.CreateSourceVoice(waveFormat, useFilter);
         }
         /// <summary>
         /// Creates a submix voice
@@ -251,14 +281,26 @@ namespace Engine.Audio
         /// <param name="inputChannelCount">Input channels</param>
         /// <param name="inputSampleRate">Input sample rate</param>
         /// <returns>Returns the submix voice</returns>
-        private IXAudio2SubmixVoice CreatesSubmixVoice(uint inputChannelCount, uint inputSampleRate)
-        {
-            return device.CreateSubmixVoice(inputChannelCount, inputSampleRate);
-        }
         /// <summary>
         /// Creates a new reverb voice
         /// </summary>
         public IXAudio2SubmixVoice CreateReverbVoice()
+        {
+            return CreateReverbVoiceCore().NativeSubmixVoice;
+        }
+        /// <summary>
+        /// Creates the reverb voice used by an effect (managed seam)
+        /// </summary>
+        /// <returns>Returns the reverb voice seam</returns>
+        public IAudioSubmixVoice CreateEffectReverbVoice()
+        {
+            return CreateReverbVoiceCore();
+        }
+        /// <summary>
+        /// Creates the reverb voice
+        /// </summary>
+        /// <returns>Returns the reverb voice seam</returns>
+        private IAudioSubmixVoice CreateReverbVoiceCore()
         {
             // Create reverb effect
             using var reverbEffect = Fx.XAudio2CreateReverb();
@@ -273,7 +315,7 @@ namespace Engine.Audio
             };
 
             // Create a submix voice
-            var submixVoice = CreatesSubmixVoice(InputChannelCount, InputSampleRate);
+            var submixVoice = device.CreateSubmixVoice(InputChannelCount, InputSampleRate);
             submixVoice.SetEffectChain(desc).CheckError();
 
             return submixVoice;

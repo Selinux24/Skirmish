@@ -16,17 +16,17 @@ namespace Engine.Audio
         private const int WaitPrecision = 1;
         private static readonly TimeSpan PlayOutputTimeout = TimeSpan.FromSeconds(10);
 
-        private readonly GameAudio gameAudio;
+        private readonly IAudioEngine gameAudio;
         private readonly GameAudioFile audioFile;
 
-        private readonly IXAudio2SourceVoice sourceVoice;
+        private readonly IAudioSourceVoice sourceVoice;
         private readonly uint voiceInputChannels;
 
         private float pan;
         private float[] panOutputMatrix;
         private float pitch;
 
-        private IXAudio2SubmixVoice submixVoice;
+        private IAudioSubmixVoice submixVoice;
         private GameAudioReverbPresets? reverbPreset;
         private DspSettings dspSettings;
 
@@ -135,6 +135,17 @@ namespace Engine.Audio
         /// <param name="fileName">File name</param>
         /// <param name="effectParameters">Effect parameters</param>
         public GameAudioEffect(GameAudio audioState, string fileName, GameAudioEffectParameters effectParameters)
+            : this((IAudioEngine)audioState, fileName, effectParameters)
+        {
+        }
+        /// <summary>
+        /// Initializes a new instance of the <see cref="GameAudioEffect" /> class using managed audio
+        /// seams, so playback logic can be exercised without an audio device.
+        /// </summary>
+        /// <param name="audioState">Audio engine seam</param>
+        /// <param name="fileName">File name</param>
+        /// <param name="effectParameters">Effect parameters</param>
+        internal GameAudioEffect(IAudioEngine audioState, string fileName, GameAudioEffectParameters effectParameters)
         {
             gameAudio = audioState;
 
@@ -143,12 +154,11 @@ namespace Engine.Audio
             voiceInputChannels = (uint)audioFile.WaveFormat.Channels;
 
             // Create the source voice
-            sourceVoice = audioState.CreateSourceVoice(audioFile.WaveFormat, true);
+            sourceVoice = audioState.CreateEffectSourceVoice(audioFile.WaveFormat, true);
             sourceVoice.BufferEnd += SourceVoiceBufferEnd;
 
             // LPF direct-path
-            var sendDescriptor = new VoiceSendDescriptor { Flags = VoiceSendFlags.UseFilter, OutputVoice = audioState.MasteringVoice };
-            sourceVoice.SetOutputVoices(new Span<VoiceSendDescriptor>(ref sendDescriptor)).CheckError();
+            sourceVoice.SetOutputVoices([audioState.MasteringDestination]).CheckError();
 
             UseAudio3D = effectParameters.UseAudio3D;
             if (UseAudio3D)
@@ -507,7 +517,7 @@ namespace Engine.Audio
         /// </summary>
         private void WaitBufferEnd()
         {
-            while (State != GameAudioState.Stopped && !disposed && sourceVoice.State.BuffersQueued == audioFile.BufferCount)
+            while (State != GameAudioState.Stopped && !disposed && sourceVoice.BuffersQueued == audioFile.BufferCount)
             {
                 bufferEndEvent.WaitOne(WaitPrecision);
             }
@@ -686,13 +696,13 @@ namespace Engine.Audio
             sourceVoice.SetFrequencyRatio(dspSettings.DopplerFactor, operationSet);
 
             sourceVoice.SetOutputMatrix(
-                gameAudio.MasteringVoice,
+                gameAudio.MasteringDestination,
                 voiceInputChannels,
                 gameAudio.InputChannelCount,
                 outputMatrix);
 
             sourceVoice.SetOutputFilterParameters(
-                gameAudio.MasteringVoice,
+                gameAudio.MasteringDestination,
                 new FilterParameters
                 {
                     Type = FilterType.LowPassFilter,
@@ -736,29 +746,17 @@ namespace Engine.Audio
         /// <inheritdoc/>
         public bool SetReverb(GameAudioReverbPresets? reverb)
         {
-            submixVoice ??= gameAudio.CreateReverbVoice();
+            submixVoice ??= gameAudio.CreateEffectReverbVoice();
 
             if (!reverbPreset.HasValue && reverb.HasValue)
             {
                 // Play the wave using a source voice that sends to both the submix and mastering voices
-                VoiceSendDescriptor[] sendDescriptors =
-                [
-                    // LPF direct-path
-                    new VoiceSendDescriptor { Flags = VoiceSendFlags.UseFilter, OutputVoice = gameAudio.MasteringVoice },
-                    // LPF reverb-path -- omit for better performance at the cost of less realistic occlusion
-                    new VoiceSendDescriptor { Flags = VoiceSendFlags.UseFilter, OutputVoice = submixVoice },
-                ];
-                sourceVoice.SetOutputVoices(sendDescriptors);
+                sourceVoice.SetOutputVoices([gameAudio.MasteringDestination, submixVoice]);
             }
             else if (!reverb.HasValue)
             {
-                // Play the wave using a source voice that sends to both the submix and mastering voices
-                VoiceSendDescriptor[] sendDescriptors =
-                [
-                    // LPF direct-path
-                    new VoiceSendDescriptor { Flags = VoiceSendFlags.UseFilter, OutputVoice = gameAudio.MasteringVoice },
-                ];
-                sourceVoice.SetOutputVoices(sendDescriptors).CheckError();
+                // Play the wave using a source voice that sends to the mastering voice
+                sourceVoice.SetOutputVoices([gameAudio.MasteringDestination]).CheckError();
 
                 submixVoice.DisableEffect(0, gameAudio.OperationSet).CheckError();
             }
@@ -790,10 +788,10 @@ namespace Engine.Audio
         {
             if (panOutputMatrix?.Length > 0) return;
 
-            IXAudio2Voice activeVoice = reverbPreset.HasValue ? submixVoice : gameAudio.MasteringVoice;
+            IAudioDestinationVoice destinationVoice = reverbPreset.HasValue ? submixVoice : gameAudio.MasteringDestination;
 
-            uint destinationChannels = activeVoice.VoiceDetails.InputChannels;
-            uint sourceChannels = sourceVoice.VoiceDetails.InputChannels;
+            uint destinationChannels = destinationVoice.InputChannels;
+            uint sourceChannels = sourceVoice.InputChannels;
 
             panOutputMatrix = new float[destinationChannels * sourceChannels];
 
@@ -814,7 +812,7 @@ namespace Engine.Audio
 
             var outputMatrix = dspSettings.MatrixCoefficients.ToArray();
 
-            uint sourceChannels = sourceVoice.VoiceDetails.InputChannels;
+            uint sourceChannels = sourceVoice.InputChannels;
 
             float panLeft = 0.5f - (pan * 0.5f);
             float panRight = 0.5f + (pan * 0.5f);
@@ -861,8 +859,7 @@ namespace Engine.Audio
         /// <summary>
         /// On source voice buffer ends
         /// </summary>
-        /// <param name="obj">Data pointer</param>
-        private void SourceVoiceBufferEnd(IntPtr obj)
+        private void SourceVoiceBufferEnd()
         {
             bufferEndEvent.Set();
         }
