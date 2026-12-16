@@ -1241,7 +1241,8 @@ namespace Engine.MathematicsTests
             string output = rect.ToString("F2");
 
             Assert.IsNotNull(output);
-            Assert.Contains(",00", output); // Uses comma as decimal separator (European format)
+            string decimalSeparator = 1f.ToString("F2", CultureInfo.CurrentCulture).Substring(1, 1);
+            Assert.Contains(decimalSeparator + "00", output);
         }
 
         [TestMethod]

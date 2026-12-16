@@ -1,4 +1,4 @@
-using Engine.Audio;
+﻿using Engine.Audio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -8,6 +8,7 @@ namespace Engine.AudioTests
 {
     [ExcludeFromCodeCoverage]
     [TestClass]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class GameAudioEffectTests
     {
@@ -18,7 +19,7 @@ namespace Engine.AudioTests
         [TestInitialize]
         public void Setup()
         {
-            _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            _gameAudio = AudioTestSupport.Create();
             _waveFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
             WriteWaveFile(_waveFile);
         }

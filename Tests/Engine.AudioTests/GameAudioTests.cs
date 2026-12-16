@@ -1,4 +1,4 @@
-using Engine.Audio;
+﻿using Engine.Audio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -10,6 +10,7 @@ namespace Engine.AudioTests
 {
     [ExcludeFromCodeCoverage]
     [TestClass]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class GameAudioTests
     {
@@ -22,17 +23,24 @@ namespace Engine.AudioTests
         public void Teardown()
         {
             // Ensure resources are cleaned up after each test.
-            var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
-            _gameAudio?.Dispose();
-            _gameAudio = null;
-            Assert.IsNull(_gameAudio, "GameAudio instance should be null after disposal.");
+            try
+            {
+                var _gameAudio = AudioTestSupport.Create();
+                _gameAudio?.Dispose();
+                _gameAudio = null;
+                Assert.IsNull(_gameAudio, "GameAudio instance should be null after disposal.");
+            }
+            catch (Exception)
+            {
+                // No audio endpoint on this machine; nothing to dispose.
+            }
         }
 
         [TestMethod]
         public void Constructor_InitializesDefaultValuesCorrectly()
         {
             // Check default values (e.g., MasterVolume should be 1f initially)
-            var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            var _gameAudio = AudioTestSupport.Create();
             Assert.AreEqual(1.0f, _gameAudio.MasterVolume, "Master volume should initialize to 1.0.");
             Assert.IsFalse(_gameAudio.UseMasteringLimiter, "Mastering limiter should start disabled.");
         }
@@ -40,7 +48,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void AudioProperties_ExposeRequestedConfiguration()
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             Assert.AreEqual(48000u, _gameAudio.InputSampleRate);
             Assert.AreEqual(2u, _gameAudio.InputChannelCount);
             Assert.IsFalse(_gameAudio.UseRedirectToLFE);
@@ -50,7 +58,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void StartAndStop_CallsEngineMethods()
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             _gameAudio.Start();
             Assert.IsTrue(_gameAudio.Running);
             _gameAudio.Stop();
@@ -62,7 +70,7 @@ namespace Engine.AudioTests
         {
             var fileName = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
 
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             try
             {
                 WriteWaveFile(fileName);
@@ -93,7 +101,7 @@ namespace Engine.AudioTests
         {
             var missingFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
 
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             Assert.Throws<FileNotFoundException>(
                 () => _gameAudio.CreateEffect(missingFile, new GameAudioEffectParameters()));
         }
@@ -128,7 +136,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void MasterVolume_SetAndGetCorrectlyClampsValue()
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
 
             // 1. Set volume to a valid value
             float expectedVolume = 0.5f;
@@ -147,7 +155,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void UseMasteringLimiter_TogglingChangesStateAndCallsAPI()
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
 
             // Test initial state check (already covered in Setup, but good practice)
             Assert.IsFalse(_gameAudio.UseMasteringLimiter, "Initial limiter state must be false.");
@@ -167,7 +175,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void StartOperationSet_CommitOperation_TracksActiveOperationSet()
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
 
             _gameAudio.CommitOperation(XAudio2.CommitNow);
             Assert.AreEqual((uint)XAudio2.CommitNow, _gameAudio.OperationSet);
@@ -189,7 +197,7 @@ namespace Engine.AudioTests
         [DataRow((uint)XAPO.MaxRelease, (uint)XAPO.MaxLoudness)]
         public void SetMasteringLimit_ValidParameters_DoesNotThrow(uint release, uint loudness)
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             _gameAudio.EnableMasteringLimiter(release, loudness);
             Assert.IsTrue(_gameAudio.UseMasteringLimiter);
             Assert.AreEqual(_gameAudio.ReleaseLimit, release);
@@ -201,7 +209,7 @@ namespace Engine.AudioTests
         [DataRow(XAPO.MaxRelease + 1u, 50u)]
         public void SetMasteringLimit_InvalidRelease_ThrowsArgumentOutOfRangeException(uint invalidRelease, uint validLoudness)
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => _gameAudio.EnableMasteringLimiter(invalidRelease, validLoudness));
         }
@@ -211,7 +219,7 @@ namespace Engine.AudioTests
         [DataRow(10u, XAPO.MaxLoudness + 1u)]
         public void SetMasteringLimit_InvalidLoudness_ThrowsArgumentOutOfRangeException(uint validRelease, uint invalidLoudness)
         {
-            using var _gameAudio = new GameAudioLoader().GetDelegate(48000)();
+            using var _gameAudio = AudioTestSupport.Create();
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => _gameAudio.EnableMasteringLimiter(validRelease, invalidLoudness));
         }

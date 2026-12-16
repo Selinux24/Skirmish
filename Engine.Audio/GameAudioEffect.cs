@@ -14,6 +14,7 @@ namespace Engine.Audio
     class GameAudioEffect : IGameAudioEffect
     {
         private const int WaitPrecision = 1;
+        private static readonly TimeSpan PlayOutputTimeout = TimeSpan.FromSeconds(10);
 
         private readonly GameAudio gameAudio;
         private readonly GameAudioFile audioFile;
@@ -254,7 +255,13 @@ namespace Engine.Audio
                 waitForPlayToOutput.Reset();
                 State = GameAudioState.Playing;
                 playEvent.Set();
-                waitForPlayToOutput.WaitOne();
+
+                // Wait (bounded) for the playback thread to submit the first buffer. A missed
+                // signal must not block the caller indefinitely; the thread submits asynchronously.
+                if (!waitForPlayToOutput.WaitOne(PlayOutputTimeout))
+                {
+                    Game.Logger.WriteTrace(this, "waitForPlayToOutput timed out; playback continues asynchronously.");
+                }
             }
             else if (State == GameAudioState.Paused)
             {
