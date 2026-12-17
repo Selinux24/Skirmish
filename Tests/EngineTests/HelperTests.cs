@@ -241,39 +241,35 @@ namespace EngineTests
         }
 
         [TestMethod]
-        public void Retry_Action_FailsThenSucceeds_StillRethrowsLastException()
+        public void Retry_Action_FailsThenSucceeds()
         {
             int calls = 0;
 
-            // Retry does not clear the captured exception on a successful attempt,
-            // so a previous failure is rethrown even when a later attempt succeeds.
-            Assert.Throws<InvalidOperationException>(() =>
-                Helper.Retry<int>(_ =>
+            Helper.Retry<int>(_ =>
+            {
+                calls++;
+                if (calls < 2)
                 {
-                    calls++;
-                    if (calls < 2)
-                    {
-                        throw new InvalidOperationException("flaky");
-                    }
-                }, 1, 3));
+                    throw new InvalidOperationException("flaky");
+                }
+            }, 1, 3);
 
             Assert.AreEqual(2, calls);
         }
 
         [TestMethod]
-        public void Retry_Action_WithDelay_FailsThenSucceeds_StillRethrowsLastException()
+        public void Retry_Action_WithDelay_FailsThenSucceeds()
         {
             int calls = 0;
 
-            Assert.Throws<InvalidOperationException>(() =>
-                Helper.Retry<int>(_ =>
+            Helper.Retry<int>(_ =>
+            {
+                calls++;
+                if (calls < 2)
                 {
-                    calls++;
-                    if (calls < 2)
-                    {
-                        throw new InvalidOperationException("flaky");
-                    }
-                }, 1, 3, TimeSpan.FromMilliseconds(1)));
+                    throw new InvalidOperationException("flaky");
+                }
+            }, 1, 3, TimeSpan.FromMilliseconds(1));
 
             Assert.AreEqual(2, calls);
         }
@@ -284,6 +280,25 @@ namespace EngineTests
             int result = Helper.Retry<int, int>(x => x * 2, 4, 3);
 
             Assert.AreEqual(8, result);
+        }
+
+        [TestMethod]
+        public void Retry_Function_FailsThenSucceeds()
+        {
+            int calls = 0;
+
+            int result = Helper.Retry<int, int>(_ =>
+            {
+                calls++;
+                if (calls < 2)
+                {
+                    throw new InvalidOperationException("flaky");
+                }
+                return 7;
+            }, 1, 3);
+
+            Assert.AreEqual(7, result);
+            Assert.AreEqual(2, calls);
         }
 
         [TestMethod]

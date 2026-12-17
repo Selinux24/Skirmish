@@ -191,15 +191,14 @@ namespace Engine
         /// <param name="delay">Delay between attempts</param>
         public static void Retry<T>(Action<T> action, T input, int retryCount, TimeSpan delay)
         {
-            Exception lastEx = null;
-
+            Exception lastEx;
             do
             {
                 try
                 {
                     action.Invoke(input);
 
-                    break;
+                    return;
                 }
                 catch (Exception ex)
                 {
