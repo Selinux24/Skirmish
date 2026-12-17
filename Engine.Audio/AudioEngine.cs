@@ -274,7 +274,7 @@ namespace Engine.Audio
             return speakers;
         }
         /// <inheritdoc/>
-        public GameAudioDspSettings Calculate3D(IGameAudioListener listener, IGameAudioEmitter emitter, GameAudioCalculate flags, float elapsedSeconds, uint sourceChannels)
+        public GameAudioDspSettings Calculate3D(IGameAudioListener listener, IGameAudioEmitter emitter, GameAudioParameters flags, float elapsedSeconds, uint sourceChannels)
         {
             x3DInstance ??= new X3DAudio((Speakers)speakers, X3DAudio.SpeedOfSound);
 

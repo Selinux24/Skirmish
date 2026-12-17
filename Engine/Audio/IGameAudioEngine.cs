@@ -32,7 +32,7 @@ namespace Engine.Audio
         /// <param name="elapsedSeconds">Elapsed seconds</param>
         /// <param name="sourceChannels">Source channel count</param>
         /// <returns>Returns the DSP settings</returns>
-        GameAudioDspSettings Calculate3D(IGameAudioListener listener, IGameAudioEmitter emitter, GameAudioCalculate flags, float elapsedSeconds, uint sourceChannels);
+        GameAudioDspSettings Calculate3D(IGameAudioListener listener, IGameAudioEmitter emitter, GameAudioParameters flags, float elapsedSeconds, uint sourceChannels);
         /// <summary>
         /// Mastering destination voice
         /// </summary>

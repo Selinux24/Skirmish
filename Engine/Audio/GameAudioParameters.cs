@@ -6,7 +6,7 @@ namespace Engine.Audio
     /// Managed 3D audio calculate flags, so no native flag type is exposed on the public surface.
     /// </summary>
     [Flags]
-    public enum GameAudioCalculate : uint
+    public enum GameAudioParameters : uint
     {
         /// <summary>
         /// No flags

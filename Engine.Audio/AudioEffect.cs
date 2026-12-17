@@ -545,22 +545,22 @@ namespace Engine.Audio
         /// Gets the 3D calculate flags
         /// </summary>
         /// <returns>Returns the 3D calculate flags</returns>
-        private GameAudioCalculate Calculate3DFlags()
+        private GameAudioParameters Calculate3DFlags()
         {
             var flags =
-                GameAudioCalculate.Matrix |
-                GameAudioCalculate.Doppler |
-                GameAudioCalculate.LpfDirect;
+                GameAudioParameters.Matrix |
+                GameAudioParameters.Doppler |
+                GameAudioParameters.LpfDirect;
 
             if (gameAudio.UseRedirectToLFE)
             {
                 // On devices with an LFE channel, allow the mono source data to be routed to the LFE destination channel.
-                flags |= GameAudioCalculate.RedirectToLfe;
+                flags |= GameAudioParameters.RedirectToLfe;
             }
 
             if (reverbPreset.HasValue)
             {
-                flags |= GameAudioCalculate.Reverb | GameAudioCalculate.LpfReverb;
+                flags |= GameAudioParameters.Reverb | GameAudioParameters.LpfReverb;
             }
 
             return flags;
