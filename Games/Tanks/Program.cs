@@ -29,7 +29,7 @@ namespace Tanks
                 using Game cl = new("Tanks!!!");
 #endif
                 GameResourceManager.RegisterLoader<LoaderCollada>();
-                GameAudioManager.RegisterAudio<GameAudioLoader>(48000);
+                GameAudioManager.RegisterAudio<AudioLoader>(48000);
 
                 cl.SetScene<SceneTanksGame>();
 

@@ -15,7 +15,7 @@ namespace Engine.AudioTests
             IGameAudio audio = null;
             try
             {
-                audio = new GameAudioLoader().GetDelegate(48000)();
+                audio = new AudioLoader().GetDelegate(48000)();
             }
             catch (Exception)
             {

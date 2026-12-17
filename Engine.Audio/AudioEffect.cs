@@ -9,29 +9,26 @@ using Vortice.XAudio2;
 namespace Engine.Audio
 {
     /// <summary>
-    /// Game audio effect
+    /// Audio effect
     /// </summary>
-    class GameAudioEffect : IGameAudioEffect
+    class AudioEffect : IGameAudioEffect
     {
         private const int WaitPrecision = 1;
         private static readonly TimeSpan PlayOutputTimeout = TimeSpan.FromSeconds(10);
 
-        private readonly IAudioEngine gameAudio;
-        private readonly GameAudioFile audioFile;
+        private readonly IGameAudioEngine gameAudio;
+        private readonly AudioFile audioFile;
 
-        private readonly IAudioSourceVoice sourceVoice;
+        private readonly IGameAudioSourceVoice sourceVoice;
         private readonly uint voiceInputChannels;
 
         private float pan;
         private float[] panOutputMatrix;
         private float pitch;
 
-        private IAudioSubmixVoice submixVoice;
+        private IGameAudioSubmixVoice submixVoice;
         private GameAudioReverbPresets? reverbPreset;
-        private DspSettings dspSettings;
-
-        private Listener listener;
-        private Emitter emitter;
+        private GameAudioDspSettings dspSettings;
 
         private readonly Stopwatch clock = new();
         private readonly ManualResetEvent playEvent = new(false);
@@ -82,12 +79,12 @@ namespace Engine.Audio
                 XAudio2.MinimumFrequencyRatio,
                 XAudio2.MaximumFilterFrequency);
 
-            sourceVoice.SetFrequencyRatio(targetRatio, gameAudio.OperationSet).CheckError();
+            sourceVoice.SetFrequencyRatio(targetRatio, gameAudio.OperationSet);
         }
         /// <inheritdoc/>
         public void SetVolume(float value)
         {
-            sourceVoice.SetVolume(Math.Clamp(value, 0.0f, 1.0f), gameAudio.OperationSet).CheckError();
+            sourceVoice.SetVolume(Math.Clamp(value, 0.0f, 1.0f), gameAudio.OperationSet);
         }
 
         /// <inheritdoc/>
@@ -129,36 +126,39 @@ namespace Engine.Audio
         public event GameAudioProgressHandler PlayProgress;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="GameAudioEffect" /> class.
+        /// Initializes a new instance of the <see cref="AudioEffect" /> class.
         /// </summary>
         /// <param name="audioState">Audio state</param>
         /// <param name="fileName">File name</param>
         /// <param name="effectParameters">Effect parameters</param>
-        public GameAudioEffect(GameAudio audioState, string fileName, GameAudioEffectParameters effectParameters)
-            : this((IAudioEngine)audioState, fileName, effectParameters)
+        public AudioEffect(AudioEngine audioState, string fileName, GameAudioEffectParameters effectParameters)
+            : this((IGameAudioEngine)audioState, fileName, effectParameters)
         {
         }
         /// <summary>
-        /// Initializes a new instance of the <see cref="GameAudioEffect" /> class using managed audio
+        /// Initializes a new instance of the <see cref="AudioEffect" /> class using managed audio
         /// seams, so playback logic can be exercised without an audio device.
         /// </summary>
         /// <param name="audioState">Audio engine seam</param>
         /// <param name="fileName">File name</param>
         /// <param name="effectParameters">Effect parameters</param>
-        internal GameAudioEffect(IAudioEngine audioState, string fileName, GameAudioEffectParameters effectParameters)
+        public AudioEffect(IGameAudioEngine audioState, string fileName, GameAudioEffectParameters effectParameters)
         {
             gameAudio = audioState;
 
             // Read in the file
-            audioFile = new GameAudioFile(fileName);
-            voiceInputChannels = (uint)audioFile.WaveFormat.Channels;
+            audioFile = new AudioFile(fileName);
+            voiceInputChannels = (uint)audioFile.WaveFormatInfo.Channels;
 
             // Create the source voice
-            sourceVoice = audioState.CreateEffectSourceVoice(audioFile.WaveFormat, true);
+            sourceVoice = audioState.CreateEffectSourceVoice(audioFile.WaveFormatInfo, true);
             sourceVoice.BufferEnd += SourceVoiceBufferEnd;
 
             // LPF direct-path
-            sourceVoice.SetOutputVoices([audioState.MasteringDestination]).CheckError();
+            sourceVoice.SetOutputVoices([audioState.MasteringDestination]);
+
+            // Default DSP settings for non-3D playback
+            dspSettings = new GameAudioDspSettings(1f, 1f, [.. Enumerable.Repeat(1f, (int)(voiceInputChannels * audioState.InputChannelCount))]);
 
             UseAudio3D = effectParameters.UseAudio3D;
             if (UseAudio3D)
@@ -197,14 +197,12 @@ namespace Engine.Audio
         /// <summary>
         /// Destructor
         /// </summary>
-        ~GameAudioEffect()
+        ~AudioEffect()
         {
             // Finalizer calls Dispose(false)  
             Dispose(false);
         }
-        /// <summary>
-        /// Dispose resources
-        /// </summary>
+        /// <inheritdoc/>
         public void Dispose()
         {
             Dispose(true);
@@ -259,7 +257,7 @@ namespace Engine.Audio
             {
                 nextPlayPosition = start;
 
-                sourceVoice.Start(0).CheckError();
+                sourceVoice.Start(0);
 
                 playCounter++;
                 waitForPlayToOutput.Reset();
@@ -288,7 +286,7 @@ namespace Engine.Audio
 
             if (State != GameAudioState.Stopped)
             {
-                sourceVoice.Stop(0).CheckError();
+                sourceVoice.Stop(0);
 
                 playPosition = TimeSpan.Zero;
                 nextPlayPosition = TimeSpan.Zero;
@@ -309,7 +307,7 @@ namespace Engine.Audio
 
             if (State == GameAudioState.Playing)
             {
-                sourceVoice.Stop().CheckError();
+                sourceVoice.Stop();
 
                 clock.Stop();
                 State = GameAudioState.Paused;
@@ -326,7 +324,7 @@ namespace Engine.Audio
 
             if (State == GameAudioState.Paused)
             {
-                sourceVoice.Start().CheckError();
+                sourceVoice.Start();
 
                 clock.Start();
                 State = GameAudioState.Playing;
@@ -532,136 +530,30 @@ namespace Engine.Audio
                 return;
             }
 
-            UpdateListener(gameTime.ElapsedSeconds);
-            UpdateEmitter(gameTime.ElapsedSeconds);
-
-            Calculate3D();
+            dspSettings = Calculate3D(gameTime.ElapsedSeconds);
 
             UpdateVoices(gameAudio.OperationSet);
-        }
-        /// <summary>
-        /// Updates listener state
-        /// </summary>
-        /// <param name="elapsedSeconds">Elapsed seconds</param>
-        private void UpdateListener(float elapsedSeconds)
-        {
-            listener ??= new Listener()
-            {
-                OrientFront = (System.Numerics.Vector3)Listener.Forward,
-                OrientTop = (System.Numerics.Vector3)Listener.Up,
-                Position = (System.Numerics.Vector3)Listener.Position,
-                Velocity = (System.Numerics.Vector3)Vector3.Zero,
-            };
-
-            if (elapsedSeconds > 0)
-            {
-                listener.Velocity = (System.Numerics.Vector3)(Listener.Position - (Vector3)listener.Position) / elapsedSeconds;
-            }
-
-            listener.OrientFront = (System.Numerics.Vector3)Listener.Forward;
-            listener.OrientTop = (System.Numerics.Vector3)Listener.Up;
-            listener.Position = (System.Numerics.Vector3)Listener.Position;
-
-            if (Listener.Cone.HasValue)
-            {
-                listener.Cone = new Cone
-                {
-                    InnerAngle = Listener.Cone.Value.InnerAngle,
-                    InnerVolume = Listener.Cone.Value.InnerVolume,
-                    InnerLpf = Listener.Cone.Value.InnerLpf,
-                    InnerReverb = Listener.Cone.Value.InnerReverb,
-
-                    OuterAngle = Listener.Cone.Value.OuterAngle,
-                    OuterVolume = Listener.Cone.Value.OuterVolume,
-                    OuterLpf = Listener.Cone.Value.OuterLpf,
-                    OuterReverb = Listener.Cone.Value.OuterReverb
-                };
-            }
-            else
-            {
-                listener.Cone = null;
-            }
-        }
-        /// <summary>
-        /// Updates emitter state
-        /// </summary>
-        /// <param name="elapsedSeconds">Elapsed seconds</param>
-        private void UpdateEmitter(float elapsedSeconds)
-        {
-            emitter ??= new Emitter()
-            {
-                OrientFront = (System.Numerics.Vector3)Emitter.Forward,
-                OrientTop = (System.Numerics.Vector3)Emitter.Up,
-                Position = (System.Numerics.Vector3)Emitter.Position,
-                Velocity = (System.Numerics.Vector3)Vector3.Zero
-            };
-
-            if (elapsedSeconds > 0)
-            {
-                emitter.Velocity = (System.Numerics.Vector3)(Emitter.Position - (Vector3)emitter.Position) / elapsedSeconds;
-            }
-
-            emitter.Position = (System.Numerics.Vector3)Emitter.Position;
-            emitter.OrientFront = (System.Numerics.Vector3)Emitter.Forward;
-            emitter.OrientTop = (System.Numerics.Vector3)Emitter.Up;
-
-            emitter.ChannelCount = (uint)audioFile.WaveFormat.Channels;
-            emitter.ChannelRadius = 1;
-            if (emitter.ChannelCount > 1)
-            {
-                emitter.ChannelAzimuths = new float[emitter.ChannelCount];
-            }
-
-            emitter.InnerRadius = Emitter.InnerRadius;
-            emitter.InnerRadiusAngle = Emitter.InnerRadiusAngle;
-
-            emitter.VolumeCurve = XAudio2Extensions.ConvertCurve(Emitter.VolumeCurve);
-            emitter.LfeCurve = XAudio2Extensions.ConvertCurve(Emitter.LfeCurve);
-            emitter.ReverbCurve = XAudio2Extensions.ConvertCurve(Emitter.ReverbCurve);
-
-            emitter.CurveDistanceScaler = GameAudio.DistanceScale * Emitter.Radius;
-            emitter.DopplerScaler = GameAudio.DopplerScale;
-
-            if (Emitter.Cone.HasValue)
-            {
-                emitter.Cone = new Cone
-                {
-                    InnerAngle = Emitter.Cone.Value.InnerAngle,
-                    InnerVolume = Emitter.Cone.Value.InnerVolume,
-                    InnerLpf = Emitter.Cone.Value.InnerLpf,
-                    InnerReverb = Emitter.Cone.Value.InnerReverb,
-
-                    OuterAngle = Emitter.Cone.Value.OuterAngle,
-                    OuterVolume = Emitter.Cone.Value.OuterVolume,
-                    OuterLpf = Emitter.Cone.Value.OuterLpf,
-                    OuterReverb = Emitter.Cone.Value.OuterReverb
-                };
-            }
-            else
-            {
-                emitter.Cone = null;
-            }
         }
         /// <summary>
         /// Gets the 3D calculate flags
         /// </summary>
         /// <returns>Returns the 3D calculate flags</returns>
-        private CalculateFlags Calculate3DFlags()
+        private GameAudioCalculateFlags Calculate3DFlags()
         {
             var flags =
-                CalculateFlags.Matrix |
-                CalculateFlags.Doppler |
-                CalculateFlags.LpfDirect;
+                GameAudioCalculateFlags.Matrix |
+                GameAudioCalculateFlags.Doppler |
+                GameAudioCalculateFlags.LpfDirect;
 
             if (gameAudio.UseRedirectToLFE)
             {
                 // On devices with an LFE channel, allow the mono source data to be routed to the LFE destination channel.
-                flags |= CalculateFlags.RedirectToLfe;
+                flags |= GameAudioCalculateFlags.RedirectToLfe;
             }
 
             if (reverbPreset.HasValue)
             {
-                flags |= CalculateFlags.Reverb | CalculateFlags.LpfReverb;
+                flags |= GameAudioCalculateFlags.Reverb | GameAudioCalculateFlags.LpfReverb;
             }
 
             return flags;
@@ -670,13 +562,11 @@ namespace Engine.Audio
         /// Calculates instance positions
         /// </summary>
         /// <param name="elapsedSeconds">Elapsed time</param>
-        private void Calculate3D()
+        private GameAudioDspSettings Calculate3D(float elapsedSeconds)
         {
             var flags = Calculate3DFlags();
 
-            dspSettings ??= new DspSettings((uint)audioFile.WaveFormat.Channels, gameAudio.InputChannelCount);
-
-            gameAudio.Calculate3D(listener, emitter, flags, dspSettings);
+            return gameAudio.Calculate3D(Listener, Emitter, flags, elapsedSeconds, voiceInputChannels);
         }
         /// <summary>
         /// Updates the instance voices
@@ -703,12 +593,7 @@ namespace Engine.Audio
 
             sourceVoice.SetOutputFilterParameters(
                 gameAudio.MasteringDestination,
-                new FilterParameters
-                {
-                    Type = FilterType.LowPassFilter,
-                    Frequency = 2.0f * MathF.Sin(MathUtils.Pi / 6.0f * dspSettings.LpfDirectCoefficient),
-                    OneOverQ = 1.0f
-                },
+                new GameAudioFilterParameters(GameAudioFilterType.LowPassFilter, 2.0f * MathF.Sin(MathUtils.Pi / 6.0f * dspSettings.LpfDirectCoefficient), 1.0f),
                 operationSet);
 
             if (!reverbPreset.HasValue)
@@ -729,12 +614,7 @@ namespace Engine.Audio
 
             sourceVoice.SetOutputFilterParameters(
                 submixVoice,
-                new FilterParameters
-                {
-                    Type = FilterType.LowPassFilter,
-                    Frequency = 2.0f * MathF.Sin(MathUtils.Pi / 6.0f * dspSettings.LpfDirectCoefficient),
-                    OneOverQ = 1.0f
-                },
+                new GameAudioFilterParameters(GameAudioFilterType.LowPassFilter, 2.0f * MathF.Sin(MathUtils.Pi / 6.0f * dspSettings.LpfDirectCoefficient), 1.0f),
                 operationSet);
         }
 
@@ -756,16 +636,15 @@ namespace Engine.Audio
             else if (!reverb.HasValue)
             {
                 // Play the wave using a source voice that sends to the mastering voice
-                sourceVoice.SetOutputVoices([gameAudio.MasteringDestination]).CheckError();
+                sourceVoice.SetOutputVoices([gameAudio.MasteringDestination]);
 
-                submixVoice.DisableEffect(0, gameAudio.OperationSet).CheckError();
+                submixVoice.DisableEffect(0, gameAudio.OperationSet);
             }
 
             if (reverb.HasValue)
             {
-                var effect = GameAudioPresets.Convert(reverb.Value);
-                submixVoice.SetEffectParameters(0, effect, gameAudio.OperationSet).CheckError();
-                submixVoice.EnableEffect(0, gameAudio.OperationSet).CheckError();
+                submixVoice.SetEffectParameters(0, reverb.Value, gameAudio.OperationSet);
+                submixVoice.EnableEffect(0, gameAudio.OperationSet);
             }
 
             reverbPreset = reverb;
@@ -773,10 +652,7 @@ namespace Engine.Audio
             return true;
         }
 
-        /// <summary>
-        /// Gets the output matrix configuration
-        /// </summary>
-        /// <returns>Returns an array of floats from 0 to 1.</returns>
+        /// <inheritdoc/>
         public float[] GetOutputMatrix()
         {
             return [.. panOutputMatrix];
@@ -788,7 +664,7 @@ namespace Engine.Audio
         {
             if (panOutputMatrix?.Length > 0) return;
 
-            IAudioDestinationVoice destinationVoice = reverbPreset.HasValue ? submixVoice : gameAudio.MasteringDestination;
+            IGameAudioDestinationVoice destinationVoice = reverbPreset.HasValue ? submixVoice : gameAudio.MasteringDestination;
 
             uint destinationChannels = destinationVoice.InputChannels;
             uint sourceChannels = sourceVoice.InputChannels;
@@ -808,9 +684,9 @@ namespace Engine.Audio
         {
             InitializeOutputMatrix();
 
-            dspSettings ??= new DspSettings((uint)audioFile.WaveFormat.Channels, gameAudio.InputChannelCount);
+            dspSettings ??= new GameAudioDspSettings(1f, 1f, [.. Enumerable.Repeat(1f, (int)(voiceInputChannels * gameAudio.InputChannelCount))]);
 
-            var outputMatrix = dspSettings.MatrixCoefficients.ToArray();
+            var outputMatrix = dspSettings.MatrixCoefficients;
 
             uint sourceChannels = sourceVoice.InputChannels;
 
@@ -820,31 +696,31 @@ namespace Engine.Audio
             //The level sent from source channel S to destination channel D is specified in the form outputMatrix[SourceChannels × D + S]
             for (uint s = 0; s < sourceChannels; s++)
             {
-                switch (gameAudio.GetAudioSpeakers())
+                switch ((AudioSpeakers)gameAudio.SpeakerMask)
                 {
-                    case GameAudioSpeakers.Mono:
+                    case AudioSpeakers.Mono:
                         panOutputMatrix[(sourceChannels * 0) + s] = 1 * outputMatrix[s];
                         break;
 
-                    case GameAudioSpeakers.Stereo:
-                    case GameAudioSpeakers.Surround:
+                    case AudioSpeakers.Stereo:
+                    case AudioSpeakers.Surround:
                         panOutputMatrix[(sourceChannels * 0) + s] = panLeft * 2f * outputMatrix[(sourceChannels * 0) + s];
                         panOutputMatrix[(sourceChannels * 1) + s] = panRight * 2f * outputMatrix[(sourceChannels * 1) + s];
                         break;
 
-                    case GameAudioSpeakers.Quad:
+                    case AudioSpeakers.Quad:
                         panOutputMatrix[(sourceChannels * 0) + s] = panOutputMatrix[(sourceChannels * 2) + s] = panLeft * 2f * outputMatrix[(sourceChannels * 0) + s];
                         panOutputMatrix[(sourceChannels * 1) + s] = panOutputMatrix[(sourceChannels * 3) + s] = panRight * 2f * outputMatrix[(sourceChannels * 1) + s];
                         break;
 
-                    case GameAudioSpeakers.FivePointOne:
-                    case GameAudioSpeakers.FivePointOneSurround:
-                    case GameAudioSpeakers.SevenPointOne:
+                    case AudioSpeakers.FivePointOne:
+                    case AudioSpeakers.FivePointOneSurround:
+                    case AudioSpeakers.SevenPointOne:
                         panOutputMatrix[(sourceChannels * 0) + s] = panOutputMatrix[(sourceChannels * 4) + s] = panLeft * 2f * outputMatrix[(sourceChannels * 0) + s];
                         panOutputMatrix[(sourceChannels * 1) + s] = panOutputMatrix[(sourceChannels * 5) + s] = panRight * 2f * outputMatrix[(sourceChannels * 1) + s];
                         break;
 
-                    case GameAudioSpeakers.SevenPointOneSurround:
+                    case AudioSpeakers.SevenPointOneSurround:
                         panOutputMatrix[(sourceChannels * 0) + s] = panOutputMatrix[(sourceChannels * 4) + s] = panOutputMatrix[(sourceChannels * 6) + s] = panLeft * 2f * outputMatrix[(sourceChannels * 0) + s];
                         panOutputMatrix[(sourceChannels * 1) + s] = panOutputMatrix[(sourceChannels * 5) + s] = panOutputMatrix[(sourceChannels * 7) + s] = panRight * 2f * outputMatrix[(sourceChannels * 1) + s];
                         break;

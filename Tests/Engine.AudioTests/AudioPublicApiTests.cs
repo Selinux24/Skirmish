@@ -35,7 +35,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void GameAudioFile_LoadFromFile_ExposesMetadata()
         {
-            using var file = GameAudioFile.LoadFromFile(_waveFile);
+            using var file = AudioFile.LoadFromFile(_waveFile);
 
             Assert.AreEqual(_waveFile, file.FileName);
             Assert.AreEqual(1, file.WaveFormat.Channels);
@@ -47,7 +47,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void GameAudioFile_GetNextAudioBuffer_StreamsUntilEnd()
         {
-            using var file = GameAudioFile.LoadFromFile(_waveFile);
+            using var file = AudioFile.LoadFromFile(_waveFile);
 
             int produced = 0;
             while (file.GetNextAudioBuffer(out var buffer))
@@ -63,7 +63,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void GameAudioFile_SetPosition_SeeksAndReads()
         {
-            using var file = GameAudioFile.LoadFromFile(_waveFile);
+            using var file = AudioFile.LoadFromFile(_waveFile);
 
             file.SetPosition(TimeSpan.FromMilliseconds(10));
             Assert.IsTrue(file.GetNextAudioBuffer(out var buffer));
@@ -73,7 +73,7 @@ namespace Engine.AudioTests
         [TestMethod]
         public void GameAudioFile_GetCompleteAudioBuffer_SetsEndOfStreamAndLoop()
         {
-            using var file = GameAudioFile.LoadFromFile(_waveFile);
+            using var file = AudioFile.LoadFromFile(_waveFile);
 
             var once = file.GetCompleteAudioBuffer(false);
             Assert.IsGreaterThan(0u, once.AudioBytes);
@@ -140,15 +140,15 @@ namespace Engine.AudioTests
         [TestMethod]
         public void GameAudioPresets_ExposesCountNamesAndConversion()
         {
-            Assert.AreEqual(30, GameAudioPresets.NumPresets);
+            Assert.AreEqual(30, AudioPresets.NumPresets);
 
-            var names = GameAudioPresets.GetPresetNames().ToArray();
+            var names = AudioPresets.GetPresetNames().ToArray();
             Assert.IsNotEmpty(names);
 
             // ReverbParameters is a value type, so distinct presets must convert to distinct values.
             Assert.AreNotEqual(
-                GameAudioPresets.Convert(GameAudioReverbPresets.Cave),
-                GameAudioPresets.Convert(GameAudioReverbPresets.Room));
+                AudioPresets.Convert(GameAudioReverbPresets.Cave),
+                AudioPresets.Convert(GameAudioReverbPresets.Room));
         }
 
         private static void WriteWaveFile(string fileName)

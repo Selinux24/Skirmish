@@ -32,7 +32,7 @@ namespace TerrainSamples
 
                 GameResourceManager.RegisterLoader<LoaderCollada>();
                 GameResourceManager.RegisterLoader<LoaderObj>();
-                GameAudioManager.RegisterAudio<GameAudioLoader>(48000);
+                GameAudioManager.RegisterAudio<AudioLoader>(48000);
 
                 cl.SetScene<SceneStart.StartScene>();
 

@@ -1,75 +1,57 @@
 ﻿using Engine.Audio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using SharpGen.Runtime;
 using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
-using Vortice.Multimedia;
 using Vortice.XAudio2;
 
 namespace Engine.AudioTests
 {
-    // Mock-based audio tests. They exercise GameAudio/GameAudioEffect through the managed audio
-    // seams, so they run on headless CI runners that have no audio endpoint.
     [ExcludeFromCodeCoverage]
     [TestClass]
     [DoNotParallelize]
+    [OSCondition(OperatingSystems.Windows)]
     public class GameAudioEffectMockTests
     {
         private const uint MockSampleRate = 48000;
         private const uint MockChannels = 2;
         private const int MockBufferQueueLimit = 3;
 
-        private Mock<IAudioDevice> deviceMock;
-        private Mock<IAudioMasteringVoice> masteringVoiceMock;
-        private Mock<IAudioSubmixVoice> submixVoiceMock;
-        private Mock<IAudioSourceVoice> sourceVoiceMock;
-        private GameAudio gameAudio;
-        private GameAudioEffect effect;
+        private Mock<IGameAudioDevice> deviceMock;
+        private Mock<IGameAudioMasteringVoice> masteringVoiceMock;
+        private Mock<IGameAudioSubmixVoice> submixVoiceMock;
+        private Mock<IGameAudioSourceVoice> sourceVoiceMock;
+        private AudioEngine gameAudio;
+        private AudioEffect effect;
         private string waveFile;
 
         [TestInitialize]
         public void Setup()
         {
-            deviceMock = new Mock<IAudioDevice>();
-            masteringVoiceMock = new Mock<IAudioMasteringVoice>();
-            submixVoiceMock = new Mock<IAudioSubmixVoice>();
-            sourceVoiceMock = new Mock<IAudioSourceVoice>();
+            deviceMock = new Mock<IGameAudioDevice>();
+            masteringVoiceMock = new Mock<IGameAudioMasteringVoice>();
+            submixVoiceMock = new Mock<IGameAudioSubmixVoice>();
+            sourceVoiceMock = new Mock<IGameAudioSourceVoice>();
 
-            // Keeping BuffersQueued below GameAudioFile.BufferCount prevents WaitBufferEnd from blocking.
+            // Keeping BuffersQueued below AudioFile.BufferCount prevents WaitBufferEnd from blocking.
             sourceVoiceMock.Setup(voice => voice.BuffersQueued).Returns(0);
             sourceVoiceMock.Setup(voice => voice.InputChannels).Returns(1);
             sourceVoiceMock.Setup(voice => voice.Volume).Returns(1f);
-            sourceVoiceMock.Setup(voice => voice.SetVolume(It.IsAny<float>(), It.IsAny<uint>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.Start(It.IsAny<uint>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.Start()).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.Stop(It.IsAny<uint>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.Stop()).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.SetFrequencyRatio(It.IsAny<float>(), It.IsAny<uint>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.SubmitSourceBuffer(It.IsAny<AudioBuffer>(), It.IsAny<uint[]>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.SetOutputVoices(It.IsAny<IAudioDestinationVoice[]>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.SetOutputMatrix(It.IsAny<IAudioDestinationVoice>(), It.IsAny<uint>(), It.IsAny<uint>(), It.IsAny<float[]>())).Returns(default(Result));
-            sourceVoiceMock.Setup(voice => voice.SetOutputFilterParameters(It.IsAny<IAudioDestinationVoice>(), It.IsAny<FilterParameters>(), It.IsAny<uint>())).Returns(default(Result));
 
             submixVoiceMock.Setup(voice => voice.InputChannels).Returns(MockChannels);
-            submixVoiceMock.Setup(voice => voice.SetEffectChain(It.IsAny<EffectDescriptor>())).Returns(default(Result));
-            submixVoiceMock.Setup(voice => voice.SetEffectParameters(It.IsAny<uint>(), It.IsAny<Vortice.XAudio2.Fx.ReverbParameters>(), It.IsAny<uint>())).Returns(default(Result));
-            submixVoiceMock.Setup(voice => voice.EnableEffect(It.IsAny<uint>(), It.IsAny<uint>())).Returns(default(Result));
-            submixVoiceMock.Setup(voice => voice.DisableEffect(It.IsAny<uint>(), It.IsAny<uint>())).Returns(default(Result));
 
             masteringVoiceMock.SetupProperty(voice => voice.Volume, 1f);
             masteringVoiceMock.Setup(voice => voice.InputChannels).Returns(MockChannels);
             masteringVoiceMock.Setup(voice => voice.InputSampleRate).Returns(MockSampleRate);
-            masteringVoiceMock.Setup(voice => voice.ChannelMask).Returns((int)GameAudioSpeakers.Stereo);
-            masteringVoiceMock.Setup(voice => voice.SetVolume(It.IsAny<float>())).Returns(default(Result));
+            masteringVoiceMock.Setup(voice => voice.ChannelMask).Returns((int)AudioSpeakers.Stereo);
 
-            deviceMock.Setup(device => device.CreateSourceVoice(It.IsAny<WaveFormat>(), It.IsAny<bool>())).Returns(sourceVoiceMock.Object);
+            deviceMock.Setup(device => device.CreateSourceVoice(It.IsAny<GameAudioWaveFormat>(), It.IsAny<bool>())).Returns(sourceVoiceMock.Object);
             deviceMock.Setup(device => device.CreateSubmixVoice(It.IsAny<uint>(), It.IsAny<uint>())).Returns(submixVoiceMock.Object);
 
-            gameAudio = new GameAudio(deviceMock.Object, masteringVoiceMock.Object);
+            gameAudio = new AudioEngine(deviceMock.Object, masteringVoiceMock.Object);
 
             waveFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
             WriteWaveFile(waveFile, 48000);
@@ -92,7 +74,7 @@ namespace Engine.AudioTests
         {
             Assert.AreEqual(MockSampleRate, gameAudio.InputSampleRate);
             Assert.AreEqual(MockChannels, gameAudio.InputChannelCount);
-            Assert.AreEqual(GameAudioSpeakers.Stereo, gameAudio.GetAudioSpeakers());
+            Assert.AreEqual(AudioSpeakers.Stereo, gameAudio.GetAudioSpeakers());
             Assert.IsFalse(gameAudio.Running);
             Assert.IsFalse(gameAudio.UseMasteringLimiter);
             Assert.AreEqual((uint)XAudio2.CommitNow, gameAudio.OperationSet);
@@ -156,7 +138,7 @@ namespace Engine.AudioTests
         public void CreateEffectSourceVoice_UsesDeviceSeam()
         {
             Assert.AreSame(sourceVoiceMock.Object, gameAudio.CreateEffectSourceVoice(default, true));
-            deviceMock.Verify(device => device.CreateSourceVoice(It.IsAny<WaveFormat>(), true), Times.Once);
+            deviceMock.Verify(device => device.CreateSourceVoice(It.IsAny<GameAudioWaveFormat>(), true), Times.Once);
 
             Assert.AreSame(submixVoiceMock.Object, gameAudio.CreateEffectReverbVoice());
             deviceMock.Verify(device => device.CreateSubmixVoice(MockChannels, MockSampleRate), Times.Once);
@@ -168,7 +150,7 @@ namespace Engine.AudioTests
             effect = CreateEffect(new GameAudioEffectParameters { ReverbPreset = null });
             Assert.AreEqual(GameAudioState.Stopped, effect.State);
 
-            sourceVoiceMock.Verify(voice => voice.SetOutputVoices(It.IsAny<IAudioDestinationVoice[]>()), Times.Once);
+            sourceVoiceMock.Verify(voice => voice.SetOutputVoices(It.IsAny<IGameAudioDestinationVoice[]>()), Times.Once);
 
             using var audioEnd = new ManualResetEventSlim();
             effect.AudioEnd += (sender, args) => audioEnd.Set();
@@ -176,12 +158,12 @@ namespace Engine.AudioTests
             effect.Play();
 
             Assert.AreEqual(GameAudioState.Playing, effect.State);
-            Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10)), "The playback thread did not report the audio end.");
+            Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not report the audio end.");
             Assert.IsTrue(WaitUntil(() => effect.State == GameAudioState.Stopped && effect.DueToDispose, TimeSpan.FromSeconds(5)),
                 "The effect did not stop after the audio end.");
             Assert.AreEqual(TimeSpan.Zero, effect.Position);
 
-            sourceVoiceMock.Verify(voice => voice.SubmitSourceBuffer(It.IsAny<AudioBuffer>(), It.IsAny<uint[]>()), Times.AtLeastOnce);
+            sourceVoiceMock.Verify(voice => voice.SubmitSourceBuffer(It.IsAny<GameAudioAudioBuffer>(), It.IsAny<uint[]>()), Times.AtLeastOnce);
         }
 
         [TestMethod]
@@ -195,7 +177,7 @@ namespace Engine.AudioTests
             effect.Play(TimeSpan.FromMilliseconds(50));
 
             Assert.AreEqual(GameAudioState.Playing, effect.State);
-            Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10)), "The playback thread did not report the audio end.");
+            Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not report the audio end.");
             Assert.IsTrue(WaitUntil(() => effect.State == GameAudioState.Stopped, TimeSpan.FromSeconds(5)),
                 "The effect did not stop after the audio end.");
             Assert.AreEqual(TimeSpan.Zero, effect.Position);
@@ -213,7 +195,7 @@ namespace Engine.AudioTests
 
             effect.Play();
 
-            Assert.IsTrue(loopEnd.Wait(TimeSpan.FromSeconds(10)), "The looped playback did not report a loop end.");
+            Assert.IsTrue(loopEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The looped playback did not report a loop end.");
             Assert.AreEqual(GameAudioState.Playing, effect.State);
             Assert.IsFalse(effect.DueToDispose);
 
@@ -230,7 +212,7 @@ namespace Engine.AudioTests
             int submittedBuffers = 0;
             using var queueFull = new ManualResetEventSlim();
 
-            sourceVoiceMock.Setup(voice => voice.SubmitSourceBuffer(It.IsAny<AudioBuffer>(), It.IsAny<uint[]>()))
+            sourceVoiceMock.Setup(voice => voice.SubmitSourceBuffer(It.IsAny<GameAudioAudioBuffer>(), It.IsAny<uint[]>()))
                 .Callback(() =>
                 {
                     if (Interlocked.Increment(ref submittedBuffers) >= MockBufferQueueLimit)
@@ -247,7 +229,7 @@ namespace Engine.AudioTests
             {
                 effect.Play();
 
-                Assert.IsTrue(queueFull.Wait(TimeSpan.FromSeconds(10)), "The playback thread did not fill the source voice buffer queue.");
+                Assert.IsTrue(queueFull.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not fill the source voice buffer queue.");
                 Assert.AreEqual(GameAudioState.Playing, effect.State);
 
                 effect.Pause();
@@ -334,7 +316,7 @@ namespace Engine.AudioTests
             Assert.AreEqual(GameAudioReverbPresets.Default, effect.GetReverb());
 
             deviceMock.Verify(device => device.CreateSubmixVoice(MockChannels, MockSampleRate), Times.Once);
-            sourceVoiceMock.Verify(voice => voice.SetOutputVoices(It.IsAny<IAudioDestinationVoice[]>()), Times.AtLeast(3));
+            sourceVoiceMock.Verify(voice => voice.SetOutputVoices(It.IsAny<IGameAudioDestinationVoice[]>()), Times.AtLeast(3));
         }
 
         [TestMethod]
@@ -357,14 +339,14 @@ namespace Engine.AudioTests
             sourceVoiceMock.Verify(voice => voice.Dispose(), Times.Once);
         }
 
-        private GameAudioEffect CreateEffect(GameAudioEffectParameters parameters)
+        private AudioEffect CreateEffect(GameAudioEffectParameters parameters)
         {
             return CreateEffect(waveFile, parameters);
         }
 
-        private GameAudioEffect CreateEffect(string fileName, GameAudioEffectParameters parameters)
+        private AudioEffect CreateEffect(string fileName, GameAudioEffectParameters parameters)
         {
-            return new GameAudioEffect(gameAudio, fileName, parameters);
+            return new AudioEffect(gameAudio, fileName, parameters);
         }
 
         private static void DeleteWaveFile(string fileName)
@@ -429,5 +411,7 @@ namespace Engine.AudioTests
             writer.Write(dataSize);
             writer.Write(new byte[dataSize]);
         }
+
+        public TestContext TestContext { get; set; }
     }
 }

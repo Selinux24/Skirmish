@@ -7,7 +7,7 @@ namespace Engine.Audio
     /// <summary>
     /// Game audio presets
     /// </summary>
-    public static class GameAudioPresets
+    public static class AudioPresets
     {
         /// <summary>
         /// Reverb effect preset list

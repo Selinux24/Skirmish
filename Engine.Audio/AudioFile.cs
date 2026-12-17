@@ -10,7 +10,7 @@ namespace Engine.Audio
     /// <summary>
     /// Game audio file
     /// </summary>
-    public class GameAudioFile : IDisposable
+    public class AudioFile : IDisposable
     {
         private const int DefaultBufferCount = 3;
         private const int DefaultBufferSize = 32 * 1024; //32Kb
@@ -19,9 +19,9 @@ namespace Engine.Audio
         /// Loads a file
         /// </summary>
         /// <param name="fileName">File name</param>
-        public static GameAudioFile LoadFromFile(string fileName)
+        public static AudioFile LoadFromFile(string fileName)
         {
-            return new GameAudioFile(fileName);
+            return new AudioFile(fileName);
         }
 
         private int currentSample = 0;
@@ -39,6 +39,10 @@ namespace Engine.Audio
         /// </summary>
         public WaveFormat WaveFormat { get; private set; }
         /// <summary>
+        /// Managed wave format description used across the audio seams
+        /// </summary>
+        public GameAudioWaveFormat WaveFormatInfo { get; private set; }
+        /// <summary>
         /// Sound duration
         /// </summary>
         public TimeSpan Duration
@@ -54,7 +58,7 @@ namespace Engine.Audio
         /// Constructor
         /// </summary>
         /// <param name="fileName">File name</param>
-        public GameAudioFile(string fileName)
+        public AudioFile(string fileName)
         {
             FileName = fileName;
 
@@ -71,6 +75,15 @@ namespace Engine.Audio
                 audioDecoder.WaveFormat.BitsPerSample
             );
 
+            WaveFormatInfo = new GameAudioWaveFormat(
+                (uint)audioDecoder.WaveFormat.Channels,
+                (uint)audioDecoder.WaveFormat.SampleRate,
+                (ushort)audioDecoder.WaveFormat.BitsPerSample,
+                (uint)audioDecoder.WaveFormat.BlockAlign,
+                (uint)audioDecoder.WaveFormat.AverageBytesPerSecond,
+                (int)audioDecoder.WaveFormat.Encoding
+            );
+
             // Initialize the circle buffer struct
             audioBuffers = new AudioBuffer[DefaultBufferCount];
             memBuffers = new byte[DefaultBufferCount][];
@@ -84,20 +97,16 @@ namespace Engine.Audio
         /// <summary>
         /// Destructor
         /// </summary>
-        ~GameAudioFile()
+        ~AudioFile()
         {
             Dispose(false);
         }
-
-        /// <summary>
-        /// Dispose resources
-        /// </summary>
+        /// <inheritdoc/>
         public void Dispose()
         {
             Dispose(true);
             GC.SuppressFinalize(this);
         }
-
         /// <summary>
         /// Dispose resources
         /// </summary>
@@ -125,7 +134,7 @@ namespace Engine.Audio
         /// </summary>
         /// <param name="buffer">Returns the audio buffer prepared to submit</param>
         /// <returns>Returns true if there are more buffers to play</returns>
-        public bool GetNextAudioBuffer(out AudioBuffer buffer)
+        public bool GetNextAudioBuffer(out GameAudioAudioBuffer buffer)
         {
             buffer = null;
 
@@ -146,14 +155,11 @@ namespace Engine.Audio
 
             Game.Logger.WriteTrace(this, $"Sample: {currentSample++}");
 
-            // Adjust the native Vortice AudioBuffer to point to the segment of read bytes
-            var targetBuffer = new AudioBuffer(activeStorage, BufferFlags.None)
-            {
-                AudioBytes = bytesRead
-            };
+            // Build the managed buffer pointing to the segment of read bytes
+            var targetBuffer = new GameAudioAudioBuffer(activeStorage, bytesRead);
 
-            audioBuffers[nextBuffer] = targetBuffer;
-            buffer = audioBuffers[nextBuffer];
+            audioBuffers[nextBuffer] = null;
+            buffer = targetBuffer;
 
             return true;
         }

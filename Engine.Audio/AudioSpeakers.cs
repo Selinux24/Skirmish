@@ -5,7 +5,7 @@ namespace Engine.Audio
     /// <summary>
     /// Speakers configuration from KSAUDIO_CHANNEL_CONFIG
     /// </summary>
-    enum GameAudioSpeakers
+    enum AudioSpeakers
     {
         /// <summary>
         /// None
