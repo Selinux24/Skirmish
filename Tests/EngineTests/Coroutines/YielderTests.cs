@@ -4,6 +4,7 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
@@ -62,6 +63,14 @@ namespace EngineTests.Coroutines
         private static IEnumerator GetRoutine(YieldInstruction instruction)
         {
             return (IEnumerator)typeof(YieldInstruction).GetProperty("Routine", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(instruction);
+        }
+
+        /// <summary>
+        /// Gets the internal coroutine list of the yielder
+        /// </summary>
+        private static List<Coroutine> GetCoroutines(Yielder yielder)
+        {
+            return (List<Coroutine>)typeof(Yielder).GetField("coroutines", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(yielder);
         }
 
         /// <summary>
@@ -124,6 +133,7 @@ namespace EngineTests.Coroutines
             // Assert
             Assert.IsNotNull(coroutine, "The empty coroutine must be returned");
             Assert.IsNotNull(GetRoutine(coroutine), "The empty coroutine must have a routine");
+            Assert.IsEmpty(GetCoroutines(yielder), "A null instruction must not register any coroutine");
         }
 
         /// <summary>
@@ -142,6 +152,7 @@ namespace EngineTests.Coroutines
             // Assert
             Assert.AreSame(GetRoutine(instruction), GetRoutine(coroutine), "The coroutine must keep the instruction routine");
             Assert.IsTrue(MoveNext(coroutine), "The registered routine must yield");
+            Assert.HasCount(1, GetCoroutines(yielder), "The coroutine must be registered");
         }
 
         /// <summary>
@@ -166,6 +177,7 @@ namespace EngineTests.Coroutines
             // Assert
             Assert.AreSame(routine, GetRoutine(coroutine), "The coroutine must keep the given routine");
             Assert.IsTrue(GetRoutine(coroutine).Current is bool, "The routine must be started");
+            Assert.HasCount(1, GetCoroutines(yielder), "The routine must be registered");
         }
 
         /// <summary>
@@ -213,23 +225,33 @@ namespace EngineTests.Coroutines
             ProcessCoroutines(yielder);
 
             // Assert
-            var coroutines = (System.Collections.Generic.List<Coroutine>)typeof(Yielder).GetField("coroutines", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(yielder);
-            Assert.IsEmpty(coroutines, "All the completed coroutines must be cleared");
+            Assert.IsEmpty(GetCoroutines(yielder), "All the completed coroutines must be cleared");
         }
 
         /// <summary>
-        /// The update methods must not throw
+        /// The update methods must process the pending coroutines and keep the yielder ready
         /// </summary>
         [TestMethod()]
-        public void UpdateMethods_ShouldNotThrow()
+        public void UpdateMethods_ShouldProcessCoroutines()
         {
             // Arrange
             var yielder = new Yielder(scene);
 
-            // Act and assert
+            static IEnumerator SingleYield()
+            {
+                yield return true;
+            }
+
+            StartCoroutine(yielder, SingleYield());
+
+            // Act
             yielder.EarlyUpdate(default);
             yielder.Update(default);
             yielder.LateUpdate(default);
+
+            // Assert
+            Assert.IsTrue(yielder.Active, "The yielder must stay active after the updates");
+            Assert.IsEmpty(GetCoroutines(yielder), "EarlyUpdate must process and clear the completed coroutine");
         }
     }
 }
