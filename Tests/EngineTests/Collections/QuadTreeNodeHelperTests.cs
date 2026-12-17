@@ -1,9 +1,9 @@
 ﻿using Engine.Collections;
+using Engine.Collections.Helpers;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 
 namespace EngineTests.Collections
 {
@@ -20,22 +20,14 @@ namespace EngineTests.Collections
             Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
         }
 
-        static MethodInfo HelperMethod(string name)
-        {
-            Type helperType = typeof(QuadTree).Assembly
-                .GetType("Engine.Collections.Helpers.QuadTreeNodeHelper`1")!;
-            Type helper = helperType.MakeGenericType(typeof(QuadTreeNode));
-            return helper.GetMethod(name)!;
-        }
-
         [TestMethod]
         public void TestNullNodeGuards()
         {
-            Assert.IsEmpty((BoundingBox[])HelperMethod("GetBoundingBoxes").Invoke(null, [null, 0]));
-            Assert.IsEmpty((QuadTreeNode[])HelperMethod("GetLeafNodes").Invoke(null, [null]));
-            Assert.IsNull(HelperMethod("GetNodeAtPosition").Invoke(null, [null, Vector3.Zero]));
-            Assert.IsNull(HelperMethod("GetClosestNodeAtPosition").Invoke(null, [null, Vector3.Zero]));
-            Assert.AreEqual(-1, HelperMethod("GetMaxLevel").Invoke(null, [null]));
+            Assert.IsEmpty(QuadTreeNodeHelper<QuadTreeNode>.GetBoundingBoxes(null, 0));
+            Assert.IsEmpty(QuadTreeNodeHelper<QuadTreeNode>.GetLeafNodes(null));
+            Assert.IsNull(QuadTreeNodeHelper<QuadTreeNode>.GetNodeAtPosition(null, Vector3.Zero));
+            Assert.IsNull(QuadTreeNodeHelper<QuadTreeNode>.GetClosestNodeAtPosition(null, Vector3.Zero));
+            Assert.AreEqual(-1, QuadTreeNodeHelper<QuadTreeNode>.GetMaxLevel(null));
         }
 
         [TestMethod]
@@ -46,9 +38,9 @@ namespace EngineTests.Collections
 
             QuadTree q = new(bbox, options);
 
-            Assert.AreEqual(2, HelperMethod("GetMaxLevel").Invoke(null, [q.Root]));
-            Assert.AreEqual(2, HelperMethod("GetMaxLevel").Invoke(null, [q.Root.TopLeftChild]));
-            Assert.AreEqual(2, HelperMethod("GetMaxLevel").Invoke(null, [q.Root.TopLeftChild.TopLeftChild]));
+            Assert.AreEqual(2, QuadTreeNodeHelper<QuadTreeNode>.GetMaxLevel(q.Root));
+            Assert.AreEqual(2, QuadTreeNodeHelper<QuadTreeNode>.GetMaxLevel(q.Root.TopLeftChild));
+            Assert.AreEqual(2, QuadTreeNodeHelper<QuadTreeNode>.GetMaxLevel(q.Root.TopLeftChild.TopLeftChild));
         }
     }
 }
