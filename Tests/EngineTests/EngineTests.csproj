@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net10.0-windows</TargetFrameworks>
@@ -8,6 +8,8 @@
   <ItemGroup>
     <None Remove="Resources\Font.png" />
     <None Remove="Resources\Font.txt" />
+    <None Remove="Resources\FontBad.png" />
+    <None Remove="Resources\FontBad.txt" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +25,12 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Resources\Font.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\FontBad.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\FontBad.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
