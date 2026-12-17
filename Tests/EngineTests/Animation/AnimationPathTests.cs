@@ -432,5 +432,97 @@ namespace EngineTests.Animation
             // Assert
             Assert.Contains("Interpolation:", path.ToString(), "The interpolation must be shown");
         }
+
+        /// <summary>
+        /// ToString must describe a looping path with the total interpolation
+        /// </summary>
+        [TestMethod()]
+        public void ToString_LoopItem_ShouldShowTotalInterpolation()
+        {
+            // Arrange
+            var path = new AnimationPath();
+            path.AddLoop("walk");
+
+            // Act
+            var text = path.ToString();
+
+            // Assert
+            Assert.Contains(" of ", text, "The loop item must show the total interpolation");
+            Assert.Contains("Item:", text, "The current item must be shown");
+        }
+
+        /// <summary>
+        /// ConnectTo with items must clone the path and update its items
+        /// </summary>
+        [TestMethod()]
+        public void ConnectTo_WithItems_ShouldCloneAndUpdateItems()
+        {
+            // Arrange
+            var skData = CreateSkinningData("walk", 2f);
+            var path = new AnimationPath();
+            path.Add("walk");
+
+            // Act
+            var connected = AnimationPath.ConnectTo(skData.Object, path);
+
+            // Assert
+            Assert.IsNotNull(connected, "The connected path must not be null");
+            Assert.AreEqual("walk", connected.CurrentItem.ClipName, "The clip name must be preserved");
+            Assert.IsGreaterThan(0f, connected.TotalDuration, "The items must be updated with the clip duration");
+        }
+
+        /// <summary>
+        /// End on a fresh empty path must return without throwing
+        /// </summary>
+        [TestMethod()]
+        public void End_OnFreshEmptyPath_ShouldNotThrow()
+        {
+            // Arrange
+            var path = new AnimationPath();
+
+            // Act
+            path.End();
+
+            // Assert
+            Assert.AreEqual(0f, path.PathElapsedTime, "The elapsed time must stay at zero");
+            Assert.IsNull(path.CurrentItem, "The path must stay empty");
+        }
+
+        /// <summary>
+        /// End with a negative current index must return without throwing
+        /// </summary>
+        [TestMethod()]
+        public void End_WithNegativeCurrentIndex_ShouldNotThrow()
+        {
+            // Arrange
+            var path = new AnimationPath("walk");
+            path.SetState(new AnimationPathState { CurrentIndex = -1 });
+
+            // Act
+            path.End();
+
+            // Assert
+            Assert.AreEqual(-1, ((AnimationPathState)path.GetState()).CurrentIndex, "The current index must stay untouched");
+        }
+
+        /// <summary>
+        /// Integrate with a zero duration item must not find the time and keep playing
+        /// </summary>
+        [TestMethod()]
+        public void Integrate_WithZeroDurationItem_ShouldKeepPlaying()
+        {
+            // Arrange
+            var skData = CreateSkinningData("walk", 0f);
+            var path = new AnimationPath();
+            path.Add("walk");
+
+            // Act
+            var changed = path.Integrate(skData.Object, 0.5f, out bool atEnd);
+
+            // Assert
+            Assert.IsFalse(atEnd, "A zero duration item must not end the path");
+            Assert.IsFalse(changed, "The item index must not change");
+            Assert.AreEqual(0.5f, path.PathElapsedTime, "The elapsed time must advance");
+        }
     }
 }

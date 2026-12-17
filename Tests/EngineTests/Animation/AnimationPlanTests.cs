@@ -1,9 +1,6 @@
 ﻿using Engine;
 using Engine.Animation;
-using Engine.Content.Persistence;
-using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System;
 
 namespace EngineTests.Animation
 {
@@ -11,65 +8,6 @@ namespace EngineTests.Animation
     [OSCondition(OperatingSystems.Windows)]
     public class AnimationPlanTests
     {
-        /// <summary>
-        /// Deterministic skinning data stub for plan tests
-        /// </summary>
-        private sealed class FakeSkinningData(float clipDuration, uint offset) : ISkinningData
-        {
-            /// <inheritdoc/>
-            public float TimeStep => 1f;
-            /// <inheritdoc/>
-            public uint ResourceIndex { get; set; }
-            /// <inheritdoc/>
-            public uint ResourceOffset { get; set; }
-            /// <inheritdoc/>
-            public uint ResourceSize { get; set; }
-            /// <inheritdoc/>
-            public event EventHandler OnResourcesUpdated;
-
-            /// <inheritdoc/>
-            public void Initialize(JointAnimation[] jointAnimations, AnimationFile animationDescription)
-            {
-            }
-
-            /// <inheritdoc/>
-            public void GetAnimationOffset(float time, string clipName, out uint animationOffset)
-            {
-                animationOffset = offset;
-            }
-
-            /// <inheritdoc/>
-            public int GetClipIndex(string clipName) => 0;
-            /// <inheritdoc/>
-            public uint GetClipOffset(int clipIndex) => 0;
-            /// <inheritdoc/>
-            public float GetClipDuration(int clipIndex) => clipDuration;
-
-            /// <inheritdoc/>
-            public Matrix4x4[] GetPoseBase() => [];
-            /// <inheritdoc/>
-            public Matrix4x4[] GetPoseAtTime(float time, string clipName) => [Matrix4x4.Identity, Matrix4x4.Identity];
-            /// <inheritdoc/>
-            public Matrix4x4[] GetPoseAtTime(float time, int clipIndex) => [];
-            /// <inheritdoc/>
-            public Matrix4x4[] GetPoseAtTime(float time, string clipName1, string clipName2, float offset1, float offset2, float factor) => [];
-            /// <inheritdoc/>
-            public Matrix4x4[] GetPoseAtTime(float time, int clipIndex1, int clipIndex2, float offset1, float offset2, float factor) => [];
-
-            /// <inheritdoc/>
-            public Vector4[] Pack() => [];
-
-            /// <inheritdoc/>
-            public void UpdateResource(uint index, uint offset, uint size)
-            {
-            }
-
-            /// <summary>
-            /// Raise the resources updated event to verify handlers are invoked
-            /// </summary>
-            public void RaiseResourcesUpdated() => OnResourcesUpdated?.Invoke(this, EventArgs.Empty);
-        }
-
         /// <summary>
         /// CreateRepeat must build a plan with a repeating clip
         /// </summary>
@@ -206,7 +144,7 @@ namespace EngineTests.Animation
             var plan = AnimationPlan.Create("walk");
 
             // Act
-            var recovered = plan.GetAnimationOffset(new FakeSkinningData(2f, 42), out uint offset);
+            var recovered = plan.GetAnimationOffset(new TestSkinningData(2f, 42), out uint offset);
 
             // Assert
             Assert.IsTrue(recovered, "The offset must be recovered");
@@ -223,7 +161,7 @@ namespace EngineTests.Animation
             var plan = AnimationPlan.Create("walk");
 
             // Act
-            var pose = plan.GetCurrentPose(new FakeSkinningData(2f, 0));
+            var pose = plan.GetCurrentPose(new TestSkinningData(2f, 0));
 
             // Assert
             Assert.HasCount(2, pose, "The pose must come from the clip lookup");
@@ -239,7 +177,7 @@ namespace EngineTests.Animation
             var plan = new AnimationPlan();
 
             // Act
-            var pose = plan.GetCurrentPose(new FakeSkinningData(2f, 0));
+            var pose = plan.GetCurrentPose(new TestSkinningData(2f, 0));
 
             // Assert
             Assert.HasCount(2, pose, "The fallback pose must be returned");
@@ -255,7 +193,7 @@ namespace EngineTests.Animation
             var plan = new AnimationPlan();
 
             // Act
-            var result = plan.Update(new FakeSkinningData(2f, 0), 1f);
+            var result = plan.Update(new TestSkinningData(2f, 0), 1f);
 
             // Assert
             Assert.IsTrue(plan.AtEnd, "An empty plan must be at end");
@@ -275,7 +213,7 @@ namespace EngineTests.Animation
             var plan = new AnimationPlan(path);
 
             // Act
-            var result = plan.Update(new FakeSkinningData(1f, 0), 1.5f);
+            var result = plan.Update(new TestSkinningData(1f, 0), 1.5f);
 
             // Assert
             Assert.IsTrue(result.HasFlag(AnimationPlanIntegrationResults.UpdatedPath), "Moving across items must flag the path update");
@@ -296,7 +234,7 @@ namespace EngineTests.Animation
             var plan = new AnimationPlan([walkPath, runPath]);
 
             // Act
-            var result = plan.Update(new FakeSkinningData(1f, 0), 1.5f);
+            var result = plan.Update(new TestSkinningData(1f, 0), 1.5f);
 
             // Assert
             Assert.IsTrue(result.HasFlag(AnimationPlanIntegrationResults.PathChanged), "Moving to the next path must flag the change");
@@ -314,7 +252,7 @@ namespace EngineTests.Animation
             var plan = AnimationPlan.Create("walk");
 
             // Act
-            var result = plan.Update(new FakeSkinningData(2f, 42), 0.5f);
+            var result = plan.Update(new TestSkinningData(2f, 42), 0.5f);
 
             // Assert
             Assert.IsTrue(result.HasFlag(AnimationPlanIntegrationResults.UpdatedOffset), "A changed offset must flag the update");
@@ -337,7 +275,7 @@ namespace EngineTests.Animation
             var plan = new AnimationPlan([walkPath, runPath, idlePath]);
 
             // Act
-            var result = plan.Update(new FakeSkinningData(1f, 0), 1.5f);
+            var result = plan.Update(new TestSkinningData(1f, 0), 1.5f);
 
             // Assert
             Assert.IsTrue(result.HasFlag(AnimationPlanIntegrationResults.PathChanged), "Moving to the next path must flag the change");
@@ -378,7 +316,7 @@ namespace EngineTests.Animation
         {
             // Arrange
             var plan = AnimationPlan.Create("walk");
-            plan.Update(new FakeSkinningData(4f, 0), 1.5f);
+            plan.Update(new TestSkinningData(4f, 0), 1.5f);
             var state = plan.GetState();
             float savedTime = plan.CurrentPath.PathElapsedTime;
 
@@ -415,7 +353,7 @@ namespace EngineTests.Animation
         public void OnResourcesUpdated_ShouldInvokeHandler()
         {
             // Arrange
-            var fake = new FakeSkinningData(1f, 0);
+            var fake = new TestSkinningData(1f, 0);
             int calls = 0;
             fake.OnResourcesUpdated += (_, _) => calls++;
 

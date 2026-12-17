@@ -353,11 +353,6 @@ namespace Engine.Animation
         /// <param name="time">At time</param>
         public void Start(float time = 0)
         {
-            if (animationPlan == null)
-            {
-                return;
-            }
-
             active = true;
 
             animationPlan.Reset();
@@ -380,11 +375,6 @@ namespace Engine.Animation
         /// <param name="time">At time</param>
         public void Stop(float time = 0)
         {
-            if (animationPlan == null)
-            {
-                return;
-            }
-
             active = false;
 
             animationPlan.CurrentPath?.SetTime(time);

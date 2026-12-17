@@ -315,5 +315,226 @@ namespace EngineTests.Animation
             // Act + Assert
             Assert.AreEqual("Inactive", controller.ToString(), "A controller without paths must be inactive");
         }
+
+        /// <summary>
+        /// Offsets must expose the plan and transition palette offsets
+        /// </summary>
+        [TestMethod()]
+        public void Offsets_ShouldExposePlanOffsets()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f));
+
+            // Act + Assert
+            Assert.AreEqual(0u, controller.AnimationOffset, "The plan offset must start at zero");
+            Assert.AreEqual(0u, controller.TransitionOffset, "The transition offset must start at zero");
+        }
+
+        /// <summary>
+        /// CalcAnimationPlan with a fractional time must split the repeats
+        /// </summary>
+        [TestMethod()]
+        public void CalcAnimationPlan_WithFractionalTime_ShouldSplitRepeats()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f));
+
+            // Act
+            var plan = controller.CalcAnimationPlan("walk", 2.5f);
+
+            // Assert
+            Assert.AreEqual(2, plan.CurrentPath.CurrentItem.Repeats, "The repeats must be adjusted to the fractional time");
+            Assert.AreEqual(1.25f, plan.CurrentPath.CurrentItem.TimeDelta, "The loop delta must split the plan time over the repeats");
+        }
+
+        /// <summary>
+        /// ReplacePlan over an existing plan must replace the current plan
+        /// </summary>
+        [TestMethod()]
+        public void ReplacePlan_WithExistingPlan_ShouldReplaceCurrent()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f), ("run", 2f));
+            controller.ReplacePlan(AnimationPlan.Create("walk"));
+
+            // Act
+            controller.ReplacePlan(AnimationPlan.Create("run"));
+
+            // Assert
+            Assert.AreEqual("run", controller.GetCurrentPlan().CurrentPath.CurrentItem.ClipName, "The new plan must replace the current one");
+        }
+
+        /// <summary>
+        /// Update without skinning data must return without advancing
+        /// </summary>
+        [TestMethod()]
+        public void Update_WithoutSkinningData_ShouldNotAdvance()
+        {
+            // Arrange
+            var useSkinning = new Mock<IUseSkinningData>();
+            useSkinning.Setup(u => u.SkinningData).Returns((ISkinningData)null);
+            var controller = new AnimationController(useSkinning.Object);
+
+            // Act
+            controller.ReplacePlan(AnimationPlan.Create("walk"));
+            controller.Start();
+            controller.Update(1f);
+
+            // Assert
+            Assert.IsFalse(controller.GetCurrentPlan().Any(), "The plan must stay ignored without skinning data");
+            Assert.IsFalse(controller.Playing, "The controller must not play without skinning data");
+        }
+
+        /// <summary>
+        /// Update with zero elapsed time must not advance the plan
+        /// </summary>
+        [TestMethod()]
+        public void Update_WithZeroElapsed_ShouldNotAdvance()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f));
+            controller.ReplacePlan(AnimationPlan.Create("walk"));
+            controller.Start();
+
+            // Act
+            controller.Update(0f);
+
+            // Assert
+            Assert.AreEqual(0f, controller.GetCurrentPlan().CurrentPath.PathElapsedTime, "Zero elapsed time must not advance the plan");
+        }
+
+        /// <summary>
+        /// Update must fire PathUpdated when the item index changes inside the path
+        /// </summary>
+        [TestMethod()]
+        public void Update_ShouldFirePathUpdated()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 1f));
+            var path = new AnimationPath();
+            path.Add("walk");
+            path.Add("walk");
+            controller.ReplacePlan(new AnimationPlan([path]));
+            controller.Start();
+            AnimationControllerEventArgs args = null;
+            controller.PathUpdated += (_, e) => args = e;
+
+            // Act
+            controller.Update(1.5f);
+
+            // Assert
+            Assert.IsNotNull(args, "PathUpdated must fire when the item index changes");
+            Assert.IsFalse(args.IsTransition, "The main plan update must not be a transition");
+            Assert.AreEqual(0, args.CurrentIndex, "The event must carry the current path index");
+        }
+
+        /// <summary>
+        /// Update must fire AnimationOffsetChanged when the palette offset changes
+        /// </summary>
+        [TestMethod()]
+        public void Update_ShouldFireAnimationOffsetChanged()
+        {
+            // Arrange
+            var useSkinning = new Mock<IUseSkinningData>();
+            useSkinning.Setup(u => u.SkinningData).Returns(new TestSkinningData(1f, 42));
+            var controller = new AnimationController(useSkinning.Object);
+            controller.ReplacePlan(AnimationPlan.Create("walk"));
+            controller.Start();
+            AnimationControllerEventArgs args = null;
+            controller.AnimationOffsetChanged += (_, e) => args = e;
+
+            // Act
+            controller.Update(0.5f);
+
+            // Assert
+            Assert.IsNotNull(args, "AnimationOffsetChanged must fire when the offset changes");
+            Assert.AreEqual(42u, args.CurrentOffset, "The event must carry the new offset");
+            Assert.AreEqual(42u, controller.AnimationOffset, "The controller must expose the new offset");
+        }
+
+        /// <summary>
+        /// Start with a plan must append it and start playback at the given time
+        /// </summary>
+        [TestMethod()]
+        public void Start_WithPlan_ShouldAppendAndStart()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f));
+
+            // Act
+            controller.Start(AnimationPlan.Create("walk"), 1f);
+
+            // Assert
+            Assert.IsTrue(controller.GetCurrentPlan().Any(), "The plan must be appended");
+            Assert.AreEqual(1f, controller.GetCurrentPlan().CurrentPath.PathElapsedTime, "The playback must start at the given time");
+        }
+
+        /// <summary>
+        /// Pause and Resume must control whether updates advance the plan
+        /// </summary>
+        [TestMethod()]
+        public void PauseAndResume_ShouldControlUpdateAdvancement()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f));
+            controller.ReplacePlan(AnimationPlan.Create("walk"));
+            controller.Start();
+
+            // Act
+            controller.Pause();
+            controller.Update(1f);
+
+            // Assert
+            Assert.AreEqual(0f, controller.GetCurrentPlan().CurrentPath.PathElapsedTime, "Paused updates must not advance the plan");
+
+            // Act
+            controller.Resume();
+            controller.Update(1f);
+
+            // Assert
+            Assert.AreEqual(1f, controller.GetCurrentPlan().CurrentPath.PathElapsedTime, "Resumed updates must advance the plan");
+        }
+
+        /// <summary>
+        /// SetState with a foreign state type must be ignored
+        /// </summary>
+        [TestMethod()]
+        public void SetState_WithWrongStateType_ShouldBeIgnored()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f));
+
+            // Act
+            controller.SetState(new AnimationPathState());
+
+            // Assert
+            Assert.AreEqual(1f, controller.TimeDelta, "The time delta must stay untouched");
+            Assert.IsFalse(controller.Playing, "The controller must not start playing");
+        }
+
+        /// <summary>
+        /// ToString must describe the current paths and the transition when present
+        /// </summary>
+        [TestMethod()]
+        public void ToString_WithPlanAndTransition_ShouldDescribePaths()
+        {
+            // Arrange
+            var (controller, _) = CreateController(("walk", 2f), ("run", 2f));
+            controller.ReplacePlan(AnimationPlan.Create("walk"));
+
+            // Act
+            string withoutTransition = controller.ToString();
+
+            // Assert
+            Assert.Contains("walk", withoutTransition, "The current path must be described");
+            Assert.DoesNotContain("Transition to", withoutTransition, "No transition must be described");
+
+            // Act
+            controller.TransitionToPlan(AnimationPlan.Create("run"));
+            string withTransition = controller.ToString();
+
+            // Assert
+            Assert.Contains("Transition to", withTransition, "The transition must be described");
+        }
     }
 }
