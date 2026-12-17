@@ -54,7 +54,7 @@ namespace Engine.Coroutines
         /// <param name="routine"></param>
         internal Coroutine StartCoroutine(IEnumerator routine)
         {
-            if (routine != null)
+            if (routine == null)
             {
                 return Coroutine.Empty();
             }
