@@ -6,6 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Reflection;
 
 namespace EngineTests.Collections.Generic
 {
@@ -565,6 +566,93 @@ namespace EngineTests.Collections.Generic
 
             Assert.AreSequenceEqual(expectedDistances, distances);
             Assert.AreSequenceEqual(expectedPositions, positions);
+        }
+
+        [TestMethod]
+        public void TestToString()
+        {
+            QuadTreeOptions options = new(2);
+            PickingQuadTree<Triangle> q = new(mesh, options);
+
+            Assert.AreEqual("PickingQuadTree Levels 3", q.ToString());
+
+            Assert.AreEqual("PickingQuadTreeNode -1; Depth 0; Children 4", q.Root.ToString());
+            Assert.AreEqual("PickingQuadTreeNode -1; Depth 1; Children 4", q.Root.TopLeftChild.ToString());
+
+            var leaf = q.Root.TopLeftChild.TopLeftChild;
+            Assert.IsTrue(leaf.IsLeaf);
+            Assert.AreEqual(0, leaf.Id);
+            Assert.AreEqual(2, leaf.Level);
+            Assert.AreEqual($"PickingQuadTreeNode 0; Depth 2; Items {leaf.GetItems().Length}", leaf.ToString());
+            Assert.IsNotEmpty(leaf.GetItems());
+        }
+
+        [TestMethod]
+        public void TestToStringEmpty()
+        {
+            QuadTreeOptions options = new(2);
+            PickingQuadTree<Triangle> q = new([], options);
+
+            typeof(PickingQuadTree<Triangle>).GetProperty(nameof(PickingQuadTree<>.Root))
+                .GetSetMethod(true)
+                .Invoke(q, [null]);
+
+            Assert.AreEqual("PickingQuadTree Empty", q.ToString());
+        }
+
+        [TestMethod]
+        public void TestPickSeparationGapRay()
+        {
+            // A ray through the central separation gap intersects the root box
+            // but no child box, exercising the empty-contact paths of the helper
+            QuadTreeOptions options = new(1, true, 1.0f);
+            PickingQuadTree<Triangle> q = new(mesh, options);
+
+            Vector3 center = q.BoundingBox.Center;
+            PickingRay ray = new(center + new Vector3(0, 50, 0), Vector3.Down) { Length = 100 };
+
+            bool picked = q.PickNearest(in ray, out PickingResult<Triangle> nearest);
+            Assert.IsFalse(picked);
+            Assert.AreEqual(float.MaxValue, nearest.Distance);
+
+            picked = q.PickFirst(in ray, out PickingResult<Triangle> first);
+            Assert.IsFalse(picked);
+            Assert.AreEqual(float.MaxValue, first.Distance);
+
+            picked = q.PickAll(in ray, out PickingResult<Triangle>[] all);
+            Assert.IsFalse(picked);
+            Assert.IsEmpty(all);
+        }
+
+        [TestMethod]
+        public void TestCreatePartitionsBeyondMaxDepth()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(1);
+            int nodeCount = 0;
+
+            PickingQuadTreeNode<Triangle> node =
+                PickingQuadTreeNode<Triangle>.CreatePartitions(null, bbox, [], options, 2, ref nodeCount);
+
+            Assert.IsNull(node);
+            Assert.AreEqual(0, nodeCount);
+        }
+
+        [TestMethod]
+        public void TestConnectNodesNull()
+        {
+            QuadTreeOptions options = new(1);
+            PickingQuadTree<Triangle> q = new(mesh, options);
+
+            MethodInfo connectNodes = typeof(PickingQuadTreeNode<Triangle>)
+                .GetMethod("ConnectNodes", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+            connectNodes.Invoke(null, [null]);
+
+            Assert.IsNull(q.Root.TopNeighbor);
+            Assert.IsNull(q.Root.BottomNeighbor);
+            Assert.IsNull(q.Root.LeftNeighbor);
+            Assert.IsNull(q.Root.RightNeighbor);
         }
     }
 }

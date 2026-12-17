@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Reflection;
 
 namespace EngineTests.Collections
 {
@@ -398,6 +399,86 @@ namespace EngineTests.Collections
             volume = new BoundingBox(new(-5, -5, -5), new(5, 5, 5));
             ln = q.FindNodesInVolume(volume);
             Assert.AreSequenceEqual([.. q.GetLeafNodes()], [.. ln], SequenceOrder.InAnyOrder);
+        }
+
+        [TestMethod]
+        public void TestToString()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(2);
+
+            QuadTree q = new(bbox, options);
+
+            Assert.AreEqual("QuadTree Levels 3", q.ToString());
+
+            Assert.AreEqual("QuadTreeNode -1; Depth 0; Children 4", q.Root.ToString());
+            Assert.AreEqual("QuadTreeNode -1; Depth 1; Children 4", q.Root.TopLeftChild.ToString());
+            Assert.AreEqual("QuadTreeNode 0; Depth 2", q.Root.TopLeftChild.TopLeftChild.ToString());
+        }
+
+        [TestMethod]
+        public void TestToStringEmpty()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(2);
+
+            QuadTree q = new(bbox, options);
+
+            typeof(QuadTree).GetProperty(nameof(QuadTree.Root))!
+                .GetSetMethod(true)!
+                .Invoke(q, [null]);
+
+            Assert.AreEqual("QuadTree Empty", q.ToString());
+        }
+
+        [TestMethod]
+        public void TestCreatePartitionsBeyondMaxDepth()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(1);
+            int nodeCount = 0;
+
+            QuadTreeNode node = QuadTreeNode.CreatePartitions(null, bbox, options, 2, ref nodeCount);
+
+            Assert.IsNull(node);
+            Assert.AreEqual(0, nodeCount);
+        }
+
+        [TestMethod]
+        public void TestConnectNodesNull()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(1);
+
+            QuadTree q = new(bbox, options);
+
+            MethodInfo connectNodes = typeof(QuadTreeNode)
+                .GetMethod("ConnectNodes", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+            connectNodes.Invoke(null, [null]);
+
+            Assert.IsNull(q.Root.TopNeighbor);
+            Assert.IsNull(q.Root.BottomNeighbor);
+            Assert.IsNull(q.Root.LeftNeighbor);
+            Assert.IsNull(q.Root.RightNeighbor);
+        }
+
+        [TestMethod]
+        public void TestFindClosestNodeInSeparationGap()
+        {
+            Vector3 min = Vector3.One * -10f;
+            Vector3 max = Vector3.One * +10f;
+            BoundingBox bbox = new(min, max);
+            QuadTreeOptions options = new(1, true, 1.0f);
+
+            QuadTree q = new(bbox, options);
+
+            // Center position falls into the separation gap, so no node contains it
+            QuadTreeNode cn = q.FindClosestNode(Vector3.Zero);
+
+            Assert.IsNotNull(cn);
+            Assert.IsTrue(cn.IsLeaf);
+            Assert.AreEqual(q.Root.TopLeftChild, cn);
         }
     }
 }

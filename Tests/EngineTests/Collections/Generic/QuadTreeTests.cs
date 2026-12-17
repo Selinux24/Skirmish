@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Reflection;
 
 namespace EngineTests.Collections.Generic
 {
@@ -424,6 +425,62 @@ namespace EngineTests.Collections.Generic
             Assert.AreSequenceEqual(expectedArray1, [.. nodes[1].GetItems()], SequenceOrder.InAnyOrder);
             Assert.AreSequenceEqual(expectedArray2, [.. nodes[2].GetItems()], SequenceOrder.InAnyOrder);
             Assert.AreSequenceEqual(expectedArray3, [.. nodes[3].GetItems()], SequenceOrder.InAnyOrder);
+        }
+
+        [TestMethod]
+        public void TestToString()
+        {
+            QuadTreeOptions options = new(2);
+            QuadTree<int> q = new(new(), [], options);
+
+            Assert.AreEqual("QuadTree Levels 3", q.ToString());
+
+            Assert.AreEqual("QuadTreeNode -1; Depth 0; Children 4", q.Root.ToString());
+            Assert.AreEqual("QuadTreeNode -1; Depth 1; Children 4", q.Root.TopLeftChild.ToString());
+            Assert.AreEqual("QuadTreeNode 0; Depth 2; Items 0", q.Root.TopLeftChild.TopLeftChild.ToString());
+        }
+
+        [TestMethod]
+        public void TestToStringEmpty()
+        {
+            QuadTreeOptions options = new(2);
+            QuadTree<int> q = new(new(), [], options);
+
+            typeof(QuadTree<int>).GetProperty(nameof(QuadTree<>.Root))!
+                .GetSetMethod(true)!
+                .Invoke(q, [null]);
+
+            Assert.AreEqual("QuadTree Empty", q.ToString());
+        }
+
+        [TestMethod]
+        public void TestCreatePartitionsBeyondMaxDepth()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(1);
+            int nodeCount = 0;
+
+            QuadTreeNode<int> node = QuadTreeNode<int>.CreatePartitions(null, bbox, [], options, 2, ref nodeCount);
+
+            Assert.IsNull(node);
+            Assert.AreEqual(0, nodeCount);
+        }
+
+        [TestMethod]
+        public void TestConnectNodesNull()
+        {
+            QuadTreeOptions options = new(1);
+            QuadTree<int> q = new(tenBox, [], options);
+
+            MethodInfo connectNodes = typeof(QuadTreeNode<int>)
+                .GetMethod("ConnectNodes", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+            connectNodes.Invoke(null, [null]);
+
+            Assert.IsNull(q.Root.TopNeighbor);
+            Assert.IsNull(q.Root.BottomNeighbor);
+            Assert.IsNull(q.Root.LeftNeighbor);
+            Assert.IsNull(q.Root.RightNeighbor);
         }
     }
 }
