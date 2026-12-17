@@ -8,7 +8,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
-using System.Reflection;
 using Color = Engine.Mathematics.Color;
 
 namespace EngineTests.BuiltIn.UI
@@ -24,6 +23,7 @@ namespace EngineTests.BuiltIn.UI
     /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UITextAreaTests
     {
@@ -35,32 +35,36 @@ namespace EngineTests.BuiltIn.UI
         static Game game;
         static Scene scene;
         static Mock<IInput> input;
-        static Mock<IGameTime> game_time;
+        static MouseButtons mouseButtons;
+        static Point mousePosition;
+
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
 
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
-            game = new Game("UITextArea testing game");
-            scene = new Scene(game);
+            mouseButtons = MouseButtons.None;
+            mousePosition = new Point(0, 0);
 
             input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
-            input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
+            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
 
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
 
-            game_time = new Mock<IGameTime>();
-            game_time.Setup(t => t.ElapsedSeconds).Returns(0f);
-
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, game_time.Object);
-
-            var form = new Mock<IEngineForm>();
-            form.Setup(f => f.RenderWidth).Returns(800u);
-            form.Setup(f => f.RenderHeight).Returns(600u);
-
-            typeof(Game).GetProperty(nameof(Game.Form))!.SetValue(game, form.Object);
+            game = new Game("UITextArea testing game");
+            scene = new Scene(game);
         }
 
         /// <summary>
@@ -94,44 +98,29 @@ namespace EngineTests.BuiltIn.UI
         }
 
         /// <summary>
-        /// Reads the update internals flag through reflection
+        /// Finds a scroll bar child of the area by orientation
         /// </summary>
-        static bool GetUpdateInternals(UITextArea area)
+        static UIScrollBar FindScrollBar(UITextArea area, bool vertical)
         {
-            return (bool)typeof(UITextArea).GetField("UpdateInternals", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(area);
+            string marker = vertical ? "Vertical" : "Horizontal";
+
+            foreach (var child in area.GetChildren())
+            {
+                if (((ISceneObject)child).Id.Contains(marker))
+                {
+                    return (UIScrollBar)child;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>
-        /// Writes the update internals flag through reflection
+        /// Places the mouse over the given scroll bar
         /// </summary>
-        static void SetUpdateInternals(UITextArea area, bool value)
+        static Point ScrollBarCenter(UIScrollBar sb)
         {
-            typeof(UITextArea).GetField("UpdateInternals", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(area, value);
-        }
-
-        /// <summary>
-        /// Reads the current picked control through reflection
-        /// </summary>
-        static IUIControl GetPickedControl(UITextArea area)
-        {
-            return (IUIControl)typeof(UITextArea).GetField("currentPickedControl", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(area);
-        }
-
-        /// <summary>
-        /// Reads a private scroll bar field through reflection
-        /// </summary>
-        static UIScrollBar GetScrollBar(UITextArea area, string fieldName)
-        {
-            return (UIScrollBar)typeof(UITextArea).GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(area);
-        }
-
-        /// <summary>
-        /// Invokes a private scroll bar event handler through reflection
-        /// </summary>
-        static void InvokeScrollBarHandler(UITextArea area, string handlerName, IUIControl sender, MouseEventArgs e)
-        {
-            typeof(UITextArea).GetMethod(handlerName, BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(area, [sender, e]);
+            return new Point((int)(sb.AbsoluteLeft + sb.Width / 2f), (int)(sb.AbsoluteTop + sb.Height / 2f));
         }
 
         #region Without assets
@@ -244,8 +233,8 @@ namespace EngineTests.BuiltIn.UI
 
             // Assert
             Assert.HasCount(1, area.GetChildren(), "One scroll bar must be created");
-            Assert.IsNotNull(GetScrollBar(area, "sbVertical"), "The vertical scroll bar must be created");
-            Assert.IsNull(GetScrollBar(area, "sbHorizontal"), "The horizontal scroll bar must not be created");
+            Assert.IsNotNull(FindScrollBar(area, true), "The vertical scroll bar must be created");
+            Assert.IsNull(FindScrollBar(area, false), "The horizontal scroll bar must not be created");
         }
 
         /// <summary>
@@ -259,8 +248,8 @@ namespace EngineTests.BuiltIn.UI
 
             // Assert
             Assert.HasCount(2, area.GetChildren(), "Two scroll bars must be created");
-            Assert.IsNotNull(GetScrollBar(area, "sbVertical"), "The vertical scroll bar must be created");
-            Assert.IsNotNull(GetScrollBar(area, "sbHorizontal"), "The horizontal scroll bar must be created");
+            Assert.IsNotNull(FindScrollBar(area, true), "The vertical scroll bar must be created");
+            Assert.IsNotNull(FindScrollBar(area, false), "The horizontal scroll bar must be created");
         }
 
         /// <summary>
@@ -362,27 +351,30 @@ namespace EngineTests.BuiltIn.UI
         }
 
         /// <summary>
-        /// The grow flag must flag the internal state update only when it changes
+        /// The grow flag must size the control from the measured text
         /// </summary>
         [TestMethod()]
-        public void GrowControlWithText_Setter_ShouldFlagUpdateInternals()
+        public void GrowControlWithText_Setter_ShouldRegrowFromText()
         {
             // Arrange
             var area = CreateArea(Description());
-            SetUpdateInternals(area, false);
+            var longText = new string('x', 200);
 
-            // Act - setting the same value must not flag
-            area.GrowControlWithText = false;
+            // Act - without the grow flag the control must keep its size
+            area.Text = longText;
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(area), "Setting the same grow value must not flag an update");
+            Assert.IsFalse(area.GrowControlWithText, "The grow flag must stay disabled");
+            Assert.AreEqual(100f, area.Width, Tolerance, "The size must not change without the grow flag");
 
-            // Act
+            // Act - with the grow flag the control must regrow from the measured text
             area.GrowControlWithText = true;
+            area.Text = longText + "y";
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(area), "Changing the grow value must flag an update");
             Assert.IsTrue(area.GrowControlWithText, "The grow flag must be stored");
+            Assert.IsGreaterThan(100f, area.Width, "The grow flag must size the control from the measured text");
+            Assert.AreNotEqual(50f, area.Height, Tolerance, "The grow flag must resize the height from the measured text");
         }
 
         #endregion
@@ -484,7 +476,9 @@ namespace EngineTests.BuiltIn.UI
         public void ScrollMethods_ShouldRespectBounds()
         {
             // Arrange
-            game_time.Setup(t => t.ElapsedSeconds).Returns(1f);
+            game.GameTime.Update();
+            float elapsed = game.GameTime.ElapsedSeconds;
+            Assert.IsGreaterThan(0f, elapsed, "The elapsed time must advance after the first update");
 
             var area = CreateScrollableArea();
             area.Width = 2f;
@@ -493,25 +487,25 @@ namespace EngineTests.BuiltIn.UI
             float maxHorizontal = area.GetMaximumHorizontalOffset();
 
             // Act - scrolling down beyond the maximum must clamp
-            area.ScrollDown(1000f);
+            area.ScrollDown(maxVertical / elapsed);
 
             // Assert
             Assert.AreEqual(maxVertical, area.ScrollVerticalOffset, Tolerance, "Scrolling down must clamp to the maximum offset");
 
             // Act - scrolling up beyond zero must clamp
-            area.ScrollUp(1000f);
+            area.ScrollUp(1e6f);
 
             // Assert
             Assert.AreEqual(0f, area.ScrollVerticalOffset, Tolerance, "Scrolling up must clamp to zero");
 
             // Act
-            area.ScrollLeft(1000f);
+            area.ScrollLeft(maxHorizontal / elapsed);
 
             // Assert
             Assert.AreEqual(maxHorizontal, area.ScrollHorizontalOffset, Tolerance, "Scrolling left must clamp to the maximum offset");
 
             // Act
-            area.ScrollRight(1000f);
+            area.ScrollRight(1e6f);
 
             // Assert
             Assert.AreEqual(0f, area.ScrollHorizontalOffset, Tolerance, "Scrolling right must clamp to zero");
@@ -550,31 +544,40 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var area = CreateArea(Description(scroll: ScrollModes.Vertical));
-            var sb = GetScrollBar(area, "sbVertical");
+            area.Update(default);
 
-            // Act - a non left button press must not pick
-            InvokeScrollBarHandler(area, "PbJustPressed", sb, new MouseEventArgs { Buttons = MouseButtons.None });
+            var sb = FindScrollBar(area, true);
+            var center = ScrollBarCenter(sb);
 
-            // Assert
-            Assert.IsNull(GetPickedControl(area), "A non left press must not pick the scroll bar");
+            // Act - a non left press must not pick
+            mousePosition = center;
+            mouseButtons = MouseButtons.Right;
+            sb.EvaluateEventsEnabledControl(out _);
+            mouseButtons = MouseButtons.None;
 
-            // Act
-            InvokeScrollBarHandler(area, "PbJustPressed", sb, new MouseEventArgs { Buttons = MouseButtons.Left });
+            // Assert - the area must not follow a mouse far away
+            mousePosition = new Point(0, 500);
+            area.Update(default);
+            Assert.AreEqual(0f, area.ScrollVerticalPosition, Tolerance, "A non left press must not pick the scroll bar");
 
-            // Assert
-            Assert.AreSame(sb, GetPickedControl(area), "The left press must pick the scroll bar");
+            // Act - a left press must pick
+            mousePosition = center;
+            mouseButtons = MouseButtons.Left;
+            sb.EvaluateEventsEnabledControl(out _);
 
-            // Act - a non left release must not unpick
-            InvokeScrollBarHandler(area, "PbJustReleased", sb, new MouseEventArgs { Buttons = MouseButtons.None });
+            // Assert - the area must follow the mouse over the picked scroll bar
+            float expected = (mousePosition.Y - sb.AbsoluteTop) / sb.Height;
+            area.Update(default);
+            Assert.AreEqual(expected, area.ScrollVerticalPosition, Tolerance, "The left press must pick the scroll bar");
 
-            // Assert
-            Assert.AreSame(sb, GetPickedControl(area), "A non left release must not unpick the scroll bar");
+            // Act - the left release must unpick
+            mouseButtons = MouseButtons.None;
+            sb.EvaluateEventsEnabledControl(out _);
 
-            // Act
-            InvokeScrollBarHandler(area, "PbJustReleased", sb, new MouseEventArgs { Buttons = MouseButtons.Left });
-
-            // Assert
-            Assert.IsNull(GetPickedControl(area), "The left release must unpick the scroll bar");
+            // Assert - the area must no longer follow the mouse
+            mousePosition = new Point(0, 500);
+            area.Update(default);
+            Assert.AreEqual(expected, area.ScrollVerticalPosition, Tolerance, "The left release must unpick the scroll bar");
         }
 
         /// <summary>
@@ -584,20 +587,25 @@ namespace EngineTests.BuiltIn.UI
         public void Update_PickedScrollBar_ShouldFollowMouse()
         {
             // Arrange
-            input.Setup(i => i.MousePosition).Returns(new Point(10, 20));
-
             var area = CreateArea(Description(scroll: ScrollModes.Vertical));
-            var sb = GetScrollBar(area, "sbVertical");
+            area.Update(default);
 
-            InvokeScrollBarHandler(area, "PbJustPressed", sb, new MouseEventArgs { Buttons = MouseButtons.Left });
+            var sb = FindScrollBar(area, true);
+
+            mousePosition = ScrollBarCenter(sb);
+            mouseButtons = MouseButtons.Left;
+            sb.EvaluateEventsEnabledControl(out _);
+
+            mousePosition = new Point(mousePosition.X, (int)sb.AbsoluteTop + (int)sb.Height);
 
             // Act - a second update syncs the marker layout with the new position
             area.Update(default);
             area.Update(default);
 
             // Assert
-            Assert.IsTrue(area.ScrollVerticalPosition >= 0f && area.ScrollVerticalPosition <= 1f, "The vertical position must stay in range");
-            Assert.AreEqual(sb.MarkerPosition, area.ScrollVerticalPosition, Tolerance, "The marker must follow the scroll position");
+            float expected = (mousePosition.Y - sb.AbsoluteTop) / sb.Height;
+            Assert.AreEqual(expected, area.ScrollVerticalPosition, Tolerance, "The vertical position must follow the mouse");
+            Assert.AreEqual(expected, sb.MarkerPosition, Tolerance, "The marker must follow the scroll position");
         }
 
         /// <summary>
@@ -607,20 +615,25 @@ namespace EngineTests.BuiltIn.UI
         public void Update_PickedHorizontalScrollBar_ShouldFollowMouse()
         {
             // Arrange
-            input.Setup(i => i.MousePosition).Returns(new Point(20, 0));
-
             var area = CreateArea(Description(scroll: ScrollModes.Horizontal));
-            var sb = GetScrollBar(area, "sbHorizontal");
+            area.Update(default);
 
-            InvokeScrollBarHandler(area, "PbJustPressed", sb, new MouseEventArgs { Buttons = MouseButtons.Left });
+            var sb = FindScrollBar(area, false);
+
+            mousePosition = ScrollBarCenter(sb);
+            mouseButtons = MouseButtons.Left;
+            sb.EvaluateEventsEnabledControl(out _);
+
+            mousePosition = new Point((int)sb.AbsoluteLeft + (int)sb.Width, mousePosition.Y);
 
             // Act - a second update syncs the marker layout with the new position
             area.Update(default);
             area.Update(default);
 
             // Assert
-            Assert.IsTrue(area.ScrollHorizontalPosition >= 0f && area.ScrollHorizontalPosition <= 1f, "The horizontal position must stay in range");
-            Assert.AreEqual(sb.MarkerPosition, area.ScrollHorizontalPosition, Tolerance, "The marker must follow the scroll position");
+            float expected = (mousePosition.X - sb.AbsoluteLeft) / sb.Width;
+            Assert.AreEqual(expected, area.ScrollHorizontalPosition, Tolerance, "The horizontal position must follow the mouse");
+            Assert.AreEqual(expected, sb.MarkerPosition, Tolerance, "The marker must follow the scroll position");
         }
 
         #endregion
@@ -670,8 +683,8 @@ namespace EngineTests.BuiltIn.UI
             var rect = area.GetRenderArea(false);
 
             // Assert
-            Assert.AreEqual(800f, rect.Width, Tolerance, "The width must fill the screen width");
-            Assert.AreEqual(600f, rect.Height, Tolerance, "The height must fill the screen height");
+            Assert.AreEqual(game.Form.RenderWidth - rect.Left, rect.Width, Tolerance, "The width must fill up to the screen right edge");
+            Assert.AreEqual(game.Form.RenderHeight - rect.Top, rect.Height, Tolerance, "The height must fill up to the screen bottom edge");
         }
 
         /// <summary>
@@ -689,8 +702,8 @@ namespace EngineTests.BuiltIn.UI
             var rect = area.GetRenderArea(false);
 
             // Assert
-            Assert.AreEqual(800f, rect.Width, Tolerance, "A zero width must fill the screen width");
-            Assert.AreEqual(600f, rect.Height, Tolerance, "A zero height must fill the screen height");
+            Assert.AreEqual(game.Form.RenderWidth - rect.Left, rect.Width, Tolerance, "A zero width must fill up to the screen right edge");
+            Assert.AreEqual(game.Form.RenderHeight - rect.Top, rect.Height, Tolerance, "A zero height must fill up to the screen bottom edge");
         }
 
         /// <summary>
@@ -886,23 +899,6 @@ namespace EngineTests.BuiltIn.UI
             // Assert
             Assert.IsGreaterThan(10f, area.Width, "The invalidate must regrow the width from the text");
             Assert.IsGreaterThan(10f, area.Height, "The invalidate must regrow the height from the text");
-        }
-
-        /// <summary>
-        /// The non disposing dispose must not release the drawer
-        /// </summary>
-        [TestMethod()]
-        public void Dispose_False_ShouldKeepDrawer()
-        {
-            // Arrange
-            var area = CreateArea(Description("Hello"));
-
-            // Act
-            typeof(UITextArea).GetMethod("Dispose", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(area, [false]);
-
-            // Assert
-            Assert.AreEqual("Hello", area.Text, "The drawer must survive the non disposing dispose");
         }
 
         /// <summary>

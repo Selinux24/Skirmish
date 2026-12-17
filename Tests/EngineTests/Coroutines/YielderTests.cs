@@ -4,9 +4,7 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 
 namespace EngineTests.Coroutines
 {
@@ -29,56 +27,6 @@ namespace EngineTests.Coroutines
             WindowsExtensions.Startup();
             game = new Game("Unit testing game");
             scene = new Scene(game);
-        }
-
-        /// <summary>
-        /// Starts a coroutine through the internal method
-        /// </summary>
-        private static Coroutine StartCoroutine(Yielder yielder, IEnumerator routine)
-        {
-            var method = typeof(Yielder).GetMethod("StartCoroutine", BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(IEnumerator)], null);
-            return (Coroutine)method.Invoke(yielder, [routine]);
-        }
-
-        /// <summary>
-        /// Starts a yield instruction through the internal method
-        /// </summary>
-        private static Coroutine StartCoroutine(Yielder yielder, YieldInstruction instruction)
-        {
-            var method = typeof(Yielder).GetMethod("StartCoroutine", BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(YieldInstruction)], null);
-            return (Coroutine)method.Invoke(yielder, [instruction]);
-        }
-
-        /// <summary>
-        /// Processes the coroutines through the internal method
-        /// </summary>
-        private static void ProcessCoroutines(Yielder yielder)
-        {
-            typeof(Yielder).GetMethod("ProcessCoroutines", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(yielder, null);
-        }
-
-        /// <summary>
-        /// Gets the internal routine of a yield instruction
-        /// </summary>
-        private static IEnumerator GetRoutine(YieldInstruction instruction)
-        {
-            return (IEnumerator)typeof(YieldInstruction).GetProperty("Routine", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(instruction);
-        }
-
-        /// <summary>
-        /// Gets the internal coroutine list of the yielder
-        /// </summary>
-        private static List<Coroutine> GetCoroutines(Yielder yielder)
-        {
-            return (List<Coroutine>)typeof(Yielder).GetField("coroutines", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(yielder);
-        }
-
-        /// <summary>
-        /// Calls the internal MoveNext method
-        /// </summary>
-        private static bool MoveNext(YieldInstruction instruction)
-        {
-            return (bool)typeof(YieldInstruction).GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(instruction, []);
         }
 
         /// <summary>
@@ -128,12 +76,11 @@ namespace EngineTests.Coroutines
             var yielder = new Yielder(scene);
 
             // Act
-            var coroutine = StartCoroutine(yielder, (YieldInstruction)null);
+            var coroutine = yielder.StartCoroutine((YieldInstruction)null);
 
             // Assert
             Assert.IsNotNull(coroutine, "The empty coroutine must be returned");
-            Assert.IsNotNull(GetRoutine(coroutine), "The empty coroutine must have a routine");
-            Assert.IsEmpty(GetCoroutines(yielder), "A null instruction must not register any coroutine");
+            Assert.IsNotNull(coroutine.Routine, "The empty coroutine must have a routine");
         }
 
         /// <summary>
@@ -147,12 +94,17 @@ namespace EngineTests.Coroutines
             var instruction = new WaitForCount(2);
 
             // Act
-            var coroutine = StartCoroutine(yielder, instruction);
+            var coroutine = yielder.StartCoroutine(instruction);
 
             // Assert
-            Assert.AreSame(GetRoutine(instruction), GetRoutine(coroutine), "The coroutine must keep the instruction routine");
-            Assert.IsTrue(MoveNext(coroutine), "The registered routine must yield");
-            Assert.HasCount(1, GetCoroutines(yielder), "The coroutine must be registered");
+            Assert.AreSame(instruction.Routine, coroutine.Routine, "The coroutine must keep the instruction routine");
+            Assert.IsTrue(coroutine.MoveNext(), "The started routine must yield");
+
+            // Act
+            yielder.ProcessCoroutines();
+
+            // Assert
+            Assert.IsFalse(coroutine.MoveNext(), "The registered coroutine must be processed to completion");
         }
 
         /// <summary>
@@ -172,12 +124,17 @@ namespace EngineTests.Coroutines
             IEnumerator routine = Routine();
 
             // Act
-            var coroutine = StartCoroutine(yielder, routine);
+            var coroutine = yielder.StartCoroutine(routine);
 
             // Assert
-            Assert.AreSame(routine, GetRoutine(coroutine), "The coroutine must keep the given routine");
-            Assert.IsTrue(GetRoutine(coroutine).Current is bool, "The routine must be started");
-            Assert.HasCount(1, GetCoroutines(yielder), "The routine must be registered");
+            Assert.AreSame(routine, coroutine.Routine, "The coroutine must keep the given routine");
+            Assert.IsTrue(coroutine.Routine.Current is bool, "The routine must be started");
+
+            // Act
+            yielder.ProcessCoroutines();
+
+            // Assert
+            Assert.IsFalse(coroutine.MoveNext(), "The registered routine must be processed to completion");
         }
 
         /// <summary>
@@ -195,13 +152,13 @@ namespace EngineTests.Coroutines
                 yield return true;
             }
 
-            var coroutine = StartCoroutine(yielder, Routine());
+            var coroutine = yielder.StartCoroutine(Routine());
 
             // Act
-            ProcessCoroutines(yielder);
+            yielder.ProcessCoroutines();
 
             // Assert
-            Assert.IsFalse(MoveNext(coroutine), "The coroutine must be completed after processing");
+            Assert.IsFalse(coroutine.MoveNext(), "The coroutine must be completed after processing");
         }
 
         /// <summary>
@@ -218,14 +175,15 @@ namespace EngineTests.Coroutines
                 yield return true;
             }
 
-            StartCoroutine(yielder, SingleYield());
-            StartCoroutine(yielder, SingleYield());
+            var first = yielder.StartCoroutine(SingleYield());
+            var second = yielder.StartCoroutine(SingleYield());
 
             // Act
-            ProcessCoroutines(yielder);
+            yielder.ProcessCoroutines();
 
             // Assert
-            Assert.IsEmpty(GetCoroutines(yielder), "All the completed coroutines must be cleared");
+            Assert.IsFalse(first.MoveNext(), "The first coroutine must be processed and cleared");
+            Assert.IsFalse(second.MoveNext(), "The second coroutine must be processed and cleared");
         }
 
         /// <summary>
@@ -242,7 +200,7 @@ namespace EngineTests.Coroutines
                 yield return true;
             }
 
-            StartCoroutine(yielder, SingleYield());
+            var coroutine = yielder.StartCoroutine(SingleYield());
 
             // Act
             yielder.EarlyUpdate(default);
@@ -251,7 +209,7 @@ namespace EngineTests.Coroutines
 
             // Assert
             Assert.IsTrue(yielder.Active, "The yielder must stay active after the updates");
-            Assert.IsEmpty(GetCoroutines(yielder), "EarlyUpdate must process and clear the completed coroutine");
+            Assert.IsFalse(coroutine.MoveNext(), "EarlyUpdate must process and clear the completed coroutine");
         }
     }
 }

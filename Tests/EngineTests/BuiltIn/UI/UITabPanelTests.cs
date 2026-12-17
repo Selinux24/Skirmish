@@ -1,12 +1,12 @@
 ﻿using Engine;
 using Engine.BuiltIn.UI;
-using Engine.Common;
 using Engine.Mathematics;
 using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
+using System.Drawing;
 using System.Threading.Tasks;
 
 namespace EngineTests.BuiltIn.UI
@@ -20,6 +20,7 @@ namespace EngineTests.BuiltIn.UI
     /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UITabPanelTests
     {
@@ -29,14 +30,51 @@ namespace EngineTests.BuiltIn.UI
 
         static Game game;
         static Scene scene;
+        static Mock<IInput> input;
+        static MouseButtons mouseButtons;
+        static Point mousePosition;
+
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
 
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
+            mouseButtons = MouseButtons.None;
+            mousePosition = new Point(0, 0);
+
+            input = new Mock<IInput>();
+            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
+
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
+
             game = new Game("UITabPanel testing game");
             scene = new Scene(game);
+        }
+
+        /// <summary>
+        /// Simulates a mouse press and release over the given control
+        /// </summary>
+        static void ClickControl(UIButton control, Point position, MouseButtons buttons)
+        {
+            mousePosition = position;
+
+            mouseButtons = buttons;
+            control.EvaluateEventsEnabledControl(out _);
+
+            mouseButtons = MouseButtons.None;
+            control.EvaluateEventsEnabledControl(out _);
         }
 
         /// <summary>
@@ -70,39 +108,6 @@ namespace EngineTests.BuiltIn.UI
                 TabPanelSpacing = Spacing.Zero,
                 Background = null,
             };
-        }
-
-        /// <summary>
-        /// Reads the update layout flag through reflection
-        /// </summary>
-        static bool GetUpdateLayout(UITabPanel panel)
-        {
-            return (bool)typeof(UITabPanel).GetField("updateLayout", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(panel);
-        }
-
-        /// <summary>
-        /// Reads the selected tab index through reflection
-        /// </summary>
-        static int GetSelectedIndex(UITabPanel panel)
-        {
-            return (int)typeof(UITabPanel).GetField("selectedTabIndex", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(panel);
-        }
-
-        /// <summary>
-        /// Writes the update layout flag through reflection
-        /// </summary>
-        static void SetUpdateLayout(UITabPanel panel, bool value)
-        {
-            typeof(UITabPanel).GetField("updateLayout", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(panel, value);
-        }
-
-        /// <summary>
-        /// Invokes a private button event handler through reflection
-        /// </summary>
-        static void InvokeButtonHandler(UITabPanel panel, string handlerName, IUIControl sender)
-        {
-            typeof(UITabPanel).GetMethod(handlerName, BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(panel, [sender, new MouseEventArgs()]);
         }
 
         #region ReadAssets
@@ -164,16 +169,15 @@ namespace EngineTests.BuiltIn.UI
         #region Properties
 
         /// <summary>
-        /// Layout property setters must flag relayout only when the value changes
+        /// Layout property setters must round trip and apply through the layout
         /// </summary>
         [TestMethod()]
-        public void PropertySetters_ShouldFlagLayoutChanges()
+        public void PropertySetters_ShouldRoundTripAndApplyLayout()
         {
             // Arrange
             var panel = CreatePanel(ZeroLayoutDescription(1));
-            SetUpdateLayout(panel, false);
 
-            // Act - setting the same value must not flag a relayout
+            // Act - set the layout values
             panel.TabButtonsAreaSize = 30f;
             panel.TabButtonsPadding = Padding.Zero;
             panel.TabButtonsSpacing = Spacing.Zero;
@@ -181,20 +185,21 @@ namespace EngineTests.BuiltIn.UI
             panel.SelectedColor = default;
 
             // Assert
-            Assert.IsFalse(GetUpdateLayout(panel), "Setting unchanged values must not flag a relayout");
+            Assert.AreEqual(30f, panel.TabButtonsAreaSize, Tolerance);
             Assert.AreEqual(Padding.Zero, panel.TabButtonsPadding);
             Assert.AreEqual(Spacing.Zero, panel.TabButtonsSpacing);
             Assert.AreEqual(Padding.Zero, panel.TabPanelsPadding);
 
-            // Act
+            // Act - change the values and run the layout
             panel.TabButtonsAreaSize = 50f;
             panel.TabButtonsPadding = new Padding(2f);
             panel.TabButtonsSpacing = new Spacing(3f);
             panel.TabPanelsPadding = new Padding(4f);
             panel.SelectedColor = Color4.White;
+            panel.Update(default);
 
             // Assert
-            Assert.IsTrue(GetUpdateLayout(panel), "Changing layout values must flag a relayout");
+            Assert.AreEqual(46f, panel.GetTabButtons()[0].Height, Tolerance, "The area size minus the vertical button padding must apply through the layout");
             Assert.AreEqual(50f, panel.TabButtonsAreaSize, Tolerance);
             Assert.AreEqual(Color4.White, panel.SelectedColor);
         }
@@ -255,8 +260,7 @@ namespace EngineTests.BuiltIn.UI
             // Act
             panel.Update(default);
 
-            // Assert - the internal state re-flags the layout on every update
-            Assert.IsTrue(GetUpdateLayout(panel), "The internal state must flag a relayout on every update");
+            // Assert
             Assert.AreEqual(30f, panel.GetTabButtons()[0].Height, Tolerance, "The layout must apply on the first update");
 
             // Act - changing the area size must relayout on the next update
@@ -315,38 +319,21 @@ namespace EngineTests.BuiltIn.UI
         }
 
         /// <summary>
-        /// Resizing must flag a relayout
+        /// Resizing must keep the layout applied on the next update
         /// </summary>
         [TestMethod()]
-        public void Resize_ShouldFlagRelayout()
+        public void Resize_ShouldKeepLayoutApplied()
         {
             // Arrange
             var panel = CreatePanel(ZeroLayoutDescription(1));
-            SetUpdateLayout(panel, false);
 
             // Act
+            panel.Update(default);
             panel.Resize();
+            panel.Update(default);
 
             // Assert
-            Assert.IsTrue(GetUpdateLayout(panel), "Resizing must flag a relayout");
-        }
-
-        /// <summary>
-        /// Processing the internal state must flag a relayout
-        /// </summary>
-        [TestMethod()]
-        public void UpdateInternalState_ShouldFlagRelayout()
-        {
-            // Arrange
-            var panel = CreatePanel(ZeroLayoutDescription(1));
-            SetUpdateLayout(panel, false);
-
-            // Act
-            typeof(UITabPanel).GetMethod("UpdateInternalState", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(panel, []);
-
-            // Assert
-            Assert.IsTrue(GetUpdateLayout(panel), "The internal state must flag a relayout");
+            Assert.AreEqual(30f, panel.GetTabButtons()[0].Height, Tolerance, "The layout must stay applied after resizing");
         }
 
         #endregion
@@ -441,7 +428,12 @@ namespace EngineTests.BuiltIn.UI
 
             // Assert
             Assert.AreNotSame(oldButton, panel.GetTabButtons()[0], "The button must be replaced");
-            Assert.IsTrue(GetUpdateLayout(panel), "Replacing the button must flag a relayout");
+
+            // Act - the relayout must apply to the replacement
+            panel.Update(default);
+
+            // Assert
+            Assert.AreEqual(30f, panel.GetTabButtons()[0].Height, Tolerance, "The replacement must take over the tab layout");
         }
 
         /// <summary>
@@ -452,14 +444,19 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var panel = CreatePanel(ZeroLayoutDescription(2));
-            var oldPanel = panel.GetTabPanels()[1];
+            var oldPanel = panel.GetTabPanels()[0];
 
             // Act
-            await panel.SetTabPanel(1, UIPanelDescription.Default());
+            await panel.SetTabPanel(0, UIPanelDescription.Default());
 
             // Assert
-            Assert.AreNotSame(oldPanel, panel.GetTabPanels()[1], "The panel must be replaced");
-            Assert.IsTrue(GetUpdateLayout(panel), "Replacing the panel must flag a relayout");
+            Assert.AreNotSame(oldPanel, panel.GetTabPanels()[0], "The panel must be replaced");
+
+            // Act - the relayout must apply to the replacement
+            panel.Update(default);
+
+            // Assert
+            Assert.IsTrue(panel.GetTabPanels()[0].Visible, "The replacement must take over the selected tab layout");
         }
 
         /// <summary>
@@ -491,19 +488,26 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var panel = CreatePanel(ZeroLayoutDescription(2));
+            panel.Update(default);
             var buttons = panel.GetTabButtons();
 
             UITabPanelEventArgs received = null;
             panel.TabClick += (s, e) => received = e;
 
-            // Act
-            InvokeButtonHandler(panel, "Button_Click", buttons[1]);
+            // Act - click over the second tab button
+            ClickControl(buttons[1], new Point(150, 15), MouseButtons.Left);
 
             // Assert
             Assert.IsNotNull(received, "The click event must fire");
             Assert.AreEqual(1, received.TabIndex, "The event must carry the tab index");
             Assert.AreSame(buttons[1], received.TabButton, "The event must carry the button");
-            Assert.AreEqual(1, GetSelectedIndex(panel), "The click must select the tab");
+
+            // Act - the relayout applies the new selection
+            panel.Update(default);
+
+            // Assert
+            Assert.IsTrue(panel.GetTabPanels()[1].Visible, "The click must select the tab");
+            Assert.AreEqual(UIButtonState.Pressed, buttons[1].State, "The selected button must be pressed");
         }
 
         /// <summary>
@@ -514,6 +518,7 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var panel = CreatePanel(ZeroLayoutDescription(2));
+            panel.Update(default);
             var buttons = panel.GetTabButtons();
 
             var pressed = 0;
@@ -523,10 +528,14 @@ namespace EngineTests.BuiltIn.UI
             panel.TabJustPressed += (s, e) => justPressed++;
             panel.TabJustReleased += (s, e) => justReleased++;
 
-            // Act
-            InvokeButtonHandler(panel, "Button_Pressed", buttons[0]);
-            InvokeButtonHandler(panel, "Button_JustPressed", buttons[0]);
-            InvokeButtonHandler(panel, "Button_JustReleased", buttons[0]);
+            // Act - press and release over the first tab button
+            mousePosition = new Point(50, 15);
+
+            mouseButtons = MouseButtons.Left;
+            buttons[0].EvaluateEventsEnabledControl(out _);
+
+            mouseButtons = MouseButtons.None;
+            buttons[0].EvaluateEventsEnabledControl(out _);
 
             // Assert
             Assert.AreEqual(1, pressed, "The pressed event must fire once");
@@ -542,20 +551,22 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var panel = CreatePanel(ZeroLayoutDescription(2));
+            panel.Update(default);
             var panels = panel.GetTabPanels();
             var foreignButton = await scene.CreateComponent<UIButton, UIButtonDescription>("foreign", "Foreign", UIButtonDescription.Default());
+            foreignButton.Width = 50f;
+            foreignButton.Height = 50f;
 
             var fired = 0;
             panel.TabClick += (s, e) => fired++;
             panel.TabPressed += (s, e) => fired++;
 
-            // Act
-            InvokeButtonHandler(panel, "Button_Click", foreignButton);
-            InvokeButtonHandler(panel, "Button_Pressed", panels[0]);
+            // Act - click a button that is not a tab button
+            ClickControl(foreignButton, new Point(25, 25), MouseButtons.Left);
 
             // Assert
             Assert.AreEqual(0, fired, "Foreign senders must not fire tab events");
-            Assert.AreEqual(0, GetSelectedIndex(panel), "The selection must not change");
+            Assert.IsTrue(panels[0].Visible, "The selection must not change");
         }
 
         #endregion

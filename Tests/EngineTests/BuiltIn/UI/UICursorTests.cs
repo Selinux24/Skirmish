@@ -14,6 +14,7 @@ namespace EngineTests.BuiltIn.UI
     /// </summary>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UICursorTests
     {
@@ -21,13 +22,21 @@ namespace EngineTests.BuiltIn.UI
         static Scene scene;
         static Mock<IInput> input;
 
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
+
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
-
-            game = new Game("UICursor testing game");
-            scene = new Scene(game);
 
             input = new Mock<IInput>();
             input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
@@ -35,7 +44,10 @@ namespace EngineTests.BuiltIn.UI
             input.Setup(i => i.MouseY).Returns(0);
             input.Setup(i => i.LockMouse).Returns(false);
 
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
+
+            game = new Game("UICursor testing game");
+            scene = new Scene(game);
         }
 
         /// <summary>

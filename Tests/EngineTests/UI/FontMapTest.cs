@@ -200,8 +200,7 @@ I'm the next line";
         public void FromMapCacheHitTest()
         {
             //FromMap does not register into the cache, so add the existing mapped font manually
-            var cacheType = typeof(FontMap<VertexFont>).Assembly.GetType("Engine.UI.FontMapCache`1").MakeGenericType(typeof(VertexFont));
-            cacheType.GetMethod("Add").Invoke(null, [fontMapped]);
+            FontMapCache<VertexFont>.Add(fontMapped);
 
             var mapping = new FontMapping()
             {

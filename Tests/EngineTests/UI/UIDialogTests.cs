@@ -3,11 +3,11 @@ using Engine.BuiltIn.UI;
 using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 
 namespace EngineTests.UI
@@ -22,6 +22,7 @@ namespace EngineTests.UI
     /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UIDialogTests
     {
@@ -29,11 +30,34 @@ namespace EngineTests.UI
 
         static Game game;
         static Scene scene;
+        static Mock<IInput> input;
+        static MouseButtons mouseButtons;
+        static Point mousePosition;
+
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
 
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
+
+            mouseButtons = MouseButtons.None;
+            mousePosition = new Point(0, 0);
+
+            input = new Mock<IInput>();
+            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
+
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
 
             game = new Game("Unit testing game");
             scene = new Scene(game);
@@ -53,40 +77,42 @@ namespace EngineTests.UI
             };
         }
 
-        static UIButton GetButton(UIDialog dialog, string fieldName)
+        static UIButton GetButton(UIDialog dialog, string caption)
         {
-            var field = typeof(UIDialog).GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Instance);
+            var backPanel = GetBackPanel(dialog);
 
-            Assert.IsNotNull(field, "UIDialog button field not found: " + fieldName);
+            Assert.IsNotNull(backPanel, "UIDialog back panel not found");
 
-            return (UIButton)field.GetValue(dialog);
+            return backPanel.GetChildren().OfType<UIButton>().FirstOrDefault(b => b.Caption.Text == caption);
         }
 
         static UIPanel GetBackPanel(UIDialog dialog)
         {
-            var field = typeof(UIDialog).GetField("backPanel", BindingFlags.NonPublic | BindingFlags.Instance);
-
-            Assert.IsNotNull(field, "UIDialog back panel field not found");
-
-            return (UIPanel)field.GetValue(dialog);
+            return dialog.GetChildren().OfType<UIPanel>().FirstOrDefault();
         }
 
         static UITextArea GetDialogText(UIDialog dialog)
         {
-            var field = typeof(UIDialog).GetField("dialogText", BindingFlags.NonPublic | BindingFlags.Instance);
+            var backPanel = GetBackPanel(dialog);
 
-            Assert.IsNotNull(field, "UIDialog text area field not found");
+            Assert.IsNotNull(backPanel, "UIDialog back panel not found");
 
-            return (UITextArea)field.GetValue(dialog);
+            return backPanel.GetChildren().OfType<UITextArea>().FirstOrDefault();
         }
 
+        /// <summary>
+        /// Simulates a left click on the button by pressing and releasing the mouse button
+        /// through the public event evaluation
+        /// </summary>
         static void ClickButton(UIButton button)
         {
-            var fireClick = typeof(UIButton).GetMethod("FireMouseClickEvent", BindingFlags.NonPublic | BindingFlags.Instance);
+            mousePosition = new Point(20, 20);
 
-            Assert.IsNotNull(fireClick, "UIControl click firing method not found");
+            mouseButtons = MouseButtons.Left;
+            button.EvaluateEventsEnabledControl(out _);
 
-            fireClick.Invoke(button, [new Point(20, 20), MouseButtons.Left]);
+            mouseButtons = MouseButtons.None;
+            button.EvaluateEventsEnabledControl(out _);
         }
 
         /// <summary>
@@ -102,8 +128,8 @@ namespace EngineTests.UI
             // Act - ReadAssets builds and lays out the dialog children
             var backPanel = GetBackPanel(dialog);
             var dialogText = GetDialogText(dialog);
-            var accept = GetButton(dialog, "butAccept");
-            var cancel = GetButton(dialog, "butClose");
+            var accept = GetButton(dialog, "Accept");
+            var cancel = GetButton(dialog, "Cancel");
 
             // Assert
             Assert.IsFalse(dialog.DialogActive, "A new dialog must start inactive");
@@ -143,8 +169,8 @@ namespace EngineTests.UI
             var dialog = await scene.AddComponentUI<UIDialog, UIDialogDescription>("dialog", "Dialog", CreateDescription(UIDialogButtons.Cancel));
 
             // Act
-            var accept = GetButton(dialog, "butAccept");
-            var cancel = GetButton(dialog, "butClose");
+            var accept = GetButton(dialog, "Accept");
+            var cancel = GetButton(dialog, "Cancel");
             var backPanel = GetBackPanel(dialog);
 
             // Assert
@@ -164,8 +190,8 @@ namespace EngineTests.UI
             var dialog = await scene.AddComponentUI<UIDialog, UIDialogDescription>("dialog", "Dialog", CreateDescription(UIDialogButtons.Close));
 
             // Act
-            var accept = GetButton(dialog, "butAccept");
-            var close = GetButton(dialog, "butClose");
+            var accept = GetButton(dialog, "Accept");
+            var close = GetButton(dialog, "Close");
             var backPanel = GetBackPanel(dialog);
 
             // Assert
@@ -185,8 +211,8 @@ namespace EngineTests.UI
             var dialog = await scene.AddComponentUI<UIDialog, UIDialogDescription>("dialog", "Dialog", CreateDescription(UIDialogButtons.None));
 
             // Act
-            var accept = GetButton(dialog, "butAccept");
-            var cancel = GetButton(dialog, "butClose");
+            var accept = GetButton(dialog, "Accept");
+            var cancel = GetButton(dialog, "Cancel");
             var backPanel = GetBackPanel(dialog);
             var dialogText = GetDialogText(dialog);
 
@@ -220,8 +246,8 @@ namespace EngineTests.UI
 
             var backPanel = GetBackPanel(dialog);
             var dialogText = GetDialogText(dialog);
-            var accept = GetButton(dialog, "butAccept");
-            var cancel = GetButton(dialog, "butClose");
+            var accept = GetButton(dialog, "Accept");
+            var cancel = GetButton(dialog, "Cancel");
 
             Assert.AreEqual(600, backPanel.Width);
             Assert.AreEqual(400, backPanel.Height);
@@ -331,7 +357,7 @@ namespace EngineTests.UI
             dialog.OnCloseHandler += (sender, args) => closeCount++;
 
             // Act
-            ClickButton(GetButton(dialog, "butAccept"));
+            ClickButton(GetButton(dialog, "Accept"));
 
             // Assert
             Assert.AreEqual(1, acceptCount, "The accept handler must fire from the accept button click");
@@ -357,7 +383,7 @@ namespace EngineTests.UI
             dialog.OnCloseHandler += (sender, args) => closeCount++;
 
             // Act
-            ClickButton(GetButton(dialog, "butClose"));
+            ClickButton(GetButton(dialog, "Cancel"));
 
             // Assert
             Assert.AreEqual(1, cancelCount, "The cancel handler must fire from the cancel button click");
@@ -383,7 +409,7 @@ namespace EngineTests.UI
             dialog.OnCloseHandler += (sender, args) => closeCount++;
 
             // Act
-            ClickButton(GetButton(dialog, "butClose"));
+            ClickButton(GetButton(dialog, "Close"));
 
             // Assert
             Assert.AreEqual(1, closeCount, "The close handler must fire from the close button click");

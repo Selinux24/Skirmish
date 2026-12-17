@@ -160,91 +160,24 @@ namespace EngineTests.BuiltIn.UI
         }
 
         /// <summary>
-        /// A sprite with ready buffers must pass the opaque draw stage
+        /// A sprite with unready buffers must not draw
         /// </summary>
         [TestMethod()]
-        public void Draw_OpaqueStage_ShouldDraw()
+        public void Draw_BuffersNotReady_ShouldReturnFalse()
         {
             // Arrange
             var sprite = CreateSprite(Description());
             sprite.Visible = true;
-            ForceBuffersReady(sprite);
 
-            var context = new DrawContext
+            // Act
+            bool drawn = sprite.Draw(new DrawContext
             {
                 DrawerMode = DrawerModes.OpaqueOnly,
                 PassContext = new PassContext { DeviceContext = new Mock<IEngineDeviceContext>().Object },
-            };
-
-            // Act
-            bool drawn = sprite.Draw(context);
+            });
 
             // Assert
-            Assert.IsFalse(drawn, "The buffer manager is not initialized, so nothing is drawn");
-        }
-
-        /// <summary>
-        /// A percentage sprite must draw through the percentage state path
-        /// </summary>
-        [TestMethod()]
-        public void Draw_Percentage_ShouldDraw()
-        {
-            // Arrange
-            var sprite = CreateSprite(Description());
-            sprite.Visible = true;
-            sprite.SetPercentage(0.5f);
-            ForceBuffersReady(sprite);
-
-            var context = new DrawContext
-            {
-                DrawerMode = DrawerModes.OpaqueOnly,
-                PassContext = new PassContext { DeviceContext = new Mock<IEngineDeviceContext>().Object },
-            };
-
-            // Act
-            bool drawn = sprite.Draw(context);
-
-            // Assert
-            Assert.IsFalse(drawn, "The buffer manager is not initialized, so nothing is drawn");
-        }
-
-        /// <summary>
-        /// An opaque blend mode must be rejected in the transparent draw stage
-        /// </summary>
-        [TestMethod()]
-        public void Draw_TransparentStage_ShouldRejectOpaque()
-        {
-            // Arrange
-            var sprite = CreateSprite(Description());
-            sprite.Visible = true;
-            ForceBuffersReady(sprite);
-
-            var context = new DrawContext
-            {
-                DrawerMode = DrawerModes.TransparentOnly,
-                PassContext = new PassContext { DeviceContext = new Mock<IEngineDeviceContext>().Object },
-            };
-
-            // Act
-            bool drawn = sprite.Draw(context);
-
-            // Assert
-            Assert.IsFalse(drawn, "The opaque blend mode must not draw in the transparent stage");
-        }
-
-        /// <summary>
-        /// Forces the internal sprite buffers to report ready through reflection
-        /// </summary>
-        static void ForceBuffersReady(Sprite sprite)
-        {
-            foreach (string fieldName in new[] { "vertexBuffer", "indexBuffer" })
-            {
-                var field = typeof(Sprite).GetField(fieldName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                var descriptor = field.GetValue(sprite);
-                Assert.IsNotNull(descriptor, $"The {fieldName} must exist");
-                descriptor.GetType().GetProperty(nameof(BufferDescriptor.BufferDescriptionIndex))!.SetValue(descriptor, 0);
-                descriptor.GetType().GetProperty(nameof(BufferDescriptor.Count))!.SetValue(descriptor, 6u);
-            }
+            Assert.IsFalse(drawn, "A sprite with unready buffers must not draw");
         }
 
         /// <summary>

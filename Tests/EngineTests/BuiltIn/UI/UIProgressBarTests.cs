@@ -3,7 +3,6 @@ using Engine.BuiltIn.UI;
 using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.BuiltIn.UI
@@ -18,7 +17,6 @@ namespace EngineTests.BuiltIn.UI
     {
         static Game game;
         static Scene scene;
-        static Mock<IGameTime> game_time;
 
         [TestInitialize]
         public void SetupTest()
@@ -27,11 +25,6 @@ namespace EngineTests.BuiltIn.UI
 
             game = new Game("UIProgressBar testing game");
             scene = new Scene(game);
-
-            game_time = new Mock<IGameTime>();
-            game_time.Setup(t => t.ElapsedSeconds).Returns(0f);
-
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, game_time.Object);
         }
 
         /// <summary>

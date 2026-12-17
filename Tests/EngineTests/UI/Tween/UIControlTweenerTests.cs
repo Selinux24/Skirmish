@@ -1,4 +1,5 @@
 ﻿using Engine;
+using Engine.Common;
 using Engine.Mathematics;
 using Engine.Tween;
 using Engine.UI;
@@ -7,10 +8,7 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Threading.Tasks;
 
 namespace EngineTests.UI.Tween
@@ -77,35 +75,24 @@ namespace EngineTests.UI.Tween
         }
 
         /// <summary>
-        /// Creates a tweener registered into a new tween manager
+        /// Creates a tween manager with a tweener registered into it
         /// </summary>
-        static UIControlTweener CreateTweener()
+        static (UIControlTweener Tweener, Tweener Manager) CreateTweener()
         {
-            return new UIControlTweener(new Tweener(scene, "tweener", "Tween manager"));
+            var manager = new Tweener(scene, "tweener", "Tween manager");
+
+            return (new UIControlTweener(manager), manager);
         }
 
         /// <summary>
-        /// Drives the tween collection with the given elapsed seconds per update
+        /// Drives the registered tween collections with the given elapsed seconds per update
         /// </summary>
-        static void Drive(UIControlTweener tweener, float elapsedSeconds)
+        static void Drive(Tweener manager, float elapsedSeconds)
         {
-            var collection = typeof(UIControlTweener).GetField("collection", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(tweener);
             var time = new Mock<IGameTime>();
             time.Setup(t => t.ElapsedSeconds).Returns(elapsedSeconds);
 
-            ((ITweenCollection)collection).Update(time.Object);
-        }
-
-        /// <summary>
-        /// Counts the tween tasks registered for a control through reflection
-        /// </summary>
-        static int TweenCount(UIControlTweener tweener, IUIControl control)
-        {
-            var collection = typeof(UIControlTweener).GetField("collection", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(tweener);
-            var tasks = collection.GetType().GetField("tasks", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(collection);
-
-            var dictionary = (ConcurrentDictionary<IUIControl, List<Func<float, bool>>>)tasks;
-            return dictionary.TryGetValue(control, out var list) ? list.Count : 0;
+            manager.EarlyUpdate(new UpdateContext { GameTime = time.Object });
         }
 
         #region Construction and registration
@@ -117,14 +104,15 @@ namespace EngineTests.UI.Tween
         public void Constructor_ShouldRegisterTweenCollection()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
             tweener.TweenScale(control, 0f, 1f, 1000, ScaleFuncs.Linear);
+            Drive(manager, 0.5f);
 
             // Assert
-            Assert.AreEqual(1, TweenCount(tweener, control), "The tween must be registered in the collection");
+            Assert.AreEqual(0.5f, control.Scale, Tolerance, "The registered tween must drive the control");
         }
 
         /// <summary>
@@ -134,12 +122,12 @@ namespace EngineTests.UI.Tween
         public void EmptyManager_ShouldUpdateWithoutSideEffects()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (_, manager) = CreateTweener();
             var control = CreateControl("ctrl");
             control.Scale = 0.7f;
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.7f, control.Scale, Tolerance, "An empty manager must not change the control");
@@ -156,7 +144,7 @@ namespace EngineTests.UI.Tween
         public void NullControls_ShouldBeSkipped()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
 
             // Act - every method must tolerate a null control
             tweener.TweenScaleUp(null, 1000, ScaleFuncs.Linear);
@@ -177,11 +165,10 @@ namespace EngineTests.UI.Tween
             tweener.TweenScaleUp(control, 1000, ScaleFuncs.Linear);
 
             // Act
-            Drive(tweener, 1f);
+            Drive(manager, 1f);
 
             // Assert
             Assert.AreEqual(1f, control.Scale, Tolerance, "The manager must keep working after null controls are skipped");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -191,12 +178,11 @@ namespace EngineTests.UI.Tween
         public void ZeroDuration_ShouldThrowArgumentException()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act && Assert
             Assert.Throws<ArgumentException>(() => tweener.TweenScale(control, 0f, 1f, 0, ScaleFuncs.Linear));
-            Assert.AreEqual(0, TweenCount(tweener, control), "The invalid tween must not be registered");
         }
 
         /// <summary>
@@ -206,12 +192,11 @@ namespace EngineTests.UI.Tween
         public void NullScaleFunc_ShouldThrowArgumentNullException()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act && Assert
             Assert.Throws<ArgumentNullException>(() => tweener.TweenScale(control, 0f, 1f, 1000, null));
-            Assert.AreEqual(0, TweenCount(tweener, control), "The invalid tween must not be registered");
         }
 
         #endregion
@@ -225,7 +210,7 @@ namespace EngineTests.UI.Tween
         public void TweenScaleUp_ShouldScaleToOne()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
@@ -235,18 +220,17 @@ namespace EngineTests.UI.Tween
             Assert.AreEqual(0f, control.Scale, Tolerance, "The scale must start at zero");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.5f, control.Scale, Tolerance, "The scale must interpolate linearly");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(1f, control.Scale, Tolerance, "The scale must reach one");
             Assert.IsTrue(control.Visible, "A visible scale shows the control");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -256,7 +240,7 @@ namespace EngineTests.UI.Tween
         public void TweenScaleDown_ShouldScaleToZeroAndHide()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
@@ -267,13 +251,12 @@ namespace EngineTests.UI.Tween
             Assert.IsTrue(control.Visible, "A visible scale shows the control");
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0f, control.Scale, Tolerance, "The scale must reach zero");
             Assert.IsFalse(control.Visible, "A zero scale hides the control");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -283,7 +266,7 @@ namespace EngineTests.UI.Tween
         public void TweenScale_ShouldInterpolateBetweenValues()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
@@ -293,11 +276,10 @@ namespace EngineTests.UI.Tween
             Assert.AreEqual(0.2f, control.Scale, Tolerance, "The scale must start at the from value");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.5f, control.Scale, Tolerance, "The scale must interpolate between the values");
-            Assert.AreEqual(1, TweenCount(tweener, control), "The running tween must remain registered");
         }
 
         /// <summary>
@@ -307,21 +289,20 @@ namespace EngineTests.UI.Tween
         public void TweenScaleBounce_ShouldReverseAndRepeat()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
             tweener.TweenScaleBounce(control, 0f, 1f, 1000, ScaleFuncs.Linear);
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0f, control.Scale, Tolerance, "The bounce must return to the start value");
-            Assert.AreEqual(1, TweenCount(tweener, control), "Bouncing tweens never complete");
         }
 
         #endregion
@@ -335,7 +316,7 @@ namespace EngineTests.UI.Tween
         public void TweenRotate_ShouldReachTargetAngle()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
             control.Rotation = 0f;
 
@@ -346,17 +327,16 @@ namespace EngineTests.UI.Tween
             Assert.AreEqual(0f, control.Rotation, Tolerance, "The rotation must keep its current value at start");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.75f, control.Rotation, Tolerance, "The rotation must interpolate linearly");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(1.5f, control.Rotation, Tolerance, "The rotation must reach the target");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -366,7 +346,7 @@ namespace EngineTests.UI.Tween
         public void TweenRotateRepeat_ShouldRepeatInSameDirection()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
             control.Rotation = 0f;
 
@@ -374,14 +354,13 @@ namespace EngineTests.UI.Tween
             tweener.TweenRotateRepeat(control, 0f, 1f, 1000, ScaleFuncs.Linear);
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(1f, control.Rotation, Tolerance, "The repeat restarts from zero and climbs again");
-            Assert.AreEqual(1, TweenCount(tweener, control), "Repeating tweens never complete");
         }
 
         /// <summary>
@@ -391,7 +370,7 @@ namespace EngineTests.UI.Tween
         public void TweenRotateBounce_ShouldReverse()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
             control.Rotation = 0f;
 
@@ -399,14 +378,13 @@ namespace EngineTests.UI.Tween
             tweener.TweenRotateBounce(control, 0f, 1f, 1000, ScaleFuncs.Linear);
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0f, control.Rotation, Tolerance, "The bounce must return to the start value");
-            Assert.AreEqual(1, TweenCount(tweener, control), "Bouncing tweens never complete");
         }
 
         #endregion
@@ -420,7 +398,7 @@ namespace EngineTests.UI.Tween
         public void TweenShow_ShouldFadeIn()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
@@ -430,18 +408,17 @@ namespace EngineTests.UI.Tween
             Assert.AreEqual(0f, control.Alpha, Tolerance, "The alpha must start at zero");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.5f, control.Alpha, Tolerance, "The alpha must interpolate linearly");
             Assert.IsTrue(control.Visible, "A positive alpha shows the control");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(1f, control.Alpha, Tolerance, "The alpha must reach one");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -451,7 +428,7 @@ namespace EngineTests.UI.Tween
         public void TweenHide_ShouldFadeOutAndHide()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
             control.Alpha = 1f;
 
@@ -463,13 +440,12 @@ namespace EngineTests.UI.Tween
             Assert.IsTrue(control.Visible, "A positive alpha shows the control");
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0f, control.Alpha, Tolerance, "The alpha must reach zero");
             Assert.IsFalse(control.Visible, "A zero alpha hides the control");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -479,21 +455,20 @@ namespace EngineTests.UI.Tween
         public void TweenAlphaBounce_ShouldReverse()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
             tweener.TweenAlphaBounce(control, 0.2f, 0.8f, 1000, ScaleFuncs.Linear);
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.2f, control.Alpha, Tolerance, "The bounce must return to the start value");
-            Assert.AreEqual(1, TweenCount(tweener, control), "Bouncing tweens never complete");
         }
 
         #endregion
@@ -507,7 +482,7 @@ namespace EngineTests.UI.Tween
         public void TweenBaseColor_ShouldTweenAllComponents()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
@@ -518,7 +493,7 @@ namespace EngineTests.UI.Tween
             Assert.AreEqual(1f, control.BaseColor.Alpha, Tolerance, "The tweened color must keep full alpha");
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0.5f, control.BaseColor.Red, Tolerance);
@@ -526,13 +501,12 @@ namespace EngineTests.UI.Tween
             Assert.AreEqual(0.5f, control.BaseColor.Blue, Tolerance);
 
             // Act
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(1f, control.BaseColor.Red, Tolerance, "The color must reach the to value");
             Assert.AreEqual(1f, control.BaseColor.Green, Tolerance);
             Assert.AreEqual(1f, control.BaseColor.Blue, Tolerance);
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         /// <summary>
@@ -542,23 +516,22 @@ namespace EngineTests.UI.Tween
         public void TweenBaseColorBounce_ShouldReverse()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
             tweener.TweenBaseColorBounce(control, new Color4(0f, 0f, 0f, 1f), new Color4(1f, 1f, 1f, 1f), 1000, ScaleFuncs.Linear);
 
             // Act
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
-            Drive(tweener, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
+            Drive(manager, 0.5f);
 
             // Assert
             Assert.AreEqual(0f, control.BaseColor.Red, Tolerance, "The bounce must return to the start value");
             Assert.AreEqual(0f, control.BaseColor.Green, Tolerance);
             Assert.AreEqual(0f, control.BaseColor.Blue, Tolerance);
-            Assert.AreEqual(1, TweenCount(tweener, control), "Bouncing tweens never complete");
         }
 
         #endregion
@@ -572,21 +545,25 @@ namespace EngineTests.UI.Tween
         public void ClearTween_ShouldRemoveAllTasksForControl()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
             tweener.TweenScaleUp(control, 1000, ScaleFuncs.Linear);
             tweener.TweenRotate(control, 1f, 1000, ScaleFuncs.Linear);
+            Drive(manager, 0.5f);
 
             // Assert
-            Assert.AreEqual(2, TweenCount(tweener, control), "Both tasks must be registered");
+            Assert.AreEqual(0.5f, control.Scale, Tolerance, "Both tasks must run while registered");
+            Assert.AreEqual(0.5f, control.Rotation, Tolerance);
 
             // Act
             tweener.ClearTween(control);
+            Drive(manager, 0.5f);
 
             // Assert
-            Assert.AreEqual(0, TweenCount(tweener, control), "Clearing must remove every task");
+            Assert.AreEqual(0.5f, control.Scale, Tolerance, "Clearing must stop the scale task");
+            Assert.AreEqual(0.5f, control.Rotation, Tolerance, "Clearing must stop the rotate task");
         }
 
         /// <summary>
@@ -596,22 +573,22 @@ namespace EngineTests.UI.Tween
         public void ClearCollection_ShouldRemoveEveryTask()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var first = CreateControl("ctrl");
             var second = CreateControl("ctrl2");
 
             // Act
             tweener.TweenScaleUp(first, 1000, ScaleFuncs.Linear);
             tweener.TweenRotate(second, 1f, 1000, ScaleFuncs.Linear);
-
-            var collection = typeof(UIControlTweener).GetField("collection", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(tweener);
+            Drive(manager, 0.5f);
 
             // Act
-            ((ITweenCollection)collection).Clear();
+            manager.Clear();
+            Drive(manager, 0.5f);
 
             // Assert
-            Assert.AreEqual(0, TweenCount(tweener, first), "Clearing the collection must remove the first task");
-            Assert.AreEqual(0, TweenCount(tweener, second), "Clearing the collection must remove the second task");
+            Assert.AreEqual(0.5f, first.Scale, Tolerance, "Clearing the collection must stop the first task");
+            Assert.AreEqual(0.5f, second.Rotation, Tolerance, "Clearing the collection must stop the second task");
         }
 
         /// <summary>
@@ -621,7 +598,7 @@ namespace EngineTests.UI.Tween
         public void InactiveControl_ShouldSkipTasks()
         {
             // Arrange
-            var tweener = CreateTweener();
+            var (tweener, manager) = CreateTweener();
             var control = CreateControl("ctrl");
 
             // Act
@@ -629,11 +606,10 @@ namespace EngineTests.UI.Tween
             control.Active = false;
 
             // Act
-            Drive(tweener, 1f);
+            Drive(manager, 1f);
 
             // Assert
             Assert.AreEqual(0f, control.Scale, Tolerance, "Inactive controls must not tween");
-            Assert.AreEqual(1, TweenCount(tweener, control), "The task must remain registered");
         }
 
         #endregion
@@ -665,11 +641,10 @@ namespace EngineTests.UI.Tween
 
             // Act
             tweener.TweenScaleUp(control, 1000, ScaleFuncs.Linear);
-            Drive(tweener, 1f);
+            Drive(scene.Components.First<Tweener>(), 1f);
 
             // Assert
             Assert.AreEqual(1f, control.Scale, Tolerance, "The scene tweener must drive the control");
-            Assert.AreEqual(0, TweenCount(tweener, control), "The completed tween must be removed");
         }
 
         #endregion

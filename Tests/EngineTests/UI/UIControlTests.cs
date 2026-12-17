@@ -8,7 +8,6 @@ using Moq;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
-using System.Reflection;
 
 namespace EngineTests.UI
 {
@@ -22,6 +21,32 @@ namespace EngineTests.UI
         /// Value returned by the overridden draw
         /// </summary>
         public bool DrawResult;
+
+        /// <summary>
+        /// Exposes the protected internals flag for state assertions
+        /// </summary>
+        public bool InternalsFlag
+        {
+            get
+            {
+                return UpdateInternals;
+            }
+            set
+            {
+                UpdateInternals = value;
+            }
+        }
+
+        /// <summary>
+        /// Exposes the protected manipulator for transform assertions
+        /// </summary>
+        public Manipulator2D ControlManipulator
+        {
+            get
+            {
+                return Manipulator;
+            }
+        }
 
         /// <inheritdoc/>
         public override bool Draw(DrawContext context)
@@ -56,6 +81,7 @@ namespace EngineTests.UI
     /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UIControlTests
     {
@@ -66,20 +92,36 @@ namespace EngineTests.UI
         static Game game;
         static Scene scene;
         static Mock<IInput> input;
+        static MouseButtons mouseButtons;
+        static Point mousePosition;
+
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
 
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
-            scene = new Scene(game);
+            mouseButtons = MouseButtons.None;
+            mousePosition = new Point(0, 0);
 
             input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
-            input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
+            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
 
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
+
+            game = new Game("Unit testing game");
+            scene = new Scene(game);
         }
 
         /// <summary>
@@ -118,68 +160,18 @@ namespace EngineTests.UI
         }
 
         /// <summary>
-        /// Clears the update internals flag through reflection
-        /// </summary>
-        static void ClearUpdateInternals(TestControl control)
-        {
-            typeof(UIControl<TestDescription>).GetField("UpdateInternals", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(control, false);
-        }
-
-        /// <summary>
-        /// Reads the update internals flag through reflection
-        /// </summary>
-        static bool GetUpdateInternals(TestControl control)
-        {
-            return (bool)typeof(UIControl<TestDescription>).GetField("UpdateInternals", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(control);
-        }
-
-        /// <summary>
-        /// Sets the pressed mouse state through reflection
-        /// </summary>
-        static void SetPressedState(TestControl control, MouseButtons buttons)
-        {
-            typeof(UIControl<TestDescription>).GetProperty("PressedState")!.SetValue(control, buttons);
-        }
-
-        /// <summary>
-        /// Sets the mouse over flag through reflection
-        /// </summary>
-        static void SetIsMouseOver(TestControl control, bool value)
-        {
-            typeof(UIControl<TestDescription>).GetProperty("IsMouseOver")!.SetValue(control, value);
-        }
-
-        /// <summary>
-        /// Sets the previous mouse over flag through reflection
-        /// </summary>
-        static void SetPrevIsMouseOver(TestControl control, bool value)
-        {
-            typeof(UIControl<TestDescription>).GetField("prevIsMouseOver", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(control, value);
-        }
-
-        /// <summary>
-        /// Gets the manipulator through reflection
-        /// </summary>
-        static Manipulator2D GetManipulator(TestControl control)
-        {
-            return (Manipulator2D)typeof(UIControl<TestDescription>).GetProperty("Manipulator", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(control);
-        }
-
-        /// <summary>
-        /// Invokes the protected click firing method through reflection
+        /// Simulates a full click on the control by pressing and releasing the mouse button
+        /// through the public event evaluation
         /// </summary>
         static void Click(TestControl control, Point position, MouseButtons buttons)
         {
-            typeof(UIControl<TestDescription>).GetMethod("FireMouseClickEvent", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(control, [position, buttons]);
-        }
+            mousePosition = position;
 
-        /// <summary>
-        /// Injects a mock game time into the game
-        /// </summary>
-        static void InjectGameTime(Mock<IGameTime> time)
-        {
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, time.Object);
+            mouseButtons = buttons;
+            control.EvaluateEventsEnabledControl(out _);
+
+            mouseButtons = MouseButtons.None;
+            control.EvaluateEventsEnabledControl(out _);
         }
 
         #region ReadAssets
@@ -221,7 +213,7 @@ namespace EngineTests.UI
             Assert.IsFalse(control.EventsEnabled, "Events must be disabled by the description");
             Assert.IsTrue(control.Active, "The control must start active");
             Assert.IsTrue(control.Visible, "The control must start visible");
-            Assert.IsTrue(GetUpdateInternals(control), "Reading assets must flag the internals for update");
+            Assert.IsTrue(control.InternalsFlag, "Reading assets must flag the internals for update");
         }
 
         /// <summary>
@@ -300,20 +292,20 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Width = 200f;
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the width must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the width must flag the internals");
 
             // Act
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
             control.Width = 200f;
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(control), "Keeping the same width must not flag the internals");
+            Assert.IsFalse(control.InternalsFlag, "Keeping the same width must not flag the internals");
         }
 
         /// <summary>
@@ -324,20 +316,20 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Height = 200f;
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the height must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the height must flag the internals");
 
             // Act
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
             control.Height = 200f;
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(control), "Keeping the same height must not flag the internals");
+            Assert.IsFalse(control.InternalsFlag, "Keeping the same height must not flag the internals");
         }
 
         /// <summary>
@@ -348,21 +340,21 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Scale = 2f;
 
             // Assert
             Assert.AreEqual(2f, control.Scale, Tolerance);
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the scale must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the scale must flag the internals");
 
             // Act
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
             control.Scale = 2f;
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(control), "Keeping the same scale must not flag the internals");
+            Assert.IsFalse(control.InternalsFlag, "Keeping the same scale must not flag the internals");
         }
 
         /// <summary>
@@ -373,21 +365,21 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Rotation = 3f * MathUtils.TwoPi / 2f;
 
             // Assert
             Assert.AreEqual(MathUtils.TwoPi / 2f, control.Rotation, Tolerance);
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the rotation must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the rotation must flag the internals");
 
             // Act
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
             control.Rotation = MathUtils.TwoPi / 2f;
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(control), "Keeping the wrapped rotation must not flag the internals");
+            Assert.IsFalse(control.InternalsFlag, "Keeping the wrapped rotation must not flag the internals");
         }
 
         /// <summary>
@@ -398,7 +390,7 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Left = 10f;
@@ -407,7 +399,7 @@ namespace EngineTests.UI
             // Assert
             Assert.AreEqual(10f, control.Left, Tolerance);
             Assert.AreEqual(20f, control.Top, Tolerance);
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the position must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the position must flag the internals");
         }
 
         /// <summary>
@@ -418,21 +410,21 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.PivotAnchor = PivotAnchors.TopLeft;
 
             // Assert
             Assert.AreEqual(PivotAnchors.TopLeft, control.PivotAnchor);
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the pivot anchor must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the pivot anchor must flag the internals");
 
             // Act
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
             control.PivotAnchor = PivotAnchors.TopLeft;
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(control), "Keeping the same pivot anchor must not flag the internals");
+            Assert.IsFalse(control.InternalsFlag, "Keeping the same pivot anchor must not flag the internals");
         }
 
         /// <summary>
@@ -443,7 +435,7 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Anchor = Anchors.Center;
@@ -454,7 +446,7 @@ namespace EngineTests.UI
             Assert.AreEqual(Anchors.Center, control.Anchor);
             Assert.IsTrue(control.FitWithParent);
             Assert.AreEqual(4f, control.Padding.Left, Tolerance);
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the layout settings must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the layout settings must flag the internals");
         }
 
         /// <summary>
@@ -465,13 +457,13 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Spacing = new Spacing(3f);
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(control), "Changing the spacing must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Changing the spacing must flag the internals");
         }
 
         /// <summary>
@@ -946,8 +938,8 @@ namespace EngineTests.UI
             parent.Update(default);
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(parent), "The inactive parent must keep its internals flag");
-            Assert.IsTrue(GetUpdateInternals(child), "The inactive parent must not update the children");
+            Assert.IsTrue(parent.InternalsFlag, "The inactive parent must keep its internals flag");
+            Assert.IsTrue(child.InternalsFlag, "The inactive parent must not update the children");
         }
 
         /// <summary>
@@ -966,8 +958,8 @@ namespace EngineTests.UI
             parent.Update(default);
 
             // Assert
-            Assert.IsFalse(GetUpdateInternals(parent), "The parent internals flag must reset");
-            Assert.IsFalse(GetUpdateInternals(child), "The child must process its own internals");
+            Assert.IsFalse(parent.InternalsFlag, "The parent internals flag must reset");
+            Assert.IsFalse(child.InternalsFlag, "The child must process its own internals");
         }
 
         /// <summary>
@@ -985,7 +977,7 @@ namespace EngineTests.UI
             control.Update(default);
 
             // Assert
-            var manipulator = GetManipulator(control);
+            var manipulator = control.ControlManipulator;
             Assert.AreEqual(100f, manipulator.Size.X, Tolerance);
             Assert.AreEqual(50f, manipulator.Size.Y, Tolerance);
             Assert.AreEqual(10f, manipulator.Position.X, Tolerance);
@@ -1010,7 +1002,7 @@ namespace EngineTests.UI
             parent.Update(default);
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(child), "The inactive child must be invalidated by the parent");
+            Assert.IsTrue(child.InternalsFlag, "The inactive child must be invalidated by the parent");
         }
 
         /// <summary>
@@ -1264,7 +1256,7 @@ namespace EngineTests.UI
             parent.Update(default);
 
             // Act && Assert - without parent the control uses its own manipulator
-            Assert.IsTrue(child.GetTransform() == GetManipulator(child).LocalTransform, "A root control must use its own transform");
+            Assert.IsTrue(child.GetTransform() == child.ControlManipulator.LocalTransform, "A root control must use its own transform");
 
             // Act
             child.Parent = parent;
@@ -1394,7 +1386,6 @@ namespace EngineTests.UI
             var control = CreateControl("ctrl");
             var time = new Mock<IGameTime>();
             time.Setup(t => t.ElapsedSeconds).Returns(0.5f);
-            InjectGameTime(time);
 
             // Act
             control.MoveLeft(time.Object, 10f);
@@ -1438,7 +1429,7 @@ namespace EngineTests.UI
             Assert.AreEqual(10f, control.Left, Tolerance);
             Assert.AreEqual(20f, control.Top, Tolerance);
             Assert.AreEqual(Anchors.None, control.Anchor);
-            Assert.IsTrue(GetUpdateInternals(control), "Setting the position must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Setting the position must flag the internals");
 
             // Act
             control.SetPosition(new Vector2(30f, 40f));
@@ -1467,7 +1458,7 @@ namespace EngineTests.UI
             Assert.AreEqual(30f, control.Width, Tolerance);
             Assert.AreEqual(40f, control.Height, Tolerance);
             Assert.AreEqual(Anchors.None, control.Anchor);
-            Assert.IsTrue(GetUpdateInternals(control), "Setting the rectangle must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Setting the rectangle must flag the internals");
         }
 
         #endregion
@@ -1499,8 +1490,13 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl", 100f, 50f);
-            input.Setup(i => i.MousePosition).Returns(new Point(500, 500));
-            SetPrevIsMouseOver(control, true);
+
+            // Put the mouse over the control and evaluate it to set the previous over flag
+            mousePosition = new Point(10, 10);
+            control.EvaluateEventsEnabledControl(out _);
+
+            // Move the mouse outside the control
+            mousePosition = new Point(500, 500);
 
             int leaveCount = 0;
             control.MouseLeave += (sender, args) => leaveCount++;
@@ -1521,8 +1517,15 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl", 100f, 50f);
-            input.Setup(i => i.MousePosition).Returns(new Point(500, 500));
-            SetPressedState(control, MouseButtons.Left);
+
+            // Press the mouse over the control so the pressed state is tracked
+            mousePosition = new Point(10, 10);
+            mouseButtons = MouseButtons.Left;
+            control.EvaluateEventsEnabledControl(out _);
+
+            // Release the mouse outside the control
+            mousePosition = new Point(500, 500);
+            mouseButtons = MouseButtons.None;
 
             int releasedCount = 0;
             control.MouseJustReleased += (sender, args) => releasedCount++;
@@ -1543,8 +1546,11 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl", 100f, 50f, eventsEnabled: false);
-            SetPressedState(control, MouseButtons.Left);
-            SetPrevIsMouseOver(control, true);
+
+            // Press the mouse over the control to set the pressed and previous over state
+            mousePosition = new Point(10, 10);
+            mouseButtons = MouseButtons.Left;
+            control.EvaluateEventsEnabledControl(out _);
 
             // Act
             control.InitControlState();
@@ -1583,7 +1589,10 @@ namespace EngineTests.UI
             var parent = CreateControl("parent");
             var child = CreateControl("child");
             parent.AddChild(child);
-            SetIsMouseOver(child, true);
+
+            // Put the mouse over the child and initialize its state
+            mousePosition = new Point(10, 10);
+            child.InitControlState();
 
             // Act
             parent.EvaluateTopMostControl(out var topMost, out var focused);
@@ -1603,8 +1612,15 @@ namespace EngineTests.UI
             var parent = CreateControl("parent");
             var child = CreateControl("child");
             parent.AddChild(child);
-            SetIsMouseOver(child, true);
-            SetPressedState(child, MouseButtons.Left);
+
+            // Put the mouse over the child, initialize its state and press the button
+            mousePosition = new Point(10, 10);
+            child.InitControlState();
+            mouseButtons = MouseButtons.Left;
+            child.EvaluateEventsEnabledControl(out _);
+
+            // Release the button
+            mouseButtons = MouseButtons.None;
 
             // Act
             parent.EvaluateTopMostControl(out var topMost, out var focused);
@@ -1677,7 +1693,10 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            SetPressedState(control, MouseButtons.Left);
+
+            // Press the mouse button so the pressed state is tracked
+            mouseButtons = MouseButtons.Left;
+            control.EvaluateEventsEnabledControl(out _);
 
             int releasedCount = 0;
             int clickCount = 0;
@@ -1685,6 +1704,7 @@ namespace EngineTests.UI
             control.MouseClick += (sender, args) => clickCount++;
 
             // Act
+            mouseButtons = MouseButtons.None;
             control.EvaluateEventsEnabledControl(out var focused);
 
             // Assert
@@ -1701,11 +1721,7 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            var time = new Mock<IGameTime>();
-            time.SetupSequence(t => t.TotalTime)
-                .Returns(TimeSpan.Zero)
-                .Returns(TimeSpan.FromMilliseconds(100));
-            InjectGameTime(time);
+            game.GameTime.Reset(TimeSpan.Zero.Ticks);
 
             int clickCount = 0;
             int doubleClickCount = 0;
@@ -1714,6 +1730,7 @@ namespace EngineTests.UI
 
             // Act
             Click(control, new Point(10, 10), MouseButtons.Left);
+            game.GameTime.Reset(TimeSpan.FromMilliseconds(100).Ticks);
             Click(control, new Point(10, 10), MouseButtons.Left);
 
             // Assert
@@ -1752,19 +1769,14 @@ namespace EngineTests.UI
         {
             // Arrange - TotalTime is read twice per click (condition check and record)
             var control = CreateControl("ctrl");
-            var time = new Mock<IGameTime>();
-            time.SetupSequence(t => t.TotalTime)
-                .Returns(TimeSpan.Zero)
-                .Returns(TimeSpan.Zero)
-                .Returns(TimeSpan.FromMilliseconds(1000))
-                .Returns(TimeSpan.FromMilliseconds(1000));
-            InjectGameTime(time);
+            game.GameTime.Reset(TimeSpan.Zero.Ticks);
 
             int doubleClickCount = 0;
             control.MouseDoubleClick += (sender, args) => doubleClickCount++;
 
-            // Act
+            // Act - first click records the time; second click lands outside the window
             Click(control, new Point(10, 10), MouseButtons.Left);
+            game.GameTime.Reset(TimeSpan.FromMilliseconds(1000).Ticks);
             Click(control, new Point(10, 10), MouseButtons.Left);
 
             // Assert
@@ -1826,15 +1838,15 @@ namespace EngineTests.UI
             var parent = CreateControl("parent");
             var child = CreateControl("child");
             parent.AddChild(child);
-            ClearUpdateInternals(parent);
-            ClearUpdateInternals(child);
+            parent.InternalsFlag = false;
+            child.InternalsFlag = false;
 
             // Act
             parent.Resize();
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(parent), "Resizing must flag the control");
-            Assert.IsTrue(GetUpdateInternals(child), "Resizing must cascade to the children");
+            Assert.IsTrue(parent.InternalsFlag, "Resizing must flag the control");
+            Assert.IsTrue(child.InternalsFlag, "Resizing must cascade to the children");
         }
 
         /// <summary>
@@ -1845,13 +1857,13 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            ClearUpdateInternals(control);
+            control.InternalsFlag = false;
 
             // Act
             control.Invalidate();
 
             // Assert
-            Assert.IsTrue(GetUpdateInternals(control), "Invalidating must flag the internals");
+            Assert.IsTrue(control.InternalsFlag, "Invalidating must flag the internals");
         }
 
         /// <summary>

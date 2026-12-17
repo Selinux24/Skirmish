@@ -3,7 +3,6 @@ using Engine.BuiltIn.Format;
 using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System;
 using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
@@ -13,8 +12,8 @@ namespace EngineTests.UI
     /// </summary>
     /// <remarks>
     /// The cache is an internal static bag of font maps used by the font map factories to
-    /// avoid rebuilding the same font twice, so the tests reach it through reflection and
-    /// exercise the add, lookup and clear behaviours
+    /// avoid rebuilding the same font twice, so the tests exercise the add, lookup and clear
+    /// behaviours through the internal cache API
     /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
@@ -24,10 +23,6 @@ namespace EngineTests.UI
         public TestContext TestContext { get; set; }
 
         static Game game;
-
-        static readonly Type CacheType = typeof(FontMap<VertexFont>).Assembly
-            .GetType("Engine.UI.FontMapCache`1")
-            .MakeGenericType(typeof(VertexFont));
 
         [TestInitialize]
         public void SetupTest()
@@ -47,22 +42,22 @@ namespace EngineTests.UI
 
         static void CacheAdd(FontMap<VertexFont> map)
         {
-            CacheType.GetMethod("Add").Invoke(null, [map]);
+            FontMapCache<VertexFont>.Add(map);
         }
 
         static FontMap<VertexFont> CacheGetByName(string fontName)
         {
-            return (FontMap<VertexFont>)CacheType.GetMethod("Get", [typeof(string)]).Invoke(null, [fontName]);
+            return FontMapCache<VertexFont>.Get(fontName);
         }
 
         static FontMap<VertexFont> CacheGetByFamily(string fontFamily, float size, FontMapStyles style)
         {
-            return (FontMap<VertexFont>)CacheType.GetMethod("Get", [typeof(string), typeof(float), typeof(FontMapStyles)]).Invoke(null, [fontFamily, size, style]);
+            return FontMapCache<VertexFont>.Get(fontFamily, size, style);
         }
 
         static void CacheClear()
         {
-            CacheType.GetMethod("Clear").Invoke(null, null);
+            FontMapCache<VertexFont>.Clear();
         }
 
         /// <summary>

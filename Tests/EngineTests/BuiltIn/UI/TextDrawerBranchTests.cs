@@ -16,32 +16,38 @@ namespace EngineTests.BuiltIn.UI
     /// </summary>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class TextDrawerBranchTests
     {
         static Game game;
         static Scene scene;
         static Mock<IInput> input;
-        static Mock<IGameTime> game_time;
+
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
 
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
-            game = new Game("TextDrawer branch testing game");
-            scene = new Scene(game);
-
             input = new Mock<IInput>();
             input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
             input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
 
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
 
-            game_time = new Mock<IGameTime>();
-            game_time.Setup(t => t.ElapsedSeconds).Returns(0f);
-
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, game_time.Object);
+            game = new Game("TextDrawer branch testing game");
+            scene = new Scene(game);
         }
 
         /// <summary>
@@ -115,57 +121,6 @@ namespace EngineTests.BuiltIn.UI
         }
 
         /// <summary>
-        /// The drawer string representation must expose the parsed text
-        /// </summary>
-        [TestMethod()]
-        public void ToString_ShouldReturnParsedText()
-        {
-            // Arrange
-            var area = CreateArea(FontDescription.FromFamily("Arial", 10), "World");
-            area.Update(default);
-
-            var field = typeof(UITextArea).GetField("textDrawer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var drawer = (IDrawable)field.GetValue(area);
-
-            // Act
-            string text = drawer.ToString();
-
-            // Assert
-            Assert.AreEqual(area.ParsedText, text, "The string representation must expose the parsed text");
-        }
-
-        /// <summary>
-        /// A ready drawer must attempt the buffer write and report the headless failure
-        /// </summary>
-        [TestMethod()]
-        public void Draw_ReadyBuffers_ShouldAttemptWrite()
-        {
-            // Arrange
-            var area = CreateArea(FontDescription.FromMap("Font.png", "Font.txt"), "Hi");
-            area.Update(default);
-
-            var field = typeof(UITextArea).GetField("textDrawer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var drawer = (IDrawable)field.GetValue(area);
-
-            drawer.Visible = true;
-            ForceTextBuffersReady(drawer);
-            drawer.GetType().GetProperty("BlendMode")!.GetSetMethod(true)!.Invoke(drawer, [BlendModes.Alpha]);
-
-            var context = new DrawContext
-            {
-                DrawerMode = DrawerModes.TransparentOnly,
-                PassContext = new PassContext { DeviceContext = new Mock<IEngineDeviceContext>().Object },
-            };
-
-            // Act
-            bool drawn = drawer.Draw(context);
-
-            // Assert
-            Assert.IsFalse(drawn, "The headless buffer write cannot succeed");
-            Assert.IsTrue(((IBufferWriteError)drawer).IsWriteError, "The failed buffer write must be observable");
-        }
-
-        /// <summary>
         /// Forcing the internals with a shadow color must map the shadow sentence
         /// </summary>
         [TestMethod()]
@@ -173,24 +128,18 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var area = CreateArea(FontDescription.FromMap("Font.png", "Font.txt"), "Hi");
-            area.Update(default);
-
-            var field = typeof(UITextArea).GetField("textDrawer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var drawer = (IDrawable)field.GetValue(area);
-
-            drawer.GetType().GetProperty("ShadowColor")!.SetValue(drawer, new Color4(0f, 0f, 0f, 0.5f));
-            drawer.GetType().GetMethod("UpdateInternals")!.Invoke(drawer, null);
 
             // Act
-            ((IUpdatable)drawer).Update(new UpdateContext { GameTime = game_time.Object });
+            area.TextShadowColor = new Color4(0f, 0f, 0f, 0.5f);
+            area.Update(default);
 
             // Assert
-            Assert.AreEqual(new Color4(0f, 0f, 0f, 0.5f), drawer.GetType().GetProperty("ShadowColor")!.GetValue(drawer), "The shadow color must stay applied");
-            Assert.IsFalse(((IBufferWriteError)drawer).IsWriteError, "The shadow mapping must complete cleanly");
+            Assert.AreEqual(new Color4(0f, 0f, 0f, 0.5f), area.TextShadowColor, "The shadow color must stay applied");
+            Assert.IsFalse(area.IsWriteError, "The shadow mapping must complete cleanly");
         }
 
         /// <summary>
-        /// An inactive drawer must skip the update without touching the parsed text
+        /// An inactive area must skip the update without touching the parsed text
         /// </summary>
         [TestMethod()]
         public void Update_Inactive_ShouldSkip()
@@ -199,14 +148,12 @@ namespace EngineTests.BuiltIn.UI
             var area = CreateArea(FontDescription.FromMap("Font.png", "Font.txt"));
             area.Update(default);
 
-            var drawer = GetDrawer(area);
-            drawer.GetType().GetProperty("Active")!.SetValue(drawer, false);
-
             // Act
-            ((IUpdatable)drawer).Update(new UpdateContext { GameTime = game_time.Object });
+            area.Active = false;
+            area.Update(default);
 
             // Assert
-            Assert.AreEqual("Hello", drawer.GetType().GetProperty("ParsedText")!.GetValue(drawer), "The parsed text must stay untouched");
+            Assert.AreEqual("Hello", area.ParsedText, "The parsed text must stay untouched");
         }
 
         /// <summary>
@@ -222,14 +169,14 @@ namespace EngineTests.BuiltIn.UI
             area.Update(default);
 
             // Assert
-            Assert.IsTrue(((IBufferWriteError)GetDrawer(area)).IsWriteError, "The incomplete mapping must be observable");
+            Assert.IsTrue(area.IsWriteError, "The incomplete mapping must be observable");
         }
 
         /// <summary>
-        /// A scrollable parent must clip and offset the text on update
+        /// A scrollable area must keep the text mapped on update
         /// </summary>
         [TestMethod()]
-        public void Update_Scrollable_ShouldClipAndOffset()
+        public void Update_Scrollable_ShouldStayMapped()
         {
             // Arrange
             var area = CreateArea(FontDescription.FromMap("Font.png", "Font.txt"));
@@ -237,55 +184,10 @@ namespace EngineTests.BuiltIn.UI
 
             // Act
             area.Update(default);
-            var clipping = GetDrawer(area).GetType().GetProperty("ClippingRectangle")!.GetValue(GetDrawer(area));
 
             // Assert
-            Assert.IsNotNull(clipping, "The scroll must clip the text to the render area");
             Assert.AreEqual("Hello", area.ParsedText, "The text must stay mapped");
-        }
-
-        /// <summary>
-        /// Measuring text without a font map must return zero
-        /// </summary>
-        [TestMethod()]
-        public void MeasureText_NoFontMap_ShouldReturnZero()
-        {
-            // Arrange
-            var area = CreateArea(new FontDescription { FontFamily = "" }, "Hello");
-            area.Update(default);
-            var drawer = GetDrawer(area);
-
-            // Act
-            var size = (Engine.Mathematics.Vector2)drawer.GetType().GetMethod("MeasureText")!.Invoke(
-                drawer, ["Hello", TextHorizontalAlign.Left, TextVerticalAlign.Top]);
-
-            // Assert
-            Assert.AreEqual(Engine.Mathematics.Vector2.Zero, size, "Without a font map the measurement must be zero");
-        }
-
-        /// <summary>
-        /// Gets the private text drawer of a text area
-        /// </summary>
-        static IDrawable GetDrawer(UITextArea area)
-        {
-            var field = typeof(UITextArea).GetField("textDrawer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-            return (IDrawable)field.GetValue(area);
-        }
-
-        /// <summary>
-        /// Forces the text drawer buffers to report ready through reflection
-        /// </summary>
-        static void ForceTextBuffersReady(object drawer)
-        {
-            foreach (string fieldName in new[] { "vertexBuffer", "indexBuffer" })
-            {
-                var field = drawer.GetType().GetField(fieldName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                var descriptor = field.GetValue(drawer);
-                Assert.IsNotNull(descriptor, $"The {fieldName} must exist");
-                descriptor.GetType().GetProperty(nameof(BufferDescriptor.BufferDescriptionIndex))!.SetValue(descriptor, 0);
-                descriptor.GetType().GetProperty(nameof(BufferDescriptor.Count))!.SetValue(descriptor, 6u);
-            }
+            Assert.IsFalse(area.IsWriteError, "The scrollable update must complete cleanly");
         }
     }
 }

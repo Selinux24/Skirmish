@@ -15,6 +15,7 @@ namespace EngineTests.BuiltIn.UI
     /// </summary>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UIConsoleTests
     {
@@ -23,24 +24,33 @@ namespace EngineTests.BuiltIn.UI
         static Mock<IInput> input;
         static Mock<IGameTime> game_time;
 
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
+
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
-            game = new Game("UIConsole testing game");
-            scene = new Scene(game);
-
             input = new Mock<IInput>();
             input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
             input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
 
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
-
             game_time = new Mock<IGameTime>();
             game_time.Setup(t => t.ElapsedSeconds).Returns(1f);
 
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, game_time.Object);
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
+
+            game = new Game("UIConsole testing game");
+            scene = new Scene(game);
         }
 
         /// <summary>

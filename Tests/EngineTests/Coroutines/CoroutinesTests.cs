@@ -4,7 +4,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 
 namespace EngineTests.Coroutines
 {
@@ -35,30 +34,6 @@ namespace EngineTests.Coroutines
         }
 
         /// <summary>
-        /// Gets the internal Routine property of a yield instruction
-        /// </summary>
-        private static IEnumerator GetRoutine(YieldInstruction instruction)
-        {
-            return (IEnumerator)typeof(YieldInstruction).GetProperty("Routine", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(instruction);
-        }
-
-        /// <summary>
-        /// Calls the internal Start method
-        /// </summary>
-        private static void Start(YieldInstruction instruction)
-        {
-            typeof(YieldInstruction).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(instruction, null);
-        }
-
-        /// <summary>
-        /// Calls the internal MoveNext method
-        /// </summary>
-        private static bool MoveNext(YieldInstruction instruction)
-        {
-            return (bool)typeof(YieldInstruction).GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(instruction, []);
-        }
-
-        /// <summary>
         /// A yield instruction without routine must not move
         /// </summary>
         [TestMethod()]
@@ -68,8 +43,8 @@ namespace EngineTests.Coroutines
             var instruction = new TestInstruction();
 
             // Act
-            Start(instruction);
-            bool moved = MoveNext(instruction);
+            instruction.Start();
+            bool moved = instruction.MoveNext();
 
             // Assert
             Assert.IsFalse(moved, "A null routine must not move");
@@ -85,11 +60,11 @@ namespace EngineTests.Coroutines
             var coroutine = new EmptyCoroutine();
 
             // Act
-            Start(coroutine);
-            bool second = MoveNext(coroutine);
+            coroutine.Start();
+            bool second = coroutine.MoveNext();
 
             // Assert
-            Assert.IsTrue(GetRoutine(coroutine).Current is bool, "The empty routine must yield a boolean");
+            Assert.IsTrue(coroutine.Routine.Current is bool, "The empty routine must yield a boolean");
             Assert.IsFalse(second, "The empty routine must end after one yield");
         }
 
@@ -103,10 +78,10 @@ namespace EngineTests.Coroutines
             var instruction = new WaitForCount(3);
 
             // Act
-            Start(instruction);
-            bool first = MoveNext(instruction);
-            bool second = MoveNext(instruction);
-            bool third = MoveNext(instruction);
+            instruction.Start();
+            bool first = instruction.MoveNext();
+            bool second = instruction.MoveNext();
+            bool third = instruction.MoveNext();
 
             // Assert
             Assert.IsTrue(first, "The first yield must happen");
@@ -122,10 +97,10 @@ namespace EngineTests.Coroutines
         {
             // Arrange
             var instruction = new WaitForCount(0);
-            Start(instruction);
+            instruction.Start();
 
             // Act
-            bool moved = MoveNext(instruction);
+            bool moved = instruction.MoveNext();
 
             // Assert
             Assert.IsFalse(moved, "A zero count must not yield");
@@ -146,12 +121,12 @@ namespace EngineTests.Coroutines
             }
 
             var outer = new Coroutine(Outer());
-            Start(outer);
+            outer.Start();
 
             // Act
-            bool first = MoveNext(outer);
-            bool second = MoveNext(outer);
-            bool third = MoveNext(outer);
+            bool first = outer.MoveNext();
+            bool second = outer.MoveNext();
+            bool third = outer.MoveNext();
 
             // Assert
             Assert.IsTrue(first, "The inner yield must make the outer move true");
@@ -170,7 +145,7 @@ namespace EngineTests.Coroutines
 
             // Assert
             Assert.IsNotNull(coroutine, "The empty factory must return a coroutine");
-            Assert.IsNotNull(GetRoutine(coroutine), "The empty coroutine must have a routine");
+            Assert.IsNotNull(coroutine.Routine, "The empty coroutine must have a routine");
         }
 
         /// <summary>
@@ -191,7 +166,7 @@ namespace EngineTests.Coroutines
             var coroutine = new Coroutine(routine);
 
             // Assert
-            Assert.AreSame(routine, GetRoutine(coroutine), "The constructor must keep the given routine");
+            Assert.AreSame(routine, coroutine.Routine, "The constructor must keep the given routine");
         }
     }
 }

@@ -27,12 +27,10 @@ namespace EngineTests.BuiltIn.UI
             WindowsExtensions.Startup();
 
             game = new Game("UIMinimap testing game");
-            scene = new Scene(game);
+            scene = new TestScene(game);
 
             game_time = new Mock<IGameTime>();
             game_time.Setup(t => t.ElapsedSeconds).Returns(0f);
-
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, game_time.Object);
         }
 
         /// <summary>
@@ -83,10 +81,14 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var minimap = CreateMinimap(Description());
+            minimap.Visible = true;
 
-            // Act and assert
+            // Act
             minimap.AddDrawable(null);
-            Assert.AreEqual(0, CountDrawables(minimap), "A null drawable must be ignored");
+            bool drawn = minimap.Draw(default);
+
+            // Assert: storing the null entry would throw while rendering, so returning false proves it was ignored
+            Assert.IsFalse(drawn, "A null drawable must be ignored");
         }
 
         /// <summary>
@@ -97,14 +99,25 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var minimap = CreateMinimap(Description());
+            minimap.Visible = true;
+
             var drawable = new Mock<IDrawable>();
+            drawable.Setup(d => d.Draw(It.IsAny<DrawContext>())).Returns(true);
+
+            var device = new Mock<IEngineDeviceContext>();
+            var context = new DrawContext
+            {
+                DrawerMode = DrawerModes.OpaqueOnly,
+                PassContext = new PassContext { DeviceContext = device.Object },
+            };
 
             // Act
             minimap.AddDrawable(drawable.Object);
             minimap.AddDrawable(drawable.Object);
+            minimap.Draw(context);
 
             // Assert
-            Assert.AreEqual(1, CountDrawables(minimap), "The duplicate must be ignored");
+            drawable.Verify(d => d.Draw(It.IsAny<DrawContext>()), Times.Once, "The duplicate must be ignored");
         }
 
         /// <summary>
@@ -115,11 +128,15 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var minimap = CreateMinimap(Description());
+            minimap.Visible = true;
 
-            // Act and assert
+            // Act
             minimap.AddDrawables(null);
             minimap.AddDrawables([]);
-            Assert.AreEqual(0, CountDrawables(minimap), "Empty lists must be ignored");
+            bool drawn = minimap.Draw(default);
+
+            // Assert: storing any entry would throw while rendering, so returning false proves the lists were ignored
+            Assert.IsFalse(drawn, "Empty lists must be ignored");
         }
 
         /// <summary>
@@ -223,7 +240,7 @@ namespace EngineTests.BuiltIn.UI
             // Arrange
             var minimap = CreateMinimap(Description());
             var camera = Camera.CreateOrtho(new BoundingBox(new Vector3(-5, -5, -5), new Vector3(5, 5, 5)), 0.1f, 100f, 50f);
-            typeof(Scene).GetProperty(nameof(Scene.Camera))!.SetValue(scene, camera);
+            ((TestScene)scene).SetCamera(camera);
             var volume = new Mock<ICullingVolume>();
 
             // Act
@@ -235,32 +252,31 @@ namespace EngineTests.BuiltIn.UI
         }
 
         /// <summary>
-        /// Disposing must release the render target resources
+        /// Disposing twice must be safe and the released minimap must stay null-safe
         /// </summary>
         [TestMethod()]
-        public void Dispose_ShouldReleaseResources()
+        public void Dispose_ShouldBeIdempotentAndKeepNullSafe()
         {
             // Arrange
             var minimap = CreateMinimap(Description());
+            minimap.Visible = true;
 
             // Act
             minimap.Dispose();
+            minimap.Dispose();
+            minimap.Update(new UpdateContext { GameTime = game_time.Object });
+            bool drawn = minimap.Draw(default);
 
             // Assert
-            var field = typeof(UIMinimap).GetField("minimapBox", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            Assert.IsNull(field.GetValue(minimap), "The texture renderer must be released after dispose");
+            Assert.IsFalse(drawn, "The disposed minimap must not draw");
         }
 
         /// <summary>
-        /// Counts the drawables added to the minimap through a probe drawable
+        /// Test scene exposing the protected camera setter
         /// </summary>
-        static int CountDrawables(UIMinimap minimap)
+        class TestScene(Game game) : Scene(game)
         {
-            // The drawables list is private; reflect over it to count entries
-            var field = typeof(UIMinimap).GetField("drawables", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var list = field.GetValue(minimap);
-
-            return ((System.Collections.ICollection)list).Count;
+            public void SetCamera(Camera camera) => Camera = camera;
         }
     }
 }
