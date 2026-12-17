@@ -150,7 +150,7 @@ namespace Engine.Audio
 
             // Read in the file
             audioFile = new AudioFile(fileName);
-            voiceInputChannels = (uint)audioFile.WaveFormatInfo.Channels;
+            voiceInputChannels = audioFile.WaveFormatInfo.Channels;
 
             // Create the source voice
             sourceVoice = audioState.CreateEffectSourceVoice(audioFile.WaveFormatInfo, true);
@@ -545,22 +545,22 @@ namespace Engine.Audio
         /// Gets the 3D calculate flags
         /// </summary>
         /// <returns>Returns the 3D calculate flags</returns>
-        private GameAudioCalculateFlags Calculate3DFlags()
+        private GameAudioCalculate Calculate3DFlags()
         {
             var flags =
-                GameAudioCalculateFlags.Matrix |
-                GameAudioCalculateFlags.Doppler |
-                GameAudioCalculateFlags.LpfDirect;
+                GameAudioCalculate.Matrix |
+                GameAudioCalculate.Doppler |
+                GameAudioCalculate.LpfDirect;
 
             if (gameAudio.UseRedirectToLFE)
             {
                 // On devices with an LFE channel, allow the mono source data to be routed to the LFE destination channel.
-                flags |= GameAudioCalculateFlags.RedirectToLfe;
+                flags |= GameAudioCalculate.RedirectToLfe;
             }
 
             if (reverbPreset.HasValue)
             {
-                flags |= GameAudioCalculateFlags.Reverb | GameAudioCalculateFlags.LpfReverb;
+                flags |= GameAudioCalculate.Reverb | GameAudioCalculate.LpfReverb;
             }
 
             return flags;

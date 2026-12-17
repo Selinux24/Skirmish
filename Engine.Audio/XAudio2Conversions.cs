@@ -58,16 +58,16 @@ namespace Engine.Audio
         /// </summary>
         /// <param name="flags">Managed flags</param>
         /// <returns>Returns the native flags</returns>
-        public static CalculateFlags ToCalculateFlags(GameAudioCalculateFlags flags)
+        public static CalculateFlags ToCalculateFlags(GameAudioCalculate flags)
         {
             var result = CalculateFlags.None;
 
-            if (flags.HasFlag(GameAudioCalculateFlags.Matrix)) result |= CalculateFlags.Matrix;
-            if (flags.HasFlag(GameAudioCalculateFlags.Doppler)) result |= CalculateFlags.Doppler;
-            if (flags.HasFlag(GameAudioCalculateFlags.LpfDirect)) result |= CalculateFlags.LpfDirect;
-            if (flags.HasFlag(GameAudioCalculateFlags.RedirectToLfe)) result |= CalculateFlags.RedirectToLfe;
-            if (flags.HasFlag(GameAudioCalculateFlags.Reverb)) result |= CalculateFlags.Reverb;
-            if (flags.HasFlag(GameAudioCalculateFlags.LpfReverb)) result |= CalculateFlags.LpfReverb;
+            if (flags.HasFlag(GameAudioCalculate.Matrix)) result |= CalculateFlags.Matrix;
+            if (flags.HasFlag(GameAudioCalculate.Doppler)) result |= CalculateFlags.Doppler;
+            if (flags.HasFlag(GameAudioCalculate.LpfDirect)) result |= CalculateFlags.LpfDirect;
+            if (flags.HasFlag(GameAudioCalculate.RedirectToLfe)) result |= CalculateFlags.RedirectToLfe;
+            if (flags.HasFlag(GameAudioCalculate.Reverb)) result |= CalculateFlags.Reverb;
+            if (flags.HasFlag(GameAudioCalculate.LpfReverb)) result |= CalculateFlags.LpfReverb;
 
             return result;
         }

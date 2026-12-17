@@ -248,7 +248,7 @@ namespace Engine.Audio
         }
 
         /// <inheritdoc/>
-        public IGameAudioSourceVoice CreateEffectSourceVoice(GameAudioWaveFormat waveFormat, bool useFilter = false)
+        public IGameAudioSourceVoice CreateEffectSourceVoice(GameAudioWaveFormat waveFormat, bool useFilter)
             => device.CreateSourceVoice(waveFormat, useFilter);
 
         /// <inheritdoc/>
@@ -274,7 +274,7 @@ namespace Engine.Audio
             return speakers;
         }
         /// <inheritdoc/>
-        public GameAudioDspSettings Calculate3D(IGameAudioListener listener, IGameAudioEmitter emitter, GameAudioCalculateFlags flags, float elapsedSeconds, uint sourceChannels)
+        public GameAudioDspSettings Calculate3D(IGameAudioListener listener, IGameAudioEmitter emitter, GameAudioCalculate flags, float elapsedSeconds, uint sourceChannels)
         {
             x3DInstance ??= new X3DAudio((Speakers)speakers, X3DAudio.SpeedOfSound);
 

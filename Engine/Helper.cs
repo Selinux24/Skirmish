@@ -210,10 +210,7 @@ namespace Engine
             }
             while (retryCount > 0);
 
-            if (lastEx != null)
-            {
-                throw lastEx;
-            }
+            throw lastEx;
         }
         /// <summary>
         /// Executes the specified function a number of times
