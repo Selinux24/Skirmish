@@ -15,6 +15,7 @@ namespace Engine.Audio
     {
         private const int WaitPrecision = 1;
         private static readonly TimeSpan PlayOutputTimeout = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan PlaybackThreadJoinTimeout = TimeSpan.FromSeconds(5);
 
         private readonly IGameAudioEngine gameAudio;
         private readonly AudioFile audioFile;
@@ -37,6 +38,7 @@ namespace Engine.Audio
         private TimeSpan playPosition;
         private TimeSpan nextPlayPosition;
         private int playCounter;
+        private readonly Task playbackTask;
         private bool disposed = false;
 
         /// <inheritdoc/>
@@ -192,7 +194,7 @@ namespace Engine.Audio
             InitializeOutputMatrix();
 
             // Starts the playing thread
-            Task.Factory.StartNew(PlayAsync, TaskCreationOptions.LongRunning);
+            playbackTask = Task.Factory.StartNew(PlayAsync, TaskCreationOptions.LongRunning);
         }
         /// <summary>
         /// Destructor
@@ -226,6 +228,11 @@ namespace Engine.Audio
                 string fileName = audioFile?.FileName ?? "AlreadyDisposed.file";
 
                 Game.Logger.WriteTrace(this, $"{fileName} Dispose Begin");
+
+                // Wake the playback thread and let it finish before the voices are destroyed,
+                // so no buffer is submitted to an already destroyed voice.
+                playEvent.Set();
+                playbackTask?.Wait(PlaybackThreadJoinTimeout);
 
                 sourceVoice?.Stop(0);
                 sourceVoice?.DestroyVoice();
