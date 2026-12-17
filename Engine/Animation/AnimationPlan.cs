@@ -426,7 +426,7 @@ namespace Engine.Animation
             {
                 var pathState = state[i];
 
-                if (animationPaths.Count < i)
+                if (animationPaths.Count > i)
                 {
                     animationPaths[i]?.SetState(pathState);
                 }

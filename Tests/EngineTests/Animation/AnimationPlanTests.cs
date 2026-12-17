@@ -371,6 +371,44 @@ namespace EngineTests.Animation
         }
 
         /// <summary>
+        /// GetState and SetState must restore the plan path elapsed time and playing state
+        /// </summary>
+        [TestMethod()]
+        public void State_ShouldRestorePathTime()
+        {
+            // Arrange
+            var plan = AnimationPlan.Create("walk");
+            plan.Update(new FakeSkinningData(4f, 0), 1.5f);
+            var state = plan.GetState();
+            float savedTime = plan.CurrentPath.PathElapsedTime;
+
+            var restored = AnimationPlan.Create("walk");
+
+            // Act
+            restored.SetState(state);
+
+            // Assert
+            Assert.AreEqual(savedTime, restored.CurrentPath.PathElapsedTime, "The path elapsed time must be restored");
+            Assert.AreEqual(plan.CurrentPath.Playing, restored.CurrentPath.Playing, "The playing state must be restored");
+        }
+
+        /// <summary>
+        /// SetState with more states than paths must skip the extra ones without throwing
+        /// </summary>
+        [TestMethod()]
+        public void SetState_WithExtraStates_ShouldNotThrow()
+        {
+            // Arrange
+            var plan = AnimationPlan.Create("walk");
+
+            // Act
+            plan.SetState(new IGameState[3]);
+
+            // Assert
+            Assert.AreEqual("walk", plan.CurrentPath.CurrentItem.ClipName, "The plan must keep its only path");
+        }
+
+        /// <summary>
         /// The resources updated event must invoke subscribed handlers
         /// </summary>
         [TestMethod()]
