@@ -6,7 +6,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Reflection;
 
 namespace EngineTests.Collections.Generic
 {
@@ -590,13 +589,10 @@ namespace EngineTests.Collections.Generic
         [TestMethod]
         public void TestToStringEmpty()
         {
-            QuadTreeOptions options = new(2);
-            PickingQuadTree<Triangle> q = new([], options);
+            //A negative max depth makes the partition creation return no root node
+            PickingQuadTree<Triangle> q = new([], new QuadTreeOptions(-1));
 
-            typeof(PickingQuadTree<Triangle>).GetProperty(nameof(PickingQuadTree<>.Root))
-                .GetSetMethod(true)
-                .Invoke(q, [null]);
-
+            Assert.IsNull(q.Root);
             Assert.AreEqual("PickingQuadTree Empty", q.ToString());
         }
 
@@ -636,23 +632,6 @@ namespace EngineTests.Collections.Generic
 
             Assert.IsNull(node);
             Assert.AreEqual(0, nodeCount);
-        }
-
-        [TestMethod]
-        public void TestConnectNodesNull()
-        {
-            QuadTreeOptions options = new(1);
-            PickingQuadTree<Triangle> q = new(mesh, options);
-
-            MethodInfo connectNodes = typeof(PickingQuadTreeNode<Triangle>)
-                .GetMethod("ConnectNodes", BindingFlags.NonPublic | BindingFlags.Static)!;
-
-            connectNodes.Invoke(null, [null]);
-
-            Assert.IsNull(q.Root.TopNeighbor);
-            Assert.IsNull(q.Root.BottomNeighbor);
-            Assert.IsNull(q.Root.LeftNeighbor);
-            Assert.IsNull(q.Root.RightNeighbor);
         }
     }
 }

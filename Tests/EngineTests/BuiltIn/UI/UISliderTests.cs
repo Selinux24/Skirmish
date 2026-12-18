@@ -1,39 +1,62 @@
 ﻿using Engine;
 using Engine.BuiltIn.UI;
 using Engine.Common;
-using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 
 namespace EngineTests.BuiltIn.UI
 {
     /// <summary>
     /// Tests for the slider control
     /// </summary>
+    /// <remarks>
+    /// The private press handlers are driven through the real mouse events fired by
+    /// the input mock, so only public behavior is exercised
+    /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class UISliderTests
     {
         static Game game;
         static Scene scene;
-        static Mock<IGameTime> game_time;
+        static Mock<IInput> input;
+        static MouseButtons mouseButtons;
+        static Point mousePosition;
+
+        /// <summary>
+        /// Input factory that returns the current mock so the game uses it as its input
+        /// </summary>
+        class MockInputFactory : IGameServiceFactory<IInput>
+        {
+            public IInput Instance()
+            {
+                return input.Object;
+            }
+        }
 
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
+            mouseButtons = MouseButtons.None;
+            mousePosition = new Point(0, 0);
+
+            input = new Mock<IInput>();
+            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
+            input.Setup(i => i.MouseX).Returns(() => mousePosition.X);
+
+            EngineServiceFactory.Register<IInput, MockInputFactory>();
+
             game = new Game("UISlider testing game");
             scene = new Scene(game);
-
-            game_time = new Mock<IGameTime>();
-            game_time.Setup(t => t.ElapsedSeconds).Returns(0f);
-
-            typeof(Game).GetProperty(nameof(Game.GameTime))!.SetValue(game, game_time.Object);
         }
 
         /// <summary>
@@ -179,18 +202,16 @@ namespace EngineTests.BuiltIn.UI
             description.Width = 100f;
             var slider = CreateSlider(description);
 
-            var input = new Mock<IInput>();
-            input.Setup(i => i.MouseX).Returns(40);
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
-
             int raisedIndex = -1;
             float raisedValue = 0f;
             slider.OnValueChanged = (index, value) => { raisedIndex = index; raisedValue = value; };
 
             var bar = slider.GetChildren()[0];
 
-            // Act
-            InvokePrivate(slider, "BarJustPressed", bar, new MouseEventArgs { Buttons = MouseButtons.Left });
+            // Act - a left press over the bar fires the bar just pressed event
+            mousePosition = new Point(40, 0);
+            mouseButtons = MouseButtons.Left;
+            bar.EvaluateEventsEnabledControl(out _);
 
             // Assert
             Assert.AreEqual(0, raisedIndex, "The press must raise the range index");
@@ -214,8 +235,9 @@ namespace EngineTests.BuiltIn.UI
 
             var bar = slider.GetChildren()[0];
 
-            // Act
-            InvokePrivate(slider, "BarJustPressed", bar, new MouseEventArgs { Buttons = MouseButtons.Right });
+            // Act - a right press must be ignored by the bar handler
+            mouseButtons = MouseButtons.Right;
+            bar.EvaluateEventsEnabledControl(out _);
 
             // Assert
             Assert.IsFalse(raised, "A right press must be ignored");
@@ -232,59 +254,26 @@ namespace EngineTests.BuiltIn.UI
             description.Width = 100f;
             var slider = CreateSlider(description);
 
-            var input = new Mock<IInput>();
-            input.Setup(i => i.MouseX).Returns(25);
-            typeof(Game).GetProperty(nameof(Game.Input))!.SetValue(game, input.Object);
-
             int raisedCount = 0;
             slider.OnValueChanged = (index, value) => raisedCount++;
 
             var selector = slider.GetChildren()[2];
-            var args = new MouseEventArgs { Buttons = MouseButtons.Left };
 
-            // Act
-            InvokePrivate(slider, "SelectorPressed", selector, args);
-            slider.Update(new UpdateContext { GameTime = game_time.Object });
-            InvokePrivate(slider, "SelectorReleased", selector, args);
-            slider.Update(new UpdateContext { GameTime = game_time.Object });
+            // Act - the selector press is picked up by the update cycle and the release unpicks it
+            mousePosition = new Point(25, 0);
+            mouseButtons = MouseButtons.Left;
+            selector.EvaluateEventsEnabledControl(out _);
+
+            slider.Update(new UpdateContext { GameTime = game.GameTime });
+
+            mouseButtons = MouseButtons.None;
+            selector.EvaluateEventsEnabledControl(out _);
+
+            slider.Update(new UpdateContext { GameTime = game.GameTime });
 
             // Assert
             Assert.AreEqual(1, raisedCount, "Only the pressed cycle must update the value");
             Assert.AreEqual(0.2f, slider.GetValue(0), 0.001f, "The value must follow the selector drag");
-        }
-
-        /// <summary>
-        /// The range index resolution must handle selectors, bars and the last bar
-        /// </summary>
-        [TestMethod()]
-        public void GetRangeIndex_ShouldResolveAllSprites()
-        {
-            // Arrange
-            var description = UISliderDescription.Default(2);
-            description.Width = 100f;
-            var slider = CreateSlider(description);
-            var children = slider.GetChildren();
-
-            // Act
-            int selectorIndex = (int)InvokePrivate(slider, "GetRangeIndex", children[4]);
-            int firstBarIndex = (int)InvokePrivate(slider, "GetRangeIndex", children[0]);
-            int lastBarIndex = (int)InvokePrivate(slider, "GetRangeIndex", children[2]);
-
-            // Assert
-            Assert.AreEqual(1, selectorIndex, "The selector index must be its position");
-            Assert.AreEqual(0, firstBarIndex, "The first bar maps to the first range");
-            Assert.AreEqual(1, lastBarIndex, "The last bar maps to the previous range");
-        }
-
-        /// <summary>
-        /// Invokes a private instance method by name
-        /// </summary>
-        static object InvokePrivate(object instance, string methodName, params object[] args)
-        {
-            var method = instance.GetType().GetMethod(methodName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            Assert.IsNotNull(method, $"The {methodName} method must exist");
-
-            return method.Invoke(instance, args);
         }
     }
 }

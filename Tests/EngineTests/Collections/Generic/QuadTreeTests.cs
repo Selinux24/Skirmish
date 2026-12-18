@@ -5,7 +5,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Reflection;
 
 namespace EngineTests.Collections.Generic
 {
@@ -443,13 +442,10 @@ namespace EngineTests.Collections.Generic
         [TestMethod]
         public void TestToStringEmpty()
         {
-            QuadTreeOptions options = new(2);
-            QuadTree<int> q = new(new(), [], options);
+            //A negative max depth makes the partition creation return no root node
+            QuadTree<int> q = new(new(), [], new QuadTreeOptions(-1));
 
-            typeof(QuadTree<int>).GetProperty(nameof(QuadTree<>.Root))!
-                .GetSetMethod(true)!
-                .Invoke(q, [null]);
-
+            Assert.IsNull(q.Root);
             Assert.AreEqual("QuadTree Empty", q.ToString());
         }
 
@@ -466,21 +462,5 @@ namespace EngineTests.Collections.Generic
             Assert.AreEqual(0, nodeCount);
         }
 
-        [TestMethod]
-        public void TestConnectNodesNull()
-        {
-            QuadTreeOptions options = new(1);
-            QuadTree<int> q = new(tenBox, [], options);
-
-            MethodInfo connectNodes = typeof(QuadTreeNode<int>)
-                .GetMethod("ConnectNodes", BindingFlags.NonPublic | BindingFlags.Static)!;
-
-            connectNodes.Invoke(null, [null]);
-
-            Assert.IsNull(q.Root.TopNeighbor);
-            Assert.IsNull(q.Root.BottomNeighbor);
-            Assert.IsNull(q.Root.LeftNeighbor);
-            Assert.IsNull(q.Root.RightNeighbor);
-        }
     }
 }

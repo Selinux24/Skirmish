@@ -1,6 +1,5 @@
 ﻿using Engine.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System;
 using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Helpers
@@ -8,6 +7,10 @@ namespace EngineTests.Helpers
     /// <summary>
     /// Tests for the internal resource status item
     /// </summary>
+    /// <remarks>
+    /// The item type is internal to the engine, so the tests use the internal visibility
+    /// granted to the test project
+    /// </remarks>
     [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
@@ -16,30 +19,20 @@ namespace EngineTests.Helpers
         public TestContext TestContext { get; set; }
 
         /// <summary>
-        /// Gets the internal ResourceStatusItem type
-        /// </summary>
-        private static Type GetItemType()
-        {
-            return typeof(HelperShaders).Assembly.GetType("Engine.Helpers.ResourceStatusItem");
-        }
-
-        /// <summary>
         /// The item must expose its fields and format them in the text representation
         /// </summary>
         [TestMethod()]
         public void ToString_ShouldFormatAllFields()
         {
             // Arrange
-            Type itemType = GetItemType();
-            Assert.IsNotNull(itemType, "The ResourceStatusItem type must exist");
-
-            object item = Activator.CreateInstance(itemType);
-
-            itemType.GetField("Name").SetValue(item, "texture");
-            itemType.GetField("Usage").SetValue(item, 2);
-            itemType.GetField("Binding").SetValue(item, 1);
-            itemType.GetField("Size").SetValue(item, 1024L);
-            itemType.GetField("Elements").SetValue(item, 4u);
+            var item = new ResourceStatusItem
+            {
+                Name = "texture",
+                Usage = 2,
+                Binding = 1,
+                Size = 1024L,
+                Elements = 4u,
+            };
 
             // Act
             string text = item.ToString();
@@ -55,13 +48,12 @@ namespace EngineTests.Helpers
         public void NewItem_ShouldHoldDefaultValues()
         {
             // Arrange
-            Type itemType = GetItemType();
-            object item = Activator.CreateInstance(itemType);
+            var item = new ResourceStatusItem();
 
             // Act
-            string name = (string)itemType.GetField("Name").GetValue(item);
-            int usage = (int)itemType.GetField("Usage").GetValue(item);
-            long size = (long)itemType.GetField("Size").GetValue(item);
+            string name = item.Name;
+            int usage = item.Usage;
+            long size = item.Size;
 
             // Assert
             Assert.IsNull(name, "The default name must be null");
