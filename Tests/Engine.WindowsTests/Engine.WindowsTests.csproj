@@ -28,4 +28,10 @@
     <ProjectReference Include="..\..\Engine.Windows\Engine.Windows.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Fonts\CaviarDreams.ttf">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

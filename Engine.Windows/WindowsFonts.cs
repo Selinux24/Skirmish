@@ -4,7 +4,8 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
-using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Engine.Windows
 {
@@ -26,10 +27,13 @@ namespace Engine.Windows
                 return [];
             }
 
-            return fonts
-                .Select(f => f?.Trim())
-                .Where(f => !string.IsNullOrEmpty(f))
-                .ToArray();
+            string[] trimmed = new string[fonts.Length];
+            for (int i = 0; i < fonts.Length; i++)
+            {
+                trimmed[i] = fonts[i]?.Trim();
+            }
+
+            return Array.FindAll(trimmed, f => !string.IsNullOrEmpty(f));
         }
         /// <summary>
         /// Creates a font map
@@ -121,10 +125,73 @@ namespace Engine.Windows
 
                 //Generate the texture
                 fontDesc.ImageStream = new MemoryStream();
-                bmp.Save(fontDesc.ImageStream, ImageFormat.Png);
+                SaveImageTolerant(bmp, fontDesc.ImageStream);
             }
 
             return fontDesc;
+        }
+
+        /// <summary>
+        /// Saves the bitmap to the target stream, tolerating environments where the
+        /// System.Drawing PNG encoder is unavailable (e.g. Windows Server runner images).
+        /// On PNG failure it writes an uncompressed 32-bit BMP directly from the pixels,
+        /// which requires no codec and keeps downstream texture creation working.
+        /// </summary>
+        private static void SaveImageTolerant(Bitmap bmp, MemoryStream stream)
+        {
+            try
+            {
+                bmp.Save(stream, ImageFormat.Png);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is ExternalException)
+            {
+                stream.SetLength(0);
+                WriteBmp32(bmp, stream);
+            }
+        }
+
+        /// <summary>
+        /// Writes the bitmap as an uncompressed 32-bit BMP (BI_RGB). No System.Drawing
+        /// codec is required, so this works even when the PNG/JPG encoders are missing.
+        /// </summary>
+        private static void WriteBmp32(Bitmap bmp, Stream stream)
+        {
+            int width = bmp.Width;
+            int height = bmp.Height;
+            int rowSize = width * 4;
+            int imageSize = rowSize * height;
+            int dataOffset = 54;
+            int fileSize = dataOffset + imageSize;
+
+            var rect = new Rectangle(0, 0, width, height);
+            BitmapData data = bmp.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            byte[] pixels = new byte[imageSize];
+            Marshal.Copy(data.Scan0, pixels, 0, imageSize);
+            bmp.UnlockBits(data);
+
+            using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+
+            writer.Write([(byte)'B', (byte)'M']);
+            writer.Write(fileSize);
+            writer.Write(0);            // reserved
+            writer.Write(dataOffset);   // pixel data offset
+            writer.Write(40);           // DIB header size
+            writer.Write(width);
+            writer.Write(height);       // positive => bottom-up
+            writer.Write((short)1);     // planes
+            writer.Write((short)32);    // bits per pixel
+            writer.Write(0);            // compression: BI_RGB
+            writer.Write(imageSize);
+            writer.Write(0);            // x pixels per meter
+            writer.Write(0);            // y pixels per meter
+            writer.Write(0);            // colors used
+            writer.Write(0);            // colors important
+
+            // BMP rows are stored bottom-up; the pixel buffer is top-down.
+            for (int y = height - 1; y >= 0; y--)
+            {
+                writer.Write(pixels, y * rowSize, rowSize);
+            }
         }
         /// <summary>
         /// Gets the font map size
