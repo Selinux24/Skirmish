@@ -540,6 +540,22 @@ namespace EngineTests.Content
             Assert.IsTrue(second.Transform.IsIdentity, "The source mesh transform must be baked");
         }
 
+        [TestMethod()]
+        public void OptimizeMeshes_WithAnEmptyMesh_ShouldSkipIt()
+        {
+            var filled = Create();
+            filled.SetVertices(TriangleVertices(0f));
+
+            var empty = Create();
+
+            var result = SubMeshContent.OptimizeMeshes([filled, empty], out var optimizedMesh);
+
+            Assert.IsTrue(result, "An empty mesh must not prevent the optimization");
+            Assert.IsNotNull(optimizedMesh, "The merged mesh must be reported");
+            Assert.HasCount(3, optimizedMesh.Vertices, "Only the mesh with vertices must be merged");
+            Assert.IsEmpty(optimizedMesh.Indices, "The empty mesh must not contribute indices");
+        }
+
         #endregion
     }
 }

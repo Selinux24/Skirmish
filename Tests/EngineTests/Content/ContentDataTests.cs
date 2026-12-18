@@ -9,6 +9,7 @@ using Moq;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 
 namespace EngineTests.Content
 {
@@ -227,6 +228,46 @@ namespace EngineTests.Content
             Assert.IsTrue(data.GetGeometryContent("cube-mesh").ContainsKey(ContentData.NoMaterial), "The geometry dictionary must resolve");
             Assert.HasCount(1, data.GetGeometryContent(), "The enumeration must expose one geometry");
             Assert.IsEmpty(data.GetGeometryContent("missing"), "A missing geometry must return an empty dictionary");
+        }
+
+        /// <summary>
+        /// A submesh without a position channel must not add a null mesh to the collection
+        /// </summary>
+        [TestMethod()]
+        public async Task CreateGeometry_WithoutPositions_ShouldNotStoreANullMesh()
+        {
+            // Arrange
+            var withoutPositions = new SubMeshContent(Topology.TriangleList, "empty-mat", false, false, Matrix4x4.Identity);
+
+            withoutPositions.SetVertices([
+                new VertexData { Texture = Vector2.Zero },
+                new VertexData { Texture = new Vector2(1f, 0f) },
+                new VertexData { Texture = new Vector2(0f, 1f) },
+            ]);
+
+            var withPositions = new SubMeshContent(Topology.TriangleList, "valid-mat", false, false, Matrix4x4.Identity);
+
+            withPositions.SetVertices([
+                new VertexData { Position = Vector3.Zero },
+                new VertexData { Position = Vector3.UnitX },
+                new VertexData { Position = Vector3.UnitY },
+            ]);
+
+            var data = new ContentData();
+
+            data.AddGeometryContent("mesh", new Dictionary<string, SubMeshContent>
+            {
+                { "empty-mat", withoutPositions },
+                { "valid-mat", withPositions },
+            });
+
+            // Act
+            var result = await data.CreateGeometry(false, false, null);
+
+            // Assert
+            Assert.HasCount(1, result, "The mesh group must be reported");
+            Assert.HasCount(1, result["mesh"].GetNames(), "Only the submesh with positions must be stored");
+            Assert.AreEqual("valid-mat", result["mesh"].GetNames().Single(), "The drawable submesh must be the stored one");
         }
 
         /// <summary>

@@ -956,6 +956,12 @@ namespace Engine.Content
                 }
 
                 var nMesh = meshInfo.Value.Mesh;
+                if (nMesh == null)
+                {
+                    //Submeshes without a position channel do not produce a drawable mesh
+                    continue;
+                }
+
                 var materialName = meshInfo.Value.MaterialName;
 
                 meshes.SetValue(materialName, nMesh);

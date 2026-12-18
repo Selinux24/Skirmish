@@ -2,7 +2,6 @@
 using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Engine.Content
@@ -81,7 +80,7 @@ namespace Engine.Content
                 return true;
             }
 
-            if (meshArray.Select(m => (m.Vertices[0].Evaluate(), m.Topology)).Distinct().Count() > 1)
+            if (!WithSameVertexFormat(meshArray))
             {
                 optimizedMesh = null;
 
@@ -101,19 +100,21 @@ namespace Engine.Content
 
             foreach (var mesh in meshArray)
             {
+                if (mesh.Vertices.Length == 0)
+                {
+                    continue;
+                }
+
                 if (!mesh.Transform.IsIdentity)
                 {
                     mesh.BakeTransform(mesh.Transform);
                 }
 
-                if (mesh.Vertices.Length > 0)
-                {
-                    verts.AddRange(mesh.Vertices);
-                }
+                verts.AddRange(mesh.Vertices);
 
-                if (mesh.Indices.Length > 0)
+                for (int i = 0; i < mesh.Indices.Length; i++)
                 {
-                    idx.AddRange(mesh.Indices.Select(i => i + indexOffset));
+                    idx.Add(mesh.Indices[i] + indexOffset);
                 }
 
                 indexOffset = (uint)verts.Count;
@@ -126,6 +127,39 @@ namespace Engine.Content
 
             return true;
         }
+        /// <summary>
+        /// Submeshes without vertices cannot be compared and contribute no geometry, so they are skipped
+        /// </summary>
+        /// <param name="meshArray">Mesh array</param>
+        /// <returns>Return true if all submeshes have the same vertex format</returns>
+        private static bool WithSameVertexFormat(SubMeshContent[] meshArray)
+        {
+            SubMeshContent reference = null;
+
+            for (int i = 0; i < meshArray.Length; i++)
+            {
+                var mesh = meshArray[i];
+
+                if (mesh.Vertices.Length == 0)
+                {
+                    continue;
+                }
+
+                if (reference == null)
+                {
+                    reference = mesh;
+
+                    continue;
+                }
+
+                if (reference.Vertices[0].Evaluate() != mesh.Vertices[0].Evaluate() || reference.Topology != mesh.Topology)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Sets the submesh vertex list
@@ -133,7 +167,7 @@ namespace Engine.Content
         /// <param name="vertices">Vertex list</param>
         public void SetVertices(VertexData[] vertices)
         {
-            Vertices = vertices?.ToArray() ?? [];
+            Vertices = vertices == null ? [] : [.. vertices];
             triangleCache = null;
         }
         /// <summary>
@@ -142,7 +176,7 @@ namespace Engine.Content
         /// <param name="indices">Index list</param>
         public void SetIndices(uint[] indices)
         {
-            Indices = indices?.ToArray() ?? [];
+            Indices = indices == null ? [] : [.. indices];
             triangleCache = null;
         }
         /// <summary>
@@ -270,7 +304,7 @@ namespace Engine.Content
                 return triangleCache;
             }
 
-            var vertices = GetVertices().ToArray();
+            var vertices = GetVertices();
 
             List<Triangle> triangles = [];
 
