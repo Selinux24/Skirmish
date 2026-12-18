@@ -21,7 +21,10 @@ namespace EngineTests.BuiltIn.UI
         {
             WindowsExtensions.Startup();
 
-            game = new Game("UICheckbox testing game");
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            game ??= new Game("UICheckbox testing game");
+
             scene = new Scene(game);
         }
 

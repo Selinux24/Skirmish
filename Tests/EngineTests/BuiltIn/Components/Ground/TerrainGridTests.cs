@@ -34,7 +34,8 @@ namespace EngineTests.BuiltIn.Components.Ground
         {
             WindowsExtensions.Startup();
 
-            game = new Game("TerrainGrid unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("TerrainGrid unit testing game");
         }
 
         /// <summary>

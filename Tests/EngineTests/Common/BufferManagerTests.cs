@@ -25,7 +25,8 @@ namespace EngineTests.Common
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Buffer manager unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Buffer manager unit testing game");
         }
 
         /// <summary>

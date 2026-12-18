@@ -24,7 +24,10 @@ namespace EngineTests.BuiltIn.UI
         {
             WindowsExtensions.Startup();
 
-            game = new Game("UIMinimap testing game");
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            game ??= new Game("UIMinimap testing game");
+
             scene = new TestScene(game);
 
             game_time = new Mock<IGameTime>();

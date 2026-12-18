@@ -28,7 +28,10 @@ namespace EngineTests.BuiltIn.Components.Ground
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Scenery unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            game ??= new Game("Scenery unit testing game");
+
             scene = new Scene(game);
         }
 

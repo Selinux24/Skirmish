@@ -51,13 +51,19 @@ namespace EngineTests.BuiltIn.UI
             mouseButtons = MouseButtons.None;
             mousePosition = new Point(0, 0);
 
-            input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
-            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            if (game == null)
+            {
+                input = new Mock<IInput>();
+                input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+                input.Setup(i => i.MousePosition).Returns(() => mousePosition);
 
-            EngineServiceFactory.Register<IInput, MockInputFactory>();
+                EngineServiceFactory.Register<IInput, MockInputFactory>();
 
-            game = new Game("UITabPanel testing game");
+                game = new Game("UITabPanel testing game");
+            }
+
             scene = new Scene(game);
         }
 

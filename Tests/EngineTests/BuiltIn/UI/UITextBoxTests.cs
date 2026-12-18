@@ -19,6 +19,8 @@ namespace EngineTests.BuiltIn.UI
         static Game game;
         static Scene scene;
         static Mock<IInput> input;
+        static string strokes;
+        static Keys justReleasedKey;
 
         /// <summary>
         /// Input factory that returns the current mock so the game uses it as its input
@@ -36,15 +38,24 @@ namespace EngineTests.BuiltIn.UI
         {
             WindowsExtensions.Startup();
 
-            input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
-            input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
-            input.Setup(i => i.KeyJustReleased(It.IsAny<Keys>())).Returns(false);
-            input.Setup(i => i.GetStrokes()).Returns(string.Empty);
+            strokes = string.Empty;
+            justReleasedKey = Keys.None;
 
-            EngineServiceFactory.Register<IInput, MockInputFactory>();
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            if (game == null)
+            {
+                input = new Mock<IInput>();
+                input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
+                input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
+                input.Setup(i => i.KeyJustReleased(It.Is<Keys>(k => k == justReleasedKey))).Returns(true);
+                input.Setup(i => i.GetStrokes()).Returns(() => strokes);
 
-            game = new Game("UITextBox testing game");
+                EngineServiceFactory.Register<IInput, MockInputFactory>();
+
+                game = new Game("UITextBox testing game");
+            }
+
             scene = new Scene(game);
         }
 
@@ -141,7 +152,7 @@ namespace EngineTests.BuiltIn.UI
             var description = UITextBoxDescription.Default();
             description.Background = null;
             var box = CreateBox(description);
-            input.Setup(i => i.GetStrokes()).Returns("Hi");
+            strokes = "Hi";
 
             // Act
             box.Update(default);
@@ -159,7 +170,7 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var box = CreateBox(UITextBoxDescription.Default("abc"));
-            input.Setup(i => i.KeyJustReleased(Keys.Back)).Returns(true);
+            justReleasedKey = Keys.Back;
 
             // Act
             box.Update(default);
@@ -176,7 +187,7 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var box = CreateBox(UITextBoxDescription.Default("a" + Environment.NewLine));
-            input.Setup(i => i.KeyJustReleased(Keys.Back)).Returns(true);
+            justReleasedKey = Keys.Back;
 
             // Act
             box.Update(default);
@@ -193,7 +204,7 @@ namespace EngineTests.BuiltIn.UI
         {
             // Arrange
             var box = CreateBox(UITextBoxDescription.Default("abc"));
-            input.Setup(i => i.KeyJustReleased(Keys.Enter)).Returns(true);
+            justReleasedKey = Keys.Enter;
 
             // Act
             box.Update(default);
@@ -212,7 +223,7 @@ namespace EngineTests.BuiltIn.UI
             var description = UITextBoxDescription.Default("abc");
             description.MultiLine = true;
             var box = CreateBox(description);
-            input.Setup(i => i.KeyJustReleased(Keys.Enter)).Returns(true);
+            justReleasedKey = Keys.Enter;
 
             // Act
             box.Update(default);
@@ -231,7 +242,7 @@ namespace EngineTests.BuiltIn.UI
             var description = UITextBoxDescription.Default("ab");
             description.TabSpaces = 4;
             var box = CreateBox(description);
-            input.Setup(i => i.KeyJustReleased(Keys.Tab)).Returns(true);
+            justReleasedKey = Keys.Tab;
 
             // Act
             box.Update(default);
@@ -250,7 +261,7 @@ namespace EngineTests.BuiltIn.UI
             var description = UITextBoxDescription.Default("ab");
             description.Size = 3;
             var box = CreateBox(description);
-            input.Setup(i => i.GetStrokes()).Returns("cdef");
+            strokes = "cdef";
 
             // Act
             box.Update(default);

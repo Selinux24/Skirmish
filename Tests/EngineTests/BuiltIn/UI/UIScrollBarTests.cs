@@ -37,13 +37,19 @@ namespace EngineTests.BuiltIn.UI
         {
             WindowsExtensions.Startup();
 
-            input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
-            input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            if (game == null)
+            {
+                input = new Mock<IInput>();
+                input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
+                input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
 
-            EngineServiceFactory.Register<IInput, MockInputFactory>();
+                EngineServiceFactory.Register<IInput, MockInputFactory>();
 
-            game = new Game("UIScrollBar testing game");
+                game = new Game("UIScrollBar testing game");
+            }
+
             scene = new Scene(game);
         }
 

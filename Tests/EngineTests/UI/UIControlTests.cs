@@ -109,13 +109,19 @@ namespace EngineTests.UI
             mouseButtons = MouseButtons.None;
             mousePosition = new Point(0, 0);
 
-            input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
-            input.Setup(i => i.MousePosition).Returns(() => mousePosition);
+            //The game owns the D3D device, so it is built once per class and reused by
+            //every test; only the scene is fresh to avoid leaking controls between tests
+            if (game == null)
+            {
+                input = new Mock<IInput>();
+                input.Setup(i => i.MouseButtonsState).Returns(() => mouseButtons);
+                input.Setup(i => i.MousePosition).Returns(() => mousePosition);
 
-            EngineServiceFactory.Register<IInput, MockInputFactory>();
+                EngineServiceFactory.Register<IInput, MockInputFactory>();
 
-            game = new Game("Unit testing game");
+                game = new Game("Unit testing game");
+            }
+
             scene = new Scene(game);
         }
 
@@ -1468,7 +1474,7 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl", 100f, 50f);
-            input.Setup(i => i.MousePosition).Returns(new Point(10, 10));
+            mousePosition = new Point(10, 10);
 
             // Act
             control.InitControlState();
@@ -1564,7 +1570,7 @@ namespace EngineTests.UI
             var parent = CreateControl("parent", 100f, 50f);
             var child = CreateControl("child", 20f, 20f, 200f, 200f);
             parent.AddChild(child);
-            input.Setup(i => i.MousePosition).Returns(new Point(10, 10));
+            mousePosition = new Point(10, 10);
 
             // Act
             parent.InitControlState();
@@ -1660,7 +1666,7 @@ namespace EngineTests.UI
         {
             // Arrange
             var control = CreateControl("ctrl");
-            input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.Left);
+            mouseButtons = MouseButtons.Left;
 
             int pressedCount = 0;
             int justPressedCount = 0;

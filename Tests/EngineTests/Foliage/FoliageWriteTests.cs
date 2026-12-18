@@ -31,7 +31,8 @@ namespace EngineTests.Foliage
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
         }
         /// <summary>
         /// Writing an empty data set must succeed without touching the buffer

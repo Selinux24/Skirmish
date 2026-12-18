@@ -38,16 +38,22 @@ namespace EngineTests.BuiltIn.UI
         {
             WindowsExtensions.Startup();
 
-            input = new Mock<IInput>();
-            input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
-            input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
-
             game_time = new Mock<IGameTime>();
             game_time.Setup(t => t.ElapsedSeconds).Returns(1f);
 
-            EngineServiceFactory.Register<IInput, MockInputFactory>();
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            if (game == null)
+            {
+                input = new Mock<IInput>();
+                input.Setup(i => i.MouseButtonsState).Returns(MouseButtons.None);
+                input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
 
-            game = new Game("UIConsole testing game");
+                EngineServiceFactory.Register<IInput, MockInputFactory>();
+
+                game = new Game("UIConsole testing game");
+            }
+
             scene = new Scene(game);
         }
 

@@ -19,6 +19,9 @@ namespace EngineTests.BuiltIn.UI
         static Game game;
         static Scene scene;
         static Mock<IInput> input;
+        static int mouseX;
+        static int mouseY;
+        static bool lockMouse;
 
         /// <summary>
         /// Input factory that returns the current mock so the game uses it as its input
@@ -36,15 +39,25 @@ namespace EngineTests.BuiltIn.UI
         {
             WindowsExtensions.Startup();
 
-            input = new Mock<IInput>();
-            input.Setup(i => i.MousePosition).Returns(new Point(0, 0));
-            input.Setup(i => i.MouseX).Returns(0);
-            input.Setup(i => i.MouseY).Returns(0);
-            input.Setup(i => i.LockMouse).Returns(false);
+            mouseX = 0;
+            mouseY = 0;
+            lockMouse = false;
 
-            EngineServiceFactory.Register<IInput, MockInputFactory>();
+            //The game owns the D3D device, so it is built once per class and reused;
+            //the scene is fresh to keep each test isolated
+            if (game == null)
+            {
+                input = new Mock<IInput>();
+                input.Setup(i => i.MousePosition).Returns(() => new Point(mouseX, mouseY));
+                input.Setup(i => i.MouseX).Returns(() => mouseX);
+                input.Setup(i => i.MouseY).Returns(() => mouseY);
+                input.Setup(i => i.LockMouse).Returns(() => lockMouse);
 
-            game = new Game("UICursor testing game");
+                EngineServiceFactory.Register<IInput, MockInputFactory>();
+
+                game = new Game("UICursor testing game");
+            }
+
             scene = new Scene(game);
         }
 
@@ -100,8 +113,8 @@ namespace EngineTests.BuiltIn.UI
             // Arrange
             var cursor = CreateCursor(UICursorDescription.Default("Font.png", 16f, 16f));
             cursor.Active = true;
-            input.Setup(i => i.MouseX).Returns(10);
-            input.Setup(i => i.MouseY).Returns(20);
+            mouseX = 10;
+            mouseY = 20;
 
             // Act
             cursor.Update(default);
@@ -121,8 +134,8 @@ namespace EngineTests.BuiltIn.UI
             // Arrange
             var cursor = CreateCursor(UICursorDescription.Default("Font.png", 16f, 8f, true));
             cursor.Active = true;
-            input.Setup(i => i.MouseX).Returns(10);
-            input.Setup(i => i.MouseY).Returns(20);
+            mouseX = 10;
+            mouseY = 20;
 
             // Act
             cursor.Update(default);
@@ -141,7 +154,7 @@ namespace EngineTests.BuiltIn.UI
             // Arrange
             var cursor = CreateCursor(UICursorDescription.Default("Font.png", 16f, 16f));
             cursor.Active = true;
-            input.Setup(i => i.LockMouse).Returns(true);
+            lockMouse = true;
 
             // Act
             cursor.Update(default);
@@ -161,8 +174,8 @@ namespace EngineTests.BuiltIn.UI
             // Arrange
             var cursor = CreateCursor(UICursorDescription.Default("Font.png", 16f, 16f));
             cursor.Active = false;
-            input.Setup(i => i.MouseX).Returns(10);
-            input.Setup(i => i.MouseY).Returns(20);
+            mouseX = 10;
+            mouseY = 20;
 
             // Act
             cursor.Update(default);

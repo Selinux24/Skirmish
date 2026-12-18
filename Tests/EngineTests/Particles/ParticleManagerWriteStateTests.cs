@@ -26,7 +26,8 @@ namespace EngineTests.Particles
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
         }
         /// <summary>
         /// A CPU particle system without an emission cycle must start with a clean write state
