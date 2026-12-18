@@ -1,14 +1,15 @@
 ﻿using Engine.Audio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 
 namespace Engine.AudioTests
 {
-    // Audio tests that exercise the real XAudio2 engine require an audio endpoint.
-    // Headless CI runners have no audio device, so engine creation fails; skip instead of failing.
+    /// <summary>
+    /// Audio tests that exercise the real XAudio2 engine require an audio endpoint. 
+    /// Headless CI runners have no audio device, so engine creation fails; skip instead of failing.
+    /// </summary>
     static class AudioTestSupport
     {
         /// <summary>
@@ -68,26 +69,34 @@ namespace Engine.AudioTests
         }
 
         /// <summary>
+        /// Maximum time waited for the playback thread to release a wave file.
+        /// </summary>
+        static readonly TimeSpan WaveFileDeleteTimeout = TimeSpan.FromMilliseconds(250);
+
+        /// <summary>
         /// Deletes a wave file, retrying while the playback thread still holds it open.
         /// </summary>
         public static void DeleteWaveFile(string fileName)
         {
-            for (int attempt = 0; attempt < 5; attempt++)
+            SpinWait.SpinUntil(() =>
             {
+                if (!File.Exists(fileName))
+                {
+                    return true;
+                }
+
                 try
                 {
-                    if (File.Exists(fileName))
-                    {
-                        File.Delete(fileName);
-                    }
+                    File.Delete(fileName);
 
-                    return;
+                    return true;
                 }
                 catch (IOException)
                 {
-                    Thread.Sleep(50);
+                    // The playback thread can keep the file open for a few milliseconds
+                    return false;
                 }
-            }
+            }, WaveFileDeleteTimeout);
         }
 
         /// <summary>
@@ -95,19 +104,7 @@ namespace Engine.AudioTests
         /// </summary>
         public static bool WaitUntil(Func<bool> condition, TimeSpan timeout)
         {
-            var stopwatch = Stopwatch.StartNew();
-
-            while (!condition())
-            {
-                if (stopwatch.Elapsed >= timeout)
-                {
-                    return false;
-                }
-
-                Thread.Sleep(10);
-            }
-
-            return true;
+            return SpinWait.SpinUntil(condition, timeout);
         }
     }
 }

@@ -5,7 +5,9 @@ using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics;
+using System;
+using System.Reflection;
+using System.Threading;
 
 namespace EngineTests.BuiltIn.Components.Ground
 {
@@ -15,8 +17,9 @@ namespace EngineTests.BuiltIn.Components.Ground
     /// <remarks>
     /// The grid only queues buffer requests into the buffer manager, so a real game instance is used to
     /// allocate them and the drawing paths are exercised with a mocked drawer to avoid needing a device.
-    /// Node mapping runs asynchronously, therefore these tests wait synchronously: the engine installs a
-    /// windows synchronization context that would deadlock awaited continuations in the test host.
+    /// Node mapping runs in a queued task, so the tests that need mapped nodes drive the private mapping
+    /// method synchronously and only the queued update path is awaited with a bounded spin wait: the engine
+    /// installs a windows synchronization context that would deadlock awaited continuations in the host.
     /// </remarks>
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
@@ -116,16 +119,25 @@ namespace EngineTests.BuiltIn.Components.Ground
         }
 
         /// <summary>
-        /// Waits for the asynchronous node mapping to assign the full node
+        /// Runs the queued mapping and waits for the full node to be assigned
         /// </summary>
-        static void WaitForMapping(TerrainGrid grid)
+        static bool WaitForMapping(Func<bool> mapping)
         {
-            var watch = Stopwatch.StartNew();
+            return SpinWait.SpinUntil(mapping, MappingTimeoutMs);
+        }
 
-            while (grid.NodesHigh[8].Node == null && watch.ElapsedMilliseconds < MappingTimeoutMs)
-            {
-                System.Threading.Thread.Sleep(10);
-            }
+        /// <summary>
+        /// Maps the grid nodes without queueing the update task
+        /// </summary>
+        /// <remarks>
+        /// The queued update cannot be awaited because the grid does not expose its task, so the tests
+        /// assert the mapping results by running the mapping synchronously
+        /// </remarks>
+        static void MapNodes(TerrainGrid grid, Vector3 eyePosition)
+        {
+            var map = typeof(TerrainGrid).GetMethod("UpdateNodes", BindingFlags.Instance | BindingFlags.NonPublic);
+
+            map.Invoke(grid, [eyePosition]);
         }
 
         /// <summary>
@@ -161,8 +173,11 @@ namespace EngineTests.BuiltIn.Components.Ground
             using var grid = CreateGrid();
 
             // Act
-            grid.Update(MapCenter());
-            WaitForMapping(grid);
+            Assert.IsTrue(WaitForMapping(() =>
+            {
+                grid.Update(MapCenter());
+                return grid.NodesHigh[8].Node != null;
+            }), "The queued mapping must assign the full node");
 
             // Assert
             Assert.IsNotNull(grid.NodesHigh[8].Node, "The full node must be mapped to the closest quad-tree node");
@@ -188,16 +203,13 @@ namespace EngineTests.BuiltIn.Components.Ground
         {
             // Arrange
             using var grid = CreateGrid();
-            grid.Update(MapCenter());
-            WaitForMapping(grid);
-            System.Threading.Thread.Sleep(50);
+            MapNodes(grid, MapCenter());
 
             var mappedNode = grid.NodesHigh[8].Node;
             var mappedBuffer = grid.NodesHigh[8].VBDesc;
 
             // Act
             grid.Update(mappedNode.BoundingBox.Center);
-            System.Threading.Thread.Sleep(50);
 
             // Assert
             Assert.AreSame(mappedNode, grid.NodesHigh[8].Node, "Staying in the same node must not remap the grid");
@@ -248,8 +260,7 @@ namespace EngineTests.BuiltIn.Components.Ground
         {
             // Arrange
             using var grid = CreateGrid();
-            grid.Update(MapCenter());
-            WaitForMapping(grid);
+            MapNodes(grid, MapCenter());
 
             var drawer = new Mock<IDrawer>();
             drawer.Setup(d => d.Draw(It.IsAny<IEngineDeviceContext>(), It.IsAny<DrawOptions>())).Returns(true);
