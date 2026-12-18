@@ -173,10 +173,16 @@ namespace EngineTests.BuiltIn.Components.Ground
             using var grid = CreateGrid();
 
             // Act
+            //Wait for the whole mapping chain: UpdateNodes assigns High, Medium, Low and
+            //Minimum levels in order, so only the last node guarantees every asserted level
+            //has already been mapped by the background task
             Assert.IsTrue(WaitForMapping(() =>
             {
                 grid.Update(MapCenter());
-                return grid.NodesHigh[8].Node != null;
+                return grid.NodesHigh[8].Node != null
+                    && grid.NodesMedium[0].Node != null
+                    && grid.NodesLow[0].Node != null
+                    && grid.NodesMinimum[31].Node != null;
             }), "The queued mapping must assign the full node");
 
             // Assert
