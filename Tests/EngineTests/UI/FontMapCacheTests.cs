@@ -13,8 +13,13 @@ namespace EngineTests.UI
     /// The cache is an internal static bag of font maps used by the font map factories to
     /// avoid rebuilding the same font twice, so the tests exercise the add, lookup and clear
     /// behaviours through the internal cache API
+    /// <para>
+    /// Clearing the cache disposes every cached map, including the ones held by the other font
+    /// test classes, so this class must not run in parallel with any other test
+    /// </para>
     /// </remarks>
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapCacheTests
     {

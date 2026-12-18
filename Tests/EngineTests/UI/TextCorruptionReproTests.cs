@@ -1,4 +1,4 @@
-using Engine;
+﻿using Engine;
 using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Mathematics;
@@ -24,8 +24,13 @@ namespace EngineTests.UI
     /// The shadow-split repro test is expected to FAIL while the bug is present,
     /// and to PASS once the fix is implemented.
     /// </para>
+    /// <para>
+    /// The font map is shared through the process wide FontMapCache, which disposes its maps when
+    /// cleared, so this class must not run in parallel with the other font tests
+    /// </para>
     /// </remarks>
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class TextCorruptionReproTests
     {

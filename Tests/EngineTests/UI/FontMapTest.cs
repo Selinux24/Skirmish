@@ -9,7 +9,12 @@ using System.IO;
 
 namespace EngineTests.UI
 {
+    /// <remarks>
+    /// FontMap.FromFamily caches the created maps in the process wide FontMapCache, and clearing
+    /// that cache disposes them, so this class must not run in parallel with the other font tests
+    /// </remarks>
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapTest
     {

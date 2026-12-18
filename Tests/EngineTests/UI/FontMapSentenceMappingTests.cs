@@ -1,4 +1,4 @@
-using Engine;
+﻿using Engine;
 using Engine.BuiltIn.Format;
 using Engine.Mathematics;
 using Engine.UI;
@@ -10,7 +10,12 @@ namespace EngineTests.UI
     /// <summary>
     /// Tests for the sentence mapping guard branches of FontMap
     /// </summary>
+    /// <remarks>
+    /// The font map is shared through the process wide FontMapCache, which disposes its maps when
+    /// cleared, so this class must not run in parallel with the other font tests
+    /// </remarks>
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapSentenceMappingTests
     {
