@@ -1,11 +1,14 @@
 ﻿using Engine;
+using Engine.Animation;
 using Engine.Common;
 using Engine.Content;
+using Engine.Content.Persistence;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 
 namespace EngineTests.Content
 {
@@ -409,6 +412,295 @@ namespace EngineTests.Content
             // Act && Assert
             data.SetAnimationDefinition(null);
             Assert.IsNotNull(data, "Setting a null animation definition must be accepted");
+        }
+
+        /// <summary>
+        /// The animation content dictionary is private, so it is read through reflection to assert the filtering
+        /// </summary>
+        private static Dictionary<string, IEnumerable<AnimationContent>> Animations(ContentData data)
+        {
+            var field = typeof(ContentData).GetField("animationContent", BindingFlags.Instance | BindingFlags.NonPublic);
+
+            return (Dictionary<string, IEnumerable<AnimationContent>>)field.GetValue(data);
+        }
+        /// <summary>
+        /// Builds a skeleton with a root and a child joint
+        /// </summary>
+        private static Skeleton BuildSkeleton()
+        {
+            var child = new Joint("child", "bone-child", null, Matrix4x4.Identity, Matrix4x4.Identity);
+            var root = new Joint("root", "bone-root", null, Matrix4x4.Identity, Matrix4x4.Identity) { Childs = [child] };
+
+            return new Skeleton("armature", root);
+        }
+        /// <summary>
+        /// Builds a submesh with the specified material name
+        /// </summary>
+        private static SubMeshContent BuildSubMesh(string materialName)
+        {
+            var desc = GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
+            var sub = new SubMeshContent(Topology.TriangleList, materialName, false, false, Matrix4x4.Identity);
+            sub.SetVertices(VertexData.FromDescriptor(desc));
+            sub.SetIndices(desc.Indices);
+
+            return sub;
+        }
+
+        /// <summary>
+        /// Generating from an explicit index list and material list must keep both
+        /// </summary>
+        [TestMethod()]
+        public void GenerateTriangleList_ShouldUseTheIndicesAndMaterialList()
+        {
+            // Arrange
+            var desc = GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
+            var vertices = VertexData.FromDescriptor(desc);
+
+            // Act
+            var withMaterial = ContentData.GenerateTriangleList(vertices, desc.Indices, MaterialBlinnPhongContent.Default);
+            var withoutMaterials = ContentData.GenerateTriangleList(vertices, desc.Indices, []);
+
+            // Assert
+            Assert.IsTrue(withMaterial.ContainsMaterialContent(ContentData.DefaultMaterial), "The given material must be added");
+            Assert.IsTrue(withMaterial.ContainsGeometryContent(ContentData.StaticMesh), "The generated mesh must be registered");
+            Assert.IsTrue(withoutMaterials.GetGeometryContent(ContentData.StaticMesh).ContainsKey(ContentData.NoMaterial), "Without materials the submesh must use the unspecified material");
+        }
+
+        /// <summary>
+        /// Generating from a geometry descriptor must convert the vertices and keep the indices
+        /// </summary>
+        [TestMethod()]
+        public void GenerateTriangleList_FromGeometry_ShouldConvertTheDescriptor()
+        {
+            // Arrange
+            var desc = GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
+
+            // Act
+            var single = ContentData.GenerateTriangleList(desc, MaterialBlinnPhongContent.Default);
+            var multiple = ContentData.GenerateTriangleList(desc, [MaterialBlinnPhongContent.Default, MaterialBlinnPhongContent.Default]);
+
+            // Assert
+            Assert.IsTrue(single.ContainsMaterialContent(ContentData.DefaultMaterial), "The single material overload must add the material");
+            Assert.IsTrue(multiple.ContainsMaterialContent($"{ContentData.DefaultMaterial}_1"), "The material list overload must index the extra materials");
+            Assert.IsNotEmpty(single.GetTriangles(), "The generated content must expose triangles");
+        }
+
+        /// <summary>
+        /// Importing a material texture must assign a generated image name
+        /// </summary>
+        [TestMethod()]
+        public void GenerateTriangleList_TexturedMaterial_ShouldImportTextures()
+        {
+            // Arrange
+            var desc = GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
+            var material = new MaterialBlinnPhongContent { DiffuseTexture = @"Resources\Font.png" };
+
+            // Act
+            var data = ContentData.GenerateTriangleList(VertexData.FromDescriptor(desc), desc.Indices, material);
+            var stored = data.GetMaterialContent(ContentData.DefaultMaterial);
+
+            // Assert
+            Assert.IsTrue(data.ContainsTextureContent(stored.DiffuseTexture), "The texture must be imported into the content");
+            Assert.AreNotEqual(@"Resources\Font.png", stored.DiffuseTexture, "The texture path must be replaced by its content name");
+            Assert.AreEqual(ContentData.DefaultMaterial, data.GetGeometryContent(ContentData.StaticMesh).Values.First().Material, "The submesh must reference the default material");
+        }
+
+        /// <summary>
+        /// Animation content must be filtered by the joints available in the skeleton
+        /// </summary>
+        [TestMethod()]
+        public void AddAnimationContent_ShouldFilterBySkeletonJoints()
+        {
+            // Arrange
+            var data = new ContentData();
+            data.AddSkinningContent("armature", new SkinningContent { Skeleton = BuildSkeleton() });
+
+            // Act
+            data.AddAnimationContent("walk", [
+                new AnimationContent { JointName = "root", Keyframes = [new Keyframe { Time = 0f, Transform = Matrix4x4.Identity }] },
+                new AnimationContent { JointName = "not-a-joint", Keyframes = [new Keyframe { Time = 0f, Transform = Matrix4x4.Identity }] },
+            ]);
+
+            // Assert
+            Assert.HasCount(1, Animations(data)["walk"], "Only the animation with skeleton joint data must be kept");
+            data.AddAnimationContent("empty", null);
+            Assert.IsFalse(Animations(data).ContainsKey("empty"), "A null animation list must be discarded");
+        }
+
+        /// <summary>
+        /// An animation library must add every contained animation
+        /// </summary>
+        [TestMethod()]
+        public void AddAnimationContent_Library_ShouldAddEveryAnimation()
+        {
+            // Arrange
+            var data = new ContentData();
+            var library = new AnimationLibContentData();
+            library.AddAnimation(new Dictionary<string, IEnumerable<AnimationContent>> { { "walk", [new AnimationContent { JointName = "root" }] } });
+            library.AddAnimation(new Dictionary<string, IEnumerable<AnimationContent>> { { "run", [new AnimationContent { JointName = "child" }] } });
+
+            // Act
+            data.AddAnimationContent(library);
+            data.AddAnimationContent((AnimationLibContentData)null);
+
+            // Assert
+            Assert.HasCount(2, Animations(data), "Every library animation must be added");
+            Assert.IsTrue(Animations(data).ContainsKey("walk"), "The walk animation must be stored");
+            Assert.IsTrue(Animations(data).ContainsKey("run"), "The run animation must be stored");
+        }
+
+        /// <summary>
+        /// Optimizing must group the submeshes sharing a material
+        /// </summary>
+        [TestMethod()]
+        public void Optimize_ShouldGroupSubMeshesByMaterial()
+        {
+            // Arrange
+            var data = new ContentData();
+            data.AddMaterialContent("shared", MaterialBlinnPhongContent.Default);
+            data.AddGeometryContent("a-mesh", new Dictionary<string, SubMeshContent> { { "shared", BuildSubMesh("shared") } });
+            data.AddGeometryContent("b-mesh", new Dictionary<string, SubMeshContent> { { "shared", BuildSubMesh("shared") } });
+
+            // Act
+            data.Optimize();
+
+            // Assert
+            Assert.HasCount(1, data.GetGeometryContent(), "The submeshes sharing a material must be merged");
+            Assert.StartsWith("opt_0.", data.GetGeometryContent().First().Name, "The merged mesh must use the optimized name");
+            Assert.IsNotEmpty(data.GetTriangles(), "The merged mesh must keep its triangles");
+        }
+
+        /// <summary>
+        /// Creating the skinning data must build the joint animations from the skeleton
+        /// </summary>
+        [TestMethod()]
+        public void CreateSkinningData_ShouldBuildTheSkinningData()
+        {
+            // Arrange
+            var data = new ContentData();
+            Assert.IsNull(data.CreateSkinningData(), "Without skinning content there is no skinning data");
+
+            data.AddSkinningContent("armature", new SkinningContent { Skeleton = BuildSkeleton(), Controllers = ["ctrl"] });
+            data.AddControllerContent("ctrl", new ControllerContent
+            {
+                Skin = "cube-mesh",
+                Armature = "armature",
+                InverseBindMatrix = new() { ["bone-root"] = Matrix4x4.Identity },
+            });
+            data.AddAnimationContent("walk", [new AnimationContent { JointName = "root", Keyframes = [new Keyframe { Time = 0f, Transform = Matrix4x4.Identity }] }]);
+
+            // Act
+            var skinning = data.CreateSkinningData();
+
+            // Assert
+            Assert.IsNotNull(skinning, "The skinning data must be created");
+            Assert.HasCount(2, skinning.GetPoseBase(), "The skinning data must carry one pose per skeleton joint");
+            Assert.AreEqual(0, skinning.GetClipIndex(SkinningData.DefaultClip), "Without an animation definition the default clip must exist");
+        }
+
+        /// <summary>
+        /// Filtering by armature must copy the controllers, skinning, geometry and animations
+        /// </summary>
+        [TestMethod()]
+        public void FilterByArmature_ShouldCopyTheArmatureContent()
+        {
+            // Arrange
+            var data = new ContentData();
+            data.AddSkinningContent("armature", new SkinningContent { Skeleton = BuildSkeleton(), Controllers = ["ctrl"] });
+            data.AddControllerContent("ctrl", new ControllerContent { Skin = "cube-mesh", Armature = "armature" });
+            data.AddGeometryContent("cube-mesh", new Dictionary<string, SubMeshContent> { { ContentData.NoMaterial, BuildSubMesh(ContentData.NoMaterial) } });
+            data.AddAnimationContent("root_pose_matrix", [new AnimationContent { JointName = "root", Keyframes = [new Keyframe { Time = 0f, Transform = Matrix4x4.Identity }] }]);
+            data.SetAnimationDefinition(new AnimationFile());
+
+            // Act
+            bool matched = data.FilterByArmature("armature", out ContentData filtered);
+
+            // Assert
+            Assert.IsTrue(matched, "A known armature must match");
+            Assert.IsTrue(filtered.ContainsSkinningContent("armature"), "The skinning must be copied");
+            Assert.IsTrue(filtered.ContainsControllerContent("ctrl"), "The controller must be copied");
+            Assert.IsTrue(filtered.ContainsGeometryContent("cube-mesh"), "The skinned geometry must be copied");
+            Assert.IsTrue(filtered.ContainsMaterialContent(ContentData.NoMaterial), "The submesh material must be copied");
+            Assert.IsFalse(data.FilterByArmature(" ", out _), "A blank armature must not match");
+            Assert.IsFalse(data.FilterByArmature("unknown", out _), "An unknown armature must not match");
+        }
+
+        /// <summary>
+        /// Filtering by a controller mask must copy the controller, its skin and its lights
+        /// </summary>
+        [TestMethod()]
+        public void FilterMask_ByController_ShouldCopyTheControllerAndLights()
+        {
+            // Arrange
+            var data = new ContentData();
+            data.AddSkinningContent("armature", new SkinningContent { Skeleton = BuildSkeleton(), Controllers = ["cube-skin"] });
+            data.AddControllerContent("cube-skin", new ControllerContent { Skin = "cube-mesh", Armature = "armature" });
+            data.AddGeometryContent("cube-mesh", new Dictionary<string, SubMeshContent> { { ContentData.NoMaterial, BuildSubMesh(ContentData.NoMaterial) } });
+            data.AddLightContent("cube-light", new LightContent { LightType = LightContentTypes.Point, Color = Color3.White });
+
+            // Act
+            var filtered = data.FilterMask("cube");
+
+            // Assert
+            Assert.IsNotNull(filtered, "A controller mask must produce content");
+            Assert.IsTrue(filtered.ContainsControllerContent("cube-skin"), "The controller must be copied");
+            Assert.IsTrue(filtered.ContainsSkinningContent("armature"), "The controller armature must be copied");
+            Assert.HasCount(1, filtered.CreateLights(), "The matching light must be copied");
+            Assert.IsNull(data.FilterMask([" "]), "A blank mask list must return null");
+        }
+
+        /// <summary>
+        /// Adding content by a blank name must be discarded and a repeated name must replace the entry
+        /// </summary>
+        [TestMethod()]
+        public void AddContent_ShouldValidateTheNameAndReplaceRepeatedEntries()
+        {
+            // Arrange
+            var data = new ContentData();
+
+            // Act
+            data.AddGeometryContent(" ", []);
+            data.AddSkinningContent(" ", new SkinningContent());
+            data.AddControllerContent(" ", new ControllerContent());
+            data.AddLightContent(" ", new LightContent());
+
+            Assert.IsFalse(data.ContainsGeometryContent(" "), "A blank geometry name must be discarded");
+            Assert.IsFalse(data.ContainsSkinningContent(" "), "A blank skinning name must be discarded");
+            Assert.IsFalse(data.ContainsControllerContent(" "), "A blank controller name must be discarded");
+            Assert.IsNull(data.GetLightContent(" "), "A blank light id must return null");
+
+            var first = new SkinningContent { Skeleton = BuildSkeleton() };
+            var second = new SkinningContent { Skeleton = BuildSkeleton() };
+            data.AddSkinningContent("armature", first);
+            data.AddSkinningContent("armature", second);
+
+            Assert.AreSame(second, data.GetSkinningContent("armature"), "A repeated skinning name must replace the content");
+        }
+
+        /// <summary>
+        /// The dictionary overloads must add every contained entry
+        /// </summary>
+        [TestMethod()]
+        public void AddContentDictionary_ShouldAddEveryEntry()
+        {
+            // Arrange
+            var data = new ContentData();
+
+            // Act
+            data.AddGeometryContent(new Dictionary<string, Dictionary<string, SubMeshContent>> {
+                { "cube-mesh", new Dictionary<string, SubMeshContent> { { ContentData.NoMaterial, BuildSubMesh(ContentData.NoMaterial) } } },
+            });
+            data.AddSkinningContent(new Dictionary<string, SkinningContent> {
+                { "armature", new SkinningContent { Skeleton = BuildSkeleton() } },
+            });
+            data.AddControllerContent(new Dictionary<string, ControllerContent> {
+                { "ctrl", new ControllerContent { Skin = "cube-mesh", Armature = "armature" } },
+            });
+
+            // Assert
+            Assert.IsTrue(data.ContainsGeometryContent("cube-mesh"), "The geometry dictionary entry must be added");
+            Assert.IsTrue(data.ContainsSkinningContent("armature"), "The skinning dictionary entry must be added");
+            Assert.IsTrue(data.ContainsControllerContent("ctrl"), "The controller dictionary entry must be added");
         }
     }
 }
