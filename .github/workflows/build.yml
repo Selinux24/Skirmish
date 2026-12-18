@@ -46,14 +46,37 @@ jobs:
       - name: Restore NuGet packages
         working-directory: ${{env.GITHUB_WORKSPACE}}
         run: dotnet restore ${{env.SOLUTION_FILE_PATH}}
-      - name: Build
+      - name: Build and test
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         shell: powershell
         run: |
-          ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Selinux24_Skirmish" /o:"selinux24-github" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" /d:sonar.coverage.exclusions="Tests/**,Samples/**,Games/**,Benchmarks/**"
+          # Sonar analysis is best effort: only build and test results decide the job outcome
+          $scanner = "${{ runner.temp }}\scanner\dotnet-sonarscanner"
+          $analysis = -not [string]::IsNullOrWhiteSpace($env:SONAR_TOKEN)
+          $analysisExit = 0
+
+          if ($analysis)
+          {
+            & $scanner begin /k:"Selinux24_Skirmish" /o:"selinux24-github" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" /d:sonar.coverage.exclusions="Tests/**,Samples/**,Games/**,Benchmarks/**"
+            if ($LASTEXITCODE -ne 0) { $analysisExit = $LASTEXITCODE; Write-Host "The Sonar analysis could not be started" }
+          }
+
           dotnet build ${{env.SOLUTION_FILE_PATH}} --configuration ${{env.BUILD_CONFIGURATION}}
-          dotnet test --collect:"XPlat Code Coverage" --settings ".\.github\workflows\coverlet.runsettings" --results-directory ".\TestResults" --configuration ${{env.BUILD_CONFIGURATION}} -- RunConfiguration.TargetPlatform=x64 .\Tests\EngineTests\bin\Release\net10.0-windows\EngineTests.dll .\Tests\Engine.PhysicsTests\bin\Release\net10.0\Engine.PhysicsTests.dll .\Tests\Engine.PathFindingTests\bin\Release\net10.0\Engine.PathFindingTests.dll .\Tests\Engine.PathFinding.RecastNavigationTests\bin\Release\net10.0\Engine.PathFinding.RecastNavigationTests.dll .\Tests\Engine.ModularSceneryTests\bin\Release\net10.0-windows\Engine.ModularSceneryTests.dll .\Tests\Engine.Content.FmtColladaTests\bin\Release\net10.0\Engine.Content.FmtColladaTests.dll .\Tests\Engine.Content.FmtObjTests\bin\Release\net10.0\Engine.Content.FmtObjTests.dll .\Tests\LoggerTests\bin\Release\net10.0\LoggerTests.dll .\Tests\Engine.AudioTests\bin\Release\net10.0-windows\Engine.AudioTests.dll .\Tests\Engine.MathematicsTests\bin\Release\net10.0-windows\Engine.MathematicsTests.dll .\Tests\Engine.WindowsTests\bin\Release\net10.0-windows\Engine.WindowsTests.dll .\Tests\Engine.TextureReaderTests\bin\Release\net10.0\Engine.TextureReaderTests.dll .\Tests\Engine.PathFinding.AStarTests\bin\Release\net10.0\Engine.PathFinding.AStarTests.dll
-          $testExit = $LASTEXITCODE
-          ${{ runner.temp }}\scanner\dotnet-sonarscanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
-          if ($testExit -ne 0) { exit $testExit }
+          $buildExit = $LASTEXITCODE
+
+          $testExit = 0
+          if ($buildExit -eq 0)
+          {
+            dotnet test --collect:"XPlat Code Coverage" --settings ".\.github\workflows\coverlet.runsettings" --results-directory ".\TestResults" --configuration ${{env.BUILD_CONFIGURATION}} -- RunConfiguration.TargetPlatform=x64 .\Tests\EngineTests\bin\Release\net10.0-windows\EngineTests.dll .\Tests\Engine.PhysicsTests\bin\Release\net10.0\Engine.PhysicsTests.dll .\Tests\Engine.PathFindingTests\bin\Release\net10.0\Engine.PathFindingTests.dll .\Tests\Engine.PathFinding.RecastNavigationTests\bin\Release\net10.0\Engine.PathFinding.RecastNavigationTests.dll .\Tests\Engine.ModularSceneryTests\bin\Release\net10.0-windows\Engine.ModularSceneryTests.dll .\Tests\Engine.Content.FmtColladaTests\bin\Release\net10.0\Engine.Content.FmtColladaTests.dll .\Tests\Engine.Content.FmtObjTests\bin\Release\net10.0\Engine.Content.FmtObjTests.dll .\Tests\LoggerTests\bin\Release\net10.0\LoggerTests.dll .\Tests\Engine.AudioTests\bin\Release\net10.0-windows\Engine.AudioTests.dll .\Tests\Engine.MathematicsTests\bin\Release\net10.0-windows\Engine.MathematicsTests.dll .\Tests\Engine.WindowsTests\bin\Release\net10.0-windows\Engine.WindowsTests.dll .\Tests\Engine.TextureReaderTests\bin\Release\net10.0\Engine.TextureReaderTests.dll .\Tests\Engine.PathFinding.AStarTests\bin\Release\net10.0\Engine.PathFinding.AStarTests.dll
+            $testExit = $LASTEXITCODE
+          }
+
+          if ($analysis -and $analysisExit -eq 0)
+          {
+            & $scanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+            if ($LASTEXITCODE -ne 0) { Write-Host "The Sonar analysis failed" }
+          }
+
+          if ($buildExit -ne 0) { exit $buildExit }
+          exit $testExit
