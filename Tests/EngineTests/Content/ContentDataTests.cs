@@ -246,6 +246,24 @@ namespace EngineTests.Content
             Assert.IsTrue(data.ContainsControllerContent("ctrl"), "The controller must be contained");
             Assert.AreEqual(controller, data.GetControllerContent("ctrl"), "The controller must resolve by name");
             Assert.IsNull(data.GetControllerContent("missing"), "A missing controller must be null");
+            Assert.HasCount(1, data.GetControllerContent(), "The enumeration must expose one controller");
+            Assert.AreEqual("ctrl", data.GetControllerContent().Single().Name, "The enumeration must expose the controller name");
+            Assert.IsFalse(data.ContainsControllerContent(" "), "A blank name is never contained");
+        }
+
+        /// <summary>
+        /// Empty content collections must enumerate without entries
+        /// </summary>
+        [TestMethod()]
+        public void Enumerations_WhenEmpty_ShouldReportNoEntries()
+        {
+            // Arrange
+            var data = new ContentData();
+
+            // Assert
+            Assert.IsEmpty(data.GetControllerContent(), "No controller must be enumerated");
+            Assert.IsEmpty(data.GetGeometryContent(), "No geometry must be enumerated");
+            Assert.IsEmpty(data.GetSkinningContent(), "No skinning must be enumerated");
         }
 
         /// <summary>
