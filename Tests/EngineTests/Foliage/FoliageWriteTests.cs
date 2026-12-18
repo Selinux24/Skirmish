@@ -7,7 +7,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Foliage
 {
@@ -19,7 +18,6 @@ namespace EngineTests.Foliage
     /// granted to the test project. Every failed write must be reported to the caller and the
     /// write state must stay observable through the buffer write error mechanism
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FoliageWriteTests

@@ -6,7 +6,6 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace EngineTests.UI
@@ -26,7 +25,6 @@ namespace EngineTests.UI
     /// and to PASS once the fix is implemented.
     /// </para>
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class TextCorruptionReproTests

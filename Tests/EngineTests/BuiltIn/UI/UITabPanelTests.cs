@@ -5,7 +5,6 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Threading.Tasks;
 
@@ -18,7 +17,6 @@ namespace EngineTests.BuiltIn.UI
     /// The panel creates one button and one panel per tab, lays them out over the control
     /// area, tracks the selected tab and relays the button mouse events as tab events
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

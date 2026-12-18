@@ -1,13 +1,11 @@
 ﻿using Engine.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Helpers
 {
     /// <summary>
     /// Tests for the folder navigator path
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FolderNavigatorPathTests

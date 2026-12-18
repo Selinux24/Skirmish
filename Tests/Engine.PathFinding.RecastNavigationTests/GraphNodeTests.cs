@@ -4,14 +4,12 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
     /// <summary>
     /// GraphNode tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphNodeTests
     {
@@ -132,7 +130,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// GraphNode tests using a tile-cache navigation mesh to exercise the tile-cache branch
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphNodeTileCacheTests
     {

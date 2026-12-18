@@ -4,7 +4,6 @@ using Engine.Common;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
 namespace EngineTests.UI
@@ -27,7 +26,6 @@ namespace EngineTests.UI
     /// exercised directly because TextDrawer is an internal class requiring a full scene; the
     /// GameDrawingHelper equivalents cover the same observable mechanism (event raised + reason).
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class TextBufferPipelineTests

@@ -3,14 +3,12 @@ using Engine.BuiltIn.UI;
 using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.BuiltIn.UI
 {
     /// <summary>
     /// Tests for the progress bar control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class UIProgressBarTests

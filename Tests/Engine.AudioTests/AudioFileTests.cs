@@ -1,12 +1,10 @@
 ﻿using Engine.Audio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using Vortice.XAudio2;
 
 namespace Engine.AudioTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class AudioFileTests

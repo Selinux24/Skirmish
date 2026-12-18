@@ -4,7 +4,6 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests
@@ -12,7 +11,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// GraphDebug tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphDebugTests
     {
@@ -140,7 +138,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// GraphDebug solo-build tests covering the solo build-data debug cases
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphDebugSoloTests
     {
@@ -274,7 +271,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// GraphDebug tile-cache tests covering the tile-cache build-data debug cases
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphDebugTileCacheTests
     {

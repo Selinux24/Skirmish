@@ -5,14 +5,12 @@ using Engine.Content.FmtCollada.Types;
 using Engine.Content.Persistence;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using AnimationType = Engine.Content.FmtCollada.Animation;
 
 namespace Engine.Content.FmtColladaTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public class LoaderAnimationsTests
     {

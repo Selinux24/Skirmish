@@ -1,7 +1,6 @@
 ﻿using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -17,7 +16,6 @@ namespace Engine.WindowsTests
     /// neither creates a window handle nor pumps messages). The blocking Run loop and the
     /// message-queue dependent IsIdle are not exercised.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class RenderLoopTests

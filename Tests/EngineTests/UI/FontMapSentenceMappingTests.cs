@@ -4,14 +4,12 @@ using Engine.Mathematics;
 using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
     /// <summary>
     /// Tests for the sentence mapping guard branches of FontMap
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapSentenceMappingTests

@@ -4,14 +4,12 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Coroutines
 {
     /// <summary>
     /// Tests for the coroutine yielder
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class YielderTests

@@ -1,14 +1,12 @@
 ﻿using Engine.Mathematics;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
     /// <summary>
     /// RasterizerSettings tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class RasterizerSettingsTests
     {

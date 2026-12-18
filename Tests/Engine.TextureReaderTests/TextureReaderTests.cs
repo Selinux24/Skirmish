@@ -3,13 +3,11 @@ using Engine.TextureReader;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Vortice.DXGI;
 
 namespace Engine.TextureReaderTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class TextureReaderTests
     {

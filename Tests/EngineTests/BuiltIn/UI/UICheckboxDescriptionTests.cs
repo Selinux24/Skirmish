@@ -2,14 +2,12 @@
 using Engine.Mathematics;
 using Engine.UI;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.BuiltIn.UI
 {
     /// <summary>
     /// Tests for the checkbox description
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class UICheckboxDescriptionTests

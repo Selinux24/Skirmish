@@ -3,12 +3,10 @@ using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 
 namespace EngineTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class SceneTests

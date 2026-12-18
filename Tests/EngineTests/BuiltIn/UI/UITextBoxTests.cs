@@ -4,7 +4,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 
 namespace EngineTests.BuiltIn.UI
@@ -12,7 +11,6 @@ namespace EngineTests.BuiltIn.UI
     /// <summary>
     /// Tests for the text box control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

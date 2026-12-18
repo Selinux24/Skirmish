@@ -3,11 +3,9 @@ using Engine.Collections.Helpers;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Collections
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class QuadTreeNodeHelperTests

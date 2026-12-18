@@ -3,14 +3,12 @@ using Engine.Coroutines;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Coroutines
 {
     /// <summary>
     /// Tests for the coroutine base classes
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class CoroutinesTests

@@ -2,14 +2,12 @@
 using Engine.BuiltIn.UI;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.BuiltIn.UI
 {
     /// <summary>
     /// Tests for the minimap description
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class UIMinimapDescriptionTests

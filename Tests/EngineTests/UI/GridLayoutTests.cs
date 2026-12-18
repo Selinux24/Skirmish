@@ -5,7 +5,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
@@ -17,7 +16,6 @@ namespace EngineTests.UI
     /// update algorithm, which computes the rows, columns and cell size from the fit type and
     /// positions every control inside the bounds using the spacing and padding
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class GridLayoutTests

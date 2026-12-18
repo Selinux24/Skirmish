@@ -6,7 +6,6 @@ using Engine.Modular;
 using Engine.Modular.Persistence;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -20,7 +19,6 @@ namespace Engine.ModularSceneryTests
     /// continuations are posted to a message pump that never runs while the test blocks. All content
     /// loading is therefore executed on a thread pool task and awaited synchronously.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class ModularSceneryIntegrationTests

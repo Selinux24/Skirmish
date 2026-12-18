@@ -2,14 +2,12 @@
 using Engine.PathFinding;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFindingTests
 {
     /// <summary>
     /// Tests for PathFinderDescription
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class PathFinderDescriptionTests
     {

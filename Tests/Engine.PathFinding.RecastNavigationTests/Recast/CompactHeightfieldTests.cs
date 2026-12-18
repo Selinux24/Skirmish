@@ -5,7 +5,6 @@ using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Recast;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests.Recast
@@ -13,7 +12,6 @@ namespace Engine.PathFinding.RecastNavigationTests.Recast
     /// <summary>
     /// Unit tests for the internal CompactHeightfield class.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class CompactHeightfieldTests
     {

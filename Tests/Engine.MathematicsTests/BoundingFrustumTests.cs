@@ -1,12 +1,10 @@
 ﻿using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace Engine.MathematicsTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class BoundingFrustumTests

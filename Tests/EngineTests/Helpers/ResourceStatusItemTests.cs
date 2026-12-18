@@ -1,6 +1,5 @@
 ﻿using Engine.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Helpers
 {
@@ -11,7 +10,6 @@ namespace EngineTests.Helpers
     /// The item type is internal to the engine, so the tests use the internal visibility
     /// granted to the test project
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class ResourceStatusItemTests

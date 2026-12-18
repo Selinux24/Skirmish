@@ -6,11 +6,9 @@ using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Detour.Crowds;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class PathCorridorTests
     {

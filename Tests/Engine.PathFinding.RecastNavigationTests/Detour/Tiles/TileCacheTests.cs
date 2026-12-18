@@ -6,11 +6,9 @@ using Engine.PathFinding.RecastNavigation.Detour.Tiles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests.Detour.Tiles
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class TileCacheTests
     {

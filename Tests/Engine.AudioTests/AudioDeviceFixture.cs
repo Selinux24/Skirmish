@@ -1,13 +1,11 @@
 ﻿using Engine.Audio;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.AudioTests
 {
     /// <summary>
     /// Audio engine backed by the real audio device, with a temporary wave file for effects.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     internal sealed class AudioDeviceFixture : IDisposable
     {
         private readonly IGameAudio audio;

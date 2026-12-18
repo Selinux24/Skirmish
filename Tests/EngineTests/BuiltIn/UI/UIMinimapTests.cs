@@ -5,14 +5,12 @@ using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.BuiltIn.UI
 {
     /// <summary>
     /// Tests for the minimap control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class UIMinimapTests

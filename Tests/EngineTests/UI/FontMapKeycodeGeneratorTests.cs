@@ -1,13 +1,11 @@
 ﻿using Engine.UI;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
     /// <summary>
     /// Tests for the font map keycode generator
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapKeycodeGeneratorTests

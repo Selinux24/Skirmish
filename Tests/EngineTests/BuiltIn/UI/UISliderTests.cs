@@ -5,7 +5,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 
 namespace EngineTests.BuiltIn.UI
@@ -17,7 +16,6 @@ namespace EngineTests.BuiltIn.UI
     /// The private press handlers are driven through the real mouse events fired by
     /// the input mock, so only public behavior is exercised
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

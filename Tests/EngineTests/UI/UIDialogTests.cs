@@ -5,7 +5,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,7 +19,6 @@ namespace EngineTests.UI
     /// relayouts its children on resize, exposes accept, cancel and close events from the
     /// corresponding button clicks and tracks its active state through ShowDialog and CloseDialog
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

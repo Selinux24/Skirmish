@@ -4,7 +4,6 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
 namespace Engine.PathFinding.RecastNavigationTests
@@ -12,7 +11,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// InputGeometry tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class InputGeometryTests
     {

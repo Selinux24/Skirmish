@@ -1,6 +1,5 @@
 using Engine;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests
 {
@@ -12,7 +11,6 @@ namespace EngineTests
     /// mutation itself: another thread can remove the component in the meantime. The locked
     /// recheck must detect that case and skip the mutation, keeping the collection consistent
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class SceneComponentCollectionRecheckTests

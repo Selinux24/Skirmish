@@ -1,7 +1,6 @@
 ﻿using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -16,7 +15,6 @@ namespace Engine.WindowsTests
     /// stream is converted to an engine Image of matching dimensions, and an engine Image
     /// is written to a temporary file that is verified and removed.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsImagesTests

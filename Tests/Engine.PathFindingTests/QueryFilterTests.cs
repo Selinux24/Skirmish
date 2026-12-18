@@ -1,13 +1,11 @@
 ﻿using Engine.PathFinding;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFindingTests
 {
     /// <summary>
     /// Tests for query filters
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class QueryFilterTests
     {

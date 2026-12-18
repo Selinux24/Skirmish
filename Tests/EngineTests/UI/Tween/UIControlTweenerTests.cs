@@ -8,7 +8,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 
 namespace EngineTests.UI.Tween
@@ -16,7 +15,6 @@ namespace EngineTests.UI.Tween
     /// <summary>
     /// Concrete test control used to exercise the UI control tweener
     /// </summary>
-    [ExcludeFromCodeCoverage]
     class TweenTestControl(Scene scene, string id, string name) : UIControl<TestTweenDescription>(scene, id, name)
     {
     }
@@ -24,7 +22,6 @@ namespace EngineTests.UI.Tween
     /// <summary>
     /// Minimal description for the test control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     class TestTweenDescription : UIControlDescription
     {
     }
@@ -36,7 +33,6 @@ namespace EngineTests.UI.Tween
     /// The tweener registers its collection into a tween manager and schedules scale, rotation,
     /// alpha and color tasks that drive the control properties until they complete, bounce or repeat
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class UIControlTweenerTests

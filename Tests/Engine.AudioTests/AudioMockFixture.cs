@@ -1,7 +1,6 @@
 ﻿using Engine.Audio;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.AudioTests
 {
@@ -9,7 +8,6 @@ namespace Engine.AudioTests
     /// Mocked device, mastering voice, submix voice and source voice so AudioEngine and AudioEffect
     /// run without an audio endpoint.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     sealed class AudioMockFixture : IDisposable
     {
         public const uint SampleRate = 48000;

@@ -6,7 +6,6 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 
 namespace EngineTests.BuiltIn.UI
@@ -14,7 +13,6 @@ namespace EngineTests.BuiltIn.UI
     /// <summary>
     /// Tests for the text drawer branches reached through the text area control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

@@ -2,7 +2,6 @@
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
@@ -18,7 +17,6 @@ namespace Engine.WindowsTests
     /// and the event/message handlers can be exercised deterministically through
     /// reflection without creating a window handle or real UI interaction.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsEngineFormTests

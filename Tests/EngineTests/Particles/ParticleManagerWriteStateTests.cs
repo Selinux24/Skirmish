@@ -2,7 +2,6 @@
 using Engine.BuiltIn.Components.Particles;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Particles
 {
@@ -14,7 +13,6 @@ namespace EngineTests.Particles
     /// collection, and the public AddParticleSystem requires real shader and texture content, so
     /// only the public/internal CPU particle system write state is covered here
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class ParticleManagerWriteStateTests

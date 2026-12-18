@@ -3,12 +3,10 @@ using Engine.Content.FmtObj.Fmt;
 using Engine.Modular;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 
 namespace Engine.ModularSceneryTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class ModularSceneryDescriptionTests

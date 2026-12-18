@@ -1,11 +1,9 @@
 using Engine.Mathematics;
 using Engine.Physics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PhysicsTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class ContactTests
     {

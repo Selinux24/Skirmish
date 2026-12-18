@@ -1,13 +1,11 @@
 ﻿using Engine.PathFinding.RecastNavigation.Recast;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests.Recast
 {
     /// <summary>
     /// Test class for LayerRegion unit tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class LayerRegionTests
     {

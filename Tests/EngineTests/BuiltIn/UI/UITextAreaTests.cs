@@ -6,7 +6,6 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using Color = Engine.Mathematics.Color;
 
@@ -21,7 +20,6 @@ namespace EngineTests.BuiltIn.UI
     /// position conversions, picking through mouse events) and computes its render and control
     /// areas from the text size
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

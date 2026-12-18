@@ -4,14 +4,12 @@ using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 
 namespace EngineTests.Audio
 {
     // GameAudioManager is the Engine-facing facade over the audio seam.
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

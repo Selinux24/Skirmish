@@ -2,7 +2,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 
@@ -10,7 +9,6 @@ namespace Engine.AudioTests
 {
     // Audio tests that exercise the real XAudio2 engine require an audio endpoint.
     // Headless CI runners have no audio device, so engine creation fails; skip instead of failing.
-    [ExcludeFromCodeCoverage]
     static class AudioTestSupport
     {
         /// <summary>

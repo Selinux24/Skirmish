@@ -6,7 +6,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 
 namespace EngineTests.UI
@@ -14,7 +13,6 @@ namespace EngineTests.UI
     /// <summary>
     /// Concrete test control used to exercise the abstract UIControl base class
     /// </summary>
-    [ExcludeFromCodeCoverage]
     class TestControl(Scene scene, string id, string name) : UIControl<TestDescription>(scene, id, name)
     {
         /// <summary>
@@ -58,7 +56,6 @@ namespace EngineTests.UI
     /// <summary>
     /// Control without overrides, used to exercise the base UIControl behavior
     /// </summary>
-    [ExcludeFromCodeCoverage]
     class PlainControl(Scene scene, string id, string name) : UIControl<TestDescription>(scene, id, name)
     {
     }
@@ -66,7 +63,6 @@ namespace EngineTests.UI
     /// <summary>
     /// Minimal description for the test control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     class TestDescription : UIControlDescription
     {
     }
@@ -79,7 +75,6 @@ namespace EngineTests.UI
     /// child management operations, evaluates mouse events against the injected input and
     /// fires the mouse and focus events accordingly
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

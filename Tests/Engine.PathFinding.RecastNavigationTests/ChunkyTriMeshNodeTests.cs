@@ -1,14 +1,12 @@
 ﻿using Engine.Mathematics;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
     /// <summary>
     /// ChunkyTriMeshNode tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class ChunkyTriMeshNodeTests
     {

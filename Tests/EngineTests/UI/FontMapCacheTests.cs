@@ -3,7 +3,6 @@ using Engine.BuiltIn.Format;
 using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
@@ -15,7 +14,6 @@ namespace EngineTests.UI
     /// avoid rebuilding the same font twice, so the tests exercise the add, lookup and clear
     /// behaviours through the internal cache API
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapCacheTests

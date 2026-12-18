@@ -2,13 +2,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
 namespace Engine.AudioTests
 {
     // Playback orchestration: effect, engine and voice cooperate across the playback thread.
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

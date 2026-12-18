@@ -1,14 +1,12 @@
 ﻿using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.MathematicsTests
 {
     /// <summary>
     /// Tests for IntersectionTriangle class covering all code paths.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public sealed class IntersectionTriangleTests

@@ -2,14 +2,12 @@
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
     /// <summary>
     /// Test class for ArrayUtils unit tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class ArrayUtilsTests
     {

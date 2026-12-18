@@ -1,7 +1,6 @@
 ﻿using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
 
@@ -15,7 +14,6 @@ namespace Engine.WindowsTests
     /// splitting/trimming, blank and unknown-name handling against installed families,
     /// and building a font map from an installed family through the GDI+ pipeline.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsFontsTests

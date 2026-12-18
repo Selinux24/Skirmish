@@ -2,11 +2,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.AudioTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

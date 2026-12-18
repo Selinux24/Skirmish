@@ -3,7 +3,6 @@ using Engine.Mathematics;
 using Engine.UI;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
@@ -14,7 +13,6 @@ namespace EngineTests.UI
     /// Items are added atomically (all or nothing): a partial addition would leave the index
     /// buffer out of sync with the vertex buffer, drawing some characters with missing triangles
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapSentenceDescriptorTests

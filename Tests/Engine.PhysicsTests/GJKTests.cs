@@ -4,13 +4,11 @@ using Engine.Physics;
 using Engine.Physics.Colliders;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PhysicsTests
 {
     using Solver = Engine.Physics.GJK.Solver;
 
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class GJKTests
     {

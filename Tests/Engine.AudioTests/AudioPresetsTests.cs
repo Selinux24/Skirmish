@@ -1,11 +1,9 @@
 ﻿using Engine.Audio;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.AudioTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class AudioPresetsTests

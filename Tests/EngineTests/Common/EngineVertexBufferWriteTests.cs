@@ -4,7 +4,6 @@ using Engine.Common;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Common
 {
@@ -15,7 +14,6 @@ namespace EngineTests.Common
     /// Write must delegate into the underlying device context write and TryWrite must report
     /// whether the data was completely written into the buffer
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class EngineVertexBufferWriteTests

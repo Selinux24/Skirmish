@@ -2,14 +2,12 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Vortice.XAPO;
 using Vortice.XAudio2;
 
 namespace Engine.AudioTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]

@@ -5,12 +5,10 @@ using Engine.Physics.Colliders;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PhysicsTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class ContactDetectorTests
     {

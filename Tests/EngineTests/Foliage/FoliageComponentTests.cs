@@ -5,7 +5,6 @@ using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Foliage
 {
@@ -22,7 +21,6 @@ namespace EngineTests.Foliage
     /// - FoliagePatch.Channel must be publicly assignable so the planting path can bind the
     ///   patch to its own map channel.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FoliageComponentTests

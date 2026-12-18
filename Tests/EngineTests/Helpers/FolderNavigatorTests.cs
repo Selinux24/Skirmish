@@ -1,7 +1,6 @@
 ﻿using Engine.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
 namespace EngineTests.Helpers
@@ -9,7 +8,6 @@ namespace EngineTests.Helpers
     /// <summary>
     /// Tests for the folder navigator
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FolderNavigatorTests

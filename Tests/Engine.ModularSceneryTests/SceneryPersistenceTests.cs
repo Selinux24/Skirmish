@@ -2,14 +2,12 @@
 using Engine.Modular;
 using Engine.Modular.Persistence;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.ModularSceneryTests
 {
     /// <summary>
     /// Unit tests for the modular scenery persistence types and logic-bearing POCOs
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class SceneryPersistenceTests

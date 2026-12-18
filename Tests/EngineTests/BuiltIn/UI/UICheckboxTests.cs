@@ -2,7 +2,6 @@
 using Engine.BuiltIn.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace EngineTests.BuiltIn.UI
@@ -10,7 +9,6 @@ namespace EngineTests.BuiltIn.UI
     /// <summary>
     /// Tests for the checkbox control
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class UICheckboxTests

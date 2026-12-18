@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using Engine.PathFinding;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 
 namespace Engine.PathFindingTests
@@ -9,7 +8,6 @@ namespace Engine.PathFindingTests
     /// <summary>
     /// Tests for PathFinderInput
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class PathFinderInputTests
     {
