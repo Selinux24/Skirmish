@@ -84,6 +84,17 @@ namespace EngineTests.Content
         }
 
         [TestMethod()]
+        public async Task CreateMesh_WithAConstraintAndPositionlessVertices_ShouldNotThrow()
+        {
+            var info = await MeshInfo.CreateMesh("mesh", Geometry(null, false,
+                Vertex(), Vertex(), Vertex(Vector3.UnitX * 0.5f)), false, null, null,
+                new BoundingBox(Vector3.One * -1f, Vector3.One));
+
+            Assert.IsNotNull(info, "The mesh information must be reported");
+            Assert.IsNull(info!.Value.Mesh, "A first vertex without position must not build a mesh");
+        }
+
+        [TestMethod()]
         public async Task CreateMesh_WithPositionsOnly_ShouldBuildAPositionMesh()
         {
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry(null, false,

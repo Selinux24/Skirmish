@@ -189,16 +189,25 @@ namespace Engine.Content
         }
 
         /// <summary>
-        /// Computes UV tangent space
+        /// Computes UV tangent space, updating the current vertex data
         /// </summary>
         public void ComputeTangents()
         {
-            if (Vertices.Length == 0)
+            ComputeTangentSpace(Vertices, Indices);
+        }
+        /// <summary>
+        /// Computes UV tangent space into the specified data
+        /// </summary>
+        /// <param name="vertices">Target vertex data list, updated in place</param>
+        /// <param name="indices">Index data list</param>
+        private static void ComputeTangentSpace(VertexData[] vertices, uint[] indices)
+        {
+            if (vertices.Length == 0)
             {
                 return;
             }
 
-            var v = Vertices[0];
+            var v = vertices[0];
             bool updateNormals = !v.Normal.HasValue;
             bool updateTangents = !v.Tangent.HasValue;
             bool updateBiNormals = !v.BiNormal.HasValue;
@@ -207,43 +216,44 @@ namespace Engine.Content
                 return;
             }
 
-            if (Indices.Length > 0)
+            if (indices.Length > 0)
             {
-                for (int i = 0; i < Indices.Length; i += 3)
+                for (int i = 0; i < indices.Length; i += 3)
                 {
-                    int i0 = (int)Indices[i + 0];
-                    int i1 = (int)Indices[i + 1];
-                    int i2 = (int)Indices[i + 2];
+                    int i0 = (int)indices[i + 0];
+                    int i1 = (int)indices[i + 1];
+                    int i2 = (int)indices[i + 2];
 
-                    ComputeTriangleTangents(i0, i1, i2, updateNormals, updateTangents, updateBiNormals);
+                    ComputeTriangleTangents(vertices, i0, i1, i2, updateNormals, updateTangents, updateBiNormals);
                 }
             }
             else
             {
-                for (int i = 0; i < Vertices.Length; i += 3)
+                for (int i = 0; i < vertices.Length; i += 3)
                 {
                     int i0 = i + 0;
                     int i1 = i + 1;
                     int i2 = i + 2;
 
-                    ComputeTriangleTangents(i0, i1, i2, updateNormals, updateTangents, updateBiNormals);
+                    ComputeTriangleTangents(vertices, i0, i1, i2, updateNormals, updateTangents, updateBiNormals);
                 }
             }
         }
         /// <summary>
         /// Computes the triangle UV tangent space
         /// </summary>
+        /// <param name="vertices">Target vertex data list, updated in place</param>
         /// <param name="i0">Index 0</param>
         /// <param name="i1">Index 1</param>
         /// <param name="i2">Index 2</param>
         /// <param name="updateNormals">Updates normal data</param>
         /// <param name="updateTangents">Updates tangent data</param>
         /// <param name="updateBiNormals">Updates binormal data</param>
-        private void ComputeTriangleTangents(int i0, int i1, int i2, bool updateNormals, bool updateTangents, bool updateBiNormals)
+        private static void ComputeTriangleTangents(VertexData[] vertices, int i0, int i1, int i2, bool updateNormals, bool updateTangents, bool updateBiNormals)
         {
-            var v0 = Vertices[i0];
-            var v1 = Vertices[i1];
-            var v2 = Vertices[i2];
+            var v0 = vertices[i0];
+            var v1 = vertices[i1];
+            var v2 = vertices[i2];
 
             var n = GeometryUtil.ComputeNormals(
                 v0.Position.Value, v1.Position.Value, v2.Position.Value,
@@ -270,9 +280,9 @@ namespace Engine.Content
                 v2.BiNormal = n.Binormal;
             }
 
-            Vertices[i0] = v0;
-            Vertices[i1] = v1;
-            Vertices[i2] = v2;
+            vertices[i0] = v0;
+            vertices[i1] = v1;
+            vertices[i2] = v2;
         }
 
         /// <summary>
@@ -368,26 +378,32 @@ namespace Engine.Content
         /// <param name="constraint">Constraint</param>
         public async Task<(VertexData[] vertices, uint[] indices)> ProcessVertexData(bool computeTangents, BoundingBox? constraint)
         {
+            var vertices = Vertices;
+
             if (computeTangents)
             {
-                ComputeTangents();
+                //Tangent space is computed over a copy to avoid updating the current vertex data
+                VertexData[] tangents = [.. vertices];
+
+                ComputeTangentSpace(tangents, Indices);
+
+                vertices = tangents;
             }
 
             if (!constraint.HasValue)
             {
-                return (Vertices, Indices);
+                return (vertices, Indices);
             }
 
             if (Indices?.Length > 0)
             {
-                return await GeometryUtil.ConstraintIndicesAsync(constraint.Value, Vertices, Indices);
+                return await GeometryUtil.ConstraintIndicesAsync(constraint.Value, vertices, Indices);
             }
             else
             {
-                var vertices = await GeometryUtil.ConstraintVerticesAsync(constraint.Value, Vertices);
-                var indices = Array.Empty<uint>();
+                var constrained = await GeometryUtil.ConstraintVerticesAsync(constraint.Value, vertices);
 
-                return (vertices, indices);
+                return (constrained, Array.Empty<uint>());
             }
         }
 

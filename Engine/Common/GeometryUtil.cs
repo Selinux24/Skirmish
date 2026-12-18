@@ -3225,9 +3225,7 @@ namespace Engine.Common
 
             for (int i = 0; i < vertices.Length; i += 3)
             {
-                if (constraint.Contains(vertices[i + 0].Position.Value) != ContainmentType.Disjoint ||
-                    constraint.Contains(vertices[i + 1].Position.Value) != ContainmentType.Disjoint ||
-                    constraint.Contains(vertices[i + 2].Position.Value) != ContainmentType.Disjoint)
+                if (IsContained(constraint, vertices[i + 0]) || IsContained(constraint, vertices[i + 1]) || IsContained(constraint, vertices[i + 2]))
                 {
                     tmpVertices.Add(vertices[i + 0]);
                     tmpVertices.Add(vertices[i + 1]);
@@ -3236,6 +3234,16 @@ namespace Engine.Common
             }
 
             res = [.. tmpVertices];
+        }
+        /// <summary>
+        /// Gets whether the specified vertex is contained into the constraint. A vertex without a position is never contained
+        /// </summary>
+        /// <param name="constraint">Constraint</param>
+        /// <param name="vertex">Vertex to check</param>
+        /// <returns>Returns true when the vertex is contained into the constraint</returns>
+        private static bool IsContained(BoundingBox constraint, VertexData vertex)
+        {
+            return vertex.Position.HasValue && constraint.Contains(vertex.Position.Value) != ContainmentType.Disjoint;
         }
         /// <summary>
         /// Computes constraints into vertices
@@ -3272,13 +3280,7 @@ namespace Engine.Common
                 var i1 = indices[i + 1];
                 var i2 = indices[i + 2];
 
-                var v0 = vertices[(int)i0];
-                var v1 = vertices[(int)i1];
-                var v2 = vertices[(int)i2];
-
-                if (constraint.Contains(v0.Position.Value) != ContainmentType.Disjoint ||
-                    constraint.Contains(v1.Position.Value) != ContainmentType.Disjoint ||
-                    constraint.Contains(v2.Position.Value) != ContainmentType.Disjoint)
+                if (IsContained(constraint, vertices[(int)i0]) || IsContained(constraint, vertices[(int)i1]) || IsContained(constraint, vertices[(int)i2]))
                 {
                     tmpIndices.Add(i0);
                     tmpIndices.Add(i1);

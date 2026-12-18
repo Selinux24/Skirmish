@@ -63,9 +63,6 @@ namespace Engine.Content.Persistence
         /// </summary>
         public Quaternion Rotation { get; set; } = Quaternion.Identity;
         /// <summary>
-        /// Rotation quaternion
-        /// </summary>
-        /// <summary>
         /// Scale
         /// </summary>
         public Vector3 Scale { get; set; } = Vector3.One;

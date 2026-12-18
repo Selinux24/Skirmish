@@ -409,7 +409,7 @@ namespace EngineTests.Content
         #region ProcessVertexData
 
         [TestMethod()]
-        public async Task ProcessVertexData_WithoutConstraint_ShouldReturnTheCurrentData()
+        public async Task ProcessVertexData_WithoutConstraint_ShouldNotModifyTheStoredData()
         {
             var content = Create();
 
@@ -418,9 +418,41 @@ namespace EngineTests.Content
 
             var (vertices, indices) = await content.ProcessVertexData(true, null);
 
-            Assert.AreSame(content.Vertices, vertices, "The stored vertices must be returned without a constraint");
+            Assert.HasCount(3, vertices, "The vertex data must be returned without a constraint");
             Assert.HasCount(3, indices, "The stored indices must be returned");
-            Assert.IsNotNull(content.Vertices[0].Normal, "The tangent space must be computed on demand");
+            Assert.IsNotNull(vertices[0].Normal, "The tangent space must be computed on demand");
+            Assert.IsNull(content.Vertices[0].Normal, "The stored vertex data must stay untouched");
+        }
+
+        [TestMethod()]
+        public async Task ProcessVertexData_WithConstraint_ShouldNotModifyTheStoredData()
+        {
+            var content = Create();
+
+            content.SetVertices(TriangleVertices(0f));
+            content.SetIndices([0u, 1u, 2u]);
+
+            var (vertices, indices) = await content.ProcessVertexData(true, new BoundingBox(new Vector3(-1f, -1f, -1f), Vector3.One));
+
+            Assert.HasCount(3, vertices, "The contained triangle must be kept");
+            Assert.HasCount(3, indices, "The surviving indices must be remapped");
+            Assert.IsNotNull(vertices[0].Normal, "The tangent space must be computed on demand");
+            Assert.IsNull(content.Vertices[0].Normal, "The stored vertex data must stay untouched");
+        }
+
+        [TestMethod()]
+        public async Task ProcessVertexData_WithoutTangents_ShouldReturnTheStoredVertices()
+        {
+            var content = Create();
+
+            content.SetVertices(TriangleVertices(0f));
+            content.SetIndices([0u, 1u, 2u]);
+
+            var (vertices, indices) = await content.ProcessVertexData(false, null);
+
+            Assert.AreSame(content.Vertices, vertices, "The stored vertices must be returned when they are not processed");
+            Assert.HasCount(3, indices, "The stored indices must be returned");
+            Assert.IsNull(content.Vertices[0].Normal, "The stored vertex data must stay untouched");
         }
 
         [TestMethod()]
