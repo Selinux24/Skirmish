@@ -1,5 +1,7 @@
 ﻿using Engine;
 using Engine.BuiltIn.Components.Geometry;
+using Engine.BuiltIn.Components.ShadowMapping;
+using Engine.BuiltIn.Drawers;
 using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Mathematics;
@@ -15,11 +17,15 @@ namespace EngineTests.BuiltIn.Components.Geometry
     /// Tests for the geometry drawer component
     /// </summary>
     /// <remarks>
-    /// The drawer uploads its vertex bag to a GPU buffer, so the tests cover the guards, the
-    /// bag lifecycle, the write error state and the material API.
+    /// The drawer uploads its vertex bag to a GPU buffer and draws through the built in drawer
+    /// singletons, so the tests cover the guards, the bag lifecycle, the write error state, the
+    /// material API, the successful forward draw and the shadow casting paths. The shader cache
+    /// is pointed at this class's game and the class is kept out of the parallel run so the
+    /// drawers always belong to this game.
     /// </remarks>
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
+    [DoNotParallelize]
     public class GeometryDrawerTests
     {
         static Game game;
@@ -34,7 +40,21 @@ namespace EngineTests.BuiltIn.Components.Geometry
             //the scene is fresh to keep each test isolated
             game ??= new Game("Geometry drawer unit testing game");
 
+            //The shaders, constant buffers and drawers are cached process-wide and created with
+            //the static BuiltInShaders graphics; point the shaders at this class's game and drop
+            //the cache so this game owns every resource it draws with
+            BuiltInShaders.Initialize(game);
+            BuiltInShaders.DisposeResources();
+
             scene = new Scene(game);
+        }
+
+        [ClassCleanup()]
+        public static void Cleanup()
+        {
+            //Leave the process-wide shader cache empty so the next drawing class recreates its
+            //resources against its own game instead of inheriting the resources of this game
+            BuiltInShaders.DisposeResources();
         }
 
         static GeometryDrawerDescription<VertexPositionColor> CreateDescription(Topology topology = Topology.TriangleList, VertexPositionColor[] vertices = null)
@@ -161,6 +181,47 @@ namespace EngineTests.BuiltIn.Components.Geometry
             Assert.AreEqual(new Color4(1f, 0f, 0f, 1f), drawer.TintColor, "The tint color must come from the description");
             Assert.AreEqual(2u, drawer.TextureIndex, "The texture index must come from the description");
             Assert.IsTrue(drawer.UseAnisotropic, "The anisotropic flag must come from the description");
+        }
+
+        /// <summary>
+        /// A description without material must skip the material read
+        /// </summary>
+        [TestMethod()]
+        public async Task ReadAssets_NullMaterial_ShouldSkipTheMaterial()
+        {
+            // Arrange
+            var description = CreateDescription();
+            description.Material = null;
+            var drawer = new GeometryDrawer<VertexPositionColor>(scene, "no-material", "no-material");
+
+            // Act
+            await drawer.ReadAssets(description);
+            game.BufferManager.CreateBuffers("no-material");
+
+            // Assert
+            Assert.IsTrue(drawer.BuffersReady, "The buffers must be ready without a material");
+            Assert.IsNull(drawer.GetMaterial("default"), "A null material must stay unset");
+            Assert.HasCount(1, drawer.GetMaterials(), "The single material slot must still be reported");
+        }
+
+        /// <summary>
+        /// Description images must be requested and assigned to the material
+        /// </summary>
+        [TestMethod()]
+        public async Task ReadAssets_WithImages_ShouldLoadTheMaterialTextures()
+        {
+            // Arrange
+            var description = CreateDescription();
+            description.Images = [("font", @"Resources\Font.png")];
+            var drawer = new GeometryDrawer<VertexPositionColor>(scene, "textured", "textured");
+
+            // Act
+            await drawer.ReadAssets(description);
+            game.BufferManager.CreateBuffers("textured");
+
+            // Assert
+            Assert.IsTrue(drawer.BuffersReady, "The buffers must be ready with images");
+            Assert.IsNotNull(drawer.GetMaterial("default"), "The material with images must be built");
         }
 
         /// <summary>
@@ -357,6 +418,24 @@ namespace EngineTests.BuiltIn.Components.Geometry
         }
 
         /// <summary>
+        /// A visible drawer with uploaded vertices must draw in the opaque forward stage
+        /// </summary>
+        [TestMethod()]
+        public async Task Draw_ShouldDrawWithUploadedVertices()
+        {
+            // Arrange
+            var drawer = await CreateDrawerAsync("draw-ok");
+            drawer.WriteDataInBuffer();
+
+            // Act
+            var drawn = drawer.Draw(CreateContext());
+
+            // Assert
+            Assert.IsTrue(drawn, "The opaque stage must draw the uploaded vertices");
+            Assert.IsFalse(drawer.IsWriteError, "A successful draw must keep the component clean");
+        }
+
+        /// <summary>
         /// Casting shadows without a shadow map must be skipped
         /// </summary>
         [TestMethod()]
@@ -368,6 +447,71 @@ namespace EngineTests.BuiltIn.Components.Geometry
 
             // Act && Assert
             Assert.IsFalse(drawer.DrawShadows(new DrawContextShadows()), "A drawer without shadow map must not cast");
+        }
+
+        /// <summary>
+        /// Casting shadows without ready buffers must be skipped
+        /// </summary>
+        [TestMethod()]
+        public void DrawShadows_WithoutBuffers_ShouldReturnFalse()
+        {
+            // Arrange
+            var drawer = new GeometryDrawer<VertexPositionColor>(scene, "shadow-no-buffers", "shadow-no-buffers");
+
+            // Act && Assert
+            Assert.IsFalse(drawer.DrawShadows(new DrawContextShadows()), "A drawer without buffers must not cast");
+        }
+
+        /// <summary>
+        /// Casting shadows without uploaded vertices must be skipped
+        /// </summary>
+        [TestMethod()]
+        public async Task DrawShadows_WithoutData_ShouldReturnFalse()
+        {
+            // Arrange
+            var drawer = await CreateDrawerAsync("shadow-no-data", withVertices: false);
+
+            // Act && Assert
+            Assert.IsFalse(drawer.DrawShadows(new DrawContextShadows()), "A drawer without uploaded vertices must not cast");
+        }
+
+        /// <summary>
+        /// An invisible drawer must not cast shadows
+        /// </summary>
+        [TestMethod()]
+        public async Task DrawShadows_Invisible_ShouldReturnFalse()
+        {
+            // Arrange
+            var drawer = await CreateDrawerAsync("shadow-invisible");
+            drawer.WriteDataInBuffer();
+            drawer.Visible = false;
+
+            // Act && Assert
+            Assert.IsFalse(drawer.DrawShadows(new DrawContextShadows()), "An invisible drawer must not cast");
+        }
+
+        /// <summary>
+        /// A visible drawer with a shadow map must draw its shadow casters
+        /// </summary>
+        [TestMethod()]
+        public async Task DrawShadows_WithAShadowMap_ShouldDraw()
+        {
+            // Arrange
+            using var shadowMap = new ShadowMapSpot(scene, "geometry spot", 256, 256, 2);
+            shadowMap.LightSource = new Mock<ISceneLight>().Object;
+            var drawer = await CreateDrawerAsync("shadow-draw");
+            drawer.WriteDataInBuffer();
+
+            // Act
+            var drawn = drawer.DrawShadows(new DrawContextShadows
+            {
+                Camera = scene.Camera,
+                ShadowMap = shadowMap,
+                PassContext = new PassContext { DeviceContext = new Mock<IEngineDeviceContext>().Object },
+            });
+
+            // Assert
+            Assert.IsTrue(drawn, "The drawer must draw its shadows with a shadow map");
         }
 
         /// <summary>
