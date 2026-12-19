@@ -6,7 +6,6 @@ using Engine.PathFinding.RecastNavigation.Detour;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,7 +15,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// Test class for Graph unit tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphTests
     {

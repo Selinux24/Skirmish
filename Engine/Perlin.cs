@@ -1,4 +1,5 @@
 ﻿using Engine.Mathematics;
+using System;
 
 namespace Engine
 {
@@ -34,8 +35,9 @@ namespace Engine
         /// <param name="x">X coordinate</param>
         public static float Noise(float x)
         {
-            var X = (int)x & 0xff;
-            x -= (int)x;
+            var floorX = MathF.Floor(x);
+            var X = (int)floorX & 0xff;
+            x -= floorX;
 
             var u = Fade(x);
 
@@ -48,10 +50,12 @@ namespace Engine
         /// <param name="y">Y coordinate</param>
         public static float Noise(float x, float y)
         {
-            int X = (int)x & 0xff;
-            int Y = (int)y & 0xff;
-            x -= (int)x;
-            y -= (int)y;
+            var floorX = MathF.Floor(x);
+            var floorY = MathF.Floor(y);
+            int X = (int)floorX & 0xff;
+            int Y = (int)floorY & 0xff;
+            x -= floorX;
+            y -= floorY;
 
             float u = Fade(x);
             float v = Fade(y);
@@ -80,12 +84,15 @@ namespace Engine
         /// <param name="z">Z coordinate</param>
         public static float Noise(float x, float y, float z)
         {
-            var X = (int)x & 0xff;
-            var Y = (int)y & 0xff;
-            var Z = (int)z & 0xff;
-            x -= (int)x;
-            y -= (int)y;
-            z -= (int)z;
+            var floorX = MathF.Floor(x);
+            var floorY = MathF.Floor(y);
+            var floorZ = MathF.Floor(z);
+            var X = (int)floorX & 0xff;
+            var Y = (int)floorY & 0xff;
+            var Z = (int)floorZ & 0xff;
+            x -= floorX;
+            y -= floorY;
+            z -= floorZ;
 
             var u = Fade(x);
             var v = Fade(y);

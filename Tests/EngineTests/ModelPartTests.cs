@@ -1,7 +1,6 @@
 ﻿using Engine.BuiltIn.Components.Models;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests
 {
@@ -13,7 +12,6 @@ namespace EngineTests
     /// manipulator rotation around the part's initial world transform, keeping the
     /// pose point fixed when the part rotates.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public sealed class ModelPartTests

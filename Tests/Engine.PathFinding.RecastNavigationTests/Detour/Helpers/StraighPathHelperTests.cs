@@ -6,12 +6,10 @@ using Engine.PathFinding.RecastNavigation.Detour.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests.Detour.Helpers
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class StraighPathHelperTests
     {

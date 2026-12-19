@@ -4,7 +4,6 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests
@@ -12,7 +11,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// PathPoint tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class PathPointTests
     {

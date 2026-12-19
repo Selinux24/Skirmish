@@ -3,12 +3,10 @@ using Engine.Collections.Generic;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace EngineTests.Collections.Generic
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class QuadTreeTests
@@ -425,5 +423,42 @@ namespace EngineTests.Collections.Generic
             Assert.AreSequenceEqual(expectedArray2, [.. nodes[2].GetItems()], SequenceOrder.InAnyOrder);
             Assert.AreSequenceEqual(expectedArray3, [.. nodes[3].GetItems()], SequenceOrder.InAnyOrder);
         }
+
+        [TestMethod]
+        public void TestToString()
+        {
+            QuadTreeOptions options = new(2);
+            QuadTree<int> q = new(new(), [], options);
+
+            Assert.AreEqual("QuadTree Levels 3", q.ToString());
+
+            Assert.AreEqual("QuadTreeNode -1; Depth 0; Children 4", q.Root.ToString());
+            Assert.AreEqual("QuadTreeNode -1; Depth 1; Children 4", q.Root.TopLeftChild.ToString());
+            Assert.AreEqual("QuadTreeNode 0; Depth 2; Items 0", q.Root.TopLeftChild.TopLeftChild.ToString());
+        }
+
+        [TestMethod]
+        public void TestToStringEmpty()
+        {
+            //A negative max depth makes the partition creation return no root node
+            QuadTree<int> q = new(new(), [], new QuadTreeOptions(-1));
+
+            Assert.IsNull(q.Root);
+            Assert.AreEqual("QuadTree Empty", q.ToString());
+        }
+
+        [TestMethod]
+        public void TestCreatePartitionsBeyondMaxDepth()
+        {
+            BoundingBox bbox = new();
+            QuadTreeOptions options = new(1);
+            int nodeCount = 0;
+
+            QuadTreeNode<int> node = QuadTreeNode<int>.CreatePartitions(null, bbox, [], options, 2, ref nodeCount);
+
+            Assert.IsNull(node);
+            Assert.AreEqual(0, nodeCount);
+        }
+
     }
 }

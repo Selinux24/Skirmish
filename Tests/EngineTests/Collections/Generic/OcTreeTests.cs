@@ -1,13 +1,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Collections.Generic
 {
     using Engine.Collections.Generic;
     using Engine.Mathematics;
 
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class OcTreeTests

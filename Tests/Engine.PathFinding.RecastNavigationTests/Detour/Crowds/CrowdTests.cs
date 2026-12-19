@@ -6,12 +6,10 @@ using Engine.PathFinding.RecastNavigation.Detour.Crowds;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class CrowdTests
     {

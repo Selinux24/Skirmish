@@ -1,10 +1,8 @@
 using Engine.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Common
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class PassCountersTests

@@ -3,14 +3,12 @@ using Engine.PathFinding;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFindingTests
 {
     /// <summary>
     /// Tests for groups, settings and debug data
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class GroupTests
     {

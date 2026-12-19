@@ -5,13 +5,11 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace Engine.Content.FmtColladaTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class LoaderTests
     {

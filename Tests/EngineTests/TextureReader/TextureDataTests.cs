@@ -1,12 +1,10 @@
 using Engine.TextureReader;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Vortice.Mathematics;
 
 namespace EngineTests.TextureReader
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class TextureDataTests

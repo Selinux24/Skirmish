@@ -3,7 +3,6 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PathFinding.RecastNavigationTests
@@ -11,7 +10,6 @@ namespace Engine.PathFinding.RecastNavigationTests
     /// <summary>
     /// GraphDebugData tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class GraphDebugDataTests
     {

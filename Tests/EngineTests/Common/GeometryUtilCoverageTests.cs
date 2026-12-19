@@ -4,7 +4,6 @@ using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -13,7 +12,6 @@ namespace EngineTests.Common
     /// <summary>
     /// Coverage-oriented tests for the GeometryUtil geometry generation API
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class GeometryUtilCoverageTests
@@ -1153,6 +1151,57 @@ namespace EngineTests.Common
 
             Assert.HasCount(3, asyncVertices);
             AssertIndices([0, 1, 2], asyncIndices);
+        }
+
+        [TestMethod]
+        public void ConstraintVertices_KeepsTrianglesWithAPositionlessVertex()
+        {
+            var constraint = new BoundingBox(new Vector3(-1f, -1f, -1f), Vector3.One);
+            var vertices = new VertexData[]
+            {
+                new(),
+                new(),
+                Vertex(new Vector3(0.5f, 0f, 0f)),
+            };
+
+            GeometryUtil.ConstraintVertices(constraint, vertices, out var result);
+
+            Assert.HasCount(3, result, "A triangle with a contained vertex must be kept");
+            AssertVec(new Vector3(0.5f, 0f, 0f), result[2].Position.Value);
+        }
+
+        [TestMethod]
+        public void ConstraintVertices_DropsTrianglesWithoutPosition()
+        {
+            var constraint = new BoundingBox(new Vector3(-1f, -1f, -1f), Vector3.One);
+            var vertices = new VertexData[] { new(), new(), new() };
+
+            GeometryUtil.ConstraintVertices(constraint, vertices, out var result);
+
+            Assert.IsEmpty(result, "A triangle without any contained vertex must be dropped");
+        }
+
+        [TestMethod]
+        public void ConstraintIndices_ToleratesVerticesWithoutPosition()
+        {
+            var constraint = new BoundingBox(new Vector3(-1f, -1f, -1f), Vector3.One);
+            var vertices = new VertexData[]
+            {
+                new(),
+                Vertex(new Vector3(0.5f, 0f, 0f)),
+                new(),
+                new(),
+                new(),
+                new(),
+            };
+            var indices = new uint[] { 0, 1, 2, 3, 4, 5 };
+
+            GeometryUtil.ConstraintIndices(constraint, vertices, indices, out var resVertices, out var resIndices);
+
+            Assert.HasCount(3, resIndices, "Only the triangle with the contained vertex must be kept");
+            AssertIndices([0, 1, 2], resIndices);
+            Assert.HasCount(3, resVertices);
+            AssertVec(new Vector3(0.5f, 0f, 0f), resVertices[1].Position.Value);
         }
 
         #endregion

@@ -2,14 +2,12 @@ using Engine.Mathematics;
 using Engine.Physics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PhysicsTests
 {
     /// <summary>
     /// Tests for the <see cref="Explosion"/> class.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class ExplosionTests
     {

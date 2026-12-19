@@ -1,13 +1,11 @@
 ﻿using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
     /// <summary>
     /// IndexedEdge tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class IndexedEdgeTests
     {

@@ -1,10 +1,9 @@
-using Engine;
+﻿using Engine;
 using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
 namespace EngineTests.UI
@@ -27,7 +26,6 @@ namespace EngineTests.UI
     /// exercised directly because TextDrawer is an internal class requiring a full scene; the
     /// GameDrawingHelper equivalents cover the same observable mechanism (event raised + reason).
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class TextBufferPipelineTests
@@ -41,7 +39,8 @@ namespace EngineTests.UI
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
         }
 
         /// <summary>
@@ -114,7 +113,9 @@ namespace EngineTests.UI
         [TestMethod()]
         public void SetVertexBuffersWithUninitializedManager_ShouldRaiseBufferWriteErrorEvent()
         {
-            Assert.IsFalse(game.BufferManager.Initilialized, "Test requires an uninitialized buffer manager");
+            //The game is shared across tests, so the uninitialized state is forced here
+            bool wasInitialized = game.BufferManager.Initilialized;
+            game.BufferManager.Initilialized = false;
 
             BufferWriteErrorEventArgs errorArgs = null;
 
@@ -135,6 +136,7 @@ namespace EngineTests.UI
             finally
             {
                 game.BufferWriteError -= Handler;
+                game.BufferManager.Initilialized = wasInitialized;
             }
         }
 

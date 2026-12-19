@@ -1,6 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.PhysicsTests
@@ -9,7 +8,6 @@ namespace Engine.PhysicsTests
     using Engine.Physics;
     using Engine.Physics.Colliders;
 
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class CollisionPrimitiveTests
     {

@@ -2,7 +2,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
 
@@ -18,7 +17,6 @@ namespace Engine.WindowsTests
     /// observed without executing the underlying Win32 cursor calls, while a separate test
     /// drives the real inline path.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsCursorTests

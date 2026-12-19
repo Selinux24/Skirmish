@@ -1,14 +1,12 @@
 using Engine.Mathematics;
 using Engine.Physics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PhysicsTests
 {
     /// <summary>
     /// Tests for the <see cref="FixedEndPoint"/> class.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class FixedEndPointTests
     {

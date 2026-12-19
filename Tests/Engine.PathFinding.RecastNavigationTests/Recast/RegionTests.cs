@@ -2,14 +2,12 @@
 using Engine.PathFinding.RecastNavigation.Recast;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests.Recast
 {
     /// <summary>
     /// Region tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class RegionTests
     {

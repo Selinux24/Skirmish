@@ -81,7 +81,8 @@ namespace Engine.Content
         /// Mesh creation parameters helper class
         /// </summary>
         /// <param name="Name">Mesh name</param>
-        /// <param name="Geometry">Geometry data</param>
+        /// <param name="Topology">Geometry topology</param>
+        /// <param name="Transform">Geometry transform</param>
         /// <param name="Vertices">Vertex data</param>
         /// <param name="Weights">Weight data</param>
         /// <param name="BoneNames">Bone names</param>

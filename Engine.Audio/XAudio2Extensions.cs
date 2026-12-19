@@ -6,7 +6,7 @@ namespace Engine.Audio
     /// <summary>
     /// Vortice extensions
     /// </summary>
-    public static class XAudio2Extensions
+    static class XAudio2Extensions
     {
         /// <summary>
         /// Converts the game curve to the SharpDX curve

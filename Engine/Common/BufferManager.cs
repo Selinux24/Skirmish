@@ -86,6 +86,10 @@ namespace Engine.Common
         /// </summary>
         private bool allocating = false;
         /// <summary>
+        /// Whether the resources have already been released or not
+        /// </summary>
+        private bool disposed = false;
+        /// <summary>
         /// Descriptor request list
         /// </summary>
         private ConcurrentBag<IBufferDescriptorRequest> requestedDescriptors = [];
@@ -141,12 +145,17 @@ namespace Engine.Common
         /// <param name="disposing">Free managed resources</param>
         protected virtual void Dispose(bool disposing)
         {
+            if (disposed)
+            {
+                return;
+            }
+
             if (disposing)
             {
                 allocating = true;
+                Initilialized = false;
 
                 requestedDescriptors.Clear();
-                requestedDescriptors = null;
 
                 vertexBufferDescriptors.Clear();
                 indexBufferDescriptors.Clear();
@@ -159,6 +168,8 @@ namespace Engine.Common
                 indexBuffers.ForEach(b => b?.Dispose());
                 indexBuffers.Clear();
             }
+
+            disposed = true;
         }
 
         /// <summary>

@@ -3,7 +3,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
 
@@ -18,7 +17,6 @@ namespace Engine.WindowsTests
     /// return path of Update using a mocked game time. The hardware-bound members that read
     /// the live cursor or mouse state are not exercised.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsInputTests

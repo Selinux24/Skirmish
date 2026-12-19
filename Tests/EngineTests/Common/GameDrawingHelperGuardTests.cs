@@ -1,11 +1,10 @@
-using Engine;
+﻿using Engine;
 using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.Common
 {
@@ -18,7 +17,6 @@ namespace EngineTests.Common
     /// A mocked device context is used for the failure paths (its writes fail by default),
     /// while the success paths use the real immediate context.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class GameDrawingHelperGuardTests
@@ -34,7 +32,8 @@ namespace EngineTests.Common
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
 
             writeErrors = [];
             game.BufferWriteError += Handler;

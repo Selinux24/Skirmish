@@ -2,7 +2,6 @@
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.WindowsTests
 {
@@ -14,7 +13,6 @@ namespace Engine.WindowsTests
     /// must produce a font helper satisfying IFonts and the concrete WindowsFonts type,
     /// wired as a generic IGameServiceFactory.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsFontsFactoryTests

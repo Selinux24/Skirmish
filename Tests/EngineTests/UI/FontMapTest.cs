@@ -5,12 +5,16 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
+using System.IO;
 
 namespace EngineTests.UI
 {
-    [ExcludeFromCodeCoverage]
+    /// <remarks>
+    /// FontMap.FromFamily caches the created maps in the process wide FontMapCache, and clearing
+    /// that cache disposes them, so this class must not run in parallel with the other font tests
+    /// </remarks>
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapTest
     {
@@ -42,7 +46,8 @@ namespace EngineTests.UI
 
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
 
             font = FontMap<VertexFont>.FromFamily(game, FontMapKeycodeGenerator.Default(), "Arial", 10, FontMapStyles.Regular);
 
@@ -194,6 +199,91 @@ I'm the next line";
             Assert.AreEqual(5 * 4, (int)desc.VertexCount);
             Assert.AreEqual(5 * 6, (int)desc.IndexCount);
             Assert.AreEqual(Vector3.Zero, desc.Vertices[0].Position);
+        }
+        [TestMethod()]
+        public void FromMapCacheHitTest()
+        {
+            //FromMap does not register into the cache, so add the existing mapped font manually
+            FontMapCache<VertexFont>.Add(fontMapped);
+
+            var mapping = new FontMapping()
+            {
+                ImageFile = fontImgResource,
+                MapFile = fontMapResource,
+            };
+
+            var cached = FontMap<VertexFont>.FromMap(game, "resources", mapping);
+
+            Assert.AreSame(fontMapped, cached);
+        }
+        [TestMethod()]
+        public void FromMapBadMapFileTest()
+        {
+            var mapping = new FontMapping()
+            {
+                ImageFile = "FontBad.png",
+                MapFile = "FontBad.txt",
+            };
+
+            var badFont = FontMap<VertexFont>.FromMap(game, "resources", mapping);
+            Assert.IsNotNull(badFont);
+            Assert.AreEqual(4, (int)badFont.GetSpaceSize().Y);
+
+            //Only 'a' is fully mapped; 'b' and 'c' are discarded as unmapped
+            var sentence = new FontMapParsedSentence()
+            {
+                Text = "abc",
+                Parts = ["abc"],
+                Colors = [],
+                ShadowColors = [],
+            };
+
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(100);
+            Assert.IsTrue(badFont.MapSentence(sentence, false, 1000, ref desc));
+            Assert.AreEqual(4, (int)desc.VertexCount);
+        }
+        [TestMethod()]
+        public void MapSentenceEmptyPartTest()
+        {
+            var mapping = new FontMapping()
+            {
+                ImageFile = "FontBad.png",
+                MapFile = "FontBad.txt",
+            };
+
+            var badFont = FontMap<VertexFont>.FromMap(game, "resources", mapping);
+
+            var sentence = new FontMapParsedSentence()
+            {
+                Text = "a d",
+                Parts = ["a", "", "d"],
+                Colors = [],
+                ShadowColors = [],
+            };
+
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(100);
+            Assert.IsTrue(badFont.MapSentence(sentence, false, 1000, ref desc));
+            Assert.AreEqual(8, (int)desc.VertexCount);
+        }
+        [TestMethod()]
+        public void FromFamilyNotFoundTest()
+        {
+            var result = FontMap<VertexFont>.FromFamily(game, FontMapKeycodeGenerator.Default(), "NoSuchFontFamilyXyz", 10, FontMapStyles.Regular);
+
+            Assert.IsNull(result);
+        }
+        [TestMethod()]
+        public void FontMapToStringTest()
+        {
+            var mapping = new FontMapping()
+            {
+                ImageFile = "FontBad.png",
+                MapFile = "FontBad.txt",
+            };
+
+            var badFont = FontMap<VertexFont>.FromMap(game, "resources", mapping);
+
+            Assert.AreEqual(Path.Combine("resources", "FontBad.png") + " 0 Regular", badFont.ToString());
         }
     }
 }

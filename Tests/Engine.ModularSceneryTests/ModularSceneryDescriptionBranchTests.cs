@@ -2,7 +2,6 @@
 using Engine.Modular;
 using Engine.Modular.Persistence;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Engine.ModularSceneryTests
@@ -10,7 +9,6 @@ namespace Engine.ModularSceneryTests
     /// <summary>
     /// Branch tests for the modular scenery description map resolution
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class ModularSceneryDescriptionBranchTests

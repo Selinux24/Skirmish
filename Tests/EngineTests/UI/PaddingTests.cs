@@ -1,12 +1,10 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace EngineTests.UI
 {
     using Engine.Mathematics;
     using Engine.UI;
 
-    [ExcludeFromCodeCoverage]
     [TestClass]
     [OSCondition(OperatingSystems.Windows)]
     public class PaddingTests
@@ -265,6 +263,73 @@ namespace EngineTests.UI
             Assert.AreEqual(20.5f, padding2.Top);
             Assert.AreEqual(30.5f, padding2.Bottom);
             Assert.AreEqual(40.5f, padding2.Right);
+        }
+
+        [TestMethod]
+        public void ImplicitOperatorIntArray_ShouldHandleAllLengths()
+        {
+            // Act
+            Padding single = new int[] { 5 };
+            Padding pair = new int[] { 5, 6 };
+            Padding quad = new int[] { 1, 2, 3, 4 };
+            Padding invalid = new int[] { 1, 2, 3 };
+            Padding nullArray = (int[])null;
+
+            // Assert
+            Assert.AreEqual(5f, single.Left);
+            Assert.AreEqual(5f, single.Top);
+            Assert.AreEqual(5f, single.Bottom);
+            Assert.AreEqual(5f, single.Right);
+            Assert.AreEqual(5f, pair.Left);
+            Assert.AreEqual(6f, pair.Top);
+            Assert.AreEqual(6f, pair.Bottom);
+            Assert.AreEqual(5f, pair.Right);
+            Assert.AreEqual(1f, quad.Left);
+            Assert.AreEqual(2f, quad.Top);
+            Assert.AreEqual(3f, quad.Bottom);
+            Assert.AreEqual(4f, quad.Right);
+            Assert.IsTrue(float.IsNaN(invalid.Left) && float.IsNaN(invalid.Top) && float.IsNaN(invalid.Bottom) && float.IsNaN(invalid.Right), "An invalid int array length must produce NaN components");
+            Assert.IsTrue(float.IsNaN(nullArray.Left) && float.IsNaN(nullArray.Top) && float.IsNaN(nullArray.Bottom) && float.IsNaN(nullArray.Right), "A null int array must produce NaN components");
+        }
+
+        [TestMethod]
+        public void ImplicitOperatorSingleAndInvalidFloatArrays_ShouldHandleAllCases()
+        {
+            // Act
+            Padding single = new float[] { 5f };
+            Padding invalid = new float[] { 1f, 2f, 3f };
+            Padding nullArray = (float[])null;
+
+            // Assert
+            Assert.AreEqual(5f, single.Left);
+            Assert.AreEqual(5f, single.Top);
+            Assert.AreEqual(5f, single.Bottom);
+            Assert.AreEqual(5f, single.Right);
+            Assert.IsTrue(float.IsNaN(invalid.Left) && float.IsNaN(invalid.Top) && float.IsNaN(invalid.Bottom) && float.IsNaN(invalid.Right), "An invalid float array length must produce NaN components");
+            Assert.IsTrue(float.IsNaN(nullArray.Left) && float.IsNaN(nullArray.Top) && float.IsNaN(nullArray.Bottom) && float.IsNaN(nullArray.Right), "A null float array must produce NaN components");
+        }
+
+        [TestMethod]
+        public void EqualsObject_ShouldHandleDifferentTypes()
+        {
+            // Arrange
+            Padding padding = new(1f, 2f, 3f, 4f);
+
+            // Act and assert
+            Assert.IsTrue(padding.Equals((object)padding), "Comparing with the same padding must be true");
+            Assert.IsFalse(padding.Equals("not a padding"), "Comparing with another type must be false");
+            Assert.IsFalse(padding.Equals((object)null), "Comparing with null must be false");
+        }
+
+        [TestMethod]
+        public void HorizontalAndVertical_ShouldSumSides()
+        {
+            // Arrange
+            Padding padding = new(1f, 2f, 3f, 4f);
+
+            // Act and assert
+            Assert.AreEqual(5f, padding.Horizontal, "Horizontal must be the sum of left and right");
+            Assert.AreEqual(5f, padding.Vertical, "Vertical must be the sum of top and bottom");
         }
     }
 }

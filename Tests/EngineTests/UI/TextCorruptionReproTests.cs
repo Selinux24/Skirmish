@@ -1,4 +1,4 @@
-using Engine;
+﻿using Engine;
 using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Mathematics;
@@ -6,7 +6,6 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace EngineTests.UI
@@ -25,9 +24,13 @@ namespace EngineTests.UI
     /// The shadow-split repro test is expected to FAIL while the bug is present,
     /// and to PASS once the fix is implemented.
     /// </para>
+    /// <para>
+    /// The font map is shared through the process wide FontMapCache, which disposes its maps when
+    /// cleared, so this class must not run in parallel with the other font tests
+    /// </para>
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class TextCorruptionReproTests
     {
@@ -43,7 +46,8 @@ namespace EngineTests.UI
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
 
             font = FontMap<VertexFont>.FromFamily(game, FontMapKeycodeGenerator.Default(), "Arial", 10, FontMapStyles.Regular);
         }

@@ -65,8 +65,8 @@ namespace Engine.Common
             }
 
             ISkinnedVertexData skinnedVertex = vertex as ISkinnedVertexData;
-            byte[] boneIndices = skinnedVertex == null ? vertex.GetChannelValue<byte[]>(VertexDataChannels.BoneIndices) : Array.Empty<byte>();
-            float[] boneWeights = skinnedVertex == null ? vertex.GetChannelValue<float[]>(VertexDataChannels.Weights) : Array.Empty<float>();
+            byte[] boneIndices = skinnedVertex == null ? vertex.GetChannelValue<byte[]>(VertexDataChannels.BoneIndices) : [];
+            float[] boneWeights = skinnedVertex == null ? vertex.GetChannelValue<float[]>(VertexDataChannels.Weights) : [];
             int influenceCount = skinnedVertex == null ? boneIndices.Length : 4;
 
             var t = Vector3.Zero;

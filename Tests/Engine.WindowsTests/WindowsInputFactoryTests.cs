@@ -1,7 +1,6 @@
 ﻿using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.WindowsTests
 {
@@ -13,7 +12,6 @@ namespace Engine.WindowsTests
     /// must produce an input helper satisfying IInput and the concrete WindowsInput type,
     /// wired as a generic IGameServiceFactory.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class WindowsInputFactoryTests

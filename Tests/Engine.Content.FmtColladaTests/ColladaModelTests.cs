@@ -2,7 +2,6 @@
 using Engine.Content.FmtCollada.FX;
 using Engine.Content.FmtCollada.Types;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Xml.Serialization;
@@ -12,7 +11,6 @@ using SceneType = Engine.Content.FmtCollada.Scene;
 
 namespace Engine.Content.FmtColladaTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public class ColladaModelTests
     {

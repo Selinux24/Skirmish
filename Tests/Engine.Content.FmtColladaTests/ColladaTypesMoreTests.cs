@@ -2,11 +2,9 @@
 using Engine.Content.FmtCollada.FX;
 using Engine.Content.FmtCollada.Types;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.Content.FmtColladaTests
 {
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public class ColladaTypesMoreTests
     {

@@ -2,14 +2,12 @@
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
     /// <summary>
     /// IndexedPolygon tests
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class IndexedPolygonTests
     {

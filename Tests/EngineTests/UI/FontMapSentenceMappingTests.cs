@@ -1,18 +1,21 @@
-using Engine;
+﻿using Engine;
 using Engine.BuiltIn.Format;
 using Engine.Mathematics;
 using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
     /// <summary>
     /// Tests for the sentence mapping guard branches of FontMap
     /// </summary>
-    [ExcludeFromCodeCoverage]
+    /// <remarks>
+    /// The font map is shared through the process wide FontMapCache, which disposes its maps when
+    /// cleared, so this class must not run in parallel with the other font tests
+    /// </remarks>
     [TestClass()]
+    [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
     public class FontMapSentenceMappingTests
     {
@@ -26,7 +29,8 @@ namespace EngineTests.UI
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
 
             font = FontMap<VertexFont>.FromFamily(game, FontMapKeycodeGenerator.Default(), "Arial", 10, FontMapStyles.Regular);
         }

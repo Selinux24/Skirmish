@@ -2,7 +2,6 @@
 using Engine.PathFinding;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,7 +11,6 @@ namespace Engine.PathFindingTests
     /// <summary>
     /// Tests for WalkableScene
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     public class WalkableSceneTests
     {

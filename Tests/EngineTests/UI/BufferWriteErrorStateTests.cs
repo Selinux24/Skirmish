@@ -7,7 +7,6 @@ using Engine.BuiltIn.UI;
 using Engine.Common;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EngineTests.UI
 {
@@ -19,7 +18,6 @@ namespace EngineTests.UI
     /// descriptive text when a write cannot be produced, so the application can observe
     /// the problem and react (retry, log, or exit the execution)
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class BufferWriteErrorStateTests

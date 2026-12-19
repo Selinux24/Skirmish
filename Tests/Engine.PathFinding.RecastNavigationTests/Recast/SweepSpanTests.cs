@@ -1,13 +1,11 @@
 ﻿using Engine.PathFinding.RecastNavigation.Recast;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Engine.PathFinding.RecastNavigationTests.Recast
 {
     /// <summary>
     /// Unit tests for the internal SweepSpan struct.
     /// </summary>
-    [ExcludeFromCodeCoverage]
     [TestClass]
     public sealed class SweepSpanTests
     {

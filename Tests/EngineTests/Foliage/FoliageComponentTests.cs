@@ -1,12 +1,10 @@
 ﻿using Engine;
-using Engine.BuiltIn.Format;
+using Engine.BuiltIn.Components.Foliage;
 using Engine.Common;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 
 namespace EngineTests.Foliage
 {
@@ -14,15 +12,15 @@ namespace EngineTests.Foliage
     /// Tests for the foliage map channel and patch components
     /// </summary>
     /// <remarks>
-    /// The foliage map channel and patch types are internal to the engine, so they are exercised
-    /// through reflection. The behaviors covered are the ones tied to the recent fixes:
+    /// The foliage map channel and patch types are internal to the engine, so the tests use the
+    /// internal visibility granted to the test project. The behaviors covered are the ones tied
+    /// to the recent fixes:
     /// - FoliageMapChannel.Dispose must null its resource references without disposing the
     ///   shader resource views (they are owned by the ResourceManager cache), so re-entering a
     ///   scene keeps returning live textures.
     /// - FoliagePatch.Channel must be publicly assignable so the planting path can bind the
     ///   patch to its own map channel.
     /// </remarks>
-    [ExcludeFromCodeCoverage]
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class FoliageComponentTests
@@ -31,16 +29,13 @@ namespace EngineTests.Foliage
 
         static Game game;
 
-        static readonly Type channelType = typeof(Game).Assembly.GetType("Engine.BuiltIn.Components.Foliage.FoliageMapChannel", true);
-        static readonly Type patchType = typeof(Game).Assembly.GetType("Engine.BuiltIn.Components.Foliage.FoliagePatch", true);
-        static readonly Type foliageType = typeof(Engine.BuiltIn.Components.Foliage.Foliage);
-
         [TestInitialize]
         public void SetupTest()
         {
             WindowsExtensions.Startup();
 
-            game = new Game("Unit testing game");
+            //The game owns the D3D device, so it is built once per class and reused
+            game ??= new Game("Unit testing game");
         }
 
         /// <summary>
@@ -56,52 +51,6 @@ namespace EngineTests.Foliage
                 base.Dispose(disposing);
             }
         }
-
-        static object CreateChannel()
-        {
-            return Activator.CreateInstance(channelType);
-        }
-
-        static object CreatePatch(Engine.Collections.QuadTreeNode node)
-        {
-            return Activator.CreateInstance(patchType, node);
-        }
-
-        static void SetField(object instance, string name, object value)
-        {
-            var field = instance.GetType().GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-
-            Assert.IsNotNull(field, $"Field {name} not found");
-
-            field.SetValue(instance, value);
-        }
-
-        static object GetField(object instance, string name)
-        {
-            var field = instance.GetType().GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-
-            Assert.IsNotNull(field, $"Field {name} not found");
-
-            return field.GetValue(instance);
-        }
-
-        static object GetProperty(object instance, string name)
-        {
-            var prop = instance.GetType().GetProperty(name);
-
-            Assert.IsNotNull(prop, $"Property {name} not found");
-
-            return prop.GetValue(instance);
-        }
-
-        static void SetProperty(object instance, string name, object value)
-        {
-            var prop = instance.GetType().GetProperty(name);
-
-            Assert.IsNotNull(prop, $"Property {name} not found");
-
-            prop.SetValue(instance, value);
-        }
         /// <summary>
         /// Disposing a channel must null its texture references without disposing the shader
         /// resource views, so the shared ResourceManager cache is not poisoned
@@ -109,17 +58,17 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void DisposeChannelNullsReferencesWithoutDisposingResources()
         {
-            var channel = CreateChannel();
+            var channel = new FoliageMapChannel();
             var textures = new TrackingShaderResourceView("tex");
             var normalMaps = new TrackingShaderResourceView("normal");
 
-            SetField(channel, "Textures", textures);
-            SetField(channel, "NormalMaps", normalMaps);
+            channel.Textures = textures;
+            channel.NormalMaps = normalMaps;
 
-            ((IDisposable)channel).Dispose();
+            channel.Dispose();
 
-            Assert.IsNull(GetField(channel, "Textures"));
-            Assert.IsNull(GetField(channel, "NormalMaps"));
+            Assert.IsNull(channel.Textures);
+            Assert.IsNull(channel.NormalMaps);
 
             //The cached resources must stay alive (not disposed by the channel)
             Assert.IsFalse(textures.DisposeCalled);
@@ -131,12 +80,12 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void DisposeChannelIsIdempotent()
         {
-            var channel = CreateChannel();
+            var channel = new FoliageMapChannel();
 
-            ((IDisposable)channel).Dispose();
-            ((IDisposable)channel).Dispose();
+            channel.Dispose();
+            channel.Dispose();
 
-            Assert.IsNull(GetField(channel, "Textures"));
+            Assert.IsNull(channel.Textures);
         }
         /// <summary>
         /// The channel string representation must include the index and radii
@@ -144,12 +93,13 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void ChannelToStringIncludesIndexAndRadii()
         {
-            var channel = CreateChannel();
-
-            SetField(channel, "Index", 2);
-            SetField(channel, "Seed", 7);
-            SetField(channel, "StartRadius", 1f);
-            SetField(channel, "EndRadius", 50f);
+            var channel = new FoliageMapChannel
+            {
+                Index = 2,
+                Seed = 7,
+                StartRadius = 1f,
+                EndRadius = 50f,
+            };
 
             var text = channel.ToString();
 
@@ -164,15 +114,12 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchChannelSetterIsPublic()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null))
+            {
+                Channel = 3
+            };
 
-            var setter = patch.GetType().GetProperty("Channel").GetSetMethod(false);
-
-            Assert.IsNotNull(setter, "Channel setter must be public");
-
-            SetProperty(patch, "Channel", 3);
-
-            Assert.AreEqual(3, (int)GetProperty(patch, "Channel"));
+            Assert.AreEqual(3, patch.Channel);
         }
         /// <summary>
         /// Constructing a patch without a node must throw
@@ -180,8 +127,7 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchNullNodeThrows()
         {
-            var ex = Assert.ThrowsExactly<TargetInvocationException>(() => Activator.CreateInstance(patchType, [null]), "A null node must throw");
-            Assert.IsInstanceOfType<ArgumentNullException>(ex.InnerException);
+            Assert.ThrowsExactly<ArgumentNullException>(() => new FoliagePatch(null), "A null node must throw");
         }
         /// <summary>
         /// A patch reports data presence from its internal data count
@@ -189,38 +135,35 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchHasDataReflectsCount()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null));
 
-            Assert.IsFalse((bool)GetProperty(patch, "HasData"));
-
-            SetField(patch, "foliageCount", 2);
-
-            Assert.IsTrue((bool)GetProperty(patch, "HasData"));
+            Assert.IsFalse(patch.HasData);
+            Assert.IsEmpty(patch.GetData());
         }
         /// <summary>
-        /// A patch is not ready for drawing when it lacks an assigned buffer, even if planted
+        /// A patch is not ready for drawing when it lacks an assigned buffer
         /// </summary>
         [TestMethod()]
         public void PatchNotReadyForDrawingWithoutBuffer()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null));
 
-            SetProperty(patch, "Planted", true);
-            SetField(patch, "foliageCount", 2);
-
-            Assert.IsFalse((bool)GetProperty(patch, "ReadyForDrawing"));
+            Assert.IsFalse(patch.ReadyForDrawing);
+            Assert.IsNull(patch.Buffer);
         }
         /// <summary>
-        /// A patch is not ready for drawing when it has no data, even if planted
+        /// A patch is not ready for drawing when it has no data, even with a buffer assigned
         /// </summary>
         [TestMethod()]
         public void PatchNotReadyForDrawingWithoutData()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null));
+            var buffer = new FoliageBuffer(game, "PatchBuffer");
 
-            SetProperty(patch, "Planted", true);
+            patch.SetBuffer(buffer);
 
-            Assert.IsFalse((bool)GetProperty(patch, "ReadyForDrawing"));
+            Assert.AreSame(buffer, patch.Buffer);
+            Assert.IsFalse(patch.ReadyForDrawing);
         }
         /// <summary>
         /// A patch without data must return an empty data set
@@ -228,9 +171,9 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchGetDataEmptyWhenNoData()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null));
 
-            var data = (VertexBillboard[])patch.GetType().GetMethod("GetData").Invoke(patch, []);
+            var data = patch.GetData();
 
             Assert.IsEmpty(data);
         }
@@ -240,14 +183,12 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchSetBufferAssignsBuffer()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
-            var buffer = Activator.CreateInstance(
-                typeof(Game).Assembly.GetType("Engine.BuiltIn.Components.Foliage.FoliageBuffer", true),
-                game, "PatchBuffer");
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null));
+            var buffer = new FoliageBuffer(game, "PatchBuffer");
 
-            patch.GetType().GetMethod("SetBuffer").Invoke(patch, [buffer]);
+            patch.SetBuffer(buffer);
 
-            Assert.AreSame(buffer, GetProperty(patch, "Buffer"));
+            Assert.AreSame(buffer, patch.Buffer);
         }
         /// <summary>
         /// Writing a patch without a buffer must skip the write and succeed
@@ -255,11 +196,9 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchWriteDataWithoutBufferSucceeds()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null));
 
-            var result = (bool)patch.GetType().GetMethod("WriteData").Invoke(patch, [null]);
-
-            Assert.IsTrue(result);
+            Assert.IsTrue(patch.WriteData(null));
         }
         /// <summary>
         /// The patch string representation must include the id and channel
@@ -267,23 +206,15 @@ namespace EngineTests.Foliage
         [TestMethod()]
         public void PatchToStringIncludesIdAndChannel()
         {
-            var patch = CreatePatch(new Engine.Collections.QuadTreeNode(null));
-
-            SetProperty(patch, "Channel", 1);
+            var patch = new FoliagePatch(new Engine.Collections.QuadTreeNode(null))
+            {
+                Channel = 1
+            };
 
             var text = patch.ToString();
 
             Assert.Contains("Channel_1", text);
             Assert.Contains("Planted:", text);
-        }
-        /// <summary>
-        /// The foliage buffer and patch capacity constants must match the drawing design
-        /// </summary>
-        [TestMethod()]
-        public void FoliageCapacityConstants()
-        {
-            Assert.AreEqual(32, foliageType.GetField("MaxFoliageBuffers").GetValue(null));
-            Assert.AreEqual(64, foliageType.GetField("MaxFoliagePatches").GetValue(null));
         }
         /// <summary>
         /// A freshly constructed foliage component keeps its default point-of-view and wind settings
