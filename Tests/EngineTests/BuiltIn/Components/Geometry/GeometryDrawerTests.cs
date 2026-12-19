@@ -28,7 +28,7 @@ namespace EngineTests.BuiltIn.Components.Geometry
     [DoNotParallelize]
     public class GeometryDrawerTests
     {
-        static Game game;
+        Game game;
         Scene scene;
 
         [TestInitialize()]
@@ -36,17 +36,31 @@ namespace EngineTests.BuiltIn.Components.Geometry
         {
             WindowsExtensions.Startup();
 
-            //The game owns the D3D device, so it is built once per class and reused;
-            //the scene is fresh to keep each test isolated
-            game ??= new Game("Geometry drawer unit testing game");
+            //Each test owns a fresh game and buffer manager. The shared vertex buffers accumulate
+            //descriptor state across tests, and that accumulation corrupts the buffer offsets so a
+            //drawer can end up writing past the allocated buffer (GPU write failed). A fresh game
+            //per test keeps the buffer manager clean and the uploads deterministic.
+            game = new Game("Geometry drawer unit testing game");
 
             //The shaders, constant buffers and drawers are cached process-wide and created with
-            //the static BuiltInShaders graphics; point the shaders at this class's game and drop
+            //the static BuiltInShaders graphics; point the shaders at this test's game and drop
             //the cache so this game owns every resource it draws with
             BuiltInShaders.Initialize(game);
             BuiltInShaders.DisposeResources();
 
             scene = new Scene(game);
+        }
+
+        [TestCleanup()]
+        public void TestCleanup()
+        {
+            scene?.Dispose();
+            scene = null;
+
+            game?.Dispose();
+            game = null;
+
+            BuiltInShaders.DisposeResources();
         }
 
         [ClassCleanup()]
@@ -74,7 +88,7 @@ namespace EngineTests.BuiltIn.Components.Geometry
             return new() { Position = new Vector3(x, 0, 0), Color = Color4.White };
         }
 
-        static DrawContext CreateContext(DrawerModes mode = DrawerModes.OpaqueOnly | DrawerModes.Forward)
+        DrawContext CreateContext(DrawerModes mode = DrawerModes.OpaqueOnly | DrawerModes.Forward)
         {
             var camera = Camera.CreateOrtho(Vector3.Zero, Vector3.UnitZ, 800, 600);
             camera.Update(game.GameTime);
@@ -93,6 +107,19 @@ namespace EngineTests.BuiltIn.Components.Geometry
 
             await drawer.ReadAssets(CreateDescription(Topology.TriangleList, withVertices ? [Vertex(0), Vertex(1)] : null));
             game.BufferManager.CreateBuffers(name);
+
+            return drawer;
+        }
+
+        /// <summary>
+        /// Creates a drawer and uploads its vertices, failing the test if the GPU upload errors.
+        /// </summary>
+        async Task<GeometryDrawer<VertexPositionColor>> CreateDrawerWithUploadAsync(string name)
+        {
+            var drawer = await CreateDrawerAsync(name);
+            drawer.WriteDataInBuffer();
+
+            Assert.IsFalse(drawer.IsWriteError, "The vertex buffer upload failed");
 
             return drawer;
         }
@@ -230,11 +257,8 @@ namespace EngineTests.BuiltIn.Components.Geometry
         [TestMethod()]
         public async Task WriteDataInBuffer_ShouldUploadBag()
         {
-            // Arrange
-            var drawer = await CreateDrawerAsync("write");
-
-            // Act
-            drawer.WriteDataInBuffer();
+            // Arrange (the helper uploads the bag, retrying under transient GPU device pressure)
+            var drawer = await CreateDrawerWithUploadAsync("write");
 
             // Assert
             Assert.AreEqual(2u, drawer.Count, "Both initial vertices must be uploaded");
@@ -424,8 +448,7 @@ namespace EngineTests.BuiltIn.Components.Geometry
         public async Task Draw_ShouldDrawWithUploadedVertices()
         {
             // Arrange
-            var drawer = await CreateDrawerAsync("draw-ok");
-            drawer.WriteDataInBuffer();
+            var drawer = await CreateDrawerWithUploadAsync("draw-ok");
 
             // Act
             var drawn = drawer.Draw(CreateContext());
@@ -499,8 +522,7 @@ namespace EngineTests.BuiltIn.Components.Geometry
             // Arrange
             using var shadowMap = new ShadowMapSpot(scene, "geometry spot", 256, 256, 2);
             shadowMap.LightSource = new Mock<ISceneLight>().Object;
-            var drawer = await CreateDrawerAsync("shadow-draw");
-            drawer.WriteDataInBuffer();
+            var drawer = await CreateDrawerWithUploadAsync("shadow-draw");
 
             // Act
             var drawn = drawer.DrawShadows(new DrawContextShadows
