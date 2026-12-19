@@ -1,0 +1,11 @@
+<Project>
+
+  <!--
+	Lets Windows-targeted projects (net*-windows, WindowsDesktop) be restored and built on
+	non-Windows hosts (NETSDK1100). Inert on Windows, where the property is not consulted.
+  -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+	<EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+</Project>
