@@ -1,5 +1,6 @@
 ﻿using Engine;
 using Engine.BuiltIn.Components.Ground;
+using Engine.BuiltIn.Components.ShadowMapping;
 using Engine.BuiltIn.Drawers;
 using Engine.Collections;
 using Engine.Common;
@@ -242,6 +243,41 @@ namespace EngineTests.BuiltIn.Components.Ground
 
                 // Assert
                 Assert.IsTrue(drawn, "The visible scenery patches must draw");
+            }
+            finally
+            {
+                scenery.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Drawing shadows with a shadow map must draw the scenery patch shadows
+        /// </summary>
+        [TestMethod()]
+        public void DrawShadows_WithAShadowMap_ShouldDrawThePatches()
+        {
+            // Arrange
+            var scenery = ReadScenery();
+            //The patch meshes stay unready until their buffers are processed
+            game.BufferManager.CreateBuffers("scenery geometry tests shadow draw");
+            scenery.Update(new UpdateContext { GameTime = game.GameTime });
+            using var shadowMap = new ShadowMapSpot(scene, "scenery geometry spot", 256, 256, 2);
+            shadowMap.LightSource = new Mock<ISceneLight>().Object;
+
+            try
+            {
+                // Act
+                //A mocked device context keeps the draw order-independent across the suite's games
+                var device = new Mock<IEngineDeviceContext>();
+                var drawn = scenery.DrawShadows(new DrawContextShadows
+                {
+                    Camera = scene.Camera,
+                    ShadowMap = shadowMap,
+                    PassContext = new PassContext { DeviceContext = device.Object },
+                });
+
+                // Assert
+                Assert.IsTrue(drawn, "The scenery patches must cast their shadows with a shadow map");
             }
             finally
             {
