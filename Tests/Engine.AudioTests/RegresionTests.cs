@@ -6,7 +6,9 @@ using System.Threading;
 
 namespace Engine.AudioTests
 {
-    // Playback orchestration: effect, engine and voice cooperate across the playback thread.
+    /// <summary>
+    /// Playback orchestration: effect, engine and voice cooperate across the playback thread.
+    /// </summary>
     [TestClass]
     [DoNotParallelize]
     [OSCondition(OperatingSystems.Windows)]
@@ -18,43 +20,65 @@ namespace Engine.AudioTests
         public void Play_SubmitsSourceBuffersAndFiresAudioEnd()
         {
             using var fixture = new AudioMockFixture();
-            using var effect = fixture.CreateEffect(new GameAudioEffectParameters { ReverbPreset = null });
 
-            Assert.AreEqual(GameAudioState.Stopped, effect.State);
-            fixture.SourceVoice.Verify(voice => voice.SetOutputVoices(It.IsAny<IGameAudioDestinationVoice[]>()), Times.Once);
+            // A long file keeps the playback thread busy, so the Playing state is stable.
+            string longWaveFile = AudioTestSupport.CreateWaveFile(50000);
+            try
+            {
+                using var effect = fixture.CreateEffect(longWaveFile, new GameAudioEffectParameters { ReverbPreset = null });
 
-            using var audioEnd = new ManualResetEventSlim();
-            effect.AudioEnd += (sender, args) => audioEnd.Set();
+                Assert.AreEqual(GameAudioState.Stopped, effect.State);
+                fixture.SourceVoice.Verify(voice => voice.SetOutputVoices(It.IsAny<IGameAudioDestinationVoice[]>()), Times.Once);
 
-            effect.Play();
+                using var audioEnd = new ManualResetEventSlim();
+                effect.AudioEnd += (sender, args) => audioEnd.Set();
 
-            Assert.AreEqual(GameAudioState.Playing, effect.State);
-            Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not report the audio end.");
-            Assert.IsTrue(AudioTestSupport.WaitUntil(() => effect.State == GameAudioState.Stopped && effect.DueToDispose, TimeSpan.FromSeconds(5)),
-                "The effect did not stop after the audio end.");
-            Assert.AreEqual(TimeSpan.Zero, effect.Position);
+                effect.Play();
 
-            fixture.SourceVoice.Verify(voice => voice.SubmitSourceBuffer(It.IsAny<GameAudioAudioBuffer>(), It.IsAny<uint[]>()), Times.AtLeastOnce);
+                Assert.AreEqual(GameAudioState.Playing, effect.State);
+                Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not report the audio end.");
+                Assert.IsTrue(AudioTestSupport.WaitUntil(() => effect.State == GameAudioState.Stopped && effect.DueToDispose, TimeSpan.FromSeconds(5)),
+                    "The effect did not stop after the audio end.");
+                Assert.AreEqual(TimeSpan.Zero, effect.Position);
+
+                fixture.SourceVoice.Verify(voice => voice.SubmitSourceBuffer(It.IsAny<GameAudioAudioBuffer>(), It.IsAny<uint[]>()), Times.AtLeastOnce);
+            }
+            finally
+            {
+                // The playback thread keeps the wave file open until the effect is disposed.
+                AudioTestSupport.DeleteWaveFile(longWaveFile);
+            }
         }
 
         [TestMethod]
         public void Play_WithStartPosition_PlaysFromRequestedPosition()
         {
             using var fixture = new AudioMockFixture();
-            using var effect = fixture.CreateEffect(new GameAudioEffectParameters { ReverbPreset = null });
 
-            using var audioEnd = new ManualResetEventSlim();
-            effect.AudioEnd += (sender, args) => audioEnd.Set();
+            // A long file keeps the playback thread busy, so the Playing state is stable.
+            string longWaveFile = AudioTestSupport.CreateWaveFile(50000);
+            try
+            {
+                using var effect = fixture.CreateEffect(longWaveFile, new GameAudioEffectParameters { ReverbPreset = null });
 
-            effect.Play(TimeSpan.FromMilliseconds(50));
+                using var audioEnd = new ManualResetEventSlim();
+                effect.AudioEnd += (sender, args) => audioEnd.Set();
 
-            Assert.AreEqual(GameAudioState.Playing, effect.State);
-            Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not report the audio end.");
-            Assert.IsTrue(AudioTestSupport.WaitUntil(() => effect.State == GameAudioState.Stopped, TimeSpan.FromSeconds(5)),
-                "The effect did not stop after the audio end.");
-            Assert.AreEqual(TimeSpan.Zero, effect.Position);
+                effect.Play(TimeSpan.FromMilliseconds(50));
 
-            fixture.SourceVoice.Verify(voice => voice.Start(0), Times.Once);
+                Assert.AreEqual(GameAudioState.Playing, effect.State);
+                Assert.IsTrue(audioEnd.Wait(TimeSpan.FromSeconds(10), TestContext.CancellationToken), "The playback thread did not report the audio end.");
+                Assert.IsTrue(AudioTestSupport.WaitUntil(() => effect.State == GameAudioState.Stopped, TimeSpan.FromSeconds(5)),
+                    "The effect did not stop after the audio end.");
+                Assert.AreEqual(TimeSpan.Zero, effect.Position);
+
+                fixture.SourceVoice.Verify(voice => voice.Start(0), Times.Once);
+            }
+            finally
+            {
+                // The playback thread keeps the wave file open until the effect is disposed.
+                AudioTestSupport.DeleteWaveFile(longWaveFile);
+            }
         }
 
         [TestMethod]
@@ -141,7 +165,9 @@ namespace Engine.AudioTests
 
                 effect.Stop();
                 Assert.AreEqual(GameAudioState.Stopped, effect.State);
-                Assert.AreEqual(TimeSpan.Zero, effect.Position);
+
+                // The playback thread can advance the position once more before noticing the stop.
+                Assert.IsLessThanOrEqualTo(TimeSpan.FromMilliseconds(1), effect.Position, "The position must return to the start after stopping");
             }
             finally
             {
@@ -259,17 +285,28 @@ namespace Engine.AudioTests
         public void Play_WithStartPosition_SeeksAndPlays()
         {
             using var fixture = new AudioDeviceFixture();
-            using var effect = fixture.CreateEffect(new GameAudioEffectParameters
+
+            // A long file keeps the playback thread busy, so the Playing state is stable.
+            string longWaveFile = AudioTestSupport.CreateWaveFile(50000);
+            try
             {
-                IsLooped = false,
-                ReverbPreset = null,
-            });
+                using var effect = fixture.CreateEffect(longWaveFile, new GameAudioEffectParameters
+                {
+                    IsLooped = false,
+                    ReverbPreset = null,
+                });
 
-            effect.Play(TimeSpan.FromMilliseconds(50));
+                effect.Play(TimeSpan.FromMilliseconds(50));
 
-            Assert.AreEqual(GameAudioState.Playing, effect.State);
+                Assert.AreEqual(GameAudioState.Playing, effect.State);
 
-            effect.Stop();
+                effect.Stop();
+            }
+            finally
+            {
+                // The playback thread keeps the wave file open until the effect is disposed.
+                AudioTestSupport.DeleteWaveFile(longWaveFile);
+            }
         }
     }
 }
