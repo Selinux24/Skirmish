@@ -1,9 +1,11 @@
 ﻿using Engine;
 using Engine.BuiltIn.Components.Particles;
+using Engine.BuiltIn.Drawers;
 using Engine.Common;
 using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 
 namespace EngineTests.BuiltIn.Components.Particles
 {
@@ -12,11 +14,13 @@ namespace EngineTests.BuiltIn.Components.Particles
     /// </summary>
     /// <remarks>
     /// The system needs a real texture to build the buffer and the drawer, so the tests load the
-    /// test font image and cover the creation, the emission update, the draw guards, the
+    /// test font image, point the shader cache at this class's game and cover the creation, the
+    /// emission update, the draw guards, the particle upload, the write error recovery, the
     /// parameter accessors and the summary string.
     /// </remarks>
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
+    [DoNotParallelize]
     public class ParticleSystemCpuTests
     {
         const string ContentPath = "Resources";
@@ -34,8 +38,22 @@ namespace EngineTests.BuiltIn.Components.Particles
             //the scene is fresh to keep each test isolated
             game ??= new Game("CPU particle system unit testing game");
 
+            //The shaders, constant buffers and drawers are cached process-wide and created with
+            //the static BuiltInShaders graphics; point the shaders at this class's game and drop
+            //the cache so this game owns every resource it draws with
+            BuiltInShaders.Initialize(game);
+            BuiltInShaders.DisposeResources();
+
             scene = new Scene(game);
             scene.Camera.Update(game.GameTime);
+        }
+
+        [ClassCleanup()]
+        public static void Cleanup()
+        {
+            //Leave the process-wide shader cache empty so the next drawing class recreates its
+            //resources against its own game instead of inheriting the resources of this game
+            BuiltInShaders.DisposeResources();
         }
 
         static ParticleSystemDescription Description() => new()
@@ -59,7 +77,9 @@ namespace EngineTests.BuiltIn.Components.Particles
             EndVelocity = 4f,
             MinColor = new Color4(0f, 0f, 0f, 0f),
             MaxColor = new Color4(1f, 1f, 1f, 1f),
-            BlendMode = BlendModes.Additive,
+            //The alpha flag keeps the system classified as transparent so the transparent
+            //drawing stage accepts it
+            BlendMode = BlendModes.Alpha,
             EmitterVelocitySensitivity = 0.5f,
         };
 
@@ -76,7 +96,7 @@ namespace EngineTests.BuiltIn.Components.Particles
             Distance = 0f,
         };
 
-        static DrawContext CreateContext(DrawerModes mode = DrawerModes.None)
+        static DrawContext CreateContext(DrawerModes mode = DrawerModes.None, IEngineDeviceContext device = null)
         {
             var camera = Camera.CreateOrtho(Vector3.Zero, Vector3.UnitZ, 800, 600);
             camera.Update(game.GameTime);
@@ -85,8 +105,15 @@ namespace EngineTests.BuiltIn.Components.Particles
             {
                 Camera = camera,
                 DrawerMode = mode,
-                PassContext = new PassContext { DeviceContext = game.Graphics.ImmediateContext },
+                PassContext = new PassContext { DeviceContext = device ?? game.Graphics.ImmediateContext },
             };
+        }
+
+        static Mock<IGameTime> GameTime(float elapsedSeconds)
+        {
+            var mock = new Mock<IGameTime>();
+            mock.SetupGet(t => t.ElapsedSeconds).Returns(elapsedSeconds);
+            return mock;
         }
 
         /// <summary>
@@ -240,6 +267,126 @@ namespace EngineTests.BuiltIn.Components.Particles
                 // Assert
                 Assert.Contains("Count: 0", summary, "The summary must expose the active particle count");
                 Assert.Contains("ToEnd:", summary, "The summary must expose the time to end");
+            }
+            finally
+            {
+                system.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// The update must count the emission time down from the time to end
+        /// </summary>
+        [TestMethod()]
+        public void Update_ShouldCountDownTheTimeToEnd()
+        {
+            // Arrange
+            var system = ParticleSystemCpu.Create(scene, "sparks-cpu", Description(), Emitter());
+
+            try
+            {
+                // Act
+                system.Update(new UpdateContext { GameTime = GameTime(1f).Object });
+
+                // Assert
+                Assert.AreEqual(1f, system.Emitter.ElapsedTime, "The emitter must hold the frame elapsed time");
+                Assert.AreEqual(4f, system.Emitter.Duration, "The emitter duration must consume the elapsed time");
+                Assert.AreEqual(5f, system.TimeToEnd, "The time to end must consume the emitter elapsed time");
+                Assert.AreEqual(1u, system.ActiveParticles, "The first update must emit one particle");
+                Assert.IsTrue(system.Active, "The system must stay active while the time to end is positive");
+            }
+            finally
+            {
+                system.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// The emission index must wrap around instead of growing past the particle buffer
+        /// </summary>
+        [TestMethod()]
+        public void Update_ShouldWrapTheParticleIndexWhenFull()
+        {
+            // Arrange
+            var description = Description();
+            description.MaxDuration = 3f;
+            var system = ParticleSystemCpu.Create(scene, "sparks-cpu", description, Emitter());
+
+            try
+            {
+                Assert.AreEqual(3u, system.MaxConcurrentParticles, "Three seconds of duration at one emission per second must allow three particles");
+
+                // Act
+                for (var i = 0; i < 4; i++)
+                {
+                    system.Update(new UpdateContext { GameTime = GameTime(1f).Object });
+                }
+
+                // Assert
+                Assert.AreEqual(3u, system.ActiveParticles, "The index must wrap at the buffer length instead of growing past it");
+                Assert.AreEqual(4f, system.TimeToEnd, "Four seconds of elapsed time must consume the time to end");
+            }
+            finally
+            {
+                system.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Drawing a transparent stage system must upload the particles and draw them
+        /// </summary>
+        [TestMethod()]
+        public void Draw_ShouldUploadAndDrawTheParticles()
+        {
+            // Arrange
+            var system = ParticleSystemCpu.Create(scene, "sparks-cpu", Description(), Emitter());
+            system.Update(new UpdateContext { GameTime = game.GameTime });
+
+            try
+            {
+                // Act
+                var firstDraw = system.Draw(CreateContext(DrawerModes.TransparentOnly));
+                //The second draw must reuse the uploaded buffer without failing
+                var secondDraw = system.Draw(CreateContext(DrawerModes.TransparentOnly));
+
+                // Assert
+                Assert.IsTrue(firstDraw, "The transparent stage must upload and draw the emitted particle");
+                Assert.IsTrue(secondDraw, "The uploaded buffer must keep drawing");
+                Assert.IsFalse(system.IsWriteError, "A successful upload must not report a write error");
+            }
+            finally
+            {
+                system.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// A failed particle upload must report a write error and the retry must recover
+        /// </summary>
+        [TestMethod()]
+        public void Draw_ShouldReportWriteErrorAndRecover()
+        {
+            // Arrange
+            var system = ParticleSystemCpu.Create(scene, "sparks-cpu", Description(), Emitter());
+            system.Update(new UpdateContext { GameTime = game.GameTime });
+
+            try
+            {
+                // Act
+                //A mocked device context cannot upload the discard buffer, so the write must fail
+                var failedDraw = system.Draw(CreateContext(DrawerModes.TransparentOnly, new Mock<IEngineDeviceContext>().Object));
+
+                // Assert
+                Assert.IsFalse(failedDraw, "A failed buffer upload must skip the draw");
+                Assert.IsTrue(system.IsWriteError, "The failed upload must report a write error");
+                Assert.Contains("write failed", system.WriteError, "The write error must explain the failed upload");
+
+                // Act again with the real device: the pending particles must upload and clear the error
+                var recoveredDraw = system.Draw(CreateContext(DrawerModes.TransparentOnly));
+
+                // Assert
+                Assert.IsTrue(recoveredDraw, "The retry with a working device must draw the particles");
+                Assert.IsFalse(system.IsWriteError, "The successful retry must clear the write error");
             }
             finally
             {
