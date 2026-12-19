@@ -86,6 +86,36 @@ namespace EngineTests.BuiltIn.Components.Skies
             Assert.IsFalse(description.IsCubic, "The hemispheric map is not cubic");
         }
         /// <summary>
+        /// The single texture sphere builder must keep the cube map settings
+        /// </summary>
+        [TestMethod()]
+        public void SkydomSphereFromTexture_ShouldBuildACubicSphere()
+        {
+            // Arrange && Act
+            var description = SkydomDescription.Sphere("sky.dds", 40f);
+
+            // Assert
+            Assert.AreEqual("sky.dds", description.CubicTexture, "The texture must carry through");
+            Assert.AreEqual(CubeMapGeometry.Sphere, description.Geometry, "The sphere geometry must be used");
+            Assert.AreEqual(40f, description.Radius, "The radius must carry through");
+            Assert.IsTrue(description.IsCubic, "The sphere must be cubic");
+        }
+        /// <summary>
+        /// The single texture hemispheric builder must wrap the texture and not be cubic
+        /// </summary>
+        [TestMethod()]
+        public void SkydomHemisphericFromTexture_ShouldBuildAPlainMap()
+        {
+            // Arrange && Act
+            var description = SkydomDescription.Hemispheric("sky.dds", 40f);
+
+            // Assert
+            Assert.AreEqual(CubeMapGeometry.Hemispheric, description.Geometry, "The hemispheric geometry must be used");
+            Assert.HasCount(1, description.PlainTextures, "The single texture must be wrapped");
+            Assert.AreEqual("sky.dds", description.PlainTextures[0], "The texture must carry through");
+            Assert.IsFalse(description.IsCubic, "The hemispheric map is not cubic");
+        }
+        /// <summary>
         /// A new sky plane must expose the documented defaults
         /// </summary>
         [TestMethod()]

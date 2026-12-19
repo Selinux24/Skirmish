@@ -101,6 +101,67 @@ namespace EngineTests.BuiltIn.Components.Flares
         }
 
         /// <summary>
+        /// Drawing must be skipped while the flare is invisible
+        /// </summary>
+        [TestMethod()]
+        public void Draw_ShouldSkipWhenInvisible()
+        {
+            // Arrange
+            var flare = CreateFlare();
+            flare.Visible = false;
+
+            // Act
+            var drawn = flare.Draw(CreateDrawContext(scene));
+
+            // Assert
+            Assert.IsFalse(drawn, "An invisible lens flare draws nothing");
+        }
+
+        /// <summary>
+        /// A key light outside the vision cone must keep the flares disabled
+        /// </summary>
+        [TestMethod()]
+        public void Update_ShouldKeepFlaresDisabledWithSideLight()
+        {
+            // Arrange
+            var flare = CreateFlare();
+            flare.Visible = true;
+            scene.Camera.Update(game.GameTime);
+            scene.Lights.KeyLight.Enabled = true;
+            scene.Lights.KeyLight.Direction = new Vector3(1f, 0f, 0f);
+            scene.Lights.KeyLight.Brightness = 1f;
+
+            // Act
+            flare.Update(new UpdateContext { GameTime = game.GameTime });
+            var drawn = flare.Draw(CreateDrawContext(scene));
+
+            // Assert
+            Assert.IsFalse(drawn, "A side key light outside the cone draws nothing");
+        }
+
+        /// <summary>
+        /// A zero brightness key light must keep the flares disabled
+        /// </summary>
+        [TestMethod()]
+        public void Update_ShouldKeepFlaresDisabledWithZeroBrightness()
+        {
+            // Arrange
+            var flare = CreateFlare();
+            flare.Visible = true;
+            scene.Camera.Update(game.GameTime);
+            scene.Lights.KeyLight.Enabled = true;
+            scene.Lights.KeyLight.Direction = new Vector3(0f, 0f, -1f);
+            scene.Lights.KeyLight.Brightness = 0f;
+
+            // Act
+            flare.Update(new UpdateContext { GameTime = game.GameTime });
+            var drawn = flare.Draw(CreateDrawContext(scene));
+
+            // Assert
+            Assert.IsFalse(drawn, "A zero brightness key light draws nothing");
+        }
+
+        /// <summary>
         /// Disposing must be safe and repeatable without assets
         /// </summary>
         [TestMethod()]
