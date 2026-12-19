@@ -1,11 +1,13 @@
 ﻿using Engine;
 using Engine.BuiltIn.Components.Models;
+using Engine.BuiltIn.Components.ShadowMapping;
 using Engine.BuiltIn.Drawers;
 using Engine.Common;
 using Engine.Content;
 using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using System;
 using System.Threading.Tasks;
 
@@ -64,15 +66,23 @@ namespace EngineTests.BuiltIn.Components.Models
         //blocking the run
         const int ReadAssetsTimeoutMs = 30_000;
 
-        ModelInstanced ReadInstancedModel(uint instances = 3, string name = "instanced model")
+        static ModelInstancedDescription CreateBoxDescription(uint instances = 3)
         {
             var box = GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
-            var description = new ModelInstancedDescription
+            return new ModelInstancedDescription
             {
                 Instances = instances,
                 Content = ContentDescription.FromContentData(VertexData.FromDescriptor(box), box.Indices, MaterialPhongContent.Default),
             };
+        }
 
+        ModelInstanced ReadInstancedModel(uint instances = 3, string name = "instanced model")
+        {
+            return ReadWithDescription(CreateBoxDescription(instances), name);
+        }
+
+        ModelInstanced ReadWithDescription(ModelInstancedDescription description, string name = "instanced model")
+        {
             var model = new ModelInstanced(scene, name, name);
             var readTask = Task.Run(() => model.ReadAssets(description));
             if (!readTask.Wait(ReadAssetsTimeoutMs))
@@ -467,6 +477,79 @@ namespace EngineTests.BuiltIn.Components.Models
                 // Assert
                 Assert.IsTrue(drawn, "The visible instanced model must draw its instances");
                 Assert.IsFalse(model.IsWriteError, "A successful draw must not mark a write error");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Drawing a model with independent transforms must update the instancing transforms
+        /// </summary>
+        [TestMethod()]
+        public void Draw_WithIndependentTransforms_ShouldUpdateTheTransforms()
+        {
+            // Arrange
+            var description = CreateBoxDescription();
+            description.TransformNames = ["box"];
+            description.TransformDependences = [-1];
+            var model = ReadWithDescription(description);
+            model.SetPositions([Vector3.UnitX * 2, Vector3.UnitY * 2, Vector3.UnitZ * 2]);
+            model.Update(new UpdateContext { GameTime = game.GameTime });
+            RunSync(model.InitializeAssets());
+            game.BufferManager.CreateBuffers($"{model.Name} independent transform tests");
+            model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _);
+
+            try
+            {
+                // Act
+                var drawn = model.Draw(new DrawContext
+                {
+                    Camera = scene.Camera,
+                    DrawerMode = DrawerModes.Forward | DrawerModes.OpaqueOnly,
+                    PassContext = new PassContext { DeviceContext = game.Graphics.ImmediateContext },
+                });
+
+                // Assert
+                Assert.IsTrue(drawn, "The instanced model with independent transforms must draw");
+                Assert.IsFalse(model.IsWriteError, "Updating the independent transforms must not fail the draw");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Drawing shadows with a shadow map must draw the culled instances
+        /// </summary>
+        [TestMethod()]
+        public void DrawShadows_WithAShadowMap_ShouldDrawTheInstances()
+        {
+            // Arrange
+            var model = ReadInstancedModel();
+            model.SetPositions([Vector3.UnitX * 2, Vector3.UnitY * 2, Vector3.UnitZ * 2]);
+            model.Update(new UpdateContext { GameTime = game.GameTime });
+            RunSync(model.InitializeAssets());
+            game.BufferManager.CreateBuffers($"{model.Name} shadow draw tests");
+            model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _);
+            using var shadowMap = new ShadowMapSpot(scene, "model instanced spot", 256, 256, 2);
+            shadowMap.LightSource = new Mock<ISceneLight>().Object;
+
+            try
+            {
+                // Act
+                var drawn = model.DrawShadows(new DrawContextShadows
+                {
+                    Camera = scene.Camera,
+                    ShadowMap = shadowMap,
+                    PassContext = new PassContext { DeviceContext = game.Graphics.ImmediateContext },
+                });
+
+                // Assert
+                Assert.IsTrue(drawn, "The instanced model must cast its shadows with a shadow map");
+                Assert.IsFalse(model.IsWriteError, "Casting shadows must not mark a write error");
             }
             finally
             {
