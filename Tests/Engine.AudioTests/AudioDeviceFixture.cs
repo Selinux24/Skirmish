@@ -26,6 +26,12 @@ namespace Engine.AudioTests
         public IGameAudioEffect CreateEffect(GameAudioEffectParameters parameters)
             => audio.CreateEffect(waveFile, parameters);
 
+        /// <summary>
+        /// Creates an effect playing the given wave file.
+        /// </summary>
+        public IGameAudioEffect CreateEffect(string fileName, GameAudioEffectParameters parameters)
+            => audio.CreateEffect(fileName, parameters);
+
         public void Dispose()
         {
             audio.Dispose();
