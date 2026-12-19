@@ -1,6 +1,7 @@
 ﻿using Engine.Audio;
 using Moq;
 using System;
+using System.Threading;
 
 namespace Engine.AudioTests
 {
@@ -28,6 +29,14 @@ namespace Engine.AudioTests
             SourceVoice.Setup(voice => voice.BuffersQueued).Returns(0);
             SourceVoice.Setup(voice => voice.InputChannels).Returns(1);
             SourceVoice.Setup(voice => voice.Volume).Returns(1f);
+
+            // Pace buffer submission at the real audio consumption rate, like a device draining
+            // buffers in real time. Without this the mocked voice accepts the whole file almost
+            // instantly, so the playback thread can reach the stopped state before an assertion
+            // observes the Playing state (a race the longer wave file alone cannot prevent).
+            SourceVoice
+                .Setup(voice => voice.SubmitSourceBuffer(It.IsAny<GameAudioAudioBuffer>(), It.IsAny<uint[]>()))
+                .Callback<GameAudioAudioBuffer, uint[]>((buffer, _) => Thread.Sleep(PlaybackDelay(buffer)));
 
             SubmixVoice.Setup(voice => voice.InputChannels).Returns(Channels);
 
@@ -62,6 +71,16 @@ namespace Engine.AudioTests
         /// </summary>
         public AudioEffect CreateEffect(string fileName, GameAudioEffectParameters parameters)
             => new(audio, fileName, parameters);
+
+        /// <summary>
+        /// Simulated real-time playback delay for a submitted buffer. The fixture wave files are
+        /// mono 16-bit, so each sample frame occupies two bytes.
+        /// </summary>
+        static TimeSpan PlaybackDelay(GameAudioAudioBuffer buffer)
+        {
+            double sampleFrames = buffer.AudioBytes / 2.0;
+            return TimeSpan.FromSeconds(sampleFrames / SampleRate);
+        }
 
         public void Dispose()
         {
