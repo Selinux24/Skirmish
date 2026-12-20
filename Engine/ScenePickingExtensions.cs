@@ -385,14 +385,16 @@ namespace Engine
             {
                 if (obj is IComposed componsed)
                 {
-                    if (TestCoarse(componsed, in ray, out var d, out var p))
+                    bool intersection = TestCoarse(componsed, in ray, out var d, out var p);
+                    if (intersection)
                     {
                         coarse[count++] = new(obj, d, p);
                     }
                 }
                 else if (obj is IRayPickable<Triangle> pickable)
                 {
-                    if (TestCoarse(pickable, in ray, out var d, out var p))
+                    bool intersection = TestCoarse(pickable, in ray, out var d, out var p);
+                    if (intersection)
                     {
                         coarse[count++] = new(obj, d, p);
                     }
