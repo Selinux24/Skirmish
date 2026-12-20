@@ -281,12 +281,14 @@ namespace Engine
                 return false;
             }
 
-            var first = results[0];
+            //Results are ordered by bounding sphere entry distance, which does not match the hit distance ordering
+            //The minimum hit distance must be searched across every collected object
+            var nearest = results.MinBy(r => r.GetMinimumDistance());
 
             result = new()
             {
-                PickingResult = first.Nearest(),
-                SceneObject = first.SceneObject,
+                PickingResult = nearest.Nearest(),
+                SceneObject = nearest.SceneObject,
             };
 
             return true;
@@ -340,23 +342,23 @@ namespace Engine
         /// <returns>Returns true if exists intersection between the ray and the bounding volume of the object, into the maximum distance</returns>
         private static bool TestCoarse(IComposed componsed, in PickingRay ray, out float distance, out Vector3 position)
         {
-            var pickComponents = componsed.GetComponents<IRayPickable<Triangle>>();
-
-            foreach (var pickable in pickComponents)
-            {
-                if (TestCoarse(pickable, in ray, out var d, out var p))
-                {
-                    distance = d;
-                    position = p;
-
-                    return true;
-                }
-            }
-
             distance = float.MaxValue;
             position = Vector3.Zero;
 
-            return false;
+            bool picked = false;
+
+            foreach (var pickable in componsed.GetComponents<IRayPickable<Triangle>>())
+            {
+                //Every component must be tested to report the nearest bounding sphere hit
+                if (TestCoarse(pickable, in ray, out var d, out var p) && d < distance)
+                {
+                    distance = d;
+                    position = p;
+                    picked = true;
+                }
+            }
+
+            return picked;
         }
         /// <summary>
         /// Performs picking between the specified ray and the bounding volume of the object
