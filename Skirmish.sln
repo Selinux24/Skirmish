@@ -1,4 +1,4 @@
-
+ï»¿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.10.12224.181
@@ -57,7 +57,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Engine.Content.FmtColladaTe
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Engine.Audio", "Engine.Audio\Engine.Audio.csproj", "{0179A205-6B71-4555-AFCC-F00E0A9E0F35}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Elementos de la solución", "Elementos de la solución", "{8E5DE9EF-630C-46FB-9891-CE18A4ECD1CC}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Elementos de la soluciÃ³n", "Elementos de la soluciÃ³n", "{8E5DE9EF-630C-46FB-9891-CE18A4ECD1CC}"
 	ProjectSection(SolutionItems) = preProject
 		CODE_OF_CONDUCT.md = CODE_OF_CONDUCT.md
 		CONTRIBUTING.md = CONTRIBUTING.md
@@ -140,6 +140,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.TextureReaderTests", "Tests\Engine.TextureReaderTests\Engine.TextureReaderTests.csproj", "{76CE2B86-44E4-C0E4-2B85-3CE2EF164A15}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.PathFinding.AStarTests", "Tests\Engine.PathFinding.AStarTests\Engine.PathFinding.AStarTests.csproj", "{A8A7087A-ABE2-7396-F2F6-7B9FC038B22A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Engine.Content.OnePageDungeonTests", "Tests\Engine.Content.OnePageDungeonTests\Engine.Content.OnePageDungeonTests.csproj", "{C7B99C63-8C33-C766-CD12-CD6B7945C761}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -583,6 +585,18 @@ Global
 		{A8A7087A-ABE2-7396-F2F6-7B9FC038B22A}.Release|x64.Build.0 = Release|x64
 		{A8A7087A-ABE2-7396-F2F6-7B9FC038B22A}.Release|x86.ActiveCfg = Release|x86
 		{A8A7087A-ABE2-7396-F2F6-7B9FC038B22A}.Release|x86.Build.0 = Release|x86
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Debug|x64.ActiveCfg = Debug|x64
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Debug|x64.Build.0 = Debug|x64
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Debug|x86.ActiveCfg = Debug|x86
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Debug|x86.Build.0 = Debug|x86
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Release|x64.ActiveCfg = Release|x64
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Release|x64.Build.0 = Release|x64
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Release|x86.ActiveCfg = Release|x86
+		{C7B99C63-8C33-C766-CD12-CD6B7945C761}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -609,7 +623,7 @@ Global
 		{B7DB7228-449D-C632-5CBC-8C4553A4FF0F} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
 		{82FF9383-6AEE-E47D-27E5-2848F0D22A4B} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
 		{76CE2B86-44E4-C0E4-2B85-3CE2EF164A15} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
-	{A8A7087A-ABE2-7396-F2F6-7B9FC038B22A} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
+		{A8A7087A-ABE2-7396-F2F6-7B9FC038B22A} = {EB142A8F-E8BB-4647-88CA-6A91804D5F6A}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {37E26178-AF4C-4355-8F20-2DA5F9A09F3E}
