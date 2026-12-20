@@ -375,6 +375,7 @@ namespace TerrainSamples.SceneSkybox
                 TextureName = resourceBulletFile,
                 MaxDecalCount = 1000,
                 RotateDecals = true,
+                BlendMode = BlendModes.OpaqueAlpha,
             };
             decalEmitter = await AddComponentEffect<DecalDrawer, DecalDrawerDescription>("Bullets", "Bullets", desc);
         }
