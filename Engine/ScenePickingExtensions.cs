@@ -2,7 +2,7 @@
 using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine
@@ -41,36 +41,23 @@ namespace Engine
 
             if (ray.PickingParams.HasFlag(PickingHullTypes.Coarse))
             {
-                result = coarseInt
-                    .Select(c => new ScenePickingResult<T>
-                    {
-                        SceneObject = c.SceneObject,
-                        PickingResult = new PickingResult<T>(c.Position, c.Distance, default),
-                    })
-                    .First();
+                var coarse = coarseInt[0];
+
+                result = new ScenePickingResult<T>
+                {
+                    SceneObject = coarse.SceneObject,
+                    PickingResult = new PickingResult<T>(coarse.Position, coarse.Distance, default),
+                };
 
                 return true;
             }
 
-            return PickFirst([.. coarseInt.Select(v => v.SceneObject)], in ray, out result);
-        }
-        /// <summary>
-        /// Gets the unordered first picking position of the given ray
-        /// </summary>
-        /// <typeparam name="T">Primitive type</typeparam>
-        /// <param name="collection">Scene object collection</param>
-        /// <param name="ray">Ray</param>
-        /// <param name="result">Picking result</param>
-        /// <returns>Returns true if intersection position found</returns>
-        private static bool PickFirst<T>(ISceneObject[] collection, in PickingRay ray, out ScenePickingResult<T> result) where T : IRayIntersectable
-        {
-            result = new ScenePickingResult<T>();
-
-            //Find first coincidence
-            foreach (var obj in collection)
+            //Find first coincidence, over the objects ordered by coarse distance
+            for (int i = 0; i < coarseInt.Length; i++)
             {
-                var picked = PickFirstInternal<T>(obj, in ray, out var res);
-                if (picked)
+                var obj = coarseInt[i].SceneObject;
+
+                if (PickFirstInternal<T>(obj, in ray, out var res))
                 {
                     result.SceneObject = obj;
                     result.PickingResult = res;
@@ -157,57 +144,61 @@ namespace Engine
 
             if (ray.PickingParams.HasFlag(PickingHullTypes.Coarse))
             {
-                results = [.. coarseInt
-                    .Select(c =>
-                    {
-                        PickingResult<T> pr = new(c.Position, c.Distance, default);
-                        return new ScenePickingResultMultiple<T>(c.SceneObject, [pr]);
-                    })];
+                results = new ScenePickingResultMultiple<T>[coarseInt.Length];
+
+                for (int i = 0; i < coarseInt.Length; i++)
+                {
+                    var coarse = coarseInt[i];
+
+                    results[i] = new ScenePickingResultMultiple<T>(coarse.SceneObject, [new PickingResult<T>(coarse.Position, coarse.Distance, default)]);
+                }
 
                 return true;
             }
 
-            return PickAll([.. coarseInt.Select(v => v.SceneObject)], in ray, out results);
+            return PickAll(coarseInt, in ray, out results);
         }
         /// <summary>
         /// Gets all picking positions of the given ray
         /// </summary>
         /// <typeparam name="T">Primitive type</typeparam>
-        /// <param name="collection">Scene object collection</param>
+        /// <param name="coarse">Coarse picked scene objects</param>
         /// <param name="ray">Ray</param>
         /// <param name="results">Picking results</param>
         /// <returns>Returns true if intersection position found</returns>
-        private static bool PickAll<T>(ISceneObject[] collection, in PickingRay ray, out ScenePickingResultMultiple<T>[] results) where T : IRayIntersectable
+        private static bool PickAll<T>(CoarsePickingResult[] coarse, in PickingRay ray, out ScenePickingResultMultiple<T>[] results) where T : IRayIntersectable
         {
-            ArgumentNullException.ThrowIfNull(collection);
-
-            if (collection.Length == 0)
-            {
-                results = [];
-
-                return false;
-            }
-
             var r = ray;
 
-            results = collection
-                .AsParallel()
-                .WithDegreeOfParallelism(GameEnvironment.DegreeOfParalelism)
-                .Select(obj =>
+            //Every slot is written by a different iteration, so no synchronization is needed
+            ScenePickingResultMultiple<T>[] picked = new ScenePickingResultMultiple<T>[coarse.Length];
+            int count = 0;
+
+            Parallel.For(0, coarse.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
+            {
+                var obj = coarse[i].SceneObject;
+
+                if (PickAllInternal<T>(obj, in r, out var res))
                 {
-                    bool picked = PickAllInternal<T>(obj, in r, out var res);
+                    picked[Interlocked.Increment(ref count) - 1] = new ScenePickingResultMultiple<T>(obj, res);
+                }
+            });
 
-                    return new
-                    {
-                        Picked = picked,
-                        Results = new ScenePickingResultMultiple<T>(obj, res)
-                    };
-                })
-                .Where(r => r.Picked)
-                .Select(r => r.Results)
-                .ToArray();
+            if (count == coarse.Length)
+            {
+                results = picked;
+            }
+            else if (count == 0)
+            {
+                results = [];
+            }
+            else
+            {
+                results = new ScenePickingResultMultiple<T>[count];
+                Array.Copy(picked, results, count);
+            }
 
-            return results.Length != 0;
+            return count != 0;
         }
         /// <summary>
         /// Gets all picking positions of the given ray
@@ -243,24 +234,28 @@ namespace Engine
         /// <returns>Returns true if intersection position found</returns>
         private static bool PickAllInternal<T>(IComposed obj, in PickingRay ray, out PickingResult<T>[] results) where T : IRayIntersectable
         {
-            var r = ray;
+            List<PickingResult<T>> picks = null;
 
-            results = [.. obj
-                .GetComponents<IRayPickable<T>>()
-                .Select(pickable =>
+            foreach (var pickable in obj.GetComponents<IRayPickable<T>>())
+            {
+                if (pickable.PickAll(in ray, out var res))
                 {
-                    bool picked = pickable.PickAll(in r, out var res);
+                    //Only allocated when a component reports picking positions
+                    picks ??= [];
+                    picks.AddRange(res);
+                }
+            }
 
-                    return new
-                    {
-                        Picked = picked,
-                        Results = res.AsEnumerable()
-                    };
-                })
-                .Where(res => res.Picked)
-                .SelectMany(res => res.Results)];
+            if (picks == null)
+            {
+                results = [];
 
-            return results.Length != 0;
+                return false;
+            }
+
+            results = [.. picks];
+
+            return true;
         }
 
         /// <summary>
@@ -274,24 +269,98 @@ namespace Engine
         /// <returns>Returns true if intersection position found</returns>
         public static bool PickNearest<T>(this Scene scene, in PickingRay ray, SceneObjectUsages usage, out ScenePickingResult<T> result) where T : IRayIntersectable
         {
-            if (!PickAll<T>(scene, in ray, usage, out var results))
-            {
-                result = default;
+            result = new ScenePickingResult<T>();
 
+            //Filter by usage
+            var cmpList = scene.Components.Get(usage);
+            if (cmpList.Length == 0)
+            {
                 return false;
             }
 
-            //Results are ordered by bounding sphere entry distance, which does not match the hit distance ordering
-            //The minimum hit distance must be searched across every collected object
-            var nearest = results.MinBy(r => r.GetMinimumDistance());
-
-            result = new()
+            //Coarse filter
+            var coarseInt = TestCoarse(cmpList, in ray);
+            if (coarseInt.Length == 0)
             {
-                PickingResult = nearest.Nearest(),
-                SceneObject = nearest.SceneObject,
+                return false;
+            }
+
+            if (ray.PickingParams.HasFlag(PickingHullTypes.Coarse))
+            {
+                var coarse = coarseInt[0];
+
+                result = new ScenePickingResult<T>
+                {
+                    SceneObject = coarse.SceneObject,
+                    PickingResult = new PickingResult<T>(coarse.Position, coarse.Distance, default),
+                };
+
+                return true;
+            }
+
+            //The bounding sphere order does not match the hit distance order, so the nearest hit
+            //must be searched over every coarse picked object
+            PickingResult<T> nearest = PickingResult<T>.Empty;
+            ISceneObject nearestObject = null;
+
+            for (int i = 0; i < coarseInt.Length; i++)
+            {
+                var obj = coarseInt[i].SceneObject;
+
+                if (PickNearestInternal<T>(obj, in ray, out var res) && res.Distance < nearest.Distance)
+                {
+                    nearest = res;
+                    nearestObject = obj;
+                }
+            }
+
+            if (nearestObject == null)
+            {
+                return false;
+            }
+
+            result = new ScenePickingResult<T>
+            {
+                SceneObject = nearestObject,
+                PickingResult = nearest,
             };
 
             return true;
+        }
+        /// <summary>
+        /// Gets the nearest picking position of the given ray over a scene object
+        /// </summary>
+        /// <typeparam name="T">Primitive type</typeparam>
+        /// <param name="obj">Scene object to test</param>
+        /// <param name="ray">Ray</param>
+        /// <param name="result">Picking result</param>
+        /// <returns>Returns true if intersection position found</returns>
+        private static bool PickNearestInternal<T>(ISceneObject obj, in PickingRay ray, out PickingResult<T> result) where T : IRayIntersectable
+        {
+            result = PickingResult<T>.Empty;
+
+            if (obj is IComposed composed)
+            {
+                foreach (var component in composed.GetComponents<IRayPickable<T>>())
+                {
+                    if (component.PickNearest(in ray, out var res) && res.Distance < result.Distance)
+                    {
+                        result = res;
+                    }
+                }
+
+                return result.Distance < float.MaxValue;
+            }
+
+            //Empty results are skipped to avoid reporting objects without picking positions
+            if (obj is IRayPickable<T> pickable && pickable.PickNearest(in ray, out var r) && r.Distance < float.MaxValue)
+            {
+                result = r;
+
+                return true;
+            }
+
+            return false;
         }
         /// <summary>
         /// Performs coarse ray picking over the specified scene object collection
@@ -308,7 +377,9 @@ namespace Engine
                 return [];
             }
 
-            List<CoarsePickingResult> coarse = [];
+            //Pre-sized buffer to avoid the collection growth allocations
+            CoarsePickingResult[] coarse = new CoarsePickingResult[collection.Length];
+            int count = 0;
 
             foreach (var obj in collection)
             {
@@ -316,21 +387,36 @@ namespace Engine
                 {
                     if (TestCoarse(componsed, in ray, out var d, out var p))
                     {
-                        coarse.Add(new(obj, d, p));
+                        coarse[count++] = new(obj, d, p);
                     }
                 }
                 else if (obj is IRayPickable<Triangle> pickable)
                 {
-                    bool picked = TestCoarse(pickable, in ray, out var d, out var p);
-                    if (picked)
+                    if (TestCoarse(pickable, in ray, out var d, out var p))
                     {
-                        coarse.Add(new(obj, d, p));
+                        coarse[count++] = new(obj, d, p);
                     }
                 }
             }
 
+            if (count == 0)
+            {
+                return [];
+            }
+
             //Sort by distance
-            return [.. coarse.OrderBy(c => c.Distance)];
+            if (count == coarse.Length)
+            {
+                Array.Sort(coarse, 0, count, CoarseDistanceComparer.Instance);
+
+                return coarse;
+            }
+
+            var sorted = new CoarsePickingResult[count];
+            Array.Copy(coarse, sorted, count);
+            Array.Sort(sorted, 0, count, CoarseDistanceComparer.Instance);
+
+            return sorted;
         }
         /// <summary>
         /// Performs picking between the specified ray and the bounding volume of the object
@@ -387,17 +473,16 @@ namespace Engine
         {
             return Task.Run(() =>
             {
-                var query = rayList
-                    .AsParallel()
-                    .WithDegreeOfParallelism(GameEnvironment.DegreeOfParalelism)
-                    .Select(ray =>
-                    {
-                        bool found = PickFirst<T>(scene, in ray, usage, out var result);
+                var query = new (bool, ScenePickingResult<T>)[rayList.Length];
 
-                        return (found, result);
-                    });
+                Parallel.For(0, rayList.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
+                {
+                    bool found = PickFirst<T>(scene, in rayList[i], usage, out var result);
 
-                callback(query.ToArray());
+                    query[i] = (found, result);
+                });
+
+                callback(query);
             });
         }
         /// <summary>
@@ -412,17 +497,16 @@ namespace Engine
         {
             return Task.Run(() =>
             {
-                var query = rayList
-                    .AsParallel()
-                    .WithDegreeOfParallelism(GameEnvironment.DegreeOfParalelism)
-                    .Select(ray =>
-                    {
-                        bool found = PickAll<T>(scene, in ray, usage, out var result);
+                var query = new (bool, ScenePickingResultMultiple<T>[])[rayList.Length];
 
-                        return (found, result);
-                    });
+                Parallel.For(0, rayList.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
+                {
+                    bool found = PickAll<T>(scene, in rayList[i], usage, out var results);
 
-                callback(query.ToArray());
+                    query[i] = (found, results);
+                });
+
+                callback(query);
             });
         }
         /// <summary>
@@ -437,18 +521,37 @@ namespace Engine
         {
             return Task.Run(() =>
             {
-                var query = rayList
-                    .AsParallel()
-                    .WithDegreeOfParallelism(GameEnvironment.DegreeOfParalelism)
-                    .Select(ray =>
-                    {
-                        bool found = PickNearest<T>(scene, in ray, usage, out var result);
+                var query = new (bool, ScenePickingResult<T>)[rayList.Length];
 
-                        return (found, result);
-                    });
+                Parallel.For(0, rayList.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
+                {
+                    bool found = PickNearest<T>(scene, in rayList[i], usage, out var result);
 
-                callback(query.ToArray());
+                    query[i] = (found, result);
+                });
+
+                callback(query);
             });
+        }
+
+        /// <summary>
+        /// Coarse picking result distance comparer
+        /// </summary>
+        /// <remarks>
+        /// Singleton instance to avoid the allocations of a comparer delegate
+        /// </remarks>
+        sealed class CoarseDistanceComparer : IComparer<CoarsePickingResult>
+        {
+            /// <summary>
+            /// Comparer instance
+            /// </summary>
+            public static readonly CoarseDistanceComparer Instance = new();
+
+            /// <inheritdoc/>
+            public int Compare(CoarsePickingResult x, CoarsePickingResult y)
+            {
+                return x.Distance.CompareTo(y.Distance);
+            }
         }
     }
 }
