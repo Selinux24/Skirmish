@@ -188,7 +188,7 @@ namespace TerrainSamples.SceneSkybox
             volumesDrawer = await AddComponentEffect<GeometryColorDrawer<Line3D>, GeometryColorDrawerDescription<Line3D>>("DebugVolumesDrawer", "DebugVolumesDrawer", new GeometryColorDrawerDescription<Line3D>() { Count = 10000 });
             volumesDrawer.Visible = false;
 
-            graphDrawer = await AddComponentEffect<GeometryColorDrawer<Triangle>, GeometryColorDrawerDescription<Triangle>>("DebugGraphDrawer", "DebugGraphDrawer", new GeometryColorDrawerDescription<Triangle>() { Count = 10000 });
+            graphDrawer = await AddComponentEffect<GeometryColorDrawer<Triangle>, GeometryColorDrawerDescription<Triangle>>("DebugGraphDrawer", "DebugGraphDrawer", new GeometryColorDrawerDescription<Triangle>() { Count = 10000, BlendMode = BlendModes.Alpha, DepthEnabled = false });
             graphDrawer.Visible = false;
         }
         private void InitializeUICompleted(LoadResourcesResult res)
