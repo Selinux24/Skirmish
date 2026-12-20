@@ -522,10 +522,12 @@ namespace TerrainSamples.SceneSkybox
             {
                 var pRay = GetPickingRay();
 
-                if (ruins.PickNearest(in pRay, out PickingResult<Triangle> r))
+                if (this.PickNearest<Triangle>(in pRay, SceneObjectUsages.Ground, out var r))
                 {
-                    var tri = Line3D.CreateTriangle(r.Primitive);
-                    var cross = Line3D.CreateCross(r.Position, 0.1f);
+                    var pr = r.PickingResult;
+
+                    var tri = Line3D.CreateTriangle(pr.Primitive);
+                    var cross = Line3D.CreateCross(pr.Position, 0.1f);
 
                     volumesDrawer.SetPrimitives(Color.White, tri);
                     volumesDrawer.SetPrimitives(Color.YellowGreen, cross);
@@ -536,11 +538,13 @@ namespace TerrainSamples.SceneSkybox
             {
                 var pRay = GetPickingRay();
 
-                if (ruins.PickNearest(in pRay, out PickingResult<Triangle> r))
+                if (this.PickNearest<Triangle>(in pRay, SceneObjectUsages.Ground, out var r))
                 {
+                    var pr = r.PickingResult;
+
                     decalEmitter.AddDecal(
-                        r.Position,
-                        r.Primitive.Normal,
+                        pr.Position,
+                        pr.Primitive.Normal,
                         Vector2.One * 0.1f,
                         60);
                 }
