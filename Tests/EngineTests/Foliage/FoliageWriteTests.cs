@@ -1,5 +1,6 @@
 ﻿using Engine;
 using Engine.BuiltIn.Components.Foliage;
+using Engine.BuiltIn.Drawers;
 using Engine.BuiltIn.Format;
 using Engine.Collections;
 using Engine.Common;
@@ -99,6 +100,47 @@ namespace EngineTests.Foliage
 
             Assert.IsTrue(patch.WriteData(null));
             Assert.IsFalse(patch.HasData, "The patch must stay without data");
+        }
+        /// <summary>
+        /// Drawing a foliage buffer without data must be rejected without reaching the drawer
+        /// </summary>
+        [TestMethod()]
+        public void DrawFoliageBufferWithoutData_ShouldReturnFalse()
+        {
+            using var buffer = new FoliageBuffer(game, "DrawFoliageEmpty");
+
+            var dc = new Mock<IEngineDeviceContext>();
+            var drawer = new Mock<BuiltInDrawer>(game);
+
+            Assert.IsFalse(buffer.DrawFoliage(dc.Object, drawer.Object), "An empty foliage buffer must not draw");
+        }
+        /// <summary>
+        /// Drawing a ready foliage buffer must forward the draw to the drawer
+        /// </summary>
+        [TestMethod()]
+        public void DrawFoliageBufferWithReadyData_ShouldDraw()
+        {
+            using var buffer = new FoliageBuffer(game, "DrawFoliageReady");
+
+            game.ProcessBufferCreation();
+            Assert.IsTrue(buffer.WriteData(game.Graphics.ImmediateContext, new VertexBillboard[4]));
+
+            var dc = new Mock<IEngineDeviceContext>();
+            var drawer = new Mock<BuiltInDrawer>(game);
+            drawer.Setup(d => d.Draw(It.IsAny<IEngineDeviceContext>(), It.IsAny<DrawOptions>())).Returns(true);
+
+            Assert.IsTrue(buffer.DrawFoliage(dc.Object, drawer.Object), "A ready foliage buffer must draw");
+        }
+        /// <summary>
+        /// The foliage buffer string representation must expose the readiness state
+        /// </summary>
+        [TestMethod()]
+        public void FoliageBufferToString_ShouldExposeTheReadiness()
+        {
+            using var buffer = new FoliageBuffer(game, "ToStringFoliage");
+
+            Assert.IsFalse(buffer.Ready, "A fresh foliage buffer must not be ready");
+            Assert.Contains("Ready: False", buffer.ToString(), "The readiness must be exposed");
         }
     }
 }

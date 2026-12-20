@@ -78,7 +78,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
 
             // Act
-            bool pickedWithoutUsage = scene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Ground, out ScenePickingResult<Triangle> result);
+            bool pickedWithoutUsage = scene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Ground, out var result);
             bool pickedInEmptyScene = emptyScene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Object, out _);
 
             // Assert
@@ -100,7 +100,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
 
             // Act && Assert
-            Assert.IsFalse(scene.PickFirst<Triangle>(MissRay(), SceneObjectUsages.Object, out ScenePickingResult<Triangle> result),
+            Assert.IsFalse(scene.PickFirst<Triangle>(MissRay(), SceneObjectUsages.Object, out var result),
                 "A ray missing every bounding sphere must not pick anything");
             Assert.IsNull(result.SceneObject, "The result must not carry a scene object");
         }
@@ -115,7 +115,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
 
             // Act
-            bool picked = scene.PickFirst<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out ScenePickingResult<Triangle> result);
+            bool picked = scene.PickFirst<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out var result);
 
             // Assert
             Assert.IsTrue(picked, "A ray hitting the bounding sphere must pick it coarsely");
@@ -135,12 +135,32 @@ namespace EngineTests
             AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 20f), 5f), [Hit(15f)]));
 
             // Act
-            bool picked = scene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResult<Triangle> result);
+            bool picked = scene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Object, out var result);
 
             // Assert
             Assert.IsTrue(picked, "A component with picking results must be picked");
             Assert.AreEqual("hit", result.SceneObject.Id, "The component without results must be skipped");
             Assert.AreEqual(15f, result.PickingResult.Distance, Tolerance, "The component picking result must carry through");
+        }
+
+        /// <summary>
+        /// Coarse picking of composed objects must use the nearest component bounding sphere
+        /// </summary>
+        [TestMethod()]
+        public void PickFirst_WithCoarseParams_ShouldUseTheNearestComposedComponentSphere()
+        {
+            // Arrange
+            scene.Components.AddComponent(new FakeComposed("composed",
+                new FakePickable("far", new BoundingSphere(new Vector3(0f, 0f, 30f), 5f)),
+                new FakePickable("near", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f))), SceneObjectUsages.Object, 0);
+
+            // Act
+            bool picked = scene.PickFirst<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out var result);
+
+            // Assert
+            Assert.IsTrue(picked, "A composed object hit by the ray must be coarse picked");
+            Assert.AreEqual("composed", result.SceneObject.Id, "The composed object must be reported, not its component");
+            Assert.AreEqual(5f, result.PickingResult.Distance, Tolerance, "The nearest component bounding sphere distance must be reported");
         }
 
         /// <summary>
@@ -153,8 +173,8 @@ namespace EngineTests
             scene.Components.AddComponent(new FakeComposed("composed", new FakePickable("inner", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)])), SceneObjectUsages.Object, 0);
 
             // Act
-            bool coarsePicked = scene.PickFirst<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out ScenePickingResult<Triangle> coarseResult);
-            bool geometryPicked = scene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResult<Triangle> geometryResult);
+            bool coarsePicked = scene.PickFirst<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out var coarseResult);
+            bool geometryPicked = scene.PickFirst<Triangle>(Ray(), SceneObjectUsages.Object, out var geometryResult);
 
             // Assert
             Assert.IsTrue(coarsePicked, "A composed object must be coarse tested through its components");
@@ -174,7 +194,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 20f), 5f), [Hit(15f), Hit(18f)]));
 
             // Act
-            bool picked = scene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResultMultiple<Triangle>[] results);
+            bool picked = scene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out var results);
 
             // Assert
             Assert.IsTrue(picked, "An object with picking results must be collected");
@@ -194,7 +214,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("far", new BoundingSphere(new Vector3(0f, 0f, 30f), 5f), [Hit(25f)]));
 
             // Act
-            bool picked = scene.PickAll<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out ScenePickingResultMultiple<Triangle>[] results);
+            bool picked = scene.PickAll<Triangle>(Ray(PickingHullTypes.Coarse), SceneObjectUsages.Object, out var results);
 
             // Assert
             Assert.IsTrue(picked, "Both objects hit by the ray must be collected");
@@ -214,7 +234,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("miss", new BoundingSphere(new Vector3(0f, 0f, -50f), 5f), [Hit(50f)]));
 
             // Act
-            bool picked = scene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResultMultiple<Triangle>[] results);
+            bool picked = scene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out var results);
 
             // Assert
             Assert.IsFalse(picked, "Objects without picking results must not be collected");
@@ -231,7 +251,7 @@ namespace EngineTests
             scene.Components.AddComponent(new FakeComposed("composed", new FakePickable("inner", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f), Hit(8f)])), SceneObjectUsages.Object, 0);
 
             // Act
-            bool picked = scene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResultMultiple<Triangle>[] results);
+            bool picked = scene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out var results);
 
             // Assert
             Assert.IsTrue(picked, "A composed object with picking results must be collected");
@@ -250,7 +270,7 @@ namespace EngineTests
             var emptyScene = new Scene(game);
 
             // Act
-            bool picked = emptyScene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResultMultiple<Triangle>[] results);
+            bool picked = emptyScene.PickAll<Triangle>(Ray(), SceneObjectUsages.Object, out var results);
 
             // Assert
             Assert.IsFalse(picked, "A scene without components must not collect anything");
@@ -270,12 +290,35 @@ namespace EngineTests
             AddFakePickable(new FakePickable("near", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
 
             // Act
-            bool picked = scene.PickNearest<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResult<Triangle> result);
+            bool picked = scene.PickNearest<Triangle>(Ray(), SceneObjectUsages.Object, out var result);
 
             // Assert
             Assert.IsTrue(picked, "An object with picking results must be picked");
             Assert.AreEqual("near", result.SceneObject.Id, "The nearest object must be reported");
             Assert.AreEqual(5f, result.PickingResult.Distance, Tolerance, "The nearest position of the collected results must be reported");
+        }
+
+        /// <summary>
+        /// Nearest picking must prefer the nearest hit, not the nearest bounding sphere
+        /// </summary>
+        /// <remarks>
+        /// A bounding sphere enclosing the ray origin is coarsely hit at distance zero, so a large
+        /// object always sorts first; its own hit must not override a closer object hit behind it
+        /// </remarks>
+        [TestMethod()]
+        public void PickNearest_ShouldPreferTheNearestHitOverTheNearestBoundingSphere()
+        {
+            // Arrange
+            AddFakePickable(new FakePickable("shell", new BoundingSphere(Vector3.Zero, 50f), [Hit(40f)]));
+            AddFakePickable(new FakePickable("fountain", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(8f)]));
+
+            // Act
+            bool picked = scene.PickNearest<Triangle>(Ray(), SceneObjectUsages.Object, out var result);
+
+            // Assert
+            Assert.IsTrue(picked, "Both objects hit by the ray must be picked");
+            Assert.AreEqual("fountain", result.SceneObject.Id, "The object with the nearest hit must be reported, not the one whose sphere is hit first");
+            Assert.AreEqual(8f, result.PickingResult.Distance, Tolerance, "The nearest hit distance must be reported");
         }
 
         /// <summary>
@@ -288,7 +331,7 @@ namespace EngineTests
             AddFakePickable(new FakePickable("noHit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f)));
 
             // Act
-            bool picked = scene.PickNearest<Triangle>(Ray(), SceneObjectUsages.Object, out ScenePickingResult<Triangle> result);
+            bool picked = scene.PickNearest<Triangle>(Ray(), SceneObjectUsages.Object, out var result);
 
             // Assert
             Assert.IsFalse(picked, "Objects without picking results must not be picked");

@@ -118,6 +118,8 @@ namespace TerrainSamples.SceneSkybox
 
         private DecalDrawer decalEmitter = null;
 
+        private UICursor cursor = null;
+
         private int directionalLightCount = 0;
 
         private bool loadingReady = false;
@@ -161,7 +163,7 @@ namespace TerrainSamples.SceneSkybox
             var cursorDesc = UICursorDescription.Default(resourceCursorFile, 16, 16, true, Color.Purple);
             cursorDesc.StartsVisible = false;
 
-            await AddComponentCursor<UICursor, UICursorDescription>("Cursor", "Cursor", cursorDesc);
+            cursor = await AddComponentCursor<UICursor, UICursorDescription>("Cursor", "Cursor", cursorDesc);
         }
         private async Task InitializeTextComponents()
         {
@@ -186,7 +188,7 @@ namespace TerrainSamples.SceneSkybox
             volumesDrawer = await AddComponentEffect<GeometryColorDrawer<Line3D>, GeometryColorDrawerDescription<Line3D>>("DebugVolumesDrawer", "DebugVolumesDrawer", new GeometryColorDrawerDescription<Line3D>() { Count = 10000 });
             volumesDrawer.Visible = false;
 
-            graphDrawer = await AddComponentEffect<GeometryColorDrawer<Triangle>, GeometryColorDrawerDescription<Triangle>>("DebugGraphDrawer", "DebugGraphDrawer", new GeometryColorDrawerDescription<Triangle>() { Count = 10000 });
+            graphDrawer = await AddComponentEffect<GeometryColorDrawer<Triangle>, GeometryColorDrawerDescription<Triangle>>("DebugGraphDrawer", "DebugGraphDrawer", new GeometryColorDrawerDescription<Triangle>() { Count = 10000, BlendMode = BlendModes.Alpha, DepthEnabled = false });
             graphDrawer.Visible = false;
         }
         private void InitializeUICompleted(LoadResourcesResult res)
@@ -375,6 +377,7 @@ namespace TerrainSamples.SceneSkybox
                 TextureName = resourceBulletFile,
                 MaxDecalCount = 1000,
                 RotateDecals = true,
+                BlendMode = BlendModes.OpaqueAlpha,
             };
             decalEmitter = await AddComponentEffect<DecalDrawer, DecalDrawerDescription>("Bullets", "Bullets", desc);
         }
@@ -519,10 +522,12 @@ namespace TerrainSamples.SceneSkybox
             {
                 var pRay = GetPickingRay();
 
-                if (ruins.PickNearest(in pRay, out PickingResult<Triangle> r))
+                if (this.PickNearest<Triangle>(in pRay, SceneObjectUsages.Ground, out var r))
                 {
-                    var tri = Line3D.CreateTriangle(r.Primitive);
-                    var cross = Line3D.CreateCross(r.Position, 0.1f);
+                    var pr = r.PickingResult;
+
+                    var tri = Line3D.CreateTriangle(pr.Primitive);
+                    var cross = Line3D.CreateCross(pr.Position, 0.1f);
 
                     volumesDrawer.SetPrimitives(Color.White, tri);
                     volumesDrawer.SetPrimitives(Color.YellowGreen, cross);
@@ -533,11 +538,13 @@ namespace TerrainSamples.SceneSkybox
             {
                 var pRay = GetPickingRay();
 
-                if (ruins.PickNearest(in pRay, out PickingResult<Triangle> r))
+                if (this.PickNearest<Triangle>(in pRay, SceneObjectUsages.Ground, out var r))
                 {
+                    var pr = r.PickingResult;
+
                     decalEmitter.AddDecal(
-                        r.Position,
-                        r.Primitive.Normal,
+                        pr.Position,
+                        pr.Primitive.Normal,
                         Vector2.One * 0.1f,
                         60);
                 }
@@ -784,6 +791,8 @@ namespace TerrainSamples.SceneSkybox
                 SceneLightPointDescription.Create(Vector3.Zero, 15f, 20f));
 
             Lights.Add(movingFireLight);
+
+            cursor.Visible = true;
 
             skydom.Visible = true;
             lakeBottom.Visible = true;
