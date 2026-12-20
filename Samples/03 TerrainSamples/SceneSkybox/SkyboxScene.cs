@@ -118,6 +118,8 @@ namespace TerrainSamples.SceneSkybox
 
         private DecalDrawer decalEmitter = null;
 
+        private UICursor cursor = null;
+
         private int directionalLightCount = 0;
 
         private bool loadingReady = false;
@@ -161,7 +163,7 @@ namespace TerrainSamples.SceneSkybox
             var cursorDesc = UICursorDescription.Default(resourceCursorFile, 16, 16, true, Color.Purple);
             cursorDesc.StartsVisible = false;
 
-            await AddComponentCursor<UICursor, UICursorDescription>("Cursor", "Cursor", cursorDesc);
+            cursor = await AddComponentCursor<UICursor, UICursorDescription>("Cursor", "Cursor", cursorDesc);
         }
         private async Task InitializeTextComponents()
         {
@@ -785,6 +787,8 @@ namespace TerrainSamples.SceneSkybox
                 SceneLightPointDescription.Create(Vector3.Zero, 15f, 20f));
 
             Lights.Add(movingFireLight);
+
+            cursor.Visible = true;
 
             skydom.Visible = true;
             lakeBottom.Visible = true;
