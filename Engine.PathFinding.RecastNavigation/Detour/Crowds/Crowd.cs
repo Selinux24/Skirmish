@@ -259,15 +259,15 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         public int Count => crowdAgents.Count;
 
         /// <inheritdoc/>
-        public bool TryGetTarget(out Vector3 targetPosition)
+        public bool TryGetTarget(out Vector3 target)
         {
-            if (target.HasValue)
+            if (this.target.HasValue)
             {
-                targetPosition = target.Value;
+                target = this.target.Value;
                 return true;
             }
 
-            targetPosition = default;
+            target = default;
             return false;
         }
         /// <inheritdoc/>
@@ -350,9 +350,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             }
         }
         /// <inheritdoc/>
-        public void RequestMove(int id, Vector3 pos)
+        public void RequestMove(int agentId, Vector3 pos)
         {
-            var ag = crowdAgents.Find(a => a.Id == id).Agent;
+            var ag = crowdAgents.Find(a => a.Id == agentId).Agent;
             if (ag == null)
             {
                 return;

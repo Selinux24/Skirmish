@@ -101,19 +101,19 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         {
             // A coarse heightfield terraces the relief terrain, so the navmesh surface
             // (GetPolyHeight) deviates more from the true terrain than a finer CellHeight.
-            var coarse = MeasureError(1f);
-            var fine = MeasureError(0.5f);
+            var (maxCoarse, samplesCoarse) = MeasureError(1f);
+            var (maxFine, samplesFine) = MeasureError(0.5f);
 
-            Assert.IsGreaterThanOrEqualTo(100, coarse.samples, "Coarse mesh produced too few walkable samples.");
-            Assert.IsGreaterThanOrEqualTo(100, fine.samples, "Fine mesh produced too few walkable samples.");
+            Assert.IsGreaterThanOrEqualTo(100, samplesCoarse, "Coarse mesh produced too few walkable samples.");
+            Assert.IsGreaterThanOrEqualTo(100, samplesFine, "Fine mesh produced too few walkable samples.");
 
-            Assert.IsTrue(fine.max < coarse.max,
-                $"Finer CellHeight should reduce max surface error: fine={fine.max:F4} coarse={coarse.max:F4}");
+            Assert.IsLessThan(maxCoarse, maxFine,
+                $"Finer CellHeight should reduce max surface error: fine={maxFine:F4} coarse={maxCoarse:F4}");
 
             // Sanity bound: with CellHeight = CellSize the surface stays within a fraction
             // of a cell of the true terrain on this gentle relief.
-            Assert.IsTrue(fine.max < 0.75f,
-                $"Max surface error too large for CellHeight=0.5: {fine.max:F4}");
+            Assert.IsLessThan(0.75f, maxFine,
+                $"Max surface error too large for CellHeight=0.5: {maxFine:F4}");
         }
     }
 }

@@ -88,7 +88,7 @@ namespace Engine.PathFinding
     /// backend-agnostic <see cref="IGroup"/> members and adds typed settings updates.
     /// </summary>
     /// <typeparam name="TAgentSettings">Agent settings type</typeparam>
-    public interface IGroup<TAgentSettings> : IGroup where TAgentSettings : IGroupAgentSettings
+    public interface IGroup<in TAgentSettings> : IGroup where TAgentSettings : IGroupAgentSettings
     {
         /// <summary>
         /// Updates group settings

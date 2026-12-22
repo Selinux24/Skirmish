@@ -24,7 +24,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         /// <summary>
         /// Per-agent route state.
         /// </summary>
-        private class PathAgent
+        sealed class PathAgent
         {
             /// <summary>Agent id</summary>
             public int Id;
@@ -58,7 +58,6 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             public float SlowDownRadius;
         }
 
-        private readonly NavMesh navMesh;
         private readonly NavMeshQuery navquery;
         private readonly PathQueue pathQueue;
         private readonly List<IGraphQueryFilter> filters = [];
@@ -100,7 +99,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(settings.Agent);
 
-            navMesh = graph.CreateAgentQuery(settings.Agent)?.GetAttachedNavMesh();
+            var navMesh = graph.CreateAgentQuery(settings.Agent)?.GetAttachedNavMesh();
             ArgumentNullException.ThrowIfNull(navMesh);
 
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.MaxAgents);
@@ -165,15 +164,15 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         }
 
         /// <inheritdoc/>
-        public bool TryGetTarget(out Vector3 targetPosition)
+        public bool TryGetTarget(out Vector3 target)
         {
-            if (target.HasValue)
+            if (this.target.HasValue)
             {
-                targetPosition = target.Value;
+                target = this.target.Value;
                 return true;
             }
 
-            targetPosition = default;
+            target = default;
             return false;
         }
         /// <inheritdoc/>
@@ -254,9 +253,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             }
         }
         /// <inheritdoc/>
-        public void RequestMove(int id, Vector3 pos)
+        public void RequestMove(int agentId, Vector3 pos)
         {
-            var agent = Find(id);
+            var agent = Find(agentId);
             if (agent == null)
             {
                 return;
