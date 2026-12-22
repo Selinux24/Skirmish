@@ -24,7 +24,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         /// <summary>
         /// Per-agent route state.
         /// </summary>
-        sealed class PathAgent
+        private sealed class PathAgent
         {
             /// <summary>Agent id</summary>
             public int Id;
