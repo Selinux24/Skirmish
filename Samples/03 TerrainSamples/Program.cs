@@ -34,7 +34,8 @@ namespace TerrainSamples
                 GameResourceManager.RegisterLoader<LoaderObj>();
                 GameAudioManager.RegisterAudio<AudioLoader>(48000);
 
-                cl.SetScene<SceneStart.StartScene>();
+                // CrowdsScene is the test bed for the agent groups API.
+                cl.SetScene<SceneCrowds.CrowdsScene>();
 
                 cl.Run();
             }

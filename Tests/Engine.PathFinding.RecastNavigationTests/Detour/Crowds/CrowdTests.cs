@@ -56,6 +56,13 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             return new Crowd(graph, new(agentDefault, maxAgents));
         }
 
+        static int Add(Crowd crowd, Vector3 pos)
+        {
+            Assert.IsTrue(crowd.TryAddAgent(pos, out int agentId));
+
+            return agentId;
+        }
+
         [TestMethod()]
         public void Crowd_ConstructorNullGraphThrows()
         {
@@ -66,7 +73,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_WalkToTarget_CoversPipeline()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(1, crowd.AddAgent(startA));
+            Assert.AreEqual(1, Add(crowd, startA));
 
             crowd.RequestMove(target);
 
@@ -76,7 +83,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
                 crowd.Update(time.Object);
             }
 
-            var pos = crowd.GetPosition(1);
+            Assert.IsTrue(crowd.TryGetPosition(1, out var pos));
             Assert.AreNotEqual(startA.XZ, pos.XZ);
         }
 
@@ -84,9 +91,9 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_MultipleAgentsCollisionSeparation()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(1, crowd.AddAgent(startA));
-            Assert.AreEqual(2, crowd.AddAgent(new Vector3(-7, 0, -8)));
-            Assert.AreEqual(3, crowd.AddAgent(new Vector3(-8, 0, -7)));
+            Assert.AreEqual(1, Add(crowd, startA));
+            Assert.AreEqual(2, Add(crowd, new Vector3(-7, 0, -8)));
+            Assert.AreEqual(3, Add(crowd, new Vector3(-8, 0, -7)));
 
             crowd.RequestMove(target);
 
@@ -111,10 +118,11 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_GetTargetDefault()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(float.MaxValue, crowd.GetTarget().X);
+            Assert.IsFalse(crowd.TryGetTarget(out _));
 
             crowd.RequestMove(target);
-            Assert.AreNotEqual(float.MaxValue, crowd.GetTarget().X);
+            Assert.IsTrue(crowd.TryGetTarget(out var groupTarget));
+            Assert.AreNotEqual(float.MaxValue, groupTarget.X);
         }
 
         [TestMethod()]
@@ -128,7 +136,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_UpdateSettings_AllAndById()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(1, crowd.AddAgent(startA));
+            Assert.AreEqual(1, Add(crowd, startA));
 
             var settings = CrowdAgentSettings.FromAgent(agentDefault);
             settings.MaxSpeed = 2f;
@@ -138,7 +146,8 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
 
             // Agents are registered in the proximity grid once the crowd updates.
             crowd.Update(MockTime().Object);
-            var agents = crowd.GetGrid().QueryItems(crowd.GetPosition(1), settings.CollisionQueryRange).ToList();
+            Assert.IsTrue(crowd.TryGetPosition(1, out var agentPos));
+            var agents = crowd.GetGrid().QueryItems(agentPos, settings.CollisionQueryRange).ToList();
             Assert.HasCount(1, agents);
             Assert.AreEqual(2f, agents[0].Settings.MaxSpeed);
 
@@ -176,7 +185,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_TargetChangeMidWalk_Replans()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(1, crowd.AddAgent(startA));
+            Assert.AreEqual(1, Add(crowd, startA));
 
             crowd.RequestMove(new Vector3(-2, 0, -2));
             var time = MockTime();
@@ -198,8 +207,8 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_TopologyOptimization()
         {
             var crowd = NewCrowd(2);
-            crowd.AddAgent(startA);
-            crowd.AddAgent(new Vector3(-7, 0, -8));
+            Add(crowd, startA);
+            Add(crowd, new Vector3(-7, 0, -8));
 
             var settings = CrowdAgentSettings.FromAgent(agentDefault);
             settings.OptimizeTopology = true;
@@ -219,9 +228,9 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_AgentOverlap_CollisionResolution()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(1, crowd.AddAgent(startA));
-            Assert.AreEqual(2, crowd.AddAgent(startA));
-            Assert.AreEqual(3, crowd.AddAgent(startA + new Vector3(0.4f, 0, 0)));
+            Assert.AreEqual(1, Add(crowd, startA));
+            Assert.AreEqual(2, Add(crowd, startA));
+            Assert.AreEqual(3, Add(crowd, startA + new Vector3(0.4f, 0, 0)));
 
             crowd.RequestMove(target);
             var time = MockTime();
@@ -242,8 +251,8 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             };
             var crowd = new Crowd(graph, parameters);
 
-            crowd.AddAgent(startA);
-            crowd.AddAgent(startA + new Vector3(0.4f, 0, 0));
+            Add(crowd, startA);
+            Add(crowd, startA + new Vector3(0.4f, 0, 0));
 
             crowd.RequestMove(target);
             var time = MockTime();
@@ -259,8 +268,8 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_ObstacleAvoidanceDisabled()
         {
             var crowd = NewCrowd(2);
-            crowd.AddAgent(startA);
-            crowd.AddAgent(startA + new Vector3(0.4f, 0, 0));
+            Add(crowd, startA);
+            Add(crowd, startA + new Vector3(0.4f, 0, 0));
 
             var settings = CrowdAgentSettings.FromAgent(agentDefault);
             settings.ObstacleAvoidance = false;
@@ -280,7 +289,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_AddAgentOffNavMesh_InvalidState()
         {
             var crowd = NewCrowd();
-            Assert.AreEqual(1, crowd.AddAgent(new Vector3(100, 0, 100)));
+            Assert.AreEqual(1, Add(crowd, new Vector3(100, 0, 100)));
             Assert.HasCount(1, crowd.GetPositions());
         }
 
@@ -288,9 +297,9 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
         public void Crowd_ManyAgentsLongMove()
         {
             var crowd = NewCrowd(3);
-            crowd.AddAgent(new Vector3(-9, 0, -9));
-            crowd.AddAgent(new Vector3(9, 0, -9));
-            crowd.AddAgent(new Vector3(-9, 0, 9));
+            Add(crowd, new Vector3(-9, 0, -9));
+            Add(crowd, new Vector3(9, 0, -9));
+            Add(crowd, new Vector3(-9, 0, 9));
 
             crowd.RequestMove(new Vector3(9, 0, 9));
             var time = MockTime();
@@ -372,7 +381,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             graph.AddAgent(agentDefault, navmesh);
 
             var crowd = new Crowd(graph, new(agentDefault, 3));
-            Assert.AreEqual(1, crowd.AddAgent(new Vector3(1f, 0f, 1f)));
+            Assert.AreEqual(1, Add(crowd, new Vector3(1f, 0f, 1f)));
             crowd.RequestMove(new Vector3(7f, 0f, 1f));
 
             var time = MockTime();
@@ -391,17 +400,17 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var crowd = NewCrowd();
             crowdManager.Add(crowd);
 
-            Assert.AreEqual(1, crowd.AddAgent(Vector3.Zero));
-            Assert.AreEqual(1, crowd.Count());
+            Assert.AreEqual(1, Add(crowd, Vector3.Zero));
+            Assert.AreEqual(1, crowd.Count);
 
-            Assert.AreEqual(2, crowd.AddAgent(Vector3.Zero));
-            Assert.AreEqual(2, crowd.Count());
+            Assert.AreEqual(2, Add(crowd, Vector3.Zero));
+            Assert.AreEqual(2, crowd.Count);
 
-            Assert.AreEqual(3, crowd.AddAgent(Vector3.Zero));
-            Assert.AreEqual(3, crowd.Count());
+            Assert.AreEqual(3, Add(crowd, Vector3.Zero));
+            Assert.AreEqual(3, crowd.Count);
 
-            Assert.AreEqual(-1, crowd.AddAgent(Vector3.Zero));
-            Assert.AreEqual(3, crowd.Count());
+            Assert.IsFalse(crowd.TryAddAgent(Vector3.Zero, out _));
+            Assert.AreEqual(3, crowd.Count);
         }
 
         [TestMethod()]
@@ -411,24 +420,24 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var crowd = NewCrowd();
             crowdManager.Add(crowd);
 
-            Assert.AreEqual(1, crowd.AddAgent(Vector3.Zero));
-            Assert.AreEqual(2, crowd.AddAgent(Vector3.Zero));
-            Assert.AreEqual(3, crowd.AddAgent(Vector3.Zero));
+            Assert.AreEqual(1, Add(crowd, Vector3.Zero));
+            Assert.AreEqual(2, Add(crowd, Vector3.Zero));
+            Assert.AreEqual(3, Add(crowd, Vector3.Zero));
 
-            crowd.RemoveAgent(1);
-            Assert.AreEqual(2, crowd.Count());
+            Assert.IsTrue(crowd.RemoveAgent(1));
+            Assert.AreEqual(2, crowd.Count);
             Assert.HasCount(2, crowd.GetPositions());
 
-            crowd.RemoveAgent(1);
-            Assert.AreEqual(2, crowd.Count());
+            Assert.IsFalse(crowd.RemoveAgent(1));
+            Assert.AreEqual(2, crowd.Count);
             Assert.HasCount(2, crowd.GetPositions());
 
-            crowd.RemoveAgent(2);
-            Assert.AreEqual(1, crowd.Count());
+            Assert.IsTrue(crowd.RemoveAgent(2));
+            Assert.AreEqual(1, crowd.Count);
             Assert.HasCount(1, crowd.GetPositions());
 
-            crowd.RemoveAgent(3);
-            Assert.AreEqual(0, crowd.Count());
+            Assert.IsTrue(crowd.RemoveAgent(3));
+            Assert.AreEqual(0, crowd.Count);
             Assert.IsEmpty(crowd.GetPositions());
         }
 
@@ -443,21 +452,24 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var crowd = NewCrowd();
             crowdManager.Add(crowd);
 
-            Assert.AreEqual(1, crowd.AddAgent(p1));
+            Assert.AreEqual(1, Add(crowd, p1));
             Assert.HasCount(1, crowd.GetPositions());
 
-            Assert.AreEqual(2, crowd.AddAgent(p2));
+            Assert.AreEqual(2, Add(crowd, p2));
             Assert.HasCount(2, crowd.GetPositions());
 
-            Assert.AreEqual(3, crowd.AddAgent(p3));
+            Assert.AreEqual(3, Add(crowd, p3));
             Assert.HasCount(3, crowd.GetPositions());
 
-            Assert.AreEqual(-1, crowd.AddAgent(p1));
+            Assert.IsFalse(crowd.TryAddAgent(p1, out _));
             Assert.HasCount(3, crowd.GetPositions());
 
-            Assert.AreEqual(p1.XZ, crowd.GetPosition(1).XZ);
-            Assert.AreEqual(p2.XZ, crowd.GetPosition(2).XZ);
-            Assert.AreEqual(p3.XZ, crowd.GetPosition(3).XZ);
+            Assert.IsTrue(crowd.TryGetPosition(1, out var pos1));
+            Assert.IsTrue(crowd.TryGetPosition(2, out var pos2));
+            Assert.IsTrue(crowd.TryGetPosition(3, out var pos3));
+            Assert.AreEqual(p1.XZ, pos1.XZ);
+            Assert.AreEqual(p2.XZ, pos2.XZ);
+            Assert.AreEqual(p3.XZ, pos3.XZ);
         }
 
         [TestMethod()]
@@ -471,9 +483,9 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var crowd = NewCrowd();
             crowdManager.Add(crowd);
 
-            Assert.AreEqual(1, crowd.AddAgent(p1));
-            Assert.AreEqual(2, crowd.AddAgent(p2));
-            Assert.AreEqual(3, crowd.AddAgent(p3));
+            Assert.AreEqual(1, Add(crowd, p1));
+            Assert.AreEqual(2, Add(crowd, p2));
+            Assert.AreEqual(3, Add(crowd, p3));
 
             var positions = crowd.GetPositions();
             Assert.HasCount(3, positions);
@@ -505,9 +517,9 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var crowd = NewCrowd();
             crowdManager.Add(crowd);
 
-            Assert.AreEqual(1, crowd.AddAgent(p1));
-            Assert.AreEqual(2, crowd.AddAgent(p2));
-            Assert.AreEqual(3, crowd.AddAgent(p3));
+            Assert.AreEqual(1, Add(crowd, p1));
+            Assert.AreEqual(2, Add(crowd, p2));
+            Assert.AreEqual(3, Add(crowd, p3));
 
             var positions = crowd.GetPositions();
             Assert.HasCount(3, positions);

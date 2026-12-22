@@ -539,25 +539,31 @@ namespace Engine.PathFindingTests
         readonly List<IGraphQueryFilter> filters = [];
 
         /// <inheritdoc/>
-        public int AddAgent(Vector3 pos)
+        public bool TryAddAgent(Vector3 pos, out int agentId)
         {
             AddedAgents++;
+            agentId = AddedAgents;
 
-            return AddedAgents;
+            return true;
         }
         /// <inheritdoc/>
-        public void RemoveAgent(int id)
+        public bool RemoveAgent(int agentId)
         {
+            return false;
         }
         /// <inheritdoc/>
-        public int Count()
+        public bool ContainsAgent(int agentId)
         {
-            return AddedAgents;
+            return false;
         }
         /// <inheritdoc/>
-        public Vector3 GetTarget()
+        public int Count => AddedAgents;
+        /// <inheritdoc/>
+        public bool TryGetTarget(out Vector3 target)
         {
-            return new Vector3(0f, 0f, 0f);
+            target = new Vector3(0f, 0f, 0f);
+
+            return true;
         }
         /// <inheritdoc/>
         public (int Id, Vector3 Position)[] GetPositions()
@@ -565,9 +571,11 @@ namespace Engine.PathFindingTests
             return [];
         }
         /// <inheritdoc/>
-        public Vector3 GetPosition(int id)
+        public bool TryGetPosition(int agentId, out Vector3 position)
         {
-            return new Vector3(0f, 0f, 0f);
+            position = new Vector3(0f, 0f, 0f);
+
+            return false;
         }
         /// <inheritdoc/>
         public void UpdateSettings(FakeAgentSettings settings)
@@ -602,7 +610,7 @@ namespace Engine.PathFindingTests
             MoveCalls++;
         }
         /// <inheritdoc/>
-        public void RequestMove(int id, Vector3 pos)
+        public void RequestMove(int agentId, Vector3 pos)
         {
             MoveCalls++;
         }

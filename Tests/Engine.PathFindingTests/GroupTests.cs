@@ -43,6 +43,25 @@ namespace Engine.PathFindingTests
         }
 
         [TestMethod()]
+        public void GroupManagerRemove_StopsUpdatingRemovedGroup()
+        {
+            var manager = new GroupManager<FakeAgentSettings>();
+            var g1 = new FakeGroup();
+            var g2 = new FakeGroup();
+
+            manager.Add(g1);
+            manager.Add(g2);
+
+            Assert.IsTrue(manager.Remove(g1));
+            Assert.IsFalse(manager.Remove(g1));
+
+            manager.Update(new Mock<IGameTime>().Object);
+
+            Assert.AreEqual(0, g1.UpdateCalls);
+            Assert.AreEqual(1, g2.UpdateCalls);
+        }
+
+        [TestMethod()]
         public void GroupSettingsProperties()
         {
             var agent = new TestAgentType();

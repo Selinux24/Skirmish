@@ -35,6 +35,14 @@ namespace TerrainSamples.SceneCrowds
 
         private const int MaxGridDrawer = 10000;
 
+        /// <summary>
+        /// Tank movement tuning. Steering lives in TankManipulatorController, the group only computes routes (PathGroup).
+        /// </summary>
+        private const float TankSpeedBoost = 1.25f; // +25% over the default agent speed
+        private const float ArriveRadiusFactor = 1.5f; // arrival tolerance, in agent radii
+        private const float SlowDownRadiusFactor = 2f; // slow-down radius near the goal, in agent radii
+        private const float GroundNormalInterpolation = 0.2f; // terrain normal smoothing, per frame
+
         private const float near = 0.1f;
         private const float far = 1000f;
 
@@ -43,10 +51,22 @@ namespace TerrainSamples.SceneCrowds
         private Sprite upperPanel = null;
 
         private GraphAgentType tankAgentType = null;
-        private readonly List<GameAgent<GraphAgentType, SteerManipulatorController>> tankAgents = [];
+        private readonly List<GameAgent<GraphAgentType, TankManipulatorController>> tankAgents = [];
+        /// <summary>
+        /// Last valid ground position per tank (null until the first successful pick).
+        /// </summary>
+        private readonly List<Vector3?> tankGroundPositions = [];
+        /// <summary>
+        /// Previous (interpolated) terrain normal per tank, null until the first pick.
+        /// </summary>
+        private readonly List<Vector3?> tankGroundNormals = [];
+        /// <summary>
+        /// Last route version followed by each tank, used to re-follow when the group computes a new route.
+        /// </summary>
+        private readonly List<int> routeVersions = [];
 
-        private readonly GroupManager<CrowdAgentSettings> crowdManager = new();
-        private Crowd crowd = null;
+        private readonly GroupManager<CrowdAgentSettings> groupManager = new();
+        private PathGroup pathGroup = null;
 
         private Model tree = null;
         private ModelInstanced trees = null;
@@ -54,13 +74,15 @@ namespace TerrainSamples.SceneCrowds
         private GeometryColorDrawer<Line3D> lineDrawer = null;
         private GeometryColorDrawer<Triangle> terrainGraphDrawer = null;
 
-        private readonly List<Line3D> proximityGridLines = [];
-        private readonly List<ProximityGridItem<CrowdAgent>> proximityGridItems = [];
+        private readonly List<Line3D> pathLines = [];
+        private readonly List<Line3D> arriveAreaLines = [];
+        private readonly List<Line3D> slowDownAreaLines = [];
 
         private readonly Dictionary<string, AnimationPlan> animations = [];
 
         private bool objectsReady = false;
         private bool gameReady = false;
+        private bool groupMoving = false;
 
         private readonly BuiltInPostProcessState postProcessingState = BuiltInPostProcessState.Empty;
 
@@ -177,20 +199,27 @@ namespace TerrainSamples.SceneCrowds
         {
             tank.Manipulator.SetScaling(0.2f);
 
-            var tankController = new SteerManipulatorController()
+            var tankController = new TankManipulatorController()
             {
-                MaximumForce = 0.5f,
-                MaximumSpeed = 7.5f,
-                ArrivingRadius = 7.5f,
+                MaximumSpeed = 7.5f * TankSpeedBoost,
+                ArriveRadius = tankAgentType.Radius * ArriveRadiusFactor,
+                SlowDownRadius = tankAgentType.Radius * SlowDownRadiusFactor,
             };
 
-            var tankAgent = new GameAgent<GraphAgentType, SteerManipulatorController>(
+            var tankAgent = new GameAgent<GraphAgentType, TankManipulatorController>(
                 this,
                 $"tankAgent.{tank.Id}",
                 $"tankAgent",
                 tankAgentType,
                 tankController,
                 tank);
+
+            // Report the arrival back to the group so the next move request starts from
+            // the real position instead of the stale route origin.
+            tankController.PathEnd += (s, e) =>
+            {
+                pathGroup?.NotifyArrived(tankAgent.CrowdAgentId, tankAgent.Manipulator.Position);
+            };
 
             tankAgents.Add(tankAgent);
 
@@ -315,11 +344,20 @@ namespace TerrainSamples.SceneCrowds
         {
             cameraPosition = Vector3.Zero;
             modelCount = 0;
+            tankGroundPositions.Clear();
+            tankGroundNormals.Clear();
+            routeVersions.Clear();
 
             for (int i = 0; i < tankAgents.Count; i++)
             {
+                tankGroundPositions.Add(null);
+                tankGroundNormals.Add(null);
+                routeVersions.Add(0);
+
                 if (FindTopGroundPosition<Triangle>((i * 10) - (tankAgents.Count * 10 / 2), 40, out var t1Pos))
                 {
+                    tankGroundPositions[i] = t1Pos.Position;
+                    tankGroundNormals[i] = t1Pos.Primitive.Normal;
                     tankAgents[i].Manipulator.SetPosition(t1Pos.Position);
                     tankAgents[i].Manipulator.SetNormal(t1Pos.Primitive.Normal);
                     cameraPosition += t1Pos.Position;
@@ -356,13 +394,22 @@ namespace TerrainSamples.SceneCrowds
                 return;
             }
 
-            crowdManager.Update(gameTime);
+            groupManager.Update(gameTime);
+
+            if (pathGroup.IsMoving != groupMoving)
+            {
+                groupMoving = pathGroup.IsMoving;
+                help.Text = groupMoving ?
+                    "Moving the group..." :
+                    "Group arrived. Point & click to move again.";
+            }
 
             UpdateInputMouse();
             UpdateInputDebug();
 
             UpdateAgents(gameTime);
-            UpdateDebugProximityGridDrawer();
+            UpdateDebugPaths();
+            UpdateDebugTargetAreas();
         }
         private void UpdateInputCamera(IGameTime gameTime)
         {
@@ -433,11 +480,11 @@ namespace TerrainSamples.SceneCrowds
 
             if (Game.Input.ShiftPressed)
             {
-                crowd.RequestMove(tankAgents[0].CrowdAgentId, r.PickingResult.Position);
+                pathGroup.RequestMove(tankAgents[0].CrowdAgentId, r.PickingResult.Position);
             }
             else
             {
-                crowd.RequestMove(r.PickingResult.Position);
+                pathGroup.RequestMove(r.PickingResult.Position);
             }
         }
         private void UpdateInputDebug()
@@ -450,69 +497,158 @@ namespace TerrainSamples.SceneCrowds
 
         private void UpdateAgents(IGameTime gameTime)
         {
-            tankAgents.ForEach(a => a.Update(new UpdateContext() { GameTime = gameTime }));
-
-            if (crowd == null)
+            if (pathGroup == null)
             {
                 return;
             }
 
+            // Hand the freshly computed routes to the tank controllers: re-follow only
+            // when the route version changed.
             for (int i = 0; i < tankAgents.Count; i++)
             {
-                var aPos = crowd.GetPosition(tankAgents[i].CrowdAgentId);
-                var pPos = tankAgents[i].Manipulator.Position;
-
-                if (Vector3.NearEqual(aPos, pPos, 0.001f))
+                var agent = tankAgents[i];
+                if (!pathGroup.TryGetRoutePath(agent.CrowdAgentId, out var route, out int version))
                 {
                     continue;
                 }
 
-                var tDir = aPos - pPos;
-                tankAgents[i].Manipulator.SetPosition(aPos);
-                tankAgents[i].Manipulator.RotateTo(aPos + tDir, Axis.Y, 0.1f);
+                if (version != routeVersions[i])
+                {
+                    routeVersions[i] = version;
+                    agent.Follow(route);
+                }
+            }
+
+            tankAgents.ForEach(a => a.Update(new UpdateContext() { GameTime = gameTime }));
+
+            for (int i = 0; i < tankAgents.Count; i++)
+            {
+                // The controller moves the tank along the route in XZ only; the scene owns
+                // the ground height: pick the terrain at the tank XZ and keep that XZ.
+                // A failed pick yields no valid position (Vector3.Zero), so fall back to
+                // the last valid ground position and never snap to the navmesh Y.
+                var pos = tankAgents[i].Manipulator.Position;
+                Vector3? triangleNormal = null;
+                if (FindTopGroundPosition<Triangle>(pos.X, pos.Z, out var groundPos))
+                {
+                    pos.Y = groundPos.Position.Y;
+                    tankGroundPositions[i] = pos;
+                    triangleNormal = groundPos.Primitive.Normal;
+                }
+                else if (tankGroundPositions[i] is Vector3 lastGround)
+                {
+                    pos = lastGround;
+                }
+                else
+                {
+                    continue;
+                }
+
+                tankAgents[i].Manipulator.SetPosition(pos);
+
+                // Keep the group's area queries and formations on the live position.
+                if (tankAgents[i].CrowdAgentId >= 0)
+                {
+                    pathGroup.NotifyPosition(tankAgents[i].CrowdAgentId, pos);
+                }
+
+                // Rest the hull on the terrain: interpolate the triangle normal with the
+                // previous one for continuity across triangle edges, then align the model
+                // up to it with SetNormal. It runs after the controller's yaw so the tilt
+                // is applied last and kept.
+                if (triangleNormal is Vector3 normal)
+                {
+                    var up = Vector3.Normalize(Vector3.Lerp(tankGroundNormals[i] ?? Vector3.Up, normal, GroundNormalInterpolation));
+                    tankGroundNormals[i] = up;
+                    tankAgents[i].Manipulator.SetNormal(up);
+                }
             }
         }
-        private void UpdateDebugProximityGridDrawer()
+        private void UpdateDebugPaths()
         {
-            if (crowd == null)
+            pathLines.Clear();
+
+            if (pathGroup == null)
             {
                 return;
             }
 
-            var grid = crowd.GetGrid();
-
-            var rect = grid.GetBounds();
-
-            var c0 = new Vector2(rect.Left, rect.Top);
-            var c1 = new Vector2(rect.Right, rect.Top);
-            var c2 = new Vector2(rect.Right, rect.Bottom);
-            var c3 = new Vector2(rect.Left, rect.Bottom);
-            var ct = rect.Center;
-
-            FindFirstGroundPosition<Triangle>(c0.X, c0.Y, out var r0);
-            FindFirstGroundPosition<Triangle>(c1.X, c1.Y, out var r1);
-            FindFirstGroundPosition<Triangle>(c2.X, c2.Y, out var r2);
-            FindFirstGroundPosition<Triangle>(c3.X, c3.Y, out var r3);
-            FindFirstGroundPosition<Triangle>(ct.X, ct.Y, out var rt);
-
-            proximityGridLines.Clear();
-
-            proximityGridLines.Add(new(r0.Position, r1.Position));
-            proximityGridLines.Add(new(r1.Position, r2.Position));
-            proximityGridLines.Add(new(r2.Position, r3.Position));
-            proximityGridLines.Add(new(r3.Position, r0.Position));
-
-            float r = Vector3.Distance(r0.Position, r2.Position) * 0.5f;
-
-            grid.QueryItems(rt.Position, r, proximityGridItems);
-            foreach (var item in proximityGridItems)
+            foreach (var tank in tankAgents)
             {
-                Line3D.AddCircle(proximityGridLines, item.RealPosition, item.Radius, 32);
+                if (!pathGroup.TryGetRoute(tank.CrowdAgentId, out var start, out var corners, out var target))
+                {
+                    continue;
+                }
+
+                // Draw the route from start to end: its fixed start point (where the tank
+                // stood when the route was requested, not the live tank position), its
+                // straight path corners and the route target, on the picked ground
+                // position. A point without valid ground (failed pick = Vector3.Zero)
+                // skips the whole route.
+                var points = new List<Vector3>(corners.Count + 2) { start };
+                for (int i = 0; i < corners.Count; i++)
+                {
+                    points.Add(corners.GetPathPosition(i));
+                }
+                points.Add(target);
+
+                bool grounded = true;
+                for (int i = 0; i < points.Count; i++)
+                {
+                    if (!FindTopGroundPosition<Triangle>(points[i].X, points[i].Z, out var ground))
+                    {
+                        grounded = false;
+                        break;
+                    }
+                    points[i] = ground.Position;
+                }
+
+                if (!grounded)
+                {
+                    continue;
+                }
+
+                for (int i = 1; i < points.Count; i++)
+                {
+                    pathLines.Add(new Line3D(points[i - 1], points[i]));
+                }
             }
 
-            Line3D.AddCircle(proximityGridLines, rt.Position, r, 64);
+            lineDrawer.SetPrimitives(Color.Cyan, pathLines);
+        }
+        private void UpdateDebugTargetAreas()
+        {
+            arriveAreaLines.Clear();
+            slowDownAreaLines.Clear();
 
-            lineDrawer.SetPrimitives(Color.Orange, proximityGridLines);
+            if (pathGroup != null)
+            {
+                // Per-agent arrival (green) and slow-down start (yellow) circles around
+                // each agent's own route target: the areas are optional, so only agents
+                // with configured radii draw their areas.
+                foreach (var tank in tankAgents)
+                {
+                    if (tank.CrowdAgentId < 0 ||
+                        !pathGroup.TryGetRoute(tank.CrowdAgentId, out _, out _, out var target) ||
+                        !pathGroup.TryGetAreas(tank.CrowdAgentId, out float arriveRadius, out float slowDownRadius) ||
+                        !FindFirstGroundPosition<Triangle>(target.X, target.Z, out var ground))
+                    {
+                        continue;
+                    }
+
+                    if (arriveRadius > 0f)
+                    {
+                        Line3D.AddCircle(arriveAreaLines, ground.Position, arriveRadius, 32);
+                    }
+                    if (slowDownRadius > 0f)
+                    {
+                        Line3D.AddCircle(slowDownAreaLines, ground.Position, slowDownRadius, 32);
+                    }
+                }
+            }
+
+            lineDrawer.SetPrimitives(Color.Green, arriveAreaLines);
+            lineDrawer.SetPrimitives(Color.Yellow, slowDownAreaLines);
         }
 
         public override void GameGraphicsResized()
@@ -532,7 +668,7 @@ namespace TerrainSamples.SceneCrowds
 
         public void NavigationGraphLoaded()
         {
-            help.Text = "Point & click over terrain to move the crowd. Press F1 to show the Navigation mesh.";
+            help.Text = "Point & click over terrain to move the group (Shift & click moves a single tank). Press F1 to show the Navigation mesh.";
 
             UpdateGraphNodes(tankAgentType);
 
@@ -541,14 +677,34 @@ namespace TerrainSamples.SceneCrowds
                 return;
             }
 
-            crowd = new(nGraph, new(tankAgentType, tankAgents.Count));
+            pathGroup = new(nGraph, new(tankAgentType, tankAgents.Count));
 
             for (int i = 0; i < tankAgents.Count; i++)
             {
-                tankAgents[i].CrowdAgentId = crowd.AddAgent(tankAgents[i].Manipulator.Position);
+                // Seed the group agent from the picked ground position. A tank that never
+                // got a valid pick would seed the agent at the model default (Vector3.Zero,
+                // out of scene), and a failed add must not alias agent 0: use id -1 so the
+                // route lookups skip it.
+                if (tankGroundPositions[i] is not Vector3 pos || !pathGroup.TryAddAgent(pos, out int agentId))
+                {
+                    tankAgents[i].CrowdAgentId = -1;
+                    continue;
+                }
+
+                tankAgents[i].CrowdAgentId = agentId;
+
+                // Optional per-agent arrival and slow-down areas (same tuning as the
+                // controller): the group owns them so the queries and the debug
+                // drawing agree on one source of truth.
+                pathGroup.SetAreas(agentId, tankAgentType.Radius * ArriveRadiusFactor, tankAgentType.Radius * SlowDownRadiusFactor);
             }
 
-            crowdManager.Add(crowd);
+            // Completion feedback: the arrival event fires once every tank is inside its
+            // arrival area, the stopped event once every tank has come to rest.
+            pathGroup.Arrived += (s, e) => help.Text = "All tanks inside their arrival areas.";
+            pathGroup.Stopped += (s, e) => help.Text = "All tanks stopped. Point & click to move again.";
+
+            groupManager.Add(pathGroup);
 
             gameReady = true;
         }

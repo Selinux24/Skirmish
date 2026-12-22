@@ -207,11 +207,13 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         }
 
         /// <inheritdoc/>
-        public int AddAgent(Vector3 pos)
+        public bool TryAddAgent(Vector3 pos, out int agentId)
         {
+            agentId = 0;
+
             if (crowdAgents.Count >= maxCrowdAgents)
             {
-                return -1;
+                return false;
             }
 
             // Find nearest position on navmesh and place the agent there.
@@ -238,26 +240,35 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
 
             cag.Initialize(poly, nP, maxPathResult);
 
-            int id = NextId();
-            crowdAgents.Add(new() { Id = id, Agent = cag, DebugInfo = new(8) });
-            return id;
+            agentId = NextId();
+            crowdAgents.Add(new() { Id = agentId, Agent = cag, DebugInfo = new(8) });
+            return true;
         }
         /// <inheritdoc/>
-        public void RemoveAgent(int id)
+        public bool RemoveAgent(int agentId)
         {
-            crowdAgents.RemoveAll(a => a.Id == id);
+            return crowdAgents.RemoveAll(a => a.Id == agentId) > 0;
+        }
+        /// <inheritdoc/>
+        public bool ContainsAgent(int agentId)
+        {
+            return crowdAgents.Exists(a => a.Id == agentId);
         }
 
         /// <inheritdoc/>
-        public int Count()
-        {
-            return crowdAgents.Count;
-        }
+        public int Count => crowdAgents.Count;
 
         /// <inheritdoc/>
-        public Vector3 GetTarget()
+        public bool TryGetTarget(out Vector3 targetPosition)
         {
-            return target ?? new(float.MaxValue);
+            if (target.HasValue)
+            {
+                targetPosition = target.Value;
+                return true;
+            }
+
+            targetPosition = default;
+            return false;
         }
         /// <inheritdoc/>
         public (int Id, Vector3 Position)[] GetPositions()
@@ -265,10 +276,28 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             return [.. crowdAgents.Select(a => (a.Id, a.Agent.NPos))];
         }
         /// <inheritdoc/>
-        public Vector3 GetPosition(int id)
+        public bool TryGetPosition(int agentId, out Vector3 position)
         {
-            return crowdAgents
-                .Find(a => a.Id == id).Agent?.NPos ?? Vector3.Zero;
+            var info = crowdAgents.Find(a => a.Id == agentId);
+
+            if (info.Agent == null)
+            {
+                position = default;
+                return false;
+            }
+
+            position = info.Agent.NPos;
+            return true;
+        }
+        /// <summary>
+        /// Gets a crowd agent by its id. Useful for debug drawing (paths, corridors).
+        /// </summary>
+        public bool TryGetAgent(int agentId, out CrowdAgent agent)
+        {
+            var info = crowdAgents.Find(a => a.Id == agentId);
+
+            agent = info.Agent;
+            return agent != null;
         }
 
         /// <summary>

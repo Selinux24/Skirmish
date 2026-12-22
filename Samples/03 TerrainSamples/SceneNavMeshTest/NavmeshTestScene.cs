@@ -1600,7 +1600,7 @@ namespace TerrainSamples.SceneNavMeshTest
 
             ShowMessage($"Adding group agent at {r.PickingResult.Position}!.");
 
-            crowd.AddAgent(r.PickingResult.Position);
+            crowd.TryAddAgent(r.PickingResult.Position, out _);
         }
         private void UpdateGameStateGroupMoveTarget()
         {
@@ -1827,8 +1827,10 @@ namespace TerrainSamples.SceneNavMeshTest
 
             ClearGroupData();
 
-            var target = crowd.GetTarget();
-            DrawPoint(target, 0.25f, groupTargetColor);
+            if (crowd.TryGetTarget(out var target))
+            {
+                DrawPoint(target, 0.25f, groupTargetColor);
+            }
 
             var agPos = crowd.GetPositions();
             foreach (var (_, pos) in agPos)
