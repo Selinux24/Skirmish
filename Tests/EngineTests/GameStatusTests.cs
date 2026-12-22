@@ -2,9 +2,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.Linq;
-using System.Threading;
 
 namespace EngineTests
 {
@@ -54,17 +52,16 @@ namespace EngineTests
         public void Add_Stopwatch_AddsElapsedMilliseconds()
         {
             var stopwatch = Stopwatch.StartNew();
-            Thread.Sleep(15);
             stopwatch.Stop();
+            double elapsed = stopwatch.Elapsed.TotalMilliseconds;
 
             var status = new GameStatus();
             status.Add("tick", stopwatch);
 
-            var line = status.ReadStatus().Single();
-            Assert.StartsWith("tick: ", line);
+            var lines = status.ReadStatus();
 
-            var value = double.Parse(line["tick: ".Length..], CultureInfo.CurrentCulture);
-            Assert.IsGreaterThan(0, value);
+            Assert.HasCount(1, lines);
+            Assert.Contains(Line("tick", elapsed), [.. lines]);
         }
 
         [TestMethod]

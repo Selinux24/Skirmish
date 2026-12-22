@@ -112,9 +112,14 @@ namespace EngineTests
         [TestMethod]
         public void ThrowExceptions_NoExceptions_DoesNotThrow()
         {
-            var result = new LoadResourcesResult { Results = null };
+            var result = new LoadResourcesResult { Results = [Task(true), Task(true)] };
 
+            // MSTest has no DoesNotThrow assertion, so the completed-tasks case is asserted
+            // through its observable outcome: the call must complete and record nothing.
             result.ThrowExceptions();
+
+            Assert.IsEmpty(result.GetExceptions());
+            Assert.IsNull(result.Flatten());
         }
 
         [TestMethod]
