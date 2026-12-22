@@ -403,7 +403,15 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             group.Update(MockTime().Object);
             Assert.AreEqual(0, stoppedCount);
 
-            // Both hold still: rest.
+            // Both hold still but have not arrived: rest alone does not complete the cycle.
+            group.Update(MockTime().Object);
+            Assert.AreEqual(0, stoppedCount);
+
+            // Arrivals complete the cycle: both at rest now fires Stopped. Report the
+            // current positions: NotifyArrived updates the agent position, so reporting
+            // a distant point would look like fresh movement.
+            group.NotifyArrived(idA, new Vector3(-6, 0, -7));
+            group.NotifyArrived(idB, new Vector3(-6.5f, 0, -7.5f));
             group.Update(MockTime().Object);
             Assert.AreEqual(1, stoppedCount);
 
@@ -412,8 +420,41 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             group.NotifyPosition(idA, new Vector3(-4, 0, -5));
             group.Update(MockTime().Object);
             Assert.AreEqual(1, stoppedCount);
+            group.NotifyArrived(idA, new Vector3(-4, 0, -5));
+            group.NotifyArrived(idB, new Vector3(-6.5f, 0, -7.5f));
             group.Update(MockTime().Object);
             Assert.AreEqual(2, stoppedCount);
+        }
+
+        [TestMethod()]
+        public void PathGroup_StoppedEvent_WaitsForLastAgentArrival()
+        {
+            var group = NewGroup();
+            int idA = Add(group, startA);
+            int idB = Add(group, new Vector3(-7, 0, -8));
+            group.SetAreas(idA, 2f, 5f);
+            group.SetAreas(idB, 2f, 5f);
+
+            int stoppedCount = 0;
+            group.Stopped += (s, e) => stoppedCount++;
+
+            group.RequestMove(target);
+            Update(group);
+
+            // idA moves into its area and arrives; idB stays put (e.g. waiting for its
+            // route or braking to turn in place): stillness alone must not fire Stopped.
+            group.NotifyPosition(idA, new Vector3(7, 0, 7));
+            group.Update(MockTime().Object);
+            group.NotifyArrived(idA, new Vector3(7, 0, 7));
+            group.Update(MockTime().Object);
+            Assert.AreEqual(0, stoppedCount);
+
+            // idB moves and arrives too: now the cycle completes and both are at rest.
+            group.NotifyPosition(idB, new Vector3(-6.5f, 0, -7.5f));
+            group.Update(MockTime().Object);
+            group.NotifyArrived(idB, new Vector3(-6.5f, 0, -7.5f));
+            group.Update(MockTime().Object);
+            Assert.AreEqual(1, stoppedCount);
         }
 
         [TestMethod()]

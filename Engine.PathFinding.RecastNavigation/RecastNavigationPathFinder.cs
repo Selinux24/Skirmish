@@ -5,8 +5,7 @@ using System;
 namespace Engine.PathFinding.RecastNavigation
 {
     /// <summary>
-    /// Recast navigation pathfinder: navmesh graphs with crowd and
-    /// route-based agent groups.
+    /// Recast navigation pathfinder: navmesh graphs with crowd and route-based agent groups.
     /// </summary>
     public class RecastNavigationPathFinder : IPathFinder
     {

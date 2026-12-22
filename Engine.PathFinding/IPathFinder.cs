@@ -4,11 +4,11 @@ using System;
 namespace Engine.PathFinding
 {
     /// <summary>
-    /// Pathfinding factory. Implementations live in the path finder assemblies
-    /// (e.g. Engine.PathFinding.RecastNavigation) and are registered once with
-    /// <see cref="GamePathFinderManager.RegisterPathFinder{T}"/>. Engine.PathFinding only
-    /// transports settings: path finder-specific options stay in each library.
+    /// Pathfinding factory
     /// </summary>
+    /// <remarks>
+    /// Implementations live in the path finder assemblies and are registered once with <see cref="GamePathFinderManager.RegisterPathFinder{T}"/>.
+    /// </remarks>
     public interface IPathFinder
     {
         /// <summary>

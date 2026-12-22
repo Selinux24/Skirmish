@@ -72,14 +72,15 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         private Vector3? target;
 
         /// <summary>
-        /// Raised when every agent with an active route lies inside its configured
-        /// arrival area (every active agent must have one configured). Fires once per
-        /// move cycle: a new move request re-arms it.
+        /// Raised when every agent requested in the move cycle lies inside its
+        /// configured arrival area (agents still waiting for their first route hold
+        /// the event back). Fires once per move cycle: a new move request re-arms it.
         /// </summary>
         public event EventHandler Arrived;
         /// <summary>
-        /// Raised when every agent has come to rest after moving. Fires once per move
-        /// cycle: a new move request re-arms it.
+        /// Raised when the move cycle completes: every requested agent has arrived
+        /// and all agents are at rest. Fires once per move cycle: a new move request
+        /// re-arms it.
         /// </summary>
         public event EventHandler Stopped;
 
@@ -599,9 +600,11 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
         }
 
         /// <summary>
-        /// Fires the completion events once per move cycle: Arrived when every agent
-        /// with an active route lies inside its configured arrival area, Stopped when
-        /// every agent has come to rest after moving.
+        /// Fires the completion events once per move cycle: Arrived when every
+        /// requested agent lies inside its configured arrival area, Stopped when the
+        /// cycle completes (every requested agent has arrived) and all agents are at
+        /// rest. Stillness alone never completes the cycle: an agent waiting for its
+        /// route or braking to turn in place is not done.
         /// </summary>
         private void EvaluateCompletionEvents(IGameTime gameTime)
         {
@@ -627,15 +630,23 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
 
             if (!arrivedNotified)
             {
-                var active = agents.Where(a => !a.Arrived && a.RouteVersion > 0).ToList();
-                if (active.Count > 0 && active.All(a => IsInsideArea(a, a.ArriveRadius)))
+                // Every agent requested in this cycle must have a route and lie inside
+                // its arrival area; agents still waiting for their first route hold the
+                // event back.
+                var active = agents.Where(a => !a.Arrived && a.TargetRef > 0).ToList();
+                if (active.Count > 0 && active.All(a => a.RouteVersion > 0 && IsInsideArea(a, a.ArriveRadius)))
                 {
                     arrivedNotified = true;
                     Arrived?.Invoke(this, new EventArgs());
                 }
             }
 
-            if (!stoppedNotified && movedSinceRequest && allStill)
+            // The rest event completes the cycle: every requested agent must have
+            // arrived, not merely be stationary (a tank braking to turn in place or
+            // waiting for its route looks still).
+            bool allDone = agents.All(a => a.Arrived || a.TargetRef <= 0);
+
+            if (!stoppedNotified && movedSinceRequest && allStill && allDone)
             {
                 stoppedNotified = true;
                 Stopped?.Invoke(this, new EventArgs());

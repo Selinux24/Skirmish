@@ -81,6 +81,9 @@ namespace TerrainSamples.SceneGroups
         private bool objectsReady = false;
         private bool gameReady = false;
         private bool groupMoving = false;
+        // Set when the group arrival event fired: the per-tank debug routes stop being
+        // drawn until the next move request.
+        private bool pathsHidden = false;
 
         private readonly BuiltInPostProcessState postProcessingState = BuiltInPostProcessState.Empty;
 
@@ -482,6 +485,9 @@ namespace TerrainSamples.SceneGroups
             {
                 pathGroup.RequestMove(r.PickingResult.Position);
             }
+
+            // The next move cycle draws its routes again.
+            pathsHidden = false;
         }
         private void UpdateInputDebug()
         {
@@ -564,8 +570,11 @@ namespace TerrainSamples.SceneGroups
         {
             pathLines.Clear();
 
-            if (pathGroup == null)
+            // Once the group arrival event fired the routes stop being drawn; the next
+            // move request re-arms them.
+            if (pathGroup == null || pathsHidden)
             {
+                lineDrawer.SetPrimitives(Color.Cyan, pathLines);
                 return;
             }
 
@@ -691,8 +700,13 @@ namespace TerrainSamples.SceneGroups
             }
 
             // Completion feedback: the arrival event fires once every tank is inside its
-            // arrival area, the stopped event once every tank has come to rest.
-            pathGroup.Arrived += (s, e) => help.Text = "All tanks inside their arrival areas.";
+            // arrival area, the stopped event once every tank has come to rest. The
+            // arrival hides the per-tank debug routes until the next move request.
+            pathGroup.Arrived += (s, e) =>
+            {
+                help.Text = "All tanks inside their arrival areas.";
+                pathsHidden = true;
+            };
             pathGroup.Stopped += (s, e) => help.Text = "All tanks stopped. Point & click to move again.";
 
             groupManager.Add(pathGroup);
