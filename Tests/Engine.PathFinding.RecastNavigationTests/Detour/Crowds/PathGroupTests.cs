@@ -1,6 +1,7 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
 using Engine.PathFinding.RecastNavigation;
+using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Detour.Crowds;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -120,8 +121,8 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             Update(group);
 
             // Each agent keeps its offset from the centroid, so their targets differ.
-            Assert.IsTrue(group.TryGetRoute(idA, out Vector3 routeStartA, out _, out Vector3 targetA));
-            Assert.IsTrue(group.TryGetRoute(idB, out Vector3 routeStartB, out _, out Vector3 targetB));
+            Assert.IsTrue(group.TryGetRoute(idA, out Vector3 routeStartA, out StraightPath _, out Vector3 targetA));
+            Assert.IsTrue(group.TryGetRoute(idB, out Vector3 routeStartB, out StraightPath _, out Vector3 targetB));
             Assert.AreNotEqual(targetA.XZ, targetB.XZ);
 
             // The route starts where the agent stood when the request was made.
@@ -434,7 +435,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             group.RequestMove(target);
             Update(group);
 
-            Assert.IsTrue(group.TryGetRoute(id, out var start, out _, out _));
+            Assert.IsTrue(group.TryGetRoute(id, out var start, out StraightPath _, out _));
             Assert.IsLessThan(1f, Vector3.Distance(start, mid), "route must start from the live position");
             Assert.IsGreaterThan(5f, Vector3.Distance(start, startA), "route must not start from the stale origin");
         }

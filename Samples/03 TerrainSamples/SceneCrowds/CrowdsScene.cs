@@ -11,8 +11,6 @@ using Engine.Content;
 using Engine.Content.FmtCollada;
 using Engine.Mathematics;
 using Engine.PathFinding;
-using Engine.PathFinding.RecastNavigation;
-using Engine.PathFinding.RecastNavigation.Detour.Crowds;
 using Engine.UI;
 using System;
 using System.Collections.Generic;
@@ -36,7 +34,7 @@ namespace TerrainSamples.SceneCrowds
         private const int MaxGridDrawer = 10000;
 
         /// <summary>
-        /// Tank movement tuning. Steering lives in TankManipulatorController, the group only computes routes (PathGroup).
+        /// Tank movement tuning. Steering lives in TankManipulatorController, the group only computes routes.
         /// </summary>
         private const float TankSpeedBoost = 1.25f; // +25% over the default agent speed
         private const float ArriveRadiusFactor = 1.5f; // arrival tolerance, in agent radii
@@ -50,8 +48,8 @@ namespace TerrainSamples.SceneCrowds
         private UITextArea help = null;
         private Sprite upperPanel = null;
 
-        private GraphAgentType tankAgentType = null;
-        private readonly List<GameAgent<GraphAgentType, TankManipulatorController>> tankAgents = [];
+        private AgentType tankAgentType = null;
+        private readonly List<GameAgent<AgentType, TankManipulatorController>> tankAgents = [];
         /// <summary>
         /// Last valid ground position per tank (null until the first successful pick).
         /// </summary>
@@ -65,8 +63,8 @@ namespace TerrainSamples.SceneCrowds
         /// </summary>
         private readonly List<int> routeVersions = [];
 
-        private readonly GroupManager<CrowdAgentSettings> groupManager = new();
-        private PathGroup pathGroup = null;
+        private readonly GroupManager groupManager = new();
+        private IGroupCustom pathGroup = null;
 
         private Model tree = null;
         private ModelInstanced trees = null;
@@ -182,7 +180,7 @@ namespace TerrainSamples.SceneCrowds
             tanks[0].Manipulator.SetScaling(0.2f);
             var tankbbox = tanks[0].GetBoundingBox();
 
-            tankAgentType = new GraphAgentType()
+            tankAgentType = new AgentType()
             {
                 Height = tankbbox.Height,
                 Radius = MathF.Max(tankbbox.Width, tankbbox.Depth) * 0.5f,
@@ -206,7 +204,7 @@ namespace TerrainSamples.SceneCrowds
                 SlowDownRadius = tankAgentType.Radius * SlowDownRadiusFactor,
             };
 
-            var tankAgent = new GameAgent<GraphAgentType, TankManipulatorController>(
+            var tankAgent = new GameAgent<AgentType, TankManipulatorController>(
                 this,
                 $"tankAgent.{tank.Id}",
                 $"tankAgent",
@@ -295,17 +293,15 @@ namespace TerrainSamples.SceneCrowds
             Camera.NearPlaneDistance = near;
             Camera.FarPlaneDistance = far;
 
-            var nmsettings = BuildSettings.CreateDefault();
-            nmsettings.CellSize = 0.5f;
-            nmsettings.CellHeight = 1f;
-            nmsettings.PartitionType = SamplePartitionTypes.Layers;
-            nmsettings.EdgeMaxError = 1.0f;
-            nmsettings.BuildMode = BuildModes.Tiled;
-            nmsettings.TileSize = 16;
+            var nmsettings = GamePathFinderManager.Current.CreateSettings();
+            nmsettings.Set("CellSize", 0.5f);
+            nmsettings.Set("CellHeight", 1f);
+            nmsettings.Set("PartitionType", "Layers");
+            nmsettings.Set("EdgeMaxError", 1.0f);
+            nmsettings.Set("BuildMode", "Tiled");
+            nmsettings.Set("TileSize", 16f);
 
-            var nmInput = new InputGeometry(GetTrianglesForNavigationGraph);
-
-            PathFinderDescription = new(nmsettings, nmInput, [tankAgentType]);
+            PathFinderDescription = new(nmsettings, GamePathFinderManager.Current.CreateGeometryInput(GetTrianglesForNavigationGraph), [tankAgentType]);
 
             EnqueueNavigationGraphUpdate(
                 (loaded) =>
@@ -588,7 +584,7 @@ namespace TerrainSamples.SceneCrowds
                 var points = new List<Vector3>(corners.Count + 2) { start };
                 for (int i = 0; i < corners.Count; i++)
                 {
-                    points.Add(corners.GetPathPosition(i));
+                    points.Add(corners[i]);
                 }
                 points.Add(target);
 
@@ -672,12 +668,7 @@ namespace TerrainSamples.SceneCrowds
 
             UpdateGraphNodes(tankAgentType);
 
-            if (NavigationGraph is not Graph nGraph)
-            {
-                return;
-            }
-
-            pathGroup = new(nGraph, new(tankAgentType, tankAgents.Count));
+            pathGroup = GamePathFinderManager.Current.CreateGroupCustom(NavigationGraph, tankAgentType, tankAgents.Count);
 
             for (int i = 0; i < tankAgents.Count; i++)
             {
@@ -708,12 +699,12 @@ namespace TerrainSamples.SceneCrowds
 
             gameReady = true;
         }
-        private void UpdateGraphNodes(GraphAgentType agent)
+        private void UpdateGraphNodes(AgentType agent)
         {
             terrainGraphDrawer.Clear();
 
-            var nodes = GetNodes(agent).OfType<GraphNode>();
-            if (!nodes.Any())
+            var nodes = GetNodes(agent).ToArray();
+            if (nodes.Length == 0)
             {
                 return;
             }
@@ -721,8 +712,18 @@ namespace TerrainSamples.SceneCrowds
             foreach (var node in nodes)
             {
                 var color = Color4.IntToCol(node.Id, 128);
-                terrainGraphDrawer.AddPrimitives(color, node.Triangles);
+                terrainGraphDrawer.AddPrimitives(color, TrianglesFromPoints(node.GetPoints()));
             }
+        }
+        private static Triangle[] TrianglesFromPoints(Vector3[] points)
+        {
+            // GetPoints returns three vertices per triangle; rebuild the triangle list.
+            var triangles = new Triangle[points.Length / 3];
+            for (int i = 0; i < triangles.Length; i++)
+            {
+                triangles[i] = new Triangle(points[i * 3], points[i * 3 + 1], points[i * 3 + 2]);
+            }
+            return triangles;
         }
     }
 }

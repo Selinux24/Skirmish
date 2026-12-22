@@ -42,8 +42,9 @@ namespace Engine.PathFinding.RecastNavigation
         {
             var buildSettings = settings as BuildSettings;
             ArgumentNullException.ThrowIfNull(buildSettings);
+            buildSettings.ApplyParameters();
 
-            var agentList = agentTypes?.Cast<GraphAgentType>().ToArray() ?? [];
+            var agentList = agentTypes?.Select(GraphAgentType.FromAgentType).ToArray() ?? [];
             ArgumentOutOfRangeException.ThrowIfZero(agentList.Length);
 
             ArgumentNullException.ThrowIfNull(triangles);
@@ -98,11 +99,13 @@ namespace Engine.PathFinding.RecastNavigation
         /// <inheritdoc/>
         public override async Task<string> GetHashAsync(PathFinderSettings settings)
         {
+            settings.ApplyParameters();
             return GraphFile.GetHash(settings, await GetTrianglesAsync(settings.Bounds));
         }
         /// <inheritdoc/>
         public override string GetHash(PathFinderSettings settings)
         {
+            settings.ApplyParameters();
             return GraphFile.GetHash(settings, GetTriangles(settings.Bounds));
         }
         /// <inheritdoc/>

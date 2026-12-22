@@ -7,7 +7,7 @@ namespace Engine.PathFinding
     /// Agent type
     /// </summary>
     [Serializable]
-    public abstract class AgentType
+    public class AgentType
     {
         const string defaultAgentTypeString = "Agent";
 
@@ -20,6 +20,18 @@ namespace Engine.PathFinding
         /// </summary>
         public float Height { get; set; }
         /// <summary>
+        /// Gets or sets the radius of the agent
+        /// </summary>
+        public float Radius { get; set; }
+        /// <summary>
+        /// Gets or sets the maximum climb height of the agent
+        /// </summary>
+        public float MaxClimb { get; set; }
+        /// <summary>
+        /// Gets or sets the maximum slope inclination, in degrees
+        /// </summary>
+        public float MaxSlope { get; set; }
+        /// <summary>
         /// Path filter
         /// </summary>
         public IGraphQueryFilter PathFilter { get; set; }
@@ -27,10 +39,13 @@ namespace Engine.PathFinding
         /// <summary>
         /// Constructor
         /// </summary>
-        protected AgentType()
+        public AgentType()
         {
             Name = defaultAgentTypeString;
             Height = 2.0f;
+            Radius = 0.6f;
+            MaxClimb = 0.9f;
+            MaxSlope = 45.0f;
             PathFilter = new BasicQueryFilter();
         }
 
@@ -47,7 +62,10 @@ namespace Engine.PathFinding
             {
                 return
                     other.Name == Name &&
-                    MathUtils.NearEqual(other.Height, Height);
+                    MathUtils.NearEqual(other.Height, Height) &&
+                    MathUtils.NearEqual(other.Radius, Radius) &&
+                    MathUtils.NearEqual(other.MaxClimb, MaxClimb) &&
+                    MathUtils.NearEqual(other.MaxSlope, MaxSlope);
             }
 
             return false;
@@ -58,7 +76,7 @@ namespace Engine.PathFinding
         /// <returns>A hash code.</returns>
         public override int GetHashCode()
         {
-            return HashCode.Combine(Name, Height);
+            return HashCode.Combine(Name, Height, Radius, MaxClimb, MaxSlope);
         }
     }
 }

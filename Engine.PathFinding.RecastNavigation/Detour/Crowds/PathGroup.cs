@@ -12,7 +12,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
     /// not simulate movement: no obstacle avoidance, separation, steering or
     /// integration — whoever consumes the routes owns the movement.
     /// </summary>
-    public class PathGroup : IGroup<CrowdAgentSettings>
+    public class PathGroup : IGroup<CrowdAgentSettings>, IGroupCustom
     {
         const int MAX_ITERS_PER_UPDATE = 100;
         const int MAX_PATHQUEUE_NODES = 4096;
@@ -443,6 +443,30 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             corners = agent.Corners;
             target = agent.Corridor.GetTarget();
             return true;
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetRoute(int agentId, out Vector3 start, out IReadOnlyList<Vector3> corners, out Vector3 target)
+        {
+            if (TryGetRoute(agentId, out Vector3 routeStart, out StraightPath routeCorners, out Vector3 routeTarget))
+            {
+                start = routeStart;
+                target = routeTarget;
+
+                var points = new Vector3[routeCorners.Count];
+                for (int i = 0; i < points.Length; i++)
+                {
+                    points[i] = routeCorners.GetPathPosition(i);
+                }
+                corners = points;
+
+                return true;
+            }
+
+            start = default;
+            corners = null;
+            target = default;
+            return false;
         }
 
         /// <summary>

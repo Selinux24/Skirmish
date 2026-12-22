@@ -3,10 +3,10 @@
 namespace Engine.PathFinding
 {
     /// <summary>
-    /// Group of agents sharing a common target and settings.
+    /// Group of agents sharing a common target. Backend-agnostic consumption
+    /// contract: no library-specific settings escape to callers.
     /// </summary>
-    /// <typeparam name="TAgentSettings">Agent settings type</typeparam>
-    public interface IGroup<TAgentSettings> where TAgentSettings : IGroupAgentSettings
+    public interface IGroup
     {
         /// <summary>
         /// Gets the agent count.
@@ -52,18 +52,6 @@ namespace Engine.PathFinding
         bool TryGetPosition(int agentId, out Vector3 position);
 
         /// <summary>
-        /// Updates group settings
-        /// </summary>
-        /// <param name="settings">Agent settings</param>
-        void UpdateSettings(TAgentSettings settings);
-        /// <summary>
-        /// Updates group settings
-        /// </summary>
-        /// <param name="id">Agent id</param>
-        /// <param name="settings">Agent settings</param>
-        void UpdateSettings(int id, TAgentSettings settings);
-
-        /// <summary>
         /// Gets the filter used by the group.
         /// </summary>
         /// <param name="i">Filter index</param>
@@ -93,5 +81,25 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="gameTime">The time to update the simulation. [Limit: > 0]</param>
         void Update(IGameTime gameTime);
+    }
+
+    /// <summary>
+    /// Group of agents sharing a common target and settings. Inherits the
+    /// backend-agnostic <see cref="IGroup"/> members and adds typed settings updates.
+    /// </summary>
+    /// <typeparam name="TAgentSettings">Agent settings type</typeparam>
+    public interface IGroup<TAgentSettings> : IGroup where TAgentSettings : IGroupAgentSettings
+    {
+        /// <summary>
+        /// Updates group settings
+        /// </summary>
+        /// <param name="settings">Agent settings</param>
+        void UpdateSettings(TAgentSettings settings);
+        /// <summary>
+        /// Updates group settings
+        /// </summary>
+        /// <param name="id">Agent id</param>
+        /// <param name="settings">Agent settings</param>
+        void UpdateSettings(int id, TAgentSettings settings);
     }
 }

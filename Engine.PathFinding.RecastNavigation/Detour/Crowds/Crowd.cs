@@ -8,7 +8,7 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
     /// <summary>
     /// Provides local steering behaviors for a group of agents. 
     /// </summary>
-    public class Crowd : IGroup<CrowdAgentSettings>
+    public class Crowd : IGroup<CrowdAgentSettings>, IGroupManaged
     {
         /// The maximum number of crowd avoidance configurations supported by the
         /// crowd manager.

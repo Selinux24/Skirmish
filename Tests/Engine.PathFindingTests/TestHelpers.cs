@@ -13,10 +13,6 @@ namespace Engine.PathFindingTests
     /// </summary>
     sealed class TestAgentType : AgentType
     {
-        /// <summary> Agent radius </summary>
-        public float Radius { get; set; } = 0.5f;
-        /// <summary> Maximum slope </summary>
-        public float MaxSlope { get; set; } = 0f;
     }
 
     /// <summary>

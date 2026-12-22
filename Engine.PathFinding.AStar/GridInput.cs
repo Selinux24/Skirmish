@@ -1,6 +1,5 @@
 ﻿using Engine.Mathematics;
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding.AStar
@@ -17,6 +16,8 @@ namespace Engine.PathFinding.AStar
         /// <inheritdoc/>
         public override async Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
         {
+            settings.ApplyParameters();
+
             var triangles = await GetTrianglesAsync(settings.Bounds);
 
             return await Task.Run(() => Grid.CreateGrid(settings, this, triangles, progressCallback));
@@ -24,6 +25,8 @@ namespace Engine.PathFinding.AStar
         /// <inheritdoc/>
         public override IGraph CreateGraph(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
         {
+            settings.ApplyParameters();
+
             var triangles = GetTriangles(settings.Bounds);
 
             return Grid.CreateGrid(settings, this, triangles, progressCallback);
@@ -43,12 +46,16 @@ namespace Engine.PathFinding.AStar
         /// <inheritdoc/>
         public override async Task<string> GetHashAsync(PathFinderSettings settings)
         {
+            settings.ApplyParameters();
+
             var tris = await GetTrianglesAsync(settings.Bounds);
             return GridFile.GetHash(settings, tris);
         }
         /// <inheritdoc/>
         public override string GetHash(PathFinderSettings settings)
         {
+            settings.ApplyParameters();
+
             var tris = GetTriangles(settings.Bounds);
             return GridFile.GetHash(settings, tris);
         }
