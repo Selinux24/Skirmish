@@ -33,7 +33,7 @@ namespace TerrainSamples.SceneStart
         private UITextArea title = null;
 
         private UIButton[] sceneButtons;
-        private UIButton sceneCrowdsButton = null;
+        private UIButton sceneGroupsButton = null;
         private UIButton sceneGridButton = null;
         private UIButton sceneHeightmapButton = null;
         private UIButton sceneModularDungeonButton = null;
@@ -144,7 +144,7 @@ namespace TerrainSamples.SceneStart
             startButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
             startButtonDesc.StartsVisible = false;
 
-            sceneCrowdsButton = await InitializeButton(nameof(sceneCrowdsButton), "Crowds", startButtonDesc);
+            sceneGroupsButton = await InitializeButton(nameof(sceneGroupsButton), "Groups", startButtonDesc);
             sceneGridButton = await InitializeButton(nameof(sceneGridButton), "A* Grid", startButtonDesc);
             sceneHeightmapButton = await InitializeButton(nameof(sceneHeightmapButton), "Heightmap", startButtonDesc);
             sceneModularDungeonButton = await InitializeButton(nameof(sceneModularDungeonButton), "Modular Dungeon", startButtonDesc);
@@ -177,7 +177,7 @@ namespace TerrainSamples.SceneStart
 
             sceneButtons =
             [
-                sceneCrowdsButton,
+                sceneGroupsButton,
                 sceneGridButton,
                 sceneHeightmapButton,
                 sceneModularDungeonButton,
@@ -389,7 +389,7 @@ namespace TerrainSamples.SceneStart
                 return;
             }
 
-            if (sender == sceneCrowdsButton) Game.SetScene<SceneCrowds.CrowdsScene>();
+            if (sender == sceneGroupsButton) Game.SetScene<SceneGroups.GroupsScene>();
             if (sender == sceneGridButton) Game.SetScene<SceneGrid.GridScene>();
             if (sender == sceneHeightmapButton) Game.SetScene<SceneHeightmap.HeightmapScene>();
             if (sender == sceneModularDungeonButton) ModularDungeonTabsShow();

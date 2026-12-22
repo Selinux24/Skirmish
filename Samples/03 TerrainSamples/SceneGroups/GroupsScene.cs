@@ -17,9 +17,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace TerrainSamples.SceneCrowds
+namespace TerrainSamples.SceneGroups
 {
-    public class CrowdsScene : WalkableScene
+    public class GroupsScene : WalkableScene
     {
         private const string resourceCursor = "Common/UI/Cursor/target.png";
         private const string resourceSkybox = "Common/Skyboxes/sunset.dds";
@@ -84,7 +84,7 @@ namespace TerrainSamples.SceneCrowds
 
         private readonly BuiltInPostProcessState postProcessingState = BuiltInPostProcessState.Empty;
 
-        public CrowdsScene(Game game)
+        public GroupsScene(Game game)
             : base(game)
         {
             Game.VisibleMouse = false;
@@ -185,7 +185,7 @@ namespace TerrainSamples.SceneCrowds
                 Height = tankbbox.Height,
                 Radius = MathF.Max(tankbbox.Width, tankbbox.Depth) * 0.5f,
                 MaxClimb = tankbbox.Height * 0.55f,
-                PathFilter = new CrowdQueryFilter(),
+                PathFilter = new GroupQueryFilter(),
             };
 
             for (int i = 0; i < tanks.InstanceCount; i++)

@@ -4,7 +4,7 @@ using Engine.Common;
 using Engine.PathFinding;
 using System.Collections.Generic;
 
-namespace TerrainSamples.SceneCrowds
+namespace TerrainSamples.SceneGroups
 {
     /// <summary>
     /// Game agent class

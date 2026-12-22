@@ -1,18 +1,18 @@
 ﻿using Engine.PathFinding;
 using System;
 
-namespace TerrainSamples.SceneCrowds
+namespace TerrainSamples.SceneGroups
 {
     /// <summary>
     /// Crowd query filter
     /// </summary>
     [Serializable]
-    class CrowdQueryFilter : GraphQueryFilter
+    class GroupQueryFilter : GraphQueryFilter
     {
         /// <summary>
         /// Constructor
         /// </summary>
-        public CrowdQueryFilter() : base((int)TerrainAreaTypes.Dirt)
+        public GroupQueryFilter() : base((int)TerrainAreaTypes.Dirt)
         {
 
         }

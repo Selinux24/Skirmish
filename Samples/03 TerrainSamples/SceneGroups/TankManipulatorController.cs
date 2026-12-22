@@ -3,7 +3,7 @@ using Engine.Common;
 using Engine.Mathematics;
 using System;
 
-namespace TerrainSamples.SceneCrowds
+namespace TerrainSamples.SceneGroups
 {
     /// <summary>
     /// Tank-like path follower: stops exactly on the route corners, yaws in place

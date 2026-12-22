@@ -37,7 +37,7 @@ namespace TerrainSamples
                 GameAudioManager.RegisterAudio<AudioLoader>(48000);
                 GamePathFinderManager.RegisterPathFinder<RecastNavigationPathFinder>();
 
-                // CrowdsScene is the test bed for the agent groups API.
+                // GroupsScene is the test bed for the agent groups API.
                 cl.SetScene<SceneStart.StartScene>();
 
                 cl.Run();

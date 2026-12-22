@@ -1,4 +1,4 @@
-﻿namespace TerrainSamples.SceneCrowds
+﻿namespace TerrainSamples.SceneGroups
 {
     using Engine.Common;
 
