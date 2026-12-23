@@ -646,6 +646,133 @@ namespace EngineTests
             Assert.AreEqual(5, i2.Y);
         }
 
+        [TestMethod]
+        public void RandomGenerator_ReturnsSharedInstance()
+        {
+            Random generator = Helper.RandomGenerator;
+            Assert.IsNotNull(generator);
+            Assert.AreSame(generator, Helper.RandomGenerator);
+        }
+
+        [TestMethod]
+        public void CreateArray_UintLengthOverloads()
+        {
+            Assert.AreSequenceEqual([7, 7, 7], Helper.CreateArray(3u, 7));
+            Assert.AreSequenceEqual([9u, 9u], Helper.CreateArray<uint>(2u, () => 9u));
+            Assert.AreSequenceEqual([0, 2, 4], Helper.CreateArray(3u, i => i * 2));
+        }
+
+        [TestMethod]
+        public void MaxAndMin_AscendingAndDescendingReplacement()
+        {
+            Assert.AreEqual(3, Helper.Max(1, 2, 3));
+            Assert.AreEqual(1, Helper.Min(3, 2, 1));
+            Assert.AreEqual(0.75f, Helper.Max(0.25f, 0.75f, 0.5f), Tolerance);
+            Assert.AreEqual(0.25f, Helper.Min(0.75f, 0.25f, 0.5f), Tolerance);
+        }
+
+        [TestMethod]
+        public void CompareLists_NullFirstArgument_ReturnsFalse()
+        {
+            Assert.IsFalse(Helper.CompareLists(null, [1, 2, 3]));
+        }
+
+        [TestMethod]
+        public void SortDistinct_AllDuplicates()
+        {
+            Assert.AreSequenceEqual([2], Helper.SortDistinct([2, 2]));
+        }
+
+        [TestMethod]
+        public void Distinct_SingleElement()
+        {
+            Assert.AreSequenceEqual([7], Helper.Distinct([7]));
+        }
+
+        [TestMethod]
+        public void RectConversionOverloads()
+        {
+            Vortice.Mathematics.RectI vInt = Helper.ToRectI(new RectI(1, 2, 3, 4));
+            Assert.AreEqual(1, vInt.X);
+            Assert.AreEqual(2, vInt.Y);
+            Assert.AreEqual(3, vInt.Width);
+            Assert.AreEqual(4, vInt.Height);
+
+            Vortice.Mathematics.RectI vFloat = Helper.ToRectI(new Rect(1.5f, 2.5f, 3.5f, 4.5f));
+            Assert.AreEqual(1, vFloat.X);
+            Assert.AreEqual(2, vFloat.Y);
+            Assert.AreEqual(3, vFloat.Width);
+            Assert.AreEqual(4, vFloat.Height);
+
+            Rect fromRaw = Helper.ToRect(new Vortice.RawRect(1, 2, 5, 7));
+            Assert.AreEqual(1f, fromRaw.X, Tolerance);
+            Assert.AreEqual(2f, fromRaw.Y, Tolerance);
+            Assert.AreEqual(4f, fromRaw.Width, Tolerance);
+            Assert.AreEqual(5f, fromRaw.Height, Tolerance);
+
+            Vortice.Mathematics.Rect vRect = Helper.ToRect(new Rect(1.5f, 2.5f, 3.5f, 4.5f));
+            Assert.AreEqual(1.5f, vRect.Left, Tolerance);
+            Assert.AreEqual(2.5f, vRect.Top, Tolerance);
+            Assert.AreEqual(3.5f, vRect.Width, Tolerance);
+            Assert.AreEqual(4.5f, vRect.Height, Tolerance);
+        }
+
+        [TestMethod]
+        public void IntAndSizeConversionOverloads()
+        {
+            Vortice.Mathematics.Int3 i3 = Helper.ToInt3(new Vector3I(1, 2, 3));
+            Assert.AreEqual(1, i3.X);
+            Assert.AreEqual(2, i3.Y);
+            Assert.AreEqual(3, i3.Z);
+
+            Vector2I fromSizeI = Helper.ToVector2I(new Vortice.Mathematics.SizeI(4, 5));
+            Assert.AreEqual(4, fromSizeI.X);
+            Assert.AreEqual(5, fromSizeI.Y);
+
+            Vector2I fromInt2 = Helper.ToVector2I(new Vortice.Mathematics.Int2(6, 7));
+            Assert.AreEqual(6, fromInt2.X);
+            Assert.AreEqual(7, fromInt2.Y);
+
+            Vector3I fromSize3 = Helper.ToVector3I(new Vortice.Mathematics.Size3(1, 2, 3));
+            Assert.AreEqual(1, fromSize3.X);
+            Assert.AreEqual(2, fromSize3.Y);
+            Assert.AreEqual(3, fromSize3.Z);
+
+            Vortice.Mathematics.SizeI sizeI = Helper.ToSizeI(new Vector2I(8, 9));
+            Assert.AreEqual(8, sizeI.Width);
+            Assert.AreEqual(9, sizeI.Height);
+
+            Vortice.Mathematics.Size3 size3 = Helper.ToSize3(new Vector3I(1, 2, 3));
+            Assert.AreEqual(1, size3.Width);
+            Assert.AreEqual(2, size3.Height);
+            Assert.AreEqual(3, size3.Depth);
+
+            var fromSize = Helper.ToVector2(new Vortice.Mathematics.Size(3f, 4f));
+            Assert.AreEqual(3f, fromSize.X, Tolerance);
+            Assert.AreEqual(4f, fromSize.Y, Tolerance);
+        }
+
+        [TestMethod]
+        public void ColorConversionOverloads()
+        {
+            Color fromVorticeColor4 = Helper.ToColor(new Vortice.Mathematics.Color4(1f, 0.5f, 0f, 1f));
+            Assert.AreEqual(255, fromVorticeColor4.R);
+            Assert.AreEqual(127, fromVorticeColor4.G);
+            Assert.AreEqual(0, fromVorticeColor4.B);
+            Assert.AreEqual(255, fromVorticeColor4.A);
+
+            Color3 fromVorticeColor3 = Helper.ToColor3(new Vortice.Mathematics.Color3(0.2f, 0.4f, 0.6f));
+            Assert.AreEqual(0.2f, fromVorticeColor3.Red, Tolerance);
+            Assert.AreEqual(0.4f, fromVorticeColor3.Green, Tolerance);
+            Assert.AreEqual(0.6f, fromVorticeColor3.Blue, Tolerance);
+
+            Color4 color4 = Helper.ToColor4(new Vortice.Mathematics.Color4(0.2f, 0.4f, 0.6f, 0.8f));
+            Assert.AreEqual(0.2f, color4.Red, Tolerance);
+            Assert.AreEqual(0.4f, color4.Green, Tolerance);
+            Assert.AreEqual(0.6f, color4.Blue, Tolerance);
+            Assert.AreEqual(0.8f, color4.Alpha, Tolerance);
+        }
+
         #endregion
     }
 }
