@@ -77,20 +77,20 @@ namespace Engine.Common
         /// <summary>
         /// Post-processing target state data
         /// </summary>
-        struct PostProcessingStateData
+        struct PostProcessingStateData()
         {
             /// <summary>
             /// Render pass
             /// </summary>
-            public RenderPass RenderPass;
+            public RenderPass RenderPass = RenderPass.None;
             /// <summary>
             /// Post-process state
             /// </summary>
-            public BuiltInPostProcessState State;
+            public BuiltInPostProcessState State = BuiltInPostProcessState.Empty;
             /// <summary>
             /// Effect list
             /// </summary>
-            public IEnumerable<(int Effect, int TargetIndex)> Effects;
+            public (int Effect, int TargetIndex)[] Effects = [];
         }
 
         /// <summary>
@@ -157,6 +157,10 @@ namespace Engine.Common
         /// </summary>
         private readonly BuiltInPostProcessingDrawer processingDrawerFinal = null;
         /// <summary>
+        /// Post-processing ambient occlusion phase drawer. Separate instance so the AO phase does not share constant buffer/pixel shader state with the remaining-effects phase (they run as parallel actions).
+        /// </summary>
+        private readonly BuiltInPostProcessingDrawer processingDrawerAO = null;
+        /// <summary>
         /// Scene objects target
         /// </summary>
         private readonly RenderTarget sceneObjectsTarget = null;
@@ -177,6 +181,31 @@ namespace Engine.Common
         /// Second post-processing render target
         /// </summary>
         private readonly RenderTarget postProcessingTarget1 = null;
+        /// <summary>
+        /// Ambient occlusion render target
+        /// </summary>
+        private RenderTarget ambientOcclusionTarget = null;
+        /// <summary>
+        /// Ambient occlusion temporal accumulation ping-pong history targets
+        /// </summary>
+        private RenderTarget aoHistoryA = null;
+        private RenderTarget aoHistoryB = null;
+        /// <summary>
+        /// True when aoHistoryA is the write (current) history target
+        /// </summary>
+        private bool aoHistoryInA = true;
+        /// <summary>
+        /// True when there is a valid AO history to blend
+        /// </summary>
+        private bool aoHistoryValid = false;
+        /// <summary>
+        /// Previous frame view projection (row-major), used to reproject the AO history
+        /// </summary>
+        private Matrix4x4 aoPreviousViewProjection = Matrix4x4.Identity;
+        /// <summary>
+        /// Ambient occlusion drawer
+        /// </summary>
+        private BuiltInAmbientOcclusion ambientOcclusionDrawer = null;
         /// <summary>
         /// Post-processing effects list
         /// </summary>
@@ -452,6 +481,7 @@ namespace Engine.Common
             processingDrawerObjects = new BuiltInPostProcessingDrawer(scene.Game);
             processingDrawerUI = new BuiltInPostProcessingDrawer(scene.Game);
             processingDrawerFinal = new BuiltInPostProcessingDrawer(scene.Game);
+            processingDrawerAO = new BuiltInPostProcessingDrawer(scene.Game);
 
             updateMaterialsPalette = true;
             updateAnimationsPalette = true;
@@ -489,6 +519,9 @@ namespace Engine.Common
                 sceneResultsTarget.Dispose();
                 postProcessingTarget0.Dispose();
                 postProcessingTarget1.Dispose();
+                ambientOcclusionTarget?.Dispose();
+                aoHistoryA?.Dispose();
+                aoHistoryB?.Dispose();
 
                 deferredContextList.ForEach(dc => dc.Dispose());
                 deferredContextList.Clear();
@@ -503,10 +536,16 @@ namespace Engine.Common
             sceneResultsTarget.Resize();
             postProcessingTarget0.Resize();
             postProcessingTarget1.Resize();
+            ambientOcclusionTarget?.Resize();
+            aoHistoryA?.Resize();
+            aoHistoryB?.Resize();
+            aoHistoryValid = false;
 
             processingDrawerObjects.Resize();
             processingDrawerUI.Resize();
             processingDrawerFinal.Resize();
+            processingDrawerAO.Resize();
+            ambientOcclusionDrawer?.Resize();
         }
         /// <inheritdoc/>
         public virtual EngineShaderResourceView GetResource(SceneRendererResults result)
@@ -515,6 +554,20 @@ namespace Engine.Common
             if (result == SceneRendererResults.ShadowMapPoint) return ShadowMapPoint;
             if (result == SceneRendererResults.ShadowMapSpot) return ShadowMapSpot;
             return null;
+        }
+        /// <summary>
+        /// Tries to get the g-buffer textures required by the ambient occlusion effect
+        /// </summary>
+        /// <param name="positionTexture">World position texture</param>
+        /// <param name="normalTexture">World normal texture</param>
+        /// <param name="emissiveTexture">World emissive texture (g-buffer mat2), kept unaffected by AO</param>
+        /// <returns>True if the textures are available</returns>
+        protected virtual bool TryGetAmbientOcclusionSources(out EngineShaderResourceView positionTexture, out EngineShaderResourceView normalTexture, out EngineShaderResourceView emissiveTexture)
+        {
+            positionTexture = null;
+            normalTexture = null;
+            emissiveTexture = null;
+            return false;
         }
 
         /// <inheritdoc/>
@@ -1324,7 +1377,7 @@ namespace Engine.Common
         /// <param name="renderTarget">Render target</param>
         /// <param name="renderPass">Render pass</param>
         /// <param name="passIndex">Pass index</param>
-        protected void DoPostProcessing(RenderTargetParameters renderTarget, RenderPass renderPass, int passIndex)
+        protected void DoPostProcessing(RenderTargetParameters renderTarget, RenderPass renderPass, int passIndex, bool ambientOcclusionPhase = false)
         {
             var passEffects = postProcessingEffects.FindAll(ppe => ppe.RenderPass == renderPass);
             if (passEffects.Count == 0)
@@ -1341,7 +1394,7 @@ namespace Engine.Common
                 return;
             }
 
-            DrawPostProcessing(dc, renderTarget, passEffects[0]);
+            DrawPostProcessing(dc, renderTarget, passEffects[0], ambientOcclusionPhase);
 
             QueueCommand(dc.FinishCommandList($"{nameof(DoPostProcessing)} {renderPass}"), passIndex);
         }
@@ -1351,22 +1404,34 @@ namespace Engine.Common
         /// <param name="dc">Device context</param>
         /// <param name="renderTarget">Render target</param>
         /// <param name="renderPass">Render pass</param>
-        private void DrawPostProcessing(IEngineDeviceContext dc, RenderTargetParameters renderTarget, PostProcessingStateData state)
+        private void DrawPostProcessing(IEngineDeviceContext dc, RenderTargetParameters renderTarget, PostProcessingStateData state, bool ambientOcclusionPhase = false)
         {
-            if (state.Effects?.Any() != true)
+            if (state.Effects.Length == 0)
             {
                 return;
             }
 
             var processingDrawer = state.RenderPass switch
             {
-                RenderPass.Objects => processingDrawerObjects,
+                RenderPass.Objects => ambientOcclusionPhase ? processingDrawerAO : processingDrawerObjects,
                 RenderPass.UI => processingDrawerUI,
                 RenderPass.Final => processingDrawerFinal,
                 _ => null,
             };
 
             if (processingDrawer == null)
+            {
+                return;
+            }
+
+            // Ambient occlusion runs in an earlier phase (before transparent/forward objects are drawn) so that
+            // particles and other transparents are not darkened by AO. The objects pass is processed twice:
+            // once with ambientOcclusionPhase=true (only AO) and once with false (the remaining effects).
+            var effects = ambientOcclusionPhase
+                ? Array.FindAll(state.Effects, e => e.Effect == (int)BuiltInPostProcessEffects.AmbientOcclusion)
+                : Array.FindAll(state.Effects, e => e.Effect != (int)BuiltInPostProcessEffects.AmbientOcclusion);
+
+            if (effects.Length == 0)
             {
                 return;
             }
@@ -1380,10 +1445,60 @@ namespace Engine.Common
             dc.SetDepthStencilState(graphics.GetDepthStencilNone());
             dc.SetBlendState(graphics.GetBlendDefault());
 
-            foreach (var (effect, targetIndex) in state.Effects)
+            bool applied = false;
+            foreach (var (effect, targetIndex) in effects)
             {
                 //Get the next post-processing buffer
                 var target = GetPostProcessingTargets(targetIndex);
+
+                if (effect == (int)BuiltInPostProcessEffects.AmbientOcclusion)
+                {
+                    //Ambient occlusion requires the deferred rendering g-buffer
+                    if (!TryGetAmbientOcclusionSources(out var positionTexture, out var normalTexture, out var emissiveTexture))
+                    {
+                        continue;
+                    }
+
+                    ambientOcclusionTarget ??= new RenderTarget(Scene.Game, "AmbientOcclusionTarget", Format.R32G32B32A32_Float, false, 1);
+                    aoHistoryA ??= new RenderTarget(Scene.Game, "AOHistoryA", Format.R32G32B32A32_Float, false, 1);
+                    aoHistoryB ??= new RenderTarget(Scene.Game, "AOHistoryB", Format.R32G32B32A32_Float, false, 1);
+                    ambientOcclusionDrawer ??= BuiltInShaders.GetDrawer<BuiltInAmbientOcclusion>(false);
+
+                    //Compute the ambient occlusion map
+                    BindPostProcessingTarget(dc, ambientOcclusionTarget, true, Color4.White);
+                    ambientOcclusionDrawer.UpdateAO(dc, positionTexture, normalTexture, state.State);
+                    ambientOcclusionDrawer.DrawAO(dc);
+
+                    //Optionally measure the result and adapt the AO parameters to the scene scale
+                    if (state.State.AmbientOcclusionAutoTune)
+                    {
+                        ambientOcclusionDrawer.TuneAmbientOcclusion(dc, positionTexture, ambientOcclusionTarget.Texture, state.State);
+                    }
+
+                    //Temporal accumulation: blend the raw AO with the reprojected history to reduce the swimming noise
+                    var writeHistoryTarget = aoHistoryInA ? aoHistoryA : aoHistoryB;
+                    var readHistoryTarget = aoHistoryInA ? aoHistoryB : aoHistoryA;
+                    var currentViewProjection = Matrix4x4.Transpose(Scene.Camera.ViewProjection);
+
+                    BindPostProcessingTarget(dc, writeHistoryTarget, true, Color4.Transparent);
+                    ambientOcclusionDrawer.UpdateTemporalAccumulation(dc, ambientOcclusionTarget.Texture, readHistoryTarget.Texture, positionTexture, aoPreviousViewProjection, aoHistoryValid);
+                    ambientOcclusionDrawer.DrawTemporalAccumulation(dc);
+
+                    aoHistoryInA = !aoHistoryInA;
+                    aoHistoryValid = true;
+                    aoPreviousViewProjection = currentViewProjection;
+
+                    //Apply the accumulated ambient occlusion to the source texture, restoring the emissive contribution
+                    BindPostProcessingTarget(dc, target, false, Color4.Transparent);
+                    ambientOcclusionDrawer.UpdateApply(dc, source, writeHistoryTarget.Texture, emissiveTexture, positionTexture, normalTexture, state.State);
+                    ambientOcclusionDrawer.DrawApply(dc);
+
+                    //Set the new source texture
+                    source = target.Texture;
+                    applied = true;
+
+                    continue;
+                }
 
                 //Bind the buffer as render target
                 BindPostProcessingTarget(dc, target, false, Color4.Transparent);
@@ -1393,6 +1508,12 @@ namespace Engine.Common
 
                 //Set the new source texture
                 source = target.Texture;
+                applied = true;
+            }
+
+            if (!applied)
+            {
+                return;
             }
 
             //Set the result render target

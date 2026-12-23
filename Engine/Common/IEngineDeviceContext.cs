@@ -420,6 +420,19 @@ namespace Engine.Common
         /// <param name="startSlot">Start slot</param>
         /// <param name="samplerStates">Sampler state list</param>
         void SetComputeShaderSamplers(uint startSlot, EngineSamplerState[] samplerStates);
+        /// <summary>
+        /// Sets the specified unordered access view in the current compute shader
+        /// </summary>
+        /// <param name="slot">Slot</param>
+        /// <param name="unorderedAccessView">Unordered access view</param>
+        void SetComputeShaderUnorderedAccessView(uint slot, EngineUnorderedAccessView unorderedAccessView);
+        /// <summary>
+        /// Dispatches the current compute shader
+        /// </summary>
+        /// <param name="threadGroupCountX">Thread group count at X axis</param>
+        /// <param name="threadGroupCountY">Thread group count at Y axis</param>
+        /// <param name="threadGroupCountZ">Thread group count at Z axis</param>
+        void Dispatch(uint threadGroupCountX, uint threadGroupCountY, uint threadGroupCountZ);
 
         /// <summary>
         /// Updates a constant buffer in the device context

@@ -63,6 +63,46 @@ namespace Engine.Shaders.Properties {
         /// <summary>
         ///   Busca un recurso adaptado de tipo System.Byte[].
         /// </summary>
+        public static byte[] AmbientOcclusionMeasure_cs {
+            get {
+                object obj = ResourceManager.GetObject("AmbientOcclusionMeasure_cs", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Byte[].
+        /// </summary>
+        public static byte[] AmbientOcclusionApply_ps {
+            get {
+                object obj = ResourceManager.GetObject("AmbientOcclusionApply_ps", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Byte[].
+        /// </summary>
+        public static byte[] AmbientOcclusion_ps {
+            get {
+                object obj = ResourceManager.GetObject("AmbientOcclusion_ps", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Byte[].
+        /// </summary>
+        public static byte[] AmbientOcclusionTemporal_ps {
+            get {
+                object obj = ResourceManager.GetObject("AmbientOcclusionTemporal_ps", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Byte[].
+        /// </summary>
         public static byte[] Combine_ps {
             get {
                 object obj = ResourceManager.GetObject("Combine_ps", resourceCulture);

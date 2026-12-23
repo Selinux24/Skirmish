@@ -229,6 +229,7 @@ F7 to F10: Toggle object visibility.";
         {
             res.ThrowExceptions();
 
+            postProcessingState.AddAmbientOcclusion();
             postProcessingState.AddToneMapping(BuiltInToneMappingTones.Uncharted2);
             Renderer.ClearPostProcessingEffects();
             Renderer.PostProcessingObjectsEffects = postProcessingState;

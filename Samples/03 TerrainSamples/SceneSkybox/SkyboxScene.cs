@@ -91,6 +91,7 @@ namespace TerrainSamples.SceneSkybox
         private UITextArea title = null;
         private UITextArea help = null;
         private UITextArea fps = null;
+        private string helpBaseText = string.Empty;
 
         private Skydom skydom = null;
         private Scenery lakeBottom = null;
@@ -497,6 +498,12 @@ namespace TerrainSamples.SceneSkybox
                     SceneModes.ForwardLigthning);
             }
 
+            if (Game.Input.KeyJustReleased(Keys.O))
+            {
+                postProcessingState.SetAmbientOcclusion(!postProcessingState.AmbientOcclusionEnabled);
+                UpdateHelp();
+            }
+
             if (Game.Input.KeyJustReleased(Keys.F7))
             {
                 var m1 = fountain.GetMaterial("World_Expansion03_doodads_gilneas_fountains_gilneas_fountainbro");
@@ -515,6 +522,13 @@ namespace TerrainSamples.SceneSkybox
             UpdateInputCamera();
             UpdateInputPlayer();
             UpdateInputLights();
+        }
+
+        private void UpdateHelp()
+        {
+            help.Text = postProcessingState.AmbientOcclusionEnabled
+                ? helpBaseText + $" | AO R={postProcessingState.AmbientOcclusionRadius:0.0} B={postProcessingState.AmbientOcclusionBias:0.00} P={postProcessingState.AmbientOcclusionPower:0.00}"
+                : helpBaseText;
         }
         private void UpdateInputCamera()
         {
@@ -809,10 +823,11 @@ namespace TerrainSamples.SceneSkybox
             Renderer.PostProcessingObjectsEffects = postProcessingState;
 
 #if DEBUG
-            help.Text = "Escape: Exit | Home: Reset camera | AWSD: Move camera | Right Mouse: Drag view | Left Mouse: Pick";
+            helpBaseText = "Escape: Exit | R: Render mode | O: Ambient occlusion (Deferred) | Home: Reset camera | AWSD: Move camera | Right Mouse: Drag view | Left Mouse: Pick";
 #else
-            help.Text = "Escape: Exit | Home: Reset camera | AWSD: Move camera | Move Mouse: View | Left Mouse: Pick";
+            helpBaseText = "Escape: Exit | R: Render mode | O: Ambient occlusion (Deferred) | Home: Reset camera | AWSD: Move camera | Move Mouse: View | Left Mouse: Pick";
 #endif
+            UpdateHelp();
         }
         private void StartSounds()
         {
