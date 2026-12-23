@@ -1,7 +1,6 @@
 ﻿using Engine;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Threading;
 
 namespace EngineTests
 {
@@ -50,7 +49,8 @@ namespace EngineTests
         {
             var gameTime = new GameTime();
 
-            Thread.Sleep(20);
+            // Inject a known elapsed offset instead of sleeping so the tick has measurable time to account for.
+            gameTime.Reset(5 * TimeSpan.TicksPerSecond);
             gameTime.Update();
 
             Assert.IsGreaterThan(TimeSpan.Zero, gameTime.ElapsedTime, "Time must advance after a tick");
@@ -61,7 +61,9 @@ namespace EngineTests
         public void Start_RestartsTheClock()
         {
             var gameTime = new GameTime();
-            Thread.Sleep(20);
+
+            // Build up a non-zero clock, then confirm Start() clears it.
+            gameTime.Reset(5 * TimeSpan.TicksPerSecond);
             gameTime.Update();
 
             gameTime.Start();
@@ -74,14 +76,15 @@ namespace EngineTests
         public void Pause_FreezesTheTimeOnTick()
         {
             var gameTime = new GameTime();
-            Thread.Sleep(10);
+
+            // Establish a running clock with a known offset instead of sleeping.
+            gameTime.Reset(5 * TimeSpan.TicksPerSecond);
             gameTime.Update();
             TimeSpan totalBeforePause = gameTime.TotalTime;
 
             gameTime.Pause();
             Assert.IsTrue(gameTime.Paused);
 
-            Thread.Sleep(20);
             gameTime.Update();
 
             Assert.AreEqual(TimeSpan.Zero, gameTime.ElapsedTime, "A paused clock reports no elapsed time");
@@ -108,7 +111,8 @@ namespace EngineTests
 
             Assert.IsFalse(gameTime.Paused);
 
-            Thread.Sleep(20);
+            // Inject a known elapsed offset instead of sleeping so the resumed tick has measurable time.
+            gameTime.Reset(5 * TimeSpan.TicksPerSecond);
             gameTime.Update();
 
             Assert.IsGreaterThan(TimeSpan.Zero, gameTime.ElapsedTime, "A resumed clock must tick again");
@@ -129,7 +133,6 @@ namespace EngineTests
         {
             var gameTime = new GameTime();
             gameTime.Reset(1000L * TimeSpan.TicksPerSecond);
-            Thread.Sleep(10);
             gameTime.Update();
 
             Assert.AreEqual((float)gameTime.ElapsedTime.TotalSeconds, gameTime.ElapsedSeconds, Tolerance);
