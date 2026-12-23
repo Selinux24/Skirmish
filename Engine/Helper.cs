@@ -1,6 +1,5 @@
 ﻿using Engine.Mathematics;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Hashing;
@@ -749,23 +748,6 @@ namespace Engine
 
         #endregion
 
-        #region Concurrent Utils
-
-        /// <summary>
-        /// Clears a concurrent bag list
-        /// </summary>
-        /// <typeparam name="T">Element type</typeparam>
-        /// <param name="source">Concurrent bag</param>
-        public static void Clear<T>(this ConcurrentBag<T> source)
-        {
-            while (!source.IsEmpty)
-            {
-                source.TryTake(out T _);
-            }
-        }
-
-        #endregion
-
         #region Conversion
 
         public static Vortice.RawRect ToRawRect(this RectI value)
@@ -848,14 +830,6 @@ namespace Engine
         public static Color4 ToColor4(this Vortice.Mathematics.Color4 value)
         {
             return new(value.R, value.G, value.B, value.A);
-        }
-        public static Vortice.Mathematics.Color4 ToColor4(this Color value)
-        {
-            return new(
-                value.R / 255f,
-                value.G / 255f,
-                value.B / 255f,
-                value.A / 255f);
         }
         public static Vortice.Mathematics.Color4 ToColor4(this Color4 value)
         {

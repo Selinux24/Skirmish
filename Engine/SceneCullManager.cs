@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine
 {
@@ -35,7 +34,7 @@ namespace Engine
                     Distance = distance,
                 };
 
-                SetCullValue(cullData, cullIndex, item, false);
+                SetCullValue(cullData, cullIndex, item);
 
                 if (!cullData.Culled) res = true;
             }
@@ -48,31 +47,22 @@ namespace Engine
         /// <param name="value">Value</param>
         /// <param name="index">Results index</param>
         /// <param name="item">Object</param>
-        private void SetCullValue(SceneCullData value, int index, ICullable item, bool force)
+        private void SetCullValue(SceneCullData value, int index, ICullable item)
         {
-            // Copy local list
-            var values = Objects.AddOrUpdate(item, [], (k, v) => v).ToList();
+            // Work over the stored list, otherwise cull results would never reach Objects
+            var values = Objects.AddOrUpdate(item, [], (k, v) => v);
 
             int count = values.Count;
             if (count <= index)
             {
-                int length = index - count + 1;
-                var cullData = new SceneCullData[length];
-                values.AddRange(cullData);
-            }
-
-            if (force)
-            {
-                // Culled values stay untouched
-                if (values[index].Culled)
+                // Pad the missing indices with empty cull data, as GetCullValue does for unknown indices
+                for (int i = count; i <= index; i++)
                 {
-                    values[index] = value;
+                    values.Add(SceneCullData.Empty);
                 }
             }
-            else
-            {
-                values[index] = value;
-            }
+
+            values[index] = value;
         }
         /// <summary>
         /// Gets the specified object cull data in the results index

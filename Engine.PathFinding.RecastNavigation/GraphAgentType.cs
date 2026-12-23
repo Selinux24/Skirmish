@@ -1,10 +1,10 @@
-﻿using Engine.Mathematics;
-using System;
+﻿using System;
 
 namespace Engine.PathFinding.RecastNavigation
 {
     /// <summary>
-    /// Agent description
+    /// Agent description. Radius, MaxClimb and MaxSlope now live in the base
+    /// <see cref="AgentType"/>, shared with every pathfinding backend.
     /// </summary>
     [Serializable]
     public class GraphAgentType : AgentType
@@ -21,56 +21,31 @@ namespace Engine.PathFinding.RecastNavigation
                 return new GraphAgentType()
                 {
                     Name = agentDefaultString,
-                    Height = 2.0f,
-                    Radius = 0.6f,
-                    MaxClimb = 0.9f,
-                    MaxSlope = 45.0f,
                 };
             }
         }
 
         /// <summary>
-        /// Gets or sets the radius of the agent
+        /// Creates a graph agent from a generic agent type, copying its values.
+        /// Returns the same instance when the agent is already a <see cref="GraphAgentType"/>.
         /// </summary>
-        public float Radius { get; set; }
-        /// <summary>
-        /// Gets or sets the maximum climb height.
-        /// </summary>
-        public float MaxClimb { get; set; }
-        /// <summary>
-        /// Gets or sets the maximum slope inclination (degrees)
-        /// </summary>
-        public float MaxSlope { get; set; }
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public GraphAgentType() : base()
+        /// <param name="agent">Generic agent type</param>
+        /// <returns>The graph agent type</returns>
+        public static GraphAgentType FromAgentType(AgentType agent)
         {
-            Radius = 0.6f;
-            MaxClimb = 0.9f;
-            MaxSlope = 45.0f;
-        }
+            ArgumentNullException.ThrowIfNull(agent);
 
-        /// <inheritdoc/>
-        public override bool Equals(object obj)
-        {
-            if (!base.Equals(obj)) return false;
-
-            if (obj is GraphAgentType other)
-            {
-                return
-                    MathUtils.NearEqual(other.Radius, Radius) &&
-                    MathUtils.NearEqual(other.MaxClimb, MaxClimb) &&
-                    MathUtils.NearEqual(other.MaxSlope, MaxSlope);
-            }
-
-            return false;
-        }
-        /// <inheritdoc/>
-        public override int GetHashCode()
-        {
-            return HashCode.Combine(base.GetHashCode(), Radius, MaxClimb, MaxSlope);
+            return agent is GraphAgentType graphAgent
+                ? graphAgent
+                : new GraphAgentType
+                {
+                    Name = agent.Name,
+                    Height = agent.Height,
+                    Radius = agent.Radius,
+                    MaxClimb = agent.MaxClimb,
+                    MaxSlope = agent.MaxSlope,
+                    PathFilter = agent.PathFilter,
+                };
         }
     }
 }

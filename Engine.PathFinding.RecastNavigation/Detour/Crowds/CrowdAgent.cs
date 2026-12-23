@@ -489,7 +489,9 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             return Vector3.Normalize(dir);
         }
         /// <summary>
-        /// Returns the distance to goal
+        /// Returns the normalized speed scale used to slow down at the end of the path.
+        /// Mirrors detour's getDistanceToGoal: the distance to the goal clamped to the
+        /// slow down radius, normalized by it (a scale in [0, 1]).
         /// </summary>
         /// <param name="corners">Local path corridor corners</param>
         /// <param name="pos">Current position</param>
@@ -499,22 +501,26 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             float slowDownRadius = settings.Radius * settings.SlowDownRadiusFactor;
             if (slowDownRadius <= 0)
             {
-                //Speed scale is 1
+                // Speed scale is 1.
                 return 1;
             }
 
+            float distance;
             if (corners.Count <= 0)
             {
-                return slowDownRadius;
+                distance = slowDownRadius;
             }
-
-            bool endOfPath = corners.EndFlags.HasFlag(StraightPathFlagTypes.DT_STRAIGHTPATH_END);
-            if (endOfPath)
+            else if (corners.EndFlags.HasFlag(StraightPathFlagTypes.DT_STRAIGHTPATH_END))
             {
-                return MathF.Min(Utils.Distance2D(pos, corners.EndPath), slowDownRadius);
+                distance = Utils.Distance2D(pos, corners.EndPath);
+            }
+            else
+            {
+                // Not at the end of the path: the goal is at least the slow down radius away.
+                distance = slowDownRadius;
             }
 
-            return slowDownRadius;
+            return MathF.Min(distance, slowDownRadius) / slowDownRadius;
         }
         /// <summary>
         /// Calculates the displacement to separate current agent from neighbours

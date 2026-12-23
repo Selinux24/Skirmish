@@ -349,6 +349,14 @@ namespace Engine.PathFinding.RecastNavigation.Detour.Crowds
             m_path.StartPath(path.GetPath());
         }
         /// <summary>
+        /// Sets the corridor position without affecting the target or the path.
+        /// </summary>
+        /// <param name="pos">The new position in the corridor.</param>
+        public void SetPosition(Vector3 pos)
+        {
+            m_pos = pos;
+        }
+        /// <summary>
         /// Gets the current position within the corridor. (In the first polygon.)
         /// </summary>
         /// <returns>The current position within the corridor.</returns>

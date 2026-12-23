@@ -2,6 +2,8 @@
 using Engine.Audio;
 using Engine.Content.FmtCollada.Fmt;
 using Engine.Content.FmtObj.Fmt;
+using Engine.PathFinding;
+using Engine.PathFinding.RecastNavigation;
 using Engine.Windows;
 using Logger;
 using System;
@@ -33,7 +35,9 @@ namespace TerrainSamples
                 GameResourceManager.RegisterLoader<LoaderCollada>();
                 GameResourceManager.RegisterLoader<LoaderObj>();
                 GameAudioManager.RegisterAudio<AudioLoader>(48000);
+                GamePathFinderManager.RegisterPathFinder<RecastNavigationPathFinder>();
 
+                // GroupsScene is the test bed for the agent groups API.
                 cl.SetScene<SceneStart.StartScene>();
 
                 cl.Run();

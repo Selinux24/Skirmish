@@ -2,10 +2,9 @@
 using Engine.BuiltIn.Components.Models;
 using Engine.Common;
 using Engine.PathFinding;
-using Engine.PathFinding.RecastNavigation;
 using System.Collections.Generic;
 
-namespace TerrainSamples.SceneCrowds
+namespace TerrainSamples.SceneGroups
 {
     /// <summary>
     /// Game agent class
@@ -20,7 +19,7 @@ namespace TerrainSamples.SceneCrowds
     /// <param name="model">Model</param>
     /// <param name="controller">Controller</param>
     public class GameAgent<TAgent, TController>(Scene scene, string id, string name, TAgent agentType, TController controller, ModelInstance model) : IAgent<TAgent>, IUpdatable, IControllable, ITransformable3D
-        where TAgent : GraphAgentType
+        where TAgent : AgentType
         where TController : ManipulatorController
     {
         /// <summary>

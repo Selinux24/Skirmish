@@ -1,37 +1,44 @@
-﻿
+﻿using Engine.Mathematics;
+
 namespace Engine.PathFinding
 {
-    using Engine.Mathematics;
-
     /// <summary>
-    /// Group interface
+    /// Group of agents sharing a common target. Backend-agnostic consumption
+    /// contract: no library-specific settings escape to callers.
     /// </summary>
-    /// <typeparam name="TAgent">Agent type</typeparam>
-    /// <typeparam name="TGroupAgent">Group agent type</typeparam>
-    public interface IGroup<TAgentSettings> where TAgentSettings : IGroupAgentSettings
+    public interface IGroup
     {
+        /// <summary>
+        /// Gets the agent count.
+        /// </summary>
+        int Count { get; }
+
         /// <summary>
         /// Adds a new agent to the group.
         /// </summary>
         /// <param name="pos">Agent position</param>
-        /// <returns>Returns the new agent id</returns>
-        int AddAgent(Vector3 pos);
+        /// <param name="agentId">Receives the new agent id</param>
+        /// <returns>True if the agent was added; false if the group is full</returns>
+        bool TryAddAgent(Vector3 pos, out int agentId);
         /// <summary>
         /// Removes the agent from the group.
         /// </summary>
-        /// <param name="id">Agent id to remove</param>
-        void RemoveAgent(int id);
-
+        /// <param name="agentId">Agent id to remove</param>
+        /// <returns>True if the agent was removed</returns>
+        bool RemoveAgent(int agentId);
         /// <summary>
-        /// Gets the agent count
+        /// Checks whether the agent id belongs to the group.
         /// </summary>
-        int Count();
+        /// <param name="agentId">Agent id</param>
+        /// <returns>True if the agent is in the group</returns>
+        bool ContainsAgent(int agentId);
 
         /// <summary>
         /// Gets the target position of the group.
         /// </summary>
-        /// <returns></returns>
-        Vector3 GetTarget();
+        /// <param name="target">Receives the group target</param>
+        /// <returns>True if a move was requested; false if there is no target yet</returns>
+        bool TryGetTarget(out Vector3 target);
         /// <summary>
         /// Gets a list of the agent positions in the group.
         /// </summary>
@@ -39,20 +46,10 @@ namespace Engine.PathFinding
         /// <summary>
         /// Gets the agent position.
         /// </summary>
-        /// <param name="id">Agent id</param>
-        Vector3 GetPosition(int id);
-
-        /// <summary>
-        /// Updates group settings
-        /// </summary>
-        /// <param name="settings">Agent settings</param>
-        void UpdateSettings(TAgentSettings settings);
-        /// <summary>
-        /// Updates group settings
-        /// </summary>
-        /// <param name="id">Agent id</param>
-        /// <param name="settings">Agent settings</param>
-        void UpdateSettings(int id, TAgentSettings settings);
+        /// <param name="agentId">Agent id</param>
+        /// <param name="position">Receives the agent position</param>
+        /// <returns>True if the agent exists</returns>
+        bool TryGetPosition(int agentId, out Vector3 position);
 
         /// <summary>
         /// Gets the filter used by the group.
@@ -75,14 +72,34 @@ namespace Engine.PathFinding
         /// <summary>
         /// Submits a new move request for the specified agent.
         /// </summary>
-        /// <param name="id">Agent id</param>
+        /// <param name="agentId">Agent id</param>
         /// <param name="pos">New target</param>
-        void RequestMove(int id, Vector3 pos);
+        void RequestMove(int agentId, Vector3 pos);
 
         /// <summary>
         /// Updates the steering and positions of all agents.
         /// </summary>
         /// <param name="gameTime">The time to update the simulation. [Limit: > 0]</param>
         void Update(IGameTime gameTime);
+    }
+
+    /// <summary>
+    /// Group of agents sharing a common target and settings. Inherits the
+    /// backend-agnostic <see cref="IGroup"/> members and adds typed settings updates.
+    /// </summary>
+    /// <typeparam name="TAgentSettings">Agent settings type</typeparam>
+    public interface IGroup<in TAgentSettings> : IGroup where TAgentSettings : IGroupAgentSettings
+    {
+        /// <summary>
+        /// Updates group settings
+        /// </summary>
+        /// <param name="settings">Agent settings</param>
+        void UpdateSettings(TAgentSettings settings);
+        /// <summary>
+        /// Updates group settings
+        /// </summary>
+        /// <param name="id">Agent id</param>
+        /// <param name="settings">Agent settings</param>
+        void UpdateSettings(int id, TAgentSettings settings);
     }
 }
