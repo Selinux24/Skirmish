@@ -3,6 +3,7 @@ using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using System;
 
 namespace EngineTests
 {
@@ -37,6 +38,13 @@ namespace EngineTests
         {
             Assert.AreEqual(expected.X, actual.X, Tolerance, "The X component must match");
             Assert.AreEqual(expected.Y, actual.Y, Tolerance, "The Y component must match");
+        }
+
+        static void AssertMatrix(Matrix4x4 expected, Matrix4x4 actual, string message)
+        {
+            Assert.IsTrue(
+                Matrix4x4.NearEqual(expected, actual, Tolerance),
+                $"{message}.{Environment.NewLine}expected:{Environment.NewLine}{expected}{Environment.NewLine}actual:{Environment.NewLine}{actual}");
         }
 
         [TestMethod]
@@ -99,8 +107,11 @@ namespace EngineTests
             manipulator.SetScale(3f, 4f);
             AssertVec(new Vector2(3f, 4f), manipulator.Scale);
 
-            Assert.AreEqual(Matrix4x4.Scaling(new Vector3(2f, 4f, 0f)), manipulator.SizeTransform);
-            Assert.AreEqual(Matrix4x4.Transformation2D(Vector2.Zero, 0f, new Vector2(2f, 2f), Vector2.Zero, 0f, game.Form.ToScreenSpace(new Vector2(2f, 3f))), manipulator.SpriteTransform);
+            AssertMatrix(Matrix4x4.Scaling(new Vector3(2f, 4f, 0f)), manipulator.SizeTransform, "The size transform must scale by the size");
+            AssertMatrix(
+                Matrix4x4.Transformation2D(Vector2.Zero, 0f, new Vector2(2f, 2f), Vector2.Zero, 0f, game.Form.ToScreenSpace(new Vector2(2f, 3f))),
+                manipulator.SpriteTransform,
+                "The sprite transform must scale and translate without a parent");
             Assert.AreEqual(manipulator.SizeTransform * manipulator.SpriteTransform, manipulator.LocalTransform);
         }
 
@@ -118,7 +129,12 @@ namespace EngineTests
             Vector2 localScrPosition = game.Form.ToScreenSpace(new Vector2(4.5f, 4.5f));
             Vector2 pivot = game.Form.ToScreenSpace(parent) - localScrPosition;
 
-            Assert.AreEqual(Matrix4x4.Transformation2D(pivot, 0.7f, new Vector2(3f, 3f), pivot, 0.7f, localScrPosition), manipulator.SpriteTransform);
+            //The scaling rotation stays at zero, as the manipulator does; the uniform scale makes the
+            //matrix invariant under it, so comparing bit for bit would depend on the build
+            AssertMatrix(
+                Matrix4x4.Transformation2D(pivot, 0f, new Vector2(3f, 3f), pivot, 0.7f, localScrPosition),
+                manipulator.SpriteTransform,
+                "The sprite transform must aim the pivot to the parent");
         }
 
         [TestMethod]
