@@ -75,5 +75,62 @@ namespace EngineTests
         {
             Assert.IsInstanceOfType<IGameState>(new TestLightState());
         }
+
+        [TestMethod]
+        public void DirectionalState_Properties_AreReadableAfterAssignment()
+        {
+            var state = new SceneLightDirectionalState
+            {
+                InitialDirection = new Vector3(0f, 0f, 1f),
+                Direction = new Vector3(0f, 0f, -1f),
+                BaseBrightness = 0.8f,
+                Brightness = 1.2f,
+                ShadowMapCount = 2,
+                ToShadowSpace = Matrix4x4.Translation(1f, 2f, 3f),
+                ToCascadeOffsetX = new Vector4(1f, 2f, 3f, 4f),
+                ToCascadeOffsetY = new Vector4(5f, 6f, 7f, 8f),
+                ToCascadeScale = new Vector4(9f, 10f, 11f, 12f),
+            };
+
+            Assert.AreEqual(new Vector3(0f, 0f, 1f), state.InitialDirection);
+            Assert.AreEqual(new Vector3(0f, 0f, -1f), state.Direction);
+            Assert.AreEqual(0.8f, state.BaseBrightness);
+            Assert.AreEqual(1.2f, state.Brightness);
+            Assert.AreEqual(2u, state.ShadowMapCount);
+            Assert.AreEqual(Matrix4x4.Translation(1f, 2f, 3f), state.ToShadowSpace);
+            Assert.AreEqual(new Vector4(1f, 2f, 3f, 4f), state.ToCascadeOffsetX);
+            Assert.AreEqual(new Vector4(5f, 6f, 7f, 8f), state.ToCascadeOffsetY);
+            Assert.AreEqual(new Vector4(9f, 10f, 11f, 12f), state.ToCascadeScale);
+        }
+
+        [TestMethod]
+        public void SpotState_Properties_AreReadableAfterAssignment()
+        {
+            var state = new SceneLightSpotState
+            {
+                InitialTransform = Matrix4x4.Translation(1f, 2f, 3f),
+                InitialRadius = 4f,
+                InitialIntensity = 2f,
+                Position = new Vector3(1f, 2f, 3f),
+                Direction = new Vector3(0f, 0f, 1f),
+                Angle = 45f,
+                Radius = 10f,
+                Intensity = 3f,
+                ShadowMapCount = 1,
+                FromLightVP = [Matrix4x4.Identity],
+            };
+
+            Assert.AreEqual(Matrix4x4.Translation(1f, 2f, 3f), state.InitialTransform);
+            Assert.AreEqual(4f, state.InitialRadius);
+            Assert.AreEqual(2f, state.InitialIntensity);
+            Assert.AreEqual(new Vector3(1f, 2f, 3f), state.Position);
+            Assert.AreEqual(new Vector3(0f, 0f, 1f), state.Direction);
+            Assert.AreEqual(45f, state.Angle);
+            Assert.AreEqual(10f, state.Radius);
+            Assert.AreEqual(3f, state.Intensity);
+            Assert.AreEqual(1u, state.ShadowMapCount);
+            Assert.HasCount(1, state.FromLightVP);
+            Assert.AreEqual(Matrix4x4.Identity, state.FromLightVP[0]);
+        }
     }
 }
