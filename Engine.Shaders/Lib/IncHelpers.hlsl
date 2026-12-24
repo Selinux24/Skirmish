@@ -17,6 +17,10 @@
 #define TWO_PI 6.28318530
 #endif
 
+#ifndef GOLDEN_ANGLE
+#define GOLDEN_ANGLE 2.39996323
+#endif
+
 #ifndef CHANNEL_ALL
 #define CHANNEL_ALL 	0
 #endif
@@ -158,6 +162,12 @@ float Hash(float2 p)
 	float h = dot(p, float2(127.1, 311.7));
 	return frac(sin(h) * 43758.5453123);
 }
+float Hash(float3 p)
+{
+    float h = dot(p, float3(12.9898, 78.233, 37.719));
+    return frac(sin(h) * 43758.5453123);
+}
+
 float Noise(in float2 p)
 {
 	float2 i = floor(p);

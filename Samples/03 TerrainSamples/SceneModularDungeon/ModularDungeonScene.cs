@@ -285,6 +285,11 @@ namespace TerrainSamples.SceneModularDungeon
 
                 InitializePostProcessing();
             }
+
+            if (Game.Input.KeyJustReleased(Keys.O))
+            {
+                postProcessingState.SetAmbientOcclusion(!postProcessingState.AmbientOcclusionEnabled);
+            }
         }
         public override void GameGraphicsResized()
         {

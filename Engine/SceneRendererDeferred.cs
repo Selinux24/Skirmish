@@ -21,21 +21,25 @@ namespace Engine
         /// </summary>
         private const int ObjectsDeferredPass = NextPass;
         /// <summary>
+        /// Ambient occlusion pass index (runs after deferred, before forward/transparent objects)
+        /// </summary>
+        private const int ObjectsAmbientOcclusionPass = NextPass + 1;
+        /// <summary>
         /// Forward objects pass index
         /// </summary>
-        private const int ObjectsForwardPass = NextPass + 1;
+        private const int ObjectsForwardPass = NextPass + 2;
         /// <summary>
         /// Objects post processing pass index
         /// </summary>
-        private const int ObjectsPostProcessingPass = NextPass + 2;
+        private const int ObjectsPostProcessingPass = NextPass + 3;
         /// <summary>
         /// UI pass index
         /// </summary>
-        private const int UIPass = NextPass + 3;
+        private const int UIPass = NextPass + 4;
         /// <summary>
         /// UI post processing pass index
         /// </summary>
-        private const int UIPostProcessingPass = NextPass + 4;
+        private const int UIPostProcessingPass = NextPass + 5;
 
 #if DEBUG
 
@@ -483,6 +487,15 @@ namespace Engine
 
             return base.GetResource(result);
         }
+        /// <inheritdoc/>
+        protected override bool TryGetAmbientOcclusionSources(out EngineShaderResourceView positionTexture, out EngineShaderResourceView normalTexture, out EngineShaderResourceView emissiveTexture)
+        {
+            positionTexture = geometryBuffer.Textures.Length > 2 ? geometryBuffer.Textures[2] : null;
+            normalTexture = geometryBuffer.Textures.Length > 1 ? geometryBuffer.Textures[1] : null;
+            emissiveTexture = geometryBuffer.Textures.Length > 4 ? geometryBuffer.Textures[4] : null;
+
+            return positionTexture != null && normalTexture != null;
+        }
 
         /// <inheritdoc/>
         public override void PrepareScene()
@@ -491,6 +504,7 @@ namespace Engine
 
             //Create commandList
             AddPassContext(ObjectsDeferredPass, "Objects Deferred");
+            AddPassContext(ObjectsAmbientOcclusionPass, "Objects Ambient Occlusion");
             AddPassContext(ObjectsForwardPass, "Objects Forward");
             AddPassContext(ObjectsPostProcessingPass, "Objects Post processing");
 
@@ -573,6 +587,17 @@ namespace Engine
                     };
                     DoDeferred(rt, deferredEnabledComponents, CullObjects, ObjectsDeferredPass);
                 });
+
+                //Apply ambient occlusion to the lit opaque scene before drawing transparent/forward components,
+                //so particles and other transparents are not darkened by AO
+                QueueAction(() =>
+                {
+                    var rtpp = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects
+                    };
+                    DoPostProcessing(rtpp, RenderPass.Objects, ObjectsAmbientOcclusionPass, ambientOcclusionPhase: true);
+                });
             }
 
             if (anyForward)
@@ -590,7 +615,7 @@ namespace Engine
 
             QueueAction(() =>
             {
-                //Post-processing
+                //Post-processing: remaining effects (bloom, tone mapping, ...) over the AO-darkened opaque scene plus transparents
                 var rtpp = new RenderTargetParameters
                 {
                     Target = Targets.Objects

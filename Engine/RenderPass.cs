@@ -7,6 +7,10 @@ namespace Engine
     public enum RenderPass
     {
         /// <summary>
+        /// None
+        /// </summary>
+        None,
+        /// <summary>
         /// Objects pass
         /// </summary>
         Objects,

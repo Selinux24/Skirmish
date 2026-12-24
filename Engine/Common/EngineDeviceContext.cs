@@ -96,6 +96,74 @@ namespace Engine.Common
                 ClearResources();
             }
         }
+        /// <summary>
+        /// Compute shader unordered access views state
+        /// </summary>
+        /// <remarks>
+        /// Unlike the other stage states, UAVs can be explicitly unbound (set to null) and the number of bound
+        /// views is cached to decide, in O(1), whether the unbind must run. The base EngineShaderStageState cannot
+        /// represent an unbind because it ignores null resources.
+        /// </remarks>
+        class ShaderUnorderedAccessViewState
+        {
+            /// <summary>
+            /// Internal resource list
+            /// </summary>
+            private EngineUnorderedAccessView[] resources = [];
+            /// <summary>
+            /// Number of bound unordered access views
+            /// </summary>
+            private int boundCount;
+
+            /// <summary>
+            /// Gets a value indicating whether any unordered access view is bound
+            /// </summary>
+            public bool HasBoundViews => boundCount > 0;
+            /// <summary>
+            /// Gets the resource count
+            /// </summary>
+            public int ResourceCount => resources.Length;
+
+            /// <summary>
+            /// Sets the unordered access view in the given slot
+            /// </summary>
+            /// <param name="slot">Slot</param>
+            /// <param name="view">Unordered access view</param>
+            public void SetUnorderedAccessView(uint slot, EngineUnorderedAccessView view)
+            {
+                if (resources.Length <= slot)
+                {
+                    Array.Resize(ref resources, (int)slot + 1);
+                }
+
+                var previous = resources[slot];
+                if (previous == null && view != null)
+                {
+                    boundCount++;
+                }
+                else if (previous != null && view == null)
+                {
+                    boundCount--;
+                }
+                resources[slot] = view;
+            }
+            /// <summary>
+            /// Gets the resource array
+            /// </summary>
+            /// <returns>Returns the resource array</returns>
+            public EngineUnorderedAccessView[] GetResources()
+            {
+                return resources;
+            }
+            /// <summary>
+            /// Clears the state
+            /// </summary>
+            public void Clear()
+            {
+                boundCount = 0;
+                Array.Clear(resources, 0, resources.Length);
+            }
+        }
 
         #endregion
 
@@ -239,6 +307,10 @@ namespace Engine.Common
         /// Current compute shader sampler state
         /// </summary>
         private readonly ShaderSamplerState currentComputeShaderSamplerState;
+        /// <summary>
+        /// Current compute shader unordered access views state
+        /// </summary>
+        private readonly ShaderUnorderedAccessViewState currentComputeShaderUnorderedAccessViewState;
 
         /// <summary>
         /// Current vertex buffer first slot
@@ -352,6 +424,7 @@ namespace Engine.Common
             currentComputeShaderConstantBufferState = new(this);
             currentComputeShaderResourceViewState = new(this);
             currentComputeShaderSamplerState = new(this);
+            currentComputeShaderUnorderedAccessViewState = new();
         }
         /// <summary>
         /// Destructor
@@ -623,6 +696,13 @@ namespace Engine.Common
             deviceContext.CSUnsetConstantBuffers(0, ID3D11DeviceContext.CommonShaderConstantBufferSlotCount);
             deviceContext.CSUnsetShaderResources(0, ID3D11DeviceContext.CommonShaderInputResourceSlotCount);
             deviceContext.CSUnsetSamplers(0, ID3D11DeviceContext.CommonShaderSamplerSlotCount);
+            if (currentComputeShaderUnorderedAccessViewState.HasBoundViews)
+            {
+                // Only unbind compute UAVs when one is bound. CSUnsetUnorderedAccessViews is unsafe in Vortice
+                var nullViews = new ID3D11UnorderedAccessView[currentComputeShaderUnorderedAccessViewState.ResourceCount];
+                deviceContext.CSSetUnorderedAccessViews(0, nullViews);
+                currentComputeShaderUnorderedAccessViewState.Clear();
+            }
             currentComputeShaderConstantBufferState.Clear();
             currentComputeShaderResourceViewState.Clear();
             currentComputeShaderSamplerState.Clear();
@@ -1010,6 +1090,18 @@ namespace Engine.Common
             var resources = currentComputeShaderSamplerState.GetResources().Select(r => r?.GetSamplerState()).ToArray();
             deviceContext.CSSetSamplers(0, resources);
         }
+        /// <inheritdoc/>
+        public void SetComputeShaderUnorderedAccessView(uint slot, EngineUnorderedAccessView unorderedAccessView)
+        {
+            currentComputeShaderUnorderedAccessViewState.SetUnorderedAccessView(slot, unorderedAccessView);
+            var resources = currentComputeShaderUnorderedAccessViewState.GetResources().Select(v => v?.GetResource()).ToArray();
+            deviceContext.CSSetUnorderedAccessViews(0, resources);
+        }
+        /// <inheritdoc/>
+        public void Dispatch(uint threadGroupCountX, uint threadGroupCountY, uint threadGroupCountZ)
+        {
+            deviceContext.Dispatch(threadGroupCountX, threadGroupCountY, threadGroupCountZ);
+        }
 
         /// <inheritdoc/>
         public bool UpdateConstantBuffer<T>(IEngineConstantBuffer constantBuffer, T data) where T : unmanaged
@@ -1176,7 +1268,7 @@ namespace Engine.Common
             return WriteDiscardBuffer(buffer, offset, (ReadOnlySpan<T>)data);
         }
         /// <inheritdoc/>
-        public bool WriteDiscardBuffer<T>(EngineBuffer buffer, long offset, ReadOnlySpan<T> data) 
+        public bool WriteDiscardBuffer<T>(EngineBuffer buffer, long offset, ReadOnlySpan<T> data)
             where T : unmanaged
         {
             var b = buffer?.GetBuffer();
