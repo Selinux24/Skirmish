@@ -230,29 +230,6 @@ namespace Engine
             return new EngineBuffer(name, buffer, sizeInBytes);
         }
         /// <summary>
-        /// Creates an unordered access view for the specified buffer
-        /// </summary>
-        /// <param name="name">View name</param>
-        /// <param name="buffer">Buffer</param>
-        /// <param name="format">Buffer format</param>
-        /// <param name="numElements">Number of elements</param>
-        /// <returns>Returns the created unordered access view</returns>
-        public EngineUnorderedAccessView CreateUnorderedAccessView(string name, EngineBuffer buffer, Format format, uint numElements)
-        {
-            if (buffer == null)
-            {
-                return null;
-            }
-
-            var resource = buffer.GetBuffer();
-
-            var description = new UnorderedAccessViewDescription(resource, format, 0, numElements, BufferUnorderedAccessViewFlags.None);
-
-            var uav = device.CreateUnorderedAccessView(resource, description);
-
-            return new EngineUnorderedAccessView(name, uav);
-        }
-        /// <summary>
         /// Creates a buffer for the specified data type
         /// </summary>
         /// <typeparam name="T">Data type</typeparam>
@@ -361,6 +338,30 @@ namespace Engine
 
                 return createResourceFunc(desc, srData);
             }
+        }
+
+        /// <summary>
+        /// Creates an unordered access view for the specified buffer
+        /// </summary>
+        /// <param name="name">View name</param>
+        /// <param name="buffer">Buffer</param>
+        /// <param name="format">Buffer format</param>
+        /// <param name="numElements">Number of elements</param>
+        /// <returns>Returns the created unordered access view</returns>
+        public EngineUnorderedAccessView CreateUnorderedAccessView(string name, EngineBuffer buffer, Format format, uint numElements)
+        {
+            if (buffer == null)
+            {
+                return null;
+            }
+
+            var resource = buffer.GetBuffer();
+
+            var description = new UnorderedAccessViewDescription(resource, format, 0, numElements, BufferUnorderedAccessViewFlags.None);
+
+            var uav = device.CreateUnorderedAccessView(resource, description);
+
+            return new EngineUnorderedAccessView(name, uav);
         }
     }
 }

@@ -61,8 +61,13 @@ namespace EngineTests.Common
             // Arrange
             var view = new EngineUnorderedAccessView("TestUAV");
 
-            // Act & Assert
+            // Act
             view.Dispose();
+            view.Dispose();
+
+            // Assert
+            Assert.IsNull(view.GetResource());
+            Assert.AreEqual("TestUAV", view.Name);
         }
     }
 }
