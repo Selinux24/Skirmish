@@ -115,11 +115,12 @@ namespace IntermediateSamples.SceneStart
             var panDrawOrder = await AddButtonPanel<SceneDrawOrder.DrawOrderScene>(buttonDesc, "Draw Order");
             var panTransforms = await AddButtonPanel<SceneTransforms.TransformsScene>(buttonDesc, "Transforms");
             var panGardener = await AddButtonPanel<SceneGardener.GardenerScene>(buttonDesc, "Gardener");
+            var panPostProcessing = await AddButtonPanel<ScenePostProcessing.PostProcessingScene>(buttonDesc, "Post Processing");
             var panExit = await AddButtonExit(exitDesc, "Exit");
 
             mainPanel.AddChild(panSimpleAnimation);
             mainPanel.AddChild(panTransforms);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty1", EmtpyNameString, emptyDesc));
+            mainPanel.AddChild(panPostProcessing);
             mainPanel.AddChild(panGardener);
             mainPanel.AddChild(panMixamo);
             mainPanel.AddChild(panDeferredLights);

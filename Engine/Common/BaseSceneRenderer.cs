@@ -1531,7 +1531,9 @@ namespace Engine.Common
         /// <param name="renderPass">Render pass</param>
         private void DrawPostProcessing(IEngineDeviceContext dc, RenderTargetParameters renderTarget, PostProcessingStateData state, bool ambientOcclusionPhase = false)
         {
-            if (state.Effects.Length == 0)
+            //Ambient occlusion is not part of the effect chain: it is driven by its own activation flag and runs
+            //in a dedicated phase, so an AO-only state has an empty effect list
+            if (state.Effects.Length == 0 && !(ambientOcclusionPhase && state.State.AmbientOcclusionEnabled))
             {
                 return;
             }
@@ -1552,11 +1554,7 @@ namespace Engine.Common
             // Ambient occlusion runs in an earlier phase (before transparent/forward objects are drawn) so that
             // particles and other transparents are not darkened by AO. The objects pass is processed twice:
             // once with ambientOcclusionPhase=true (only AO) and once with false (the remaining effects).
-            var effects = ambientOcclusionPhase
-                ? Array.FindAll(state.Effects, e => e.Effect == (int)BuiltInPostProcessEffects.AmbientOcclusion)
-                : Array.FindAll(state.Effects, e => e.Effect != (int)BuiltInPostProcessEffects.AmbientOcclusion);
-
-            if (effects.Length == 0)
+            if (ambientOcclusionPhase && !state.State.AmbientOcclusionEnabled)
             {
                 return;
             }
@@ -1571,18 +1569,14 @@ namespace Engine.Common
             dc.SetBlendState(graphics.GetBlendDefault());
 
             bool applied = false;
-            foreach (var (effect, targetIndex) in effects)
-            {
-                //Get the next post-processing buffer
-                var target = GetPostProcessingTargets(targetIndex);
 
-                if (effect == (int)BuiltInPostProcessEffects.AmbientOcclusion)
+            if (ambientOcclusionPhase)
+            {
+                //Ambient occlusion requires the deferred rendering g-buffer
+                if (TryGetAmbientOcclusionSources(out var positionTexture, out var normalTexture, out var emissiveTexture))
                 {
-                    //Ambient occlusion requires the deferred rendering g-buffer
-                    if (!TryGetAmbientOcclusionSources(out var positionTexture, out var normalTexture, out var emissiveTexture))
-                    {
-                        continue;
-                    }
+                    //Get the next post-processing buffer
+                    var target = GetPostProcessingTargets(0);
 
                     ambientOcclusionTarget ??= new RenderTarget(Scene.Game, "AmbientOcclusionTarget", Format.R32G32B32A32_Float, false, 1);
                     aoHistoryA ??= new RenderTarget(Scene.Game, "AOHistoryA", Format.R32G32B32A32_Float, false, 1);
@@ -1621,19 +1615,25 @@ namespace Engine.Common
                     //Set the new source texture
                     source = target.Texture;
                     applied = true;
-
-                    continue;
                 }
+            }
+            else
+            {
+                foreach (var (effect, targetIndex) in state.Effects)
+                {
+                    //Get the next post-processing buffer
+                    var target = GetPostProcessingTargets(targetIndex);
 
-                //Bind the buffer as render target
-                BindPostProcessingTarget(dc, target, false, Color4.Transparent);
+                    //Bind the buffer as render target
+                    BindPostProcessingTarget(dc, target, false, Color4.Transparent);
 
-                //Draw effect into target, using the source texture
-                processingDrawer.Draw(dc, source, effect, state.State);
+                    //Draw effect into target, using the source texture
+                    processingDrawer.Draw(dc, source, effect, state.State);
 
-                //Set the new source texture
-                source = target.Texture;
-                applied = true;
+                    //Set the new source texture
+                    source = target.Texture;
+                    applied = true;
+                }
             }
 
             if (!applied)

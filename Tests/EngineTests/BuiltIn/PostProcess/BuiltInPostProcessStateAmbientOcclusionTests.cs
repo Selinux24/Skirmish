@@ -1,6 +1,5 @@
 ﻿using Engine.BuiltIn.Drawers.PostProcess;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Linq;
 
 namespace EngineTests.BuiltIn.PostProcess
 {
@@ -29,7 +28,8 @@ namespace EngineTests.BuiltIn.PostProcess
             Assert.AreEqual(1.4f, state.AmbientOcclusionRadius);
             Assert.AreEqual(0.05f, state.AmbientOcclusionBias);
             Assert.AreEqual(1.25f, state.AmbientOcclusionPower);
-            Assert.AreEqual(BuiltInPostProcessEffects.AmbientOcclusion, state.GetEffects().First(), "The ambient occlusion effect must run first");
+            Assert.IsEmpty(state.GetEffects(), "Ambient occlusion is not part of the effect chain");
+            Assert.IsTrue(state.Ready, "The AO activation flag alone must make the state ready");
         }
         /// <summary>
         /// Adding the effect with explicit arguments must apply them verbatim
@@ -50,39 +50,39 @@ namespace EngineTests.BuiltIn.PostProcess
             Assert.AreEqual(2.0f, state.AmbientOcclusionPower);
         }
         /// <summary>
-        /// Enabling when already enabled must keep the existing tuning untouched
+        /// Adding when already enabled must keep the existing tuning untouched
         /// </summary>
         [TestMethod()]
-        public void SetAmbientOcclusion_ShouldPreserveTheTuningWhenAlreadyEnabled()
+        public void AddAmbientOcclusion_ShouldPreserveTheTuningWhenAlreadyEnabled()
         {
             // Arrange
             var state = new BuiltInPostProcessState();
             state.AddAmbientOcclusion(0.9f, 3.0f, 0.2f, 2.0f);
 
             // Act
-            state.SetAmbientOcclusion(true);
+            state.AddAmbientOcclusion();
 
             // Assert
-            Assert.AreEqual(0.9f, state.AmbientOcclusionIntensity, "Re-enabling must not reset the tuned intensity");
+            Assert.AreEqual(0.9f, state.AmbientOcclusionIntensity, "Adding again must not reset the tuned intensity");
             Assert.AreEqual(3.0f, state.AmbientOcclusionRadius);
             Assert.AreEqual(0.2f, state.AmbientOcclusionBias);
             Assert.AreEqual(2.0f, state.AmbientOcclusionPower);
         }
         /// <summary>
-        /// Disabling must remove the effect and re-enabling must fall back to the defaults
+        /// Removing must disable the effect and adding again must fall back to the defaults
         /// </summary>
         [TestMethod()]
-        public void SetAmbientOcclusion_ShouldResetToTheDefaultsAfterDisabling()
+        public void AddAmbientOcclusion_ShouldResetToTheDefaultsAfterRemoving()
         {
             // Arrange
             var state = new BuiltInPostProcessState();
             state.AddAmbientOcclusion(0.9f, 3.0f, 0.2f, 2.0f);
 
             // Act
-            state.SetAmbientOcclusion(false);
+            state.RemoveAmbientOcclusion();
             Assert.IsFalse(state.AmbientOcclusionEnabled);
 
-            state.SetAmbientOcclusion(true);
+            state.AddAmbientOcclusion();
 
             // Assert
             Assert.IsTrue(state.AmbientOcclusionEnabled);
@@ -90,23 +90,23 @@ namespace EngineTests.BuiltIn.PostProcess
             Assert.AreEqual(1.4f, state.AmbientOcclusionRadius);
         }
         /// <summary>
-        /// Disabling an already disabled effect must be a harmless no-op
+        /// Removing an already disabled effect must be a harmless no-op
         /// </summary>
         [TestMethod()]
-        public void SetAmbientOcclusion_ShouldBeANoOpWhenDisablingADisabledEffect()
+        public void RemoveAmbientOcclusion_ShouldBeANoOpWhenAlreadyDisabled()
         {
             // Arrange
             var state = new BuiltInPostProcessState();
 
             // Act & Assert
-            state.SetAmbientOcclusion(false);
+            state.RemoveAmbientOcclusion();
             Assert.IsFalse(state.AmbientOcclusionEnabled);
         }
         /// <summary>
-        /// The effect must not be added once the maximum effect count is reached
+        /// The activation flag must not be rejected even when the effect limit is reached
         /// </summary>
         [TestMethod()]
-        public void AddAmbientOcclusion_ShouldNotApplyWhenTheEffectLimitIsReached()
+        public void AddAmbientOcclusion_ShouldApplyWhenTheEffectLimitIsReached()
         {
             // Arrange
             var state = new BuiltInPostProcessState();
@@ -123,7 +123,8 @@ namespace EngineTests.BuiltIn.PostProcess
             state.AddAmbientOcclusion();
 
             // Assert
-            Assert.IsFalse(state.AmbientOcclusionEnabled, "The ambient occlusion effect must be rejected at the effect limit");
+            Assert.IsTrue(state.AmbientOcclusionEnabled, "Ambient occlusion is not part of the effect chain, so the effect limit must not reject it");
+            Assert.HasCount(8, state.GetEffects(), "The effect chain must stay at the limit");
         }
         /// <summary>
         /// The automatic parameter adaptation must be opt-in

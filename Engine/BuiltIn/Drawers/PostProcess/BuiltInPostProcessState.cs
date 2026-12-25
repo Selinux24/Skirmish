@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Engine.Mathematics;
+using System.Collections.Generic;
 
 namespace Engine.BuiltIn.Drawers.PostProcess
 {
@@ -129,6 +130,23 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         public BuiltInToneMappingTones ToneMappingTone { get; set; }
 
         /// <summary>
+        /// Color ramp intensity
+        /// </summary>
+        public float ColorRampIntensity { get; set; }
+        /// <summary>
+        /// Color ramp color mapped from black luminance
+        /// </summary>
+        public Color3 ColorRampShadows { get; set; }
+        /// <summary>
+        /// Color ramp color mapped from mid luminance
+        /// </summary>
+        public Color3 ColorRampMidtones { get; set; }
+        /// <summary>
+        /// Color ramp color mapped from white luminance
+        /// </summary>
+        public Color3 ColorRampHighlights { get; set; }
+
+        /// <summary>
         /// Ambient occlusion intensity
         /// </summary>
         public float AmbientOcclusionIntensity { get; set; }
@@ -151,13 +169,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// <summary>
         /// Gets whether the ambient occlusion effect is currently enabled
         /// </summary>
-        public bool AmbientOcclusionEnabled
-        {
-            get
-            {
-                return effects.Contains(BuiltInPostProcessEffects.AmbientOcclusion);
-            }
-        }
+        public bool AmbientOcclusionEnabled { get; private set; }
         /// <summary>
         /// Gets whether the state has configured effects or not
         /// </summary>
@@ -165,7 +177,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         {
             get
             {
-                return effects.Count > 0;
+                return effects.Count > 0 || AmbientOcclusionEnabled;
             }
         }
 
@@ -184,15 +196,10 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         {
             List<BuiltInPostProcessEffects> list = new(effects.Count);
 
-            if (effects.Contains(BuiltInPostProcessEffects.AmbientOcclusion))
-            {
-                list.Add(BuiltInPostProcessEffects.AmbientOcclusion);
-            }
-
             for (int i = 0; i < effects.Count; i++)
             {
                 BuiltInPostProcessEffects effect = effects[i];
-                if (effect != BuiltInPostProcessEffects.None && effect != BuiltInPostProcessEffects.AmbientOcclusion)
+                if (effect != BuiltInPostProcessEffects.None)
                 {
                     list.Add(effect);
                 }
@@ -441,15 +448,40 @@ namespace Engine.BuiltIn.Drawers.PostProcess
             ToneMappingTone = tone;
         }
         /// <summary>
-        /// Adds the ambient occlusion effect. Requires deferred rendering (g-buffer).
+        /// Adds the color ramp effect.
         /// </summary>
+        /// <remarks>
+        /// The scene luminance is mapped through a shadows/midtones/highlights gradient. The applied colors are
+        /// default presets: override them through the ColorRampShadows/ColorRampMidtones/ColorRampHighlights
+        /// properties after the call to customize the gradient.
+        /// </remarks>
+        /// <param name="intensity">Intensity</param>
+        public void AddColorRamp(float intensity = 1f)
+        {
+            if (!AddEffect(BuiltInPostProcessEffects.ColorRamp))
+            {
+                return;
+            }
+
+            ColorRampIntensity = intensity;
+            ColorRampShadows = new Color3(0.05f, 0.05f, 0.2f);
+            ColorRampMidtones = new Color3(0.5f, 0.5f, 0.5f);
+            ColorRampHighlights = new Color3(1f, 0.85f, 0.55f);
+        }
+        /// <summary>
+        /// Enables the ambient occlusion effect at runtime.
+        /// </summary>
+        /// <remarks>
+        /// When enabling, default parameters are applied only if the effect is not already active, so existing tuning is preserved on re-enable.
+        /// Requires deferred rendering (g-buffer).
+        /// </remarks>
         /// <param name="intensity">Intensity</param>
         /// <param name="radius">Radius in world units</param>
         /// <param name="bias">Depth bias</param>
         /// <param name="power">AO curve power</param>
         public void AddAmbientOcclusion(float intensity = 0.6f, float radius = 1.4f, float bias = 0.05f, float power = 1.25f)
         {
-            if (!AddEffect(BuiltInPostProcessEffects.AmbientOcclusion))
+            if (AmbientOcclusionEnabled)
             {
                 return;
             }
@@ -458,28 +490,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
             AmbientOcclusionRadius = radius;
             AmbientOcclusionBias = bias;
             AmbientOcclusionPower = power;
-        }
-        /// <summary>
-        /// Enables or disables the ambient occlusion effect at runtime. When enabling, default parameters are
-        /// applied only if the effect is not already active, so existing tuning is preserved on re-enable.
-        /// Requires deferred rendering (g-buffer).
-        /// </summary>
-        /// <param name="enabled">True to enable the effect, false to disable it</param>
-        public void SetAmbientOcclusion(bool enabled)
-        {
-            if (enabled)
-            {
-                if (AmbientOcclusionEnabled)
-                {
-                    return;
-                }
-
-                AddAmbientOcclusion();
-            }
-            else
-            {
-                RemoveAmbientOcclusion();
-            }
+            AmbientOcclusionEnabled = true;
         }
 
         /// <summary>
@@ -552,11 +563,18 @@ namespace Engine.BuiltIn.Drawers.PostProcess
             RemoveEffect(BuiltInPostProcessEffects.ToneMapping);
         }
         /// <summary>
-        /// Removes the ambient occlusion effect
+        /// Removes the color ramp effect
+        /// </summary>
+        public void RemoveColorRamp()
+        {
+            RemoveEffect(BuiltInPostProcessEffects.ColorRamp);
+        }
+        /// <summary>
+        /// Disables the ambient occlusion effect
         /// </summary>
         public void RemoveAmbientOcclusion()
         {
-            RemoveEffect(BuiltInPostProcessEffects.AmbientOcclusion);
+            AmbientOcclusionEnabled = false;
         }
     }
 }

@@ -46,7 +46,7 @@ namespace Engine.UI
             var fileName = p[0];
             var fontName = Game.Fonts.GetFromFileFontName(fileName);
 
-            var fMap = FontMapCache<T>.Get(fontName, size, style);
+            var fMap = FontMapCache<T>.Get(fontName, size, style, generator.Keys);
             if (fMap != null)
             {
                 return fMap;
@@ -145,7 +145,7 @@ namespace Engine.UI
                 return null;
             }
 
-            var fMap = FontMapCache<T>.Get(fontFamily, size, style);
+            var fMap = FontMapCache<T>.Get(fontFamily, size, style, generator.Keys);
             if (fMap != null)
             {
                 return fMap;
@@ -518,6 +518,23 @@ namespace Engine.UI
 
             //Store data
             return desc.Add(s.Indices, s.Vertices, s.Uvs, color);
+        }
+        /// <summary>
+        /// Gets whether the map contains all the specified characters
+        /// </summary>
+        /// <param name="keys">Characters to look for</param>
+        /// <returns>Returns true when every character is mapped</returns>
+        public bool ContainsKeys(IEnumerable<char> keys)
+        {
+            foreach (char c in keys)
+            {
+                if (!map.ContainsKey(c))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
         /// <summary>
         /// Gets the font's white space size

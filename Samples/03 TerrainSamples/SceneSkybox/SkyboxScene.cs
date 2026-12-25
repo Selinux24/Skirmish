@@ -500,7 +500,15 @@ namespace TerrainSamples.SceneSkybox
 
             if (Game.Input.KeyJustReleased(Keys.O))
             {
-                postProcessingState.SetAmbientOcclusion(!postProcessingState.AmbientOcclusionEnabled);
+                if (postProcessingState.AmbientOcclusionEnabled)
+                {
+                    postProcessingState.RemoveAmbientOcclusion();
+                }
+                else
+                {
+                    postProcessingState.AddAmbientOcclusion();
+                }
+
                 UpdateHelp();
             }
 
