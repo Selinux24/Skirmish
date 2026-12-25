@@ -394,6 +394,8 @@ namespace Engine.PathFindingTests
         /// <inheritdoc/>
         public bool Visible { get; set; } = true;
         /// <inheritdoc/>
+        public bool ReorderRequested { get; set; }
+        /// <inheritdoc/>
         public ShadowCastingAlgorihtms CastShadow => default;
         /// <inheritdoc/>
         public bool DeferredEnabled => false;

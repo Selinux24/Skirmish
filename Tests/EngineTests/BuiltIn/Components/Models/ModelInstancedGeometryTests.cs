@@ -105,6 +105,20 @@ namespace EngineTests.BuiltIn.Components.Models
             task.GetAwaiter().GetResult();
         }
 
+        //InitializeAssets awaits GPU work through continuations that can be lost on the thread
+        //pool after the device creation; launch it in a Task.Run and block on it, as ReadAssets does
+        static void RunInitializeAssets(ModelInstanced model)
+        {
+            var initTask = Task.Run(() => model.InitializeAssets());
+            if (!initTask.Wait(ReadAssetsTimeoutMs))
+            {
+                model.Dispose();
+                Assert.Fail($"InitializeAssets did not complete within {ReadAssetsTimeoutMs}ms: the thread pool work items are not scheduled after the game creation");
+            }
+
+            initTask.GetAwaiter().GetResult();
+        }
+
         /// <summary>
         /// Reading assets must create one instance per requested instance
         /// </summary>
@@ -283,6 +297,80 @@ namespace EngineTests.BuiltIn.Components.Models
                 // Assert
                 Assert.IsTrue(culled, "The instances outside the volume must be culled");
                 Assert.AreEqual(float.MaxValue, distance, "A fully culled model must keep the maximum distance");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Culling must cull the model when all of its instances are hidden
+        /// </summary>
+        [TestMethod()]
+        public void Cull_ShouldCullTheModelWhenAllInstancesAreHidden()
+        {
+            // Arrange
+            var model = ReadInstancedModel();
+            model.Update(new UpdateContext { GameTime = game.GameTime });
+            Assert.IsFalse(model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _), "The visible instances must not be culled");
+
+            try
+            {
+                foreach (var instance in model.GetInstances())
+                {
+                    instance.Visible = false;
+                }
+                model.Update(new UpdateContext { GameTime = game.GameTime });
+                var volume = new IntersectionVolumeSphere(Vector3.Zero, 50);
+
+                // Act
+                var culled = model.Cull(0, volume, out float distance);
+
+                // Assert
+                Assert.IsTrue(culled, "A model with all instances hidden must be culled");
+                Assert.AreEqual(float.MaxValue, distance, "A fully culled model must keep the maximum distance");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Drawing must be skipped when all instances are hidden, even if a previous cull stored culled instances
+        /// </summary>
+        [TestMethod()]
+        public void Draw_ShouldNotDrawAfterAllInstancesBecomeHidden()
+        {
+            // Arrange
+            var model = ReadInstancedModel();
+            model.SetPositions([Vector3.UnitX * 2, Vector3.UnitY * 2, Vector3.UnitZ * 2]);
+            model.Update(new UpdateContext { GameTime = game.GameTime });
+            RunInitializeAssets(model);
+            game.BufferManager.CreateBuffers($"{model.Name} hidden instances draw tests");
+            Assert.IsFalse(model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _), "The visible instances must not be culled");
+
+            try
+            {
+                foreach (var instance in model.GetInstances())
+                {
+                    instance.Visible = false;
+                }
+                model.Update(new UpdateContext { GameTime = game.GameTime });
+                Assert.IsTrue(model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _), "A model with all instances hidden must be culled");
+
+                // Act
+                var drawn = model.Draw(new DrawContext
+                {
+                    Camera = scene.Camera,
+                    DrawerMode = DrawerModes.Forward | DrawerModes.OpaqueOnly,
+                    PassContext = new PassContext { DeviceContext = game.Graphics.ImmediateContext },
+                });
+
+                // Assert
+                Assert.IsFalse(drawn, "A model with all instances hidden must not draw stale culled instances");
+                Assert.IsFalse(model.IsWriteError, "A skipped draw must not mark a write error");
             }
             finally
             {

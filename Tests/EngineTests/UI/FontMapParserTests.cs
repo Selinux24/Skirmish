@@ -1,4 +1,4 @@
-using Engine.Mathematics;
+﻿using Engine.Mathematics;
 using Engine.UI;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -84,6 +84,64 @@ namespace EngineTests.UI
             Assert.AreEqual("Hello", part.Text);
             Assert.AreSequenceEqual([Color.Red, Color.White, Color.White, Color.White, Color.White], part.Colors, SequenceOrder.InAnyOrder);
             Assert.AreSequenceEqual([Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent], part.ShadowColors, SequenceOrder.InAnyOrder);
+        }
+        [TestMethod]
+        public void ParseSentenceDigitRightAfterColorCodeTest()
+        {
+            // Arrange: digits right after a float color code must survive as text
+            string text = $"{Color4.White}1{Color4.Black}5";
+
+            // Act
+            var result = FontMapParser.ParseSentence(text, Color4.Black, Color4.Transparent);
+
+            // Assert
+            Assert.AreEqual("15", result.Text);
+            Assert.HasCount(1, result.Parts);
+            Assert.HasCount(2, result.Colors[0]);
+            Assert.AreEqual(Color4.White, result.Colors[0][0]);
+            Assert.AreEqual(Color4.Black, result.Colors[0][1]);
+        }
+        [TestMethod]
+        public void ParseSentenceWithAdjacentColorsTest()
+        {
+            // Arrange: two color codes with no text between them map to the same parsed position
+            string text = $"{Color.Red}{Color.Green}Hello";
+            Color4 defaultForeColor = Color.Black;
+            Color4 defaultShadowColor = Color.Transparent;
+
+            // Act
+            var result = FontMapParser.ParseSentence(text, defaultForeColor, defaultShadowColor);
+
+            // Assert: the last code wins, no duplicate key exception
+            Assert.AreEqual("Hello", result.Text);
+            Assert.HasCount(1, result.Parts);
+            Assert.HasCount(5, result.Colors[0]);
+            Assert.AreSequenceEqual(
+                [(Color4)Color.Green, (Color4)Color.Green, (Color4)Color.Green, (Color4)Color.Green, (Color4)Color.Green],
+                result.Colors[0]);
+        }
+        [TestMethod]
+        public void ParseSentenceWithAdjacentShadowColorsTest()
+        {
+            // Arrange: adjacent fore and shadow code pairs map to the same parsed position
+            string text = $"{Color.Red}|{Color.Black}{Color.Green}|{Color.Blue}Hello";
+            Color4 defaultForeColor = Color.Black;
+            Color4 defaultShadowColor = Color.Transparent;
+
+            // Act
+            var result = FontMapParser.ParseSentence(text, defaultForeColor, defaultShadowColor);
+
+            // Assert: the last fore and shadow codes win
+            Assert.AreEqual("Hello", result.Text);
+            Assert.HasCount(1, result.Parts);
+            Assert.HasCount(5, result.Colors[0]);
+            Assert.HasCount(5, result.ShadowColors[0]);
+            Assert.AreSequenceEqual(
+                [(Color4)Color.Green, (Color4)Color.Green, (Color4)Color.Green, (Color4)Color.Green, (Color4)Color.Green],
+                result.Colors[0]);
+            Assert.AreSequenceEqual(
+                [(Color4)Color.Blue, (Color4)Color.Blue, (Color4)Color.Blue, (Color4)Color.Blue, (Color4)Color.Blue],
+                result.ShadowColors[0]);
         }
     }
 }

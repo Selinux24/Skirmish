@@ -20,7 +20,6 @@
 
 using Newtonsoft.Json;
 using System;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -31,11 +30,10 @@ namespace Engine.Mathematics
     /// </summary>
     [StructLayout(LayoutKind.Sequential, Size = 4)]
     [JsonObject(MemberSerialization.OptIn)]
-    public partial struct Color : IEquatable<Color>, IFormattable
+    public partial struct Color : IEquatable<Color>
     {
         private const float FloatToInt = 255f;
         private const float IntToFloat = 1f / FloatToInt;
-        private const string ColorStr = "A:{0} R:{1} G:{2} B:{3}";
         private const string ComponentsColorStr = "There must be four and only four input values for Color.";
         private const string IndexRangeStr = "Indices for Color run from 0 to 3, inclusive.";
 
@@ -45,8 +43,6 @@ namespace Engine.Mathematics
         }
         private static byte UIntToByte(uint value)
         {
-            if (value < 0) return 0;
-
             return (byte)Math.Min(value, 255);
         }
 
@@ -927,36 +923,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public override readonly string ToString()
         {
-            return ToString(CultureInfo.CurrentCulture);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(IFormatProvider formatProvider)
-        {
-            return string.Format(
-                formatProvider,
-                ColorStr,
-                A.ToString(formatProvider),
-                R.ToString(formatProvider),
-                G.ToString(formatProvider),
-                B.ToString(formatProvider));
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return ToString(format, CultureInfo.CurrentCulture);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format, IFormatProvider formatProvider)
-        {
-            if (format == null) return ToString(formatProvider);
-
-            return string.Format(
-                formatProvider,
-                ColorStr,
-                A.ToString(format, formatProvider),
-                R.ToString(format, formatProvider),
-                G.ToString(format, formatProvider),
-                B.ToString(format, formatProvider));
+            return $"#{A:X2}{R:X2}{G:X2}{B:X2}";
         }
 
         /// <inheritdoc/>

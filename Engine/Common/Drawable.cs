@@ -16,6 +16,11 @@ namespace Engine.Common
     public abstract class Drawable<T>(Scene scene, string id, string name) : BaseSceneObject<T>(scene, id, name), IUpdatable, IDrawable, ICullable, IBufferWriteError, IDisposable where T : SceneObjectDescription
     {
         /// <summary>
+        /// Backing field for the visible state
+        /// </summary>
+        private bool visible;
+
+        /// <summary>
         /// Buffer manager
         /// </summary>
         protected BufferManager BufferManager { get { return Game.BufferManager; } }
@@ -62,7 +67,39 @@ namespace Engine.Common
         }
 
         /// <inheritdoc/>
-        public virtual bool Visible { get; set; }
+        public virtual bool Visible
+        {
+            get => visible;
+            set
+            {
+                //Setting the same value has no effect on the draw order
+                if (visible == value)
+                {
+                    return;
+                }
+
+                visible = value;
+                ReorderRequested = true;
+            }
+        }
+        /// <inheritdoc/>
+        public bool ReorderRequested { get; set; }
+        /// <inheritdoc/>
+        public override int Layer
+        {
+            get => base.Layer;
+            set
+            {
+                //Setting the same value has no effect on the draw order
+                if (base.Layer == value)
+                {
+                    return;
+                }
+
+                base.Layer = value;
+                ReorderRequested = true;
+            }
+        }
         /// <inheritdoc/>
         public virtual ShadowCastingAlgorihtms CastShadow { get; protected set; }
         /// <inheritdoc/>

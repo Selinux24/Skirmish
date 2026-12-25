@@ -45,7 +45,6 @@
 
 using Newtonsoft.Json;
 using System;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -56,11 +55,10 @@ namespace Engine.Mathematics
     /// </summary>
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     [JsonObject(MemberSerialization.OptIn)]
-    public struct Color3 : IEquatable<Color3>, IFormattable
+    public struct Color3 : IEquatable<Color3>
     {
         private const float FloatToInt = 255f;
         private const float IntToFloat = 1f / FloatToInt;
-        private const string Color3Str = "Red:{0} Green:{1} Blue:{2}";
         private const string ComponentColorStr = "There must be three and only three input values for Color3.";
         private const string IndexRangeStr = "Indices for Color3 run from 0 to 2, inclusive.";
 
@@ -619,6 +617,15 @@ namespace Engine.Mathematics
         {
             return (a & (1 << b)) >> b;
         }
+        /// <summary>
+        /// Converts a float component to its byte value, clamping out-of-range values
+        /// </summary>
+        /// <param name="component">Component value</param>
+        /// <returns>Returns the byte value</returns>
+        private static byte FloatToByte(float component)
+        {
+            return (byte)Math.Min((uint)(component * FloatToInt), 255);
+        }
 
         /// <summary>
         /// Adds two colors.
@@ -730,9 +737,9 @@ namespace Engine.Mathematics
         {
             return System.Drawing.Color.FromArgb(
                 255,
-                (int)(value.Red * 255f),
-                (int)(value.Green * 255f),
-                (int)(value.Blue * 255f));
+                FloatToByte(value.Red),
+                FloatToByte(value.Green),
+                FloatToByte(value.Blue));
         }
         /// <inheritdoc/>
         public static implicit operator Color3(System.Drawing.Color value)
@@ -743,34 +750,7 @@ namespace Engine.Mathematics
         /// <inheritdoc/>
         public readonly override string ToString()
         {
-            return ToString(CultureInfo.CurrentCulture);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(IFormatProvider formatProvider)
-        {
-            return string.Format(
-                formatProvider,
-                Color3Str,
-                Red.ToString(formatProvider),
-                Green.ToString(formatProvider),
-                Blue.ToString(formatProvider));
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format)
-        {
-            return ToString(format, CultureInfo.CurrentCulture);
-        }
-        /// <inheritdoc/>
-        public readonly string ToString(string format, IFormatProvider formatProvider)
-        {
-            if (format == null) return ToString(formatProvider);
-
-            return string.Format(
-                formatProvider,
-                Color3Str,
-                Red.ToString(format, formatProvider),
-                Green.ToString(format, formatProvider),
-                Blue.ToString(format, formatProvider));
+            return $"#FF{FloatToByte(Red):X2}{FloatToByte(Green):X2}{FloatToByte(Blue):X2}";
         }
 
         /// <inheritdoc/>
@@ -809,9 +789,9 @@ namespace Engine.Mathematics
         /// <returns>A packed integer containing all three color components.
         public readonly uint ToRgb()
         {
-            uint r = (uint)(Red * 255f) & 255;
-            uint g = (uint)(Green * 255f) & 255;
-            uint b = (uint)(Blue * 255f) & 255;
+            uint r = FloatToByte(Red);
+            uint g = FloatToByte(Green);
+            uint b = FloatToByte(Blue);
 
             uint value = b;
             value |= g << 8;
@@ -825,9 +805,9 @@ namespace Engine.Mathematics
         /// <returns>A packed integer containing all three color components.
         public readonly uint ToBgr()
         {
-            uint r = (uint)(Red * 255f) & 255;
-            uint g = (uint)(Green * 255f) & 255;
-            uint b = (uint)(Blue * 255f) & 255;
+            uint r = FloatToByte(Red);
+            uint g = FloatToByte(Green);
+            uint b = FloatToByte(Blue);
 
             uint value = r;
             value |= g << 8;
@@ -843,9 +823,9 @@ namespace Engine.Mathematics
         public readonly uint ToRgba()
         {
             uint a = 255;
-            uint r = (uint)(Red * 255f) & 255;
-            uint g = (uint)(Green * 255f) & 255;
-            uint b = (uint)(Blue * 255f) & 255;
+            uint r = FloatToByte(Red);
+            uint g = FloatToByte(Green);
+            uint b = FloatToByte(Blue);
 
             uint value = a;
             value |= b << 8;
@@ -862,9 +842,9 @@ namespace Engine.Mathematics
         public readonly uint ToBgra()
         {
             uint a = 255;
-            uint r = (uint)(Red * 255f) & 255;
-            uint g = (uint)(Green * 255f) & 255;
-            uint b = (uint)(Blue * 255f) & 255;
+            uint r = FloatToByte(Red);
+            uint g = FloatToByte(Green);
+            uint b = FloatToByte(Blue);
 
             uint value = a;
             value |= r << 8;

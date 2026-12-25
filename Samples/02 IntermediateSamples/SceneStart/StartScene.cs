@@ -13,6 +13,8 @@ namespace IntermediateSamples.SceneStart
     class StartScene : Scene
     {
         private const string EmtpyNameString = "Empty";
+        private const float PanelSpacing = 10f;
+        private const float PanelPadding = 15f;
 
         private SoundEffectsManager soundEffectsManager;
 
@@ -86,9 +88,9 @@ namespace IntermediateSamples.SceneStart
         private async Task InitializeMainPanel()
         {
             mainPanel = await AddComponentUI<UIPanel, UIPanelDescription>("MainPanel", "MainPanel", UIPanelDescription.Default(Color.Transparent));
-            mainPanel.Spacing = 10;
-            mainPanel.Padding = 15;
-            mainPanel.SetGridLayout(GridLayout.FixedRows(3));
+            mainPanel.Spacing = PanelSpacing;
+            mainPanel.Padding = PanelPadding;
+            mainPanel.SetGridLayout(GridLayout.FixedRows(2));
 
             var buttonFont = FontDescription.FromFamily(buttonFonts, 24, true);
 
@@ -110,29 +112,23 @@ namespace IntermediateSamples.SceneStart
             var panMixamo = await AddButtonPanel<SceneMixamo.MixamoScene>(buttonDesc, "Mixamo Models");
             var panDeferredLights = await AddButtonPanel<SceneDeferredLights.DeferredLightsScene>(buttonDesc, "Deferred Lighting", SceneModes.DeferredLightning);
             var panInstancing = await AddButtonPanel<SceneInstancing.InstancingScene>(buttonDesc, "Instancing");
+            var panDrawOrder = await AddButtonPanel<SceneDrawOrder.DrawOrderScene>(buttonDesc, "Draw Order");
             var panTransforms = await AddButtonPanel<SceneTransforms.TransformsScene>(buttonDesc, "Transforms");
             var panGardener = await AddButtonPanel<SceneGardener.GardenerScene>(buttonDesc, "Gardener");
             var panExit = await AddButtonExit(exitDesc, "Exit");
 
             mainPanel.AddChild(panSimpleAnimation);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty1", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panTransforms);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty2", EmtpyNameString, emptyDesc));
+            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty1", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panGardener);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty3", EmtpyNameString, emptyDesc));
-
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty4", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panMixamo);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty5", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panDeferredLights);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty6", EmtpyNameString, emptyDesc));
-            mainPanel.AddChild(panSmoothTransitions);
 
+            mainPanel.AddChild(panSmoothTransitions);
             mainPanel.AddChild(panAnimationParts);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty7", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panInstancing);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty8", EmtpyNameString, emptyDesc));
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty9", EmtpyNameString, emptyDesc));
+            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty2", EmtpyNameString, emptyDesc));
+            mainPanel.AddChild(panDrawOrder);
             mainPanel.AddChild(panExit);
         }
         private async Task<UIPanel> AddButtonPanel<T>(UIButtonDescription desc, string text, SceneModes mode = SceneModes.ForwardLigthning) where T : Scene
@@ -228,7 +224,9 @@ namespace IntermediateSamples.SceneStart
         private void UpdateLayout()
         {
             mainPanel.Width = Game.Form.RenderWidth * 0.8f;
-            mainPanel.Height = Game.Form.RenderHeight * 0.7f;
+            //The height derives from the square cell size of the 6x2 grid
+            float cell = (mainPanel.Width - 2 * PanelPadding - 5 * PanelSpacing) / 6f;
+            mainPanel.Height = 2 * cell + 2 * PanelPadding + PanelSpacing;
             mainPanel.Anchor = Anchors.HorizontalCenter;
             mainPanel.Top = Game.Form.RenderHeight * 0.25f;
 

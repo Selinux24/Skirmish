@@ -372,6 +372,18 @@ namespace Engine
         /// Point light drawer
         /// </summary>
         private readonly BuiltInLightPoint lightPointDrawer;
+        /// <summary>
+        /// Draw stream state of the deferred enabled objects stream
+        /// </summary>
+        private readonly DrawStream deferredStream;
+        /// <summary>
+        /// Draw stream state of the deferred disabled objects stream
+        /// </summary>
+        private readonly DrawStream forwardObjectsStream;
+        /// <summary>
+        /// Draw stream state of the UI stream
+        /// </summary>
+        private readonly DrawStream uiStream;
 
         /// <summary>
         /// Blend state for deferred lighting blending
@@ -405,6 +417,10 @@ namespace Engine
         /// <param name="scene">Scene</param>
         public SceneRendererDeferred(Scene scene) : base(scene)
         {
+            deferredStream = new(this);
+            forwardObjectsStream = new(this);
+            uiStream = new(this);
+
             lightDrawer = new SceneRendererDeferredLights(scene.Game.Graphics);
 
             UpdateRectangleAndView();
@@ -585,7 +601,7 @@ namespace Engine
                         ClearRT = true,
                         ClearRTColor = Scene.GameEnvironment.Background,
                     };
-                    DoDeferred(rt, deferredEnabledComponents, CullObjects, ObjectsDeferredPass);
+                    DoDeferred(rt, deferredEnabledComponents, CullObjects, ObjectsDeferredPass, deferredStream);
                 });
 
                 //Apply ambient occlusion to the lit opaque scene before drawing transparent/forward components,
@@ -609,7 +625,7 @@ namespace Engine
                     {
                         Target = Targets.Objects
                     };
-                    DoForward(rt, deferredDisabledComponents, CullObjects, ObjectsForwardPass);
+                    DoForward(rt, deferredDisabledComponents, CullObjects, ObjectsForwardPass, forwardObjectsStream);
                 });
             }
 
@@ -645,7 +661,7 @@ namespace Engine
                     ClearRT = true,
                     ClearRTColor = Color4.Transparent,
                 };
-                DoForward(rt, uiComponents, CullUI, UIPass);
+                DoForward(rt, uiComponents, CullUI, UIPass, uiStream);
             });
 
             QueueAction(() =>
@@ -667,7 +683,8 @@ namespace Engine
         /// <param name="components">Components</param>
         /// <param name="cullIndex">Cull index</param>
         /// <param name="passIndex">Pass index</param>
-        private void DoDeferred(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex)
+        /// <param name="stream">Draw stream state of this stream</param>
+        private void DoDeferred(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
         {
             if (components.Length == 0)
             {
@@ -706,7 +723,7 @@ namespace Engine
             var swGeometryBufferDraw = Stopwatch.StartNew();
 #endif
             //Draw scene on g-buffer render targets
-            DrawResultComponents(context, cullIndex, components);
+            DrawResultComponents(context, cullIndex, components, stream);
 #if DEBUG
             swGeometryBufferDraw.Stop();
             swGeometryBuffer.Stop();
@@ -755,7 +772,8 @@ namespace Engine
         /// <param name="components">Components</param>
         /// <param name="cullIndex">Cull index</param>
         /// <param name="passIndex">Pass index</param>
-        private void DoForward(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex)
+        /// <param name="stream">Draw stream state of this stream</param>
+        private void DoForward(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
         {
             if (components.Length == 0)
             {
@@ -791,7 +809,7 @@ namespace Engine
             SetTarget(dc, renderTarget);
 
             //Draw scene
-            DrawResultComponents(context, cullIndex, components);
+            DrawResultComponents(context, cullIndex, components, stream);
 
 #if DEBUG
             swDraw.Stop();
@@ -1020,37 +1038,40 @@ namespace Engine
         /// <param name="context">Context</param>
         /// <param name="cullIndex">Cull index</param>
         /// <param name="components">Components</param>
-        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components)
+        /// <param name="stream">Draw stream state of this stream</param>
+        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream)
         {
             //Save current drawing mode
             var mode = context.DrawerMode;
 
-            //First opaques
-            var opaques = GetOpaques(cullIndex, components);
-            if (opaques.Count != 0)
+            //Draw each layer, opaques first and then transparents
+            foreach (var layerComponents in stream.Groups.Get(components))
             {
-                //Set opaques draw mode
-                context.DrawerMode = mode | DrawerModes.OpaqueOnly;
+                stream.FillOpaques(cullIndex, layerComponents);
+                if (stream.Opaques.Count != 0)
+                {
+                    //Set opaques draw mode
+                    context.DrawerMode = mode | DrawerModes.OpaqueOnly;
 
-                //Sort items (nearest first)
-                opaques.Sort((c1, c2) => SortOpaques(cullIndex, c1, c2));
+                    //Draw items (already sorted, nearest first)
+                    foreach (var c in stream.Opaques)
+                    {
+                        Draw(context, c);
+                    }
+                }
 
-                //Draw items
-                opaques.ForEach((c) => Draw(context, c));
-            }
+                stream.FillTransparents(cullIndex, layerComponents);
+                if (stream.Transparents.Count != 0)
+                {
+                    //Set transparents draw mode
+                    context.DrawerMode = mode | DrawerModes.TransparentOnly;
 
-            //Then transparents
-            var transparents = GetTransparents(cullIndex, components);
-            if (transparents.Count != 0)
-            {
-                //Set transparents draw mode
-                context.DrawerMode = mode | DrawerModes.TransparentOnly;
-
-                //Sort items (far first)
-                transparents.Sort((c1, c2) => SortTransparents(cullIndex, c1, c2));
-
-                //Draw items
-                transparents.ForEach((c) => Draw(context, c));
+                    //Draw items (already sorted, far first)
+                    foreach (var c in stream.Transparents)
+                    {
+                        Draw(context, c);
+                    }
+                }
             }
 
             //Restore drawing mode
