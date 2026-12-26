@@ -1,11 +1,16 @@
 ﻿using Engine;
 using Engine.BuiltIn.Components.Flares;
+using Engine.BuiltIn.Components.Geometry;
 using Engine.BuiltIn.Components.Ground;
 using Engine.BuiltIn.Components.Skies;
 using Engine.BuiltIn.Components.Water;
+using Engine.BuiltIn.Format;
+using Engine.BuiltIn.UI;
 using Engine.Mathematics;
 using Engine.Tween;
+using Engine.UI;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace BasicSamples.SceneWater
@@ -29,7 +34,24 @@ namespace BasicSamples.SceneWater
         private const float terrainSize = 1000f;
         private const float terrainHeight = 20;
 
+        /// <summary>
+        /// Days per second moved by the arrow keys when scrubbing the sun
+        /// </summary>
+        private const float sunScrubSpeed = 0.05f;
+
+        private static readonly string helpTextString =
+            "Press F1 to close this help." + Environment.NewLine +
+            "Space: pause or resume the sun." + Environment.NewLine +
+            "Left arrow: move the sun backward." + Environment.NewLine +
+            "Right arrow: move the sun forward." + Environment.NewLine +
+            "W/A/S/D: move the camera. Mouse: rotate the camera." + Environment.NewLine +
+            "F: toggle fog. Esc: back to the start scene.";
+
         private bool gameReady = false;
+
+        private UITextArea timeText;
+        private UITextArea helpText;
+        private Sprite helpPanel;
 
         public WaterScene(Game game)
             : base(game)
@@ -69,6 +91,8 @@ namespace BasicSamples.SceneWater
                 InitializeSky,
                 InitializeWater,
                 InitializeSeaBottom,
+                InitializeObelisks,
+                InitializeUI,
             ],
             (res) =>
             {
@@ -114,7 +138,6 @@ namespace BasicSamples.SceneWater
         private async Task InitializeWater()
         {
             var desc = WaterDescription.CreateOcean(terrainSize, 0f);
-            desc.BlendMode = BlendModes.Alpha;
 
             await AddComponentEffect<Water, WaterDescription>("Water", "Water", desc);
         }
@@ -154,6 +177,105 @@ namespace BasicSamples.SceneWater
 
             await AddComponentGround<Scenery, SceneryDescription>("SeaBottom", "Sea Bottom", groundDesc);
         }
+        private async Task InitializeObelisks()
+        {
+            // Two procedural stone obelisks (truncated prisms) resting on the sea floor and emerging above the water plane.
+            const float baseHalfWidth = 2.4f;
+            const float topHalfWidth = 1.0f;
+            const float baseY = -terrainHeight * 0.99f;
+            const float height = 28f;
+
+            var vertices = new List<VertexPositionNormalColor>();
+            AppendObelisk(vertices, new Vector3(-18f, baseY, -12f), baseHalfWidth, topHalfWidth, height);
+            AppendObelisk(vertices, new Vector3(16f, baseY, 14f), baseHalfWidth, topHalfWidth, height);
+
+            var desc = new GeometryDrawerDescription<VertexPositionNormalColor>
+            {
+                Vertices = [.. vertices],
+                Topology = Topology.TriangleList,
+                TintColor = Color4.White,
+            };
+
+            await AddComponentGround<GeometryDrawer<VertexPositionNormalColor>, GeometryDrawerDescription<VertexPositionNormalColor>>(
+                "Obelisks", "Obelisks", desc);
+        }
+        /// <summary>
+        /// Appends a truncated-prism obelisk (base on the floor, tip emerging) as per-face VertexPositionNormalColor triangles.
+        /// </summary>
+        private static void AppendObelisk(
+            List<VertexPositionNormalColor> vertices,
+            Vector3 baseCenter,
+            float baseHalfWidth,
+            float topHalfWidth,
+            float height)
+        {
+            var stone = new Color4(0.70f, 0.66f, 0.60f, 1f);
+
+            float by = baseCenter.Y;
+            float ty = by + height;
+
+            var b0 = new Vector3(baseCenter.X - baseHalfWidth, by, baseCenter.Z - baseHalfWidth);
+            var b1 = new Vector3(baseCenter.X + baseHalfWidth, by, baseCenter.Z - baseHalfWidth);
+            var b2 = new Vector3(baseCenter.X + baseHalfWidth, by, baseCenter.Z + baseHalfWidth);
+            var b3 = new Vector3(baseCenter.X - baseHalfWidth, by, baseCenter.Z + baseHalfWidth);
+
+            var t0 = new Vector3(baseCenter.X - topHalfWidth, ty, baseCenter.Z - topHalfWidth);
+            var t1 = new Vector3(baseCenter.X + topHalfWidth, ty, baseCenter.Z - topHalfWidth);
+            var t2 = new Vector3(baseCenter.X + topHalfWidth, ty, baseCenter.Z + topHalfWidth);
+            var t3 = new Vector3(baseCenter.X - topHalfWidth, ty, baseCenter.Z + topHalfWidth);
+
+            var centroid = (b0 + b1 + b2 + b3 + t0 + t1 + t2 + t3) * (1f / 8f);
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                var normal = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+                var faceCenter = (a + b + c + d) * 0.25f;
+                if (Vector3.Dot(normal, faceCenter - centroid) < 0f)
+                {
+                    normal = -normal;
+                }
+
+                vertices.Add(new VertexPositionNormalColor { Position = a, Normal = normal, Color = stone });
+                vertices.Add(new VertexPositionNormalColor { Position = b, Normal = normal, Color = stone });
+                vertices.Add(new VertexPositionNormalColor { Position = c, Normal = normal, Color = stone });
+                vertices.Add(new VertexPositionNormalColor { Position = a, Normal = normal, Color = stone });
+                vertices.Add(new VertexPositionNormalColor { Position = c, Normal = normal, Color = stone });
+                vertices.Add(new VertexPositionNormalColor { Position = d, Normal = normal, Color = stone });
+            }
+
+            AddQuad(b0, b1, b2, b3); // bottom (buried in the sea floor)
+            AddQuad(t0, t1, t2, t3); // top
+            AddQuad(b0, b1, t1, t0); // side -Z
+            AddQuad(b1, b2, t2, t1); // side +X
+            AddQuad(b2, b3, t3, t2); // side +Z
+            AddQuad(b3, b0, t0, t3); // side -X
+        }
+        private async Task InitializeUI()
+        {
+            var font = FontDescription.FromFamily("Arial", 12);
+
+            timeText = await AddComponentUI<UITextArea, UITextAreaDescription>("TimeOfDay", "Time of day", new UITextAreaDescription
+            {
+                Font = font,
+                TextForeColor = Color.White,
+                TextShadowColor = Color.Black,
+                MaxTextLength = 128,
+            });
+            timeText.SetPosition(8, 8);
+
+            helpText = await AddComponentUI<UITextArea, UITextAreaDescription>("Help", "Help", new UITextAreaDescription
+            {
+                Font = font,
+                TextForeColor = Color.Yellow,
+                TextShadowColor = Color.Black,
+                MaxTextLength = 512,
+                Text = helpTextString,
+                StartsVisible = false,
+            });
+
+            helpPanel = await AddComponentUI<Sprite, SpriteDescription>("HelpPanel", "Help panel", SpriteDescription.Default(new Color4(0, 0, 0, 0.66f)), LayerUI - 1);
+            helpPanel.Visible = false;
+        }
 
         public override void Update(IGameTime gameTime)
         {
@@ -174,7 +296,56 @@ namespace BasicSamples.SceneWater
                 ToggleFog();
             }
 
+            UpdateSunInput(gameTime);
+            UpdateSunText();
+
             UpdateCamera(gameTime);
+        }
+        private void UpdateSunInput(IGameTime gameTime)
+        {
+            if (Game.Input.KeyJustReleased(Keys.F1))
+            {
+                bool helpVisible = !helpText.Visible;
+
+                helpText.Visible = helpVisible;
+                helpPanel.Visible = helpVisible;
+            }
+
+            if (Game.Input.KeyJustReleased(Keys.Space))
+            {
+                if (GameEnvironment.TimeOfDay.Paused)
+                {
+                    GameEnvironment.TimeOfDay.Resume();
+                }
+                else
+                {
+                    GameEnvironment.TimeOfDay.Pause();
+                }
+            }
+
+            float scrubDays = sunScrubSpeed * gameTime.ElapsedSeconds;
+
+            if (Game.Input.KeyPressed(Keys.Left))
+            {
+                GameEnvironment.TimeOfDay.OffsetTimeOfDay(TimeSpan.FromDays(-scrubDays));
+            }
+
+            if (Game.Input.KeyPressed(Keys.Right))
+            {
+                GameEnvironment.TimeOfDay.OffsetTimeOfDay(TimeSpan.FromDays(scrubDays));
+            }
+
+            helpText.SetPosition(8, Game.Form.RenderHeight - helpText.Height - 12);
+            helpPanel.SetPosition(0, Game.Form.RenderHeight - helpText.Height - 20);
+            helpPanel.Width = Game.Form.RenderWidth;
+            helpPanel.Height = helpText.Height + 28;
+        }
+        private void UpdateSunText()
+        {
+            var timeOfDay = GameEnvironment.TimeOfDay;
+            string paused = timeOfDay.Paused ? " (paused)" : string.Empty;
+
+            timeText.Text = $"Time: {timeOfDay.HourOfDay:hh\\:mm\\:ss}{paused}";
         }
 
         private void UpdateCamera(IGameTime gameTime)
