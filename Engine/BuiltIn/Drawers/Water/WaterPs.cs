@@ -13,6 +13,11 @@ namespace Engine.BuiltIn.Drawers.Water
         /// </summary>
         private IEngineConstantBuffer cbPerWater;
 
+        /// <summary>
+        /// Per water sky constant buffer
+        /// </summary>
+        private IEngineConstantBuffer cbWaterSky;
+
         /// <inheritdoc/>
         public EnginePixelShader Shader { get; private set; }
 
@@ -32,6 +37,14 @@ namespace Engine.BuiltIn.Drawers.Water
             cbPerWater = constantBuffer;
         }
 
+        /// <summary>
+        /// Sets per water sky constant buffer
+        /// </summary>
+        public void SetWaterSkyConstantBuffer(IEngineConstantBuffer constantBuffer)
+        {
+            cbWaterSky = constantBuffer;
+        }
+
         /// <inheritdoc/>
         public void SetShaderResources(IEngineDeviceContext dc)
         {
@@ -40,6 +53,7 @@ namespace Engine.BuiltIn.Drawers.Water
                 BuiltInShaders.GetPerFrameConstantBuffer(),
                 BuiltInShaders.GetDirectionalsConstantBuffer(),
                 cbPerWater,
+                cbWaterSky,
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

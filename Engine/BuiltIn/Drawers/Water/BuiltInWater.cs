@@ -92,12 +92,112 @@ namespace Engine.BuiltIn.Drawers.Water
             }
         }
 
+        /// <summary>
+        /// Per water sky data structure, mirroring the sky scattering constant buffer layout
+        /// </summary>
+        [StructLayout(LayoutKind.Explicit, Size = 112)]
+        struct PerWaterSky : IBufferData
+        {
+            public static PerWaterSky Build(Vector3 lightDirection, WaterSkyState state)
+            {
+                return new PerWaterSky
+                {
+                    SphereRadii = new Vector4(
+                        state.SphereOuterRadius, state.SphereOuterRadius * state.SphereOuterRadius,
+                        state.SphereInnerRadius, state.SphereInnerRadius * state.SphereInnerRadius),
+
+                    ScatteringCoefficients = new Vector4(
+                        state.RayleighScattering * state.Brightness, state.RayleighScattering4PI,
+                        state.MieScattering * state.Brightness, state.MieScattering4PI),
+
+                    InverseWaveLength = new Vector4(state.InvWaveLength, 1f),
+
+                    Misc = new Vector4(
+                        state.PlanetRadius, state.PlanetAtmosphereRadius,
+                        state.Scale, state.Scale / state.RayleighScaleDepth),
+
+                    BackColor = state.BackColor,
+
+                    LightDirection = -lightDirection,
+                    HDRExposure = state.HdrExposure,
+
+                    Samples = state.Samples,
+
+                    Enabled = state.Enabled ? 1f : 0f,
+                };
+            }
+
+            /// <summary>
+            /// Sphere radii
+            /// </summary>
+            [FieldOffset(0)]
+            public Vector4 SphereRadii;
+
+            /// <summary>
+            /// Scattering coefficients
+            /// </summary>
+            [FieldOffset(16)]
+            public Vector4 ScatteringCoefficients;
+
+            /// <summary>
+            /// Inverse wave length
+            /// </summary>
+            [FieldOffset(32)]
+            public Vector4 InverseWaveLength;
+
+            /// <summary>
+            /// Miscelanea
+            /// </summary>
+            [FieldOffset(48)]
+            public Vector4 Misc;
+
+            /// <summary>
+            /// Backcolor
+            /// </summary>
+            [FieldOffset(64)]
+            public Color4 BackColor;
+
+            /// <summary>
+            /// Light direction
+            /// </summary>
+            [FieldOffset(80)]
+            public Vector3 LightDirection;
+            /// <summary>
+            /// HDR exposure
+            /// </summary>
+            [FieldOffset(92)]
+            public float HDRExposure;
+
+            /// <summary>
+            /// Number of samples
+            /// </summary>
+            [FieldOffset(96)]
+            public uint Samples;
+
+            /// <summary>
+            /// True when a scattering sky is present and the real sky must be used
+            /// </summary>
+            [FieldOffset(100)]
+            public float Enabled;
+
+            /// <inheritdoc/>
+            public readonly uint GetStride()
+            {
+                return (uint)Marshal.SizeOf<PerWaterSky>();
+            }
+        }
+
         #endregion
 
         /// <summary>
         /// Per water constant buffer
         /// </summary>
         private readonly EngineConstantBuffer<PerWater> cbPerWater;
+
+        /// <summary>
+        /// Per water sky constant buffer
+        /// </summary>
+        private readonly EngineConstantBuffer<PerWaterSky> cbWaterSky;
 
         /// <summary>
         /// Constructor
@@ -108,6 +208,7 @@ namespace Engine.BuiltIn.Drawers.Water
             SetPixelShader<WaterPs>();
 
             cbPerWater = BuiltInShaders.GetConstantBuffer<PerWater>();
+            cbWaterSky = BuiltInShaders.GetConstantBuffer<PerWaterSky>();
         }
 
         /// <summary>
@@ -121,6 +222,20 @@ namespace Engine.BuiltIn.Drawers.Water
 
             var pixelShader = GetPixelShader<WaterPs>();
             pixelShader?.SetPerWaterConstantBuffer(cbPerWater);
+        }
+
+        /// <summary>
+        /// Updates the water sky scattering state used for the water reflections
+        /// </summary>
+        /// <param name="dc">Device context</param>
+        /// <param name="lightDirection">Key light direction</param>
+        /// <param name="state">Sky state</param>
+        public void UpdateWaterSky(IEngineDeviceContext dc, Vector3 lightDirection, WaterSkyState state)
+        {
+            dc.UpdateConstantBuffer(cbWaterSky, PerWaterSky.Build(lightDirection, state));
+
+            var pixelShader = GetPixelShader<WaterPs>();
+            pixelShader?.SetWaterSkyConstantBuffer(cbWaterSky);
         }
     }
 }

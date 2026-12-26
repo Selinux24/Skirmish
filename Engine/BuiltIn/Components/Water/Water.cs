@@ -1,7 +1,10 @@
-﻿using Engine.BuiltIn.Drawers;
+﻿using Engine.BuiltIn.Components.Skies;
+using Engine.BuiltIn.Drawers;
 using Engine.BuiltIn.Drawers.Water;
 using Engine.BuiltIn.Format;
 using Engine.Common;
+using Engine.Mathematics;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Water
@@ -159,6 +162,37 @@ namespace Engine.BuiltIn.Components.Water
                 ColorIterations = WaterState.ColorIterations,
             };
             waterDrawer.UpdateWater(dc, waterState);
+
+            // Use the real scattering sky for the reflections when a scattering sky is present;
+            // otherwise the shader falls back to its procedural gradient
+            var keyLight = context.Lights?.KeyLight;
+            var sky = Scene.Components.Get<SkyScattering>().FirstOrDefault();
+
+            var waterSkyState = new WaterSkyState { Enabled = false };
+            if (sky != null && keyLight != null)
+            {
+                waterSkyState = new WaterSkyState
+                {
+                    Enabled = true,
+                    PlanetRadius = sky.PlanetRadius,
+                    PlanetAtmosphereRadius = sky.PlanetAtmosphereRadius,
+                    SphereInnerRadius = sky.SphereInnerRadius,
+                    SphereOuterRadius = sky.SphereOuterRadius,
+                    RayleighScattering = sky.RayleighScattering,
+                    RayleighScattering4PI = sky.RayleighScattering4PI,
+                    RayleighScaleDepth = sky.RayleighScaleDepth,
+                    MieScattering = sky.MieScattering,
+                    MieScattering4PI = sky.MieScattering4PI,
+                    Brightness = sky.Brightness,
+                    InvWaveLength = sky.InvWaveLength4,
+                    Scale = 1f / (sky.SphereOuterRadius - sky.SphereInnerRadius),
+                    BackColor = context.Lights.FogColor,
+                    HdrExposure = sky.HDRExposure,
+                    Samples = (uint)sky.Resolution,
+                };
+            }
+
+            waterDrawer.UpdateWaterSky(dc, keyLight?.Direction ?? Vector3.Zero, waterSkyState);
 
             var drawOptions = new DrawOptions
             {

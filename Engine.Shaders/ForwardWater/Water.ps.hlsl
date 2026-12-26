@@ -1,5 +1,6 @@
 #include "..\Lib\IncBuiltIn.hlsl"
 #include "..\Lib\IncLights.hlsl"
+#include "..\Lib\IncScattering.hlsl"
 
 cbuffer cbPerFrame : register(b0)
 {
@@ -28,6 +29,21 @@ cbuffer cbPerWater : register(b2)
 	uint gGeometryIterations;
 	uint gColorIterations;
 	uint PAD22;
+};
+
+// Scattering sky parameters, mirroring the sky scattering constant buffer layout
+// (Enabled is a flag to fall back to the procedural gradient when there is no scattering sky)
+cbuffer cbWaterSky : register(b3)
+{
+	float4 gSkySphereRadii;
+	float4 gSkyScatteringCoeffs;
+	float4 gSkyInvWaveLength;
+	float4 gSkyMisc;
+	float4 gSkyBackColor;
+	float3 gSkyLightDirection;
+	float gSkyHDRExposure;
+	uint gSkySamples;
+	float gSkyEnabled;
 };
 
 static const float2x2 octaveMatrix = float2x2(1.6, 1.2, -1.6, 1.2);
@@ -119,8 +135,25 @@ void GetLightColor(DirectionalLight light, float3 normal, float3 eyeDir, out flo
 	diffusePass = DiffusePass(normal, -lightDir, light.Diffuse).rgb;
 	specularPass = SpecularPassBlinnPhong(normal, eyeDir, lightDir, 0, mat).rgb;
 }
-float3 GetSkyColor(float3 eyeDir)
+float3 GetSkyColor(float3 eyeDir, float3 normal)
 {
+	if (gSkyEnabled > 0.5f)
+	{
+		// The incident ray is the view ray toward the surface (-eyeDir); its reflection
+		// points to the sky and must be the direction sampled by the scattering
+		float3 reflectDir = reflect(-eyeDir, normal);
+
+		float4 colorM;
+		float4 colorR;
+		float3 rayPos;
+		vertexPhase(
+			gSkySamples, reflectDir, gSkyLightDirection, gSkyBackColor,
+			gSkySphereRadii, gSkyScatteringCoeffs, gSkyInvWaveLength, gSkyMisc,
+			colorM, colorR, rayPos);
+
+		return HDR(pixelPhase(gSkyLightDirection, rayPos, colorR, colorM), gSkyHDRExposure).rgb;
+	}
+
 	eyeDir.y = max(eyeDir.y, 0.0);
 
 	return float3(pow(1.0 - eyeDir.y, 2.0), 1.0 - eyeDir.y, 0.6 + (1.0 - eyeDir.y) * 0.4);
@@ -130,11 +163,13 @@ float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse
 	float ambient = 0.3333;
 
 	float3 refracted = (gBaseColor + pow(diffuse * 0.4 + float3(0.6, 0.6, 0.6), 80.0) * gWaterColor.rgb * 0.12) * clamp(ambient * 1.5f, 0.1, 1);
-	float3 reflected = GetSkyColor(reflect(eyeDir, normal)) * clamp(ambient * 2, 0.1, 1);
+	float3 reflected = GetSkyColor(eyeDir, normal) * clamp(ambient * 2, 0.1, 1);
 
 	float attenuation = max(1.0 - epsilon, 0.0) * 0.18;
-	float fresnel = clamp(1.0 - dot(normal, eyeDir), 0.0, 1.0);
-	fresnel = pow(fresnel, 6.0) * 0.65;
+	// Schlick Fresnel approximation for water (F0 ~ 0.02): looking straight down shows
+	// mostly the bottom, while grazing angles approach a mirror and reveal the sky
+	float cosTheta = saturate(dot(normal, eyeDir));
+	float fresnel = 0.02 + 0.98 * pow(1.0 - cosTheta, 5.0);
 
 	float3 color = lerp(refracted, reflected, fresnel);
 	color += gWaterColor.rgb * (position.y - gWaveHeight) * attenuation;
