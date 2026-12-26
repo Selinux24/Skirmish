@@ -111,6 +111,82 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void PauseResume_FreezesAndContinuesAnimation()
+        {
+            var timeOfDay = new TimeOfDay();
+            Assert.IsFalse(timeOfDay.Paused);
+
+            timeOfDay.BeginAnimation(0f, 1f);
+            timeOfDay.Update(MockTime(500f).Object);
+            Assert.AreEqual(180f, timeOfDay.MeridianAngleDegrees, Tolerance);
+
+            timeOfDay.Pause();
+            Assert.IsTrue(timeOfDay.Paused);
+
+            timeOfDay.Update(MockTime(600f).Object);
+            Assert.AreEqual(180f, timeOfDay.MeridianAngleDegrees, Tolerance);
+
+            timeOfDay.Resume();
+            Assert.IsFalse(timeOfDay.Paused);
+
+            //Resuming must continue from the frozen value, not jump
+            timeOfDay.Update(MockTime(600f).Object);
+            Assert.AreEqual(180f, timeOfDay.MeridianAngleDegrees, Tolerance);
+
+            timeOfDay.Update(MockTime(610f).Object);
+            Assert.AreEqual(183.6f, timeOfDay.MeridianAngleDegrees, Tolerance);
+        }
+
+        [TestMethod]
+        public void OffsetTimeOfDay_MovesForwardAndBackward()
+        {
+            var timeOfDay = new TimeOfDay();
+            timeOfDay.BeginAnimation(0f, 1f);
+            timeOfDay.Update(MockTime(500f).Object);
+
+            timeOfDay.OffsetTimeOfDay(TimeSpan.FromHours(6));
+            Assert.AreEqual(18, timeOfDay.HourOfDay.Hours);
+
+            timeOfDay.OffsetTimeOfDay(TimeSpan.FromHours(-18));
+            Assert.AreEqual(0, timeOfDay.HourOfDay.Hours);
+
+            //The animation must continue from the offset value without jumping
+            timeOfDay.Update(MockTime(500f).Object);
+            Assert.AreEqual(0f, timeOfDay.MeridianAngleDegrees, Tolerance);
+        }
+
+        [TestMethod]
+        public void OffsetTimeOfDay_WhilePaused_UpdatesImmediatelyAndStaysFrozen()
+        {
+            var timeOfDay = new TimeOfDay();
+            timeOfDay.BeginAnimation(0f, 1f);
+            timeOfDay.Update(MockTime(0f).Object);
+
+            timeOfDay.Pause();
+            timeOfDay.OffsetTimeOfDay(TimeSpan.FromHours(12));
+            Assert.AreEqual(12, timeOfDay.HourOfDay.Hours);
+
+            timeOfDay.Update(MockTime(200f).Object);
+            Assert.AreEqual(12, timeOfDay.HourOfDay.Hours);
+        }
+
+        [TestMethod]
+        public void OffsetTimeOfDay_WhilePaused_FlagsUpdateForConsumers()
+        {
+            var timeOfDay = new TimeOfDay();
+            timeOfDay.BeginAnimation(0f, 1f);
+            timeOfDay.Update(MockTime(0f).Object);
+
+            timeOfDay.Pause();
+            timeOfDay.OffsetTimeOfDay(TimeSpan.FromHours(12));
+
+            //The next update must detect the offset so consumers gated by Updated (scene lights) pick it up
+            timeOfDay.Update(MockTime(10f).Object);
+            Assert.IsTrue(timeOfDay.Updated);
+            Assert.AreEqual(12, timeOfDay.HourOfDay.Hours);
+        }
+
+        [TestMethod]
         public void UpdatePosition_SimplifiedAzimuthAbovePi()
         {
             var timeOfDay = new ProbeTimeOfDay();

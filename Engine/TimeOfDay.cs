@@ -75,6 +75,14 @@ namespace Engine
         /// Animation speed
         /// </summary>
         protected float AnimateSpeed;
+        /// <summary>
+        /// Animation paused flag
+        /// </summary>
+        public bool Paused { get; private set; }
+        /// <summary>
+        /// Last total seconds value seen by <see cref="Update"/>, used to re-anchor the animation
+        /// </summary>
+        protected float LastTotalSeconds;
 
         /// <summary>
         /// Angle between global equator and tropic in radians
@@ -197,9 +205,11 @@ namespace Engine
         /// <param name="gameTime">Game time</param>
         public void Update(IGameTime gameTime)
         {
-            if (Animate)
+            LastTotalSeconds = gameTime.TotalSeconds;
+
+            if (Animate && !Paused)
             {
-                TimeOfDayValue = StartTimeOfDayValue + (AnimateSpeed * gameTime.TotalSeconds);
+                TimeOfDayValue = StartTimeOfDayValue + (AnimateSpeed * LastTotalSeconds);
                 TimeOfDayValue %= 1f;
             }
 
@@ -385,6 +395,68 @@ namespace Engine
         public void BeginAnimation(int days, int hours, int minutes, int seconds, int milliseconds, float speed = 1f)
         {
             BeginAnimation(new TimeSpan(days, hours, minutes, seconds, milliseconds), speed);
+        }
+
+        /// <summary>
+        /// Pauses the day cycle animation, freezing the current time of day
+        /// </summary>
+        public void Pause()
+        {
+            Paused = true;
+        }
+        /// <summary>
+        /// Resumes the day cycle animation, continuing from the current time of day
+        /// </summary>
+        public void Resume()
+        {
+            if (!Paused)
+            {
+                return;
+            }
+
+            Paused = false;
+
+            if (Animate)
+            {
+                //Re-anchor the animation so it continues from the current value instead of jumping
+                StartTimeOfDayValue = NormalizeDay(TimeOfDayValue - AnimateSpeed * LastTotalSeconds);
+            }
+        }
+        /// <summary>
+        /// Offsets the time of day by the given delta, moving the celestial object forward or backward
+        /// </summary>
+        /// <remarks>
+        /// The new position (elevation, azimuth and light direction) is computed on the next <see cref="Update"/> call,
+        /// so consumers gated by <see cref="Updated"/> (like the scene lights) pick the offset up on that update
+        /// </remarks>
+        /// <param name="delta">Time delta. Negative values move backward</param>
+        public void OffsetTimeOfDay(TimeSpan delta)
+        {
+            TimeOfDayValue = NormalizeDay(TimeOfDayValue + (float)delta.TotalDays);
+
+            if (Animate && !Paused)
+            {
+                //Keep the animation in sync with the new value
+                StartTimeOfDayValue = NormalizeDay(TimeOfDayValue - AnimateSpeed * LastTotalSeconds);
+            }
+            else
+            {
+                StartTimeOfDayValue = TimeOfDayValue;
+            }
+        }
+        /// <summary>
+        /// Normalizes a day value into the 0-1 range
+        /// </summary>
+        private static float NormalizeDay(float value)
+        {
+            value %= 1f;
+
+            if (value < 0f)
+            {
+                value += 1f;
+            }
+
+            return value;
         }
 
         /// <summary>
