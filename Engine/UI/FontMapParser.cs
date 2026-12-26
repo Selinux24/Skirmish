@@ -200,7 +200,8 @@ namespace Engine.UI
             Color4 currentFore = defaultForeColor;
             Color4 currentShadow = defaultShadowColor;
 
-            for (int i = 0; i < line.Length; i++)
+            int i = 0;
+            while (i < line.Length)
             {
                 if (line[i] == '#' && TryReadColorCode(line, i, out int codeEnd, out Color4 fore, out bool hasShadow, out Color4 shadow))
                 {
@@ -211,13 +212,15 @@ namespace Engine.UI
                         currentShadow = shadow;
                     }
 
-                    i = codeEnd - 1;
+                    i = codeEnd;
+
                     continue;
                 }
 
                 parsedLine.Append(line[i]);
                 foreColors.Add(currentFore);
                 shadowColors.Add(currentShadow);
+                i++;
             }
         }
         /// <summary>

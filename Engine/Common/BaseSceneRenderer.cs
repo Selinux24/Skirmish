@@ -103,11 +103,10 @@ namespace Engine.Common
             private readonly Func<int, IDrawable, IDrawable, int> comparison = comparison;
             private int cullIndex;
 
-            public int CullIndex
+            public void SetCullIndex(int cullIndex)
             {
-                set => cullIndex = value;
+                this.cullIndex = cullIndex;
             }
-
             public int Compare(IDrawable x, IDrawable y) => comparison(cullIndex, x, y);
         }
         /// <summary>
@@ -177,7 +176,7 @@ namespace Engine.Common
             {
                 if (Opaques.Count > 1)
                 {
-                    opaqueComparer.CullIndex = cullIndex;
+                    opaqueComparer.SetCullIndex(cullIndex);
                     Opaques.Sort(opaqueComparer);
                 }
             }
@@ -221,7 +220,7 @@ namespace Engine.Common
             {
                 if (Transparents.Count > 1)
                 {
-                    transparentComparer.CullIndex = cullIndex;
+                    transparentComparer.SetCullIndex(cullIndex);
                     Transparents.Sort(transparentComparer);
                 }
             }

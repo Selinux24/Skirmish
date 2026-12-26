@@ -55,23 +55,33 @@ namespace IntermediateSamples.ScenePostProcessing
             [BuiltInPostProcessEffects.ColorRamp] = "Color ramp",
         };
 
-        // Display and application order of every effect. The up/down buttons reorder this list and the
-        // panel rows are re-laid out to follow it.
+        /// <summary>
+        /// Display and application order of every effect. The up/down buttons reorder this list and the panel rows are re-laid out to follow it.
+        /// </summary>
         private readonly List<BuiltInPostProcessEffects> order = [.. effectList];
-        // Row controls per effect. Reordering means re-adding these children to the panel in the new order.
+        /// <summary>
+        /// Row controls per effect. Reordering means re-adding these children to the panel in the new order.
+        /// </summary>
         private readonly Dictionary<BuiltInPostProcessEffects, (UICheckbox Checkbox, UIButton Up, UIButton Down)> rows = [];
-        // Ambient occlusion is a standalone flag (not a grid effect): its row is shown only when the renderer
-        // supports AO, which today means the deferred renderer (it needs the g-buffer).
+        /// <summary>
+        /// Ambient occlusion is a standalone flag (not a grid effect): its row is shown only when the renderer supports AO, which today means the deferred renderer (it needs the g-buffer).
+        /// </summary>
         private UICheckbox aoCheckbox = null;
 
         private bool aoEnabled = false;
 
-        private BuiltInPostProcessState postProcessState = BuiltInPostProcessState.Empty;
-
         private UITextArea title = null;
         private UIPanel effectsPanel = null;
 
-        private bool gameReady = false;
+        private bool RendererSupportsAO
+        {
+            get
+            {
+                // Ambient occlusion needs the deferred g-buffer (position/normals), so only the deferred
+                // renderer supports it today.
+                return GetRenderMode() == SceneModes.DeferredLightning;
+            }
+        }
 
         public PostProcessingScene(Game game) : base(game)
         {
@@ -259,8 +269,6 @@ namespace IntermediateSamples.ScenePostProcessing
             Camera.FarPlaneDistance = 250;
 
             UpdateLayout();
-
-            gameReady = true;
         }
 
         public override void Update(IGameTime gameTime)
@@ -297,8 +305,9 @@ namespace IntermediateSamples.ScenePostProcessing
             UpdatePanelHeight();
         }
 
-        // Moves an effect row within the display order and re-lays out the whole panel so the row (with its
-        // checkbox and buttons) visually moves with it. The application order follows the new display order.
+        /// <summary>
+        /// Moves an effect row within the display order and re-lays out the whole panel so the row (with its checkbox and buttons) visually moves with it. The application order follows the new display order.
+        /// </summary>
         private void MoveEffect(BuiltInPostProcessEffects effect, int offset)
         {
             int index = order.IndexOf(effect);
@@ -319,10 +328,10 @@ namespace IntermediateSamples.ScenePostProcessing
             RelayoutRows();
             RebuildEffects();
         }
-        // Rebuilds the panel children and positions each row manually: the ambient occlusion row first
-        // (only when the renderer supports AO), then one row per effect following the display order.
-        // The panel grid is disabled so the arrow buttons can stay narrow on the right edge while the
-        // caption keeps the whole remaining width.
+        /// <summary>
+        /// Rebuilds the panel children and positions each row manually: the ambient occlusion row first (only when the renderer supports AO), then one row per effect following the display order.
+        /// The panel grid is disabled so the arrow buttons can stay narrow on the right edge while the caption keeps the whole remaining width.
+        /// </summary>
         private void RelayoutRows()
         {
             if (aoCheckbox != null)
@@ -344,7 +353,7 @@ namespace IntermediateSamples.ScenePostProcessing
             float checkboxWidth = right - 2 * ButtonWidth - ButtonSpacing - effectsPanel.Padding.Left - 4f;
 
             float rowIndex = 0;
-            if (RendererSupportsAO)
+            if (RendererSupportsAO && aoCheckbox != null)
             {
                 aoCheckbox.SetPosition(effectsPanel.Padding.Left, effectsPanel.Padding.Top);
                 aoCheckbox.Width = checkboxWidth;
@@ -353,7 +362,7 @@ namespace IntermediateSamples.ScenePostProcessing
                 rowIndex++;
             }
 
-            foreach (BuiltInPostProcessEffects effect in order)
+            foreach (var effect in order)
             {
                 var (Checkbox, Up, Down) = rows[effect];
                 float y = effectsPanel.Padding.Top + rowIndex * RowHeight;
@@ -372,15 +381,6 @@ namespace IntermediateSamples.ScenePostProcessing
             }
 
             UpdatePanelHeight();
-        }
-        private bool RendererSupportsAO
-        {
-            get
-            {
-                // Ambient occlusion needs the deferred g-buffer (position/normals), so only the deferred
-                // renderer supports it today.
-                return GetRenderMode() == SceneModes.DeferredLightning;
-            }
         }
         private void UpdatePanelHeight()
         {
@@ -437,7 +437,6 @@ namespace IntermediateSamples.ScenePostProcessing
                 }
             }
 
-            postProcessState = state;
             Renderer.PostProcessingObjectsEffects = state;
         }
     }
