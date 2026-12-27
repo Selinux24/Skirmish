@@ -114,6 +114,8 @@ namespace Engine.BuiltIn.Components.Water
         {
             DeferredEnabled = false;
             CullingVolumeType = CullingVolumeTypes.None;
+            //Water samples the resolved opaque scene for refraction, so it must be drawn after the resolve blit
+            PostResolve = true;
         }
     }
 }

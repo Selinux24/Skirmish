@@ -18,25 +18,37 @@ namespace Engine
     public class SceneRendererForward : BaseSceneRenderer
     {
         /// <summary>
-        /// Objects pass index
+        /// Objects pass index: opaque drawables (post-resolves excluded)
         /// </summary>
         private const int ObjectsPass = NextPass;
         /// <summary>
+        /// Objects resolve pass index: blits the opaque scene into the resolve target
+        /// </summary>
+        private const int ObjectsResolvePass = NextPass + 1;
+        /// <summary>
+        /// Objects post-resolve pass index: post-resolves and transparents, drawn over the resolved scene
+        /// </summary>
+        private const int ObjectsPostResolvePass = NextPass + 2;
+        /// <summary>
         /// Objects post-processing pass index
         /// </summary>
-        private const int ObjectsPostProcessingPass = NextPass + 1;
+        private const int ObjectsPostProcessingPass = NextPass + 3;
         /// <summary>
         /// UI pass index
         /// </summary>
-        private const int UIPass = NextPass + 2;
+        private const int UIPass = NextPass + 4;
         /// <summary>
         /// UI post processing pass index
         /// </summary>
-        private const int UIPostProcessingPass = NextPass + 3;
+        private const int UIPostProcessingPass = NextPass + 5;
         /// <summary>
         /// Draw stream state of the objects stream
         /// </summary>
         private readonly DrawStream objectsStream;
+        /// <summary>
+        /// Draw stream state of the objects post-resolve stream. Separate instance because the post-resolve phase runs as a parallel action
+        /// </summary>
+        private readonly DrawStream objectsPostResolveStream;
         /// <summary>
         /// Draw stream state of the UI stream
         /// </summary>
@@ -49,6 +61,7 @@ namespace Engine
         public SceneRendererForward(Scene scene) : base(scene)
         {
             objectsStream = new(this);
+            objectsPostResolveStream = new(this);
             uiStream = new(this);
         }
 
@@ -198,6 +211,8 @@ namespace Engine
 
             //Create commandList
             AddPassContext(ObjectsPass, "Objects");
+            AddPassContext(ObjectsResolvePass, "Objects Resolve");
+            AddPassContext(ObjectsPostResolvePass, "Objects Post resolve");
             AddPassContext(ObjectsPostProcessingPass, "Objects Post processing");
 
             AddPassContext(UIPass, "UI");
@@ -259,19 +274,46 @@ namespace Engine
                 return false;
             }
 
-            QueueAction(() =>
+            //Cull once here: the draw phases run as parallel actions and must not race the cull manager
+            bool draw = CullingTest(Scene, Scene.Camera.Frustum, objectComponents, CullObjects);
+
+            if (draw)
             {
-                //Render objects
-                var rt = new RenderTargetParameters
+                QueueAction(() =>
                 {
-                    Target = Targets.Objects,
-                    ClearRT = true,
-                    ClearRTColor = Scene.GameEnvironment.Background,
-                    ClearDepth = true,
-                    ClearStencil = true,
-                };
-                DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream);
-            });
+                    //Render opaques (post-resolve drawables are excluded)
+                    var rt = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects,
+                        ClearRT = true,
+                        ClearRTColor = Scene.GameEnvironment.Background,
+                        ClearDepth = true,
+                        ClearStencil = true,
+                    };
+                    DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream, DrawBatches.Opaques);
+                });
+
+                QueueAction(() =>
+                {
+                    //Resolve the opaque scene so post-resolves can sample it as a texture
+                    DoSceneResolve(ObjectsResolvePass);
+                });
+
+                //Mark the resolve texture valid here: the resolve action runs in parallel with the post-resolve
+                //phase, so setting the flag inside the action would race the water draw that reads it
+                sceneObjectsResolveValid = true;
+
+                QueueAction(() =>
+                {
+                    //Render post-resolves and transparents over the resolved scene, keeping the opaque depth
+                    var rt = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects,
+                        ClearRT = false,
+                    };
+                    DoRender(rt, objectComponents, CullObjects, ObjectsPostResolvePass, objectsPostResolveStream, DrawBatches.PostResolves | DrawBatches.Transparents);
+                });
+            }
 
             QueueAction(() =>
             {
@@ -296,17 +338,23 @@ namespace Engine
                 return false;
             }
 
-            QueueAction(() =>
+            //Cull once here: the UI phases run as parallel actions and must not race the cull manager
+            bool draw = CullingTest(Scene, Scene.Camera.Frustum, uiComponents, CullUI);
+
+            if (draw)
             {
-                //Render UI
-                var rt = new RenderTargetParameters
+                QueueAction(() =>
                 {
-                    Target = Targets.UI,
-                    ClearRT = true,
-                    ClearRTColor = Color4.Transparent,
-                };
-                DoRender(rt, uiComponents, CullUI, UIPass, uiStream);
-            });
+                    //Render UI
+                    var rt = new RenderTargetParameters
+                    {
+                        Target = Targets.UI,
+                        ClearRT = true,
+                        ClearRTColor = Color4.Transparent,
+                    };
+                    DoRender(rt, uiComponents, CullUI, UIPass, uiStream, DrawBatches.All);
+                });
+            }
 
             QueueAction(() =>
             {
@@ -321,35 +369,23 @@ namespace Engine
             return true;
         }
         /// <summary>
-        /// Do rendering
+        /// Do rendering. Culling is performed by the caller before queueing the action
         /// </summary>
         /// <param name="renderTarget">Render target</param>
         /// <param name="components">Components</param>
         /// <param name="cullIndex">Cull index</param>
         /// <param name="passIndex">Pass index</param>
         /// <param name="stream">Draw stream state of this stream</param>
-        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
+        /// <param name="batches">Draw batches to include</param>
+        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream, DrawBatches batches)
         {
             if (components.Length == 0)
             {
                 return;
             }
 
-#if DEBUG
-            var swCull = Stopwatch.StartNew();
-#endif
             //Get draw context
             var context = GetDeferredDrawContext(passIndex, "Forward", DrawerModes.Forward);
-            bool draw = CullingTest(Scene, context.Camera.Frustum, components, cullIndex);
-#if DEBUG
-            swCull.Stop();
-            frameStats.ForwardCull = swCull.ElapsedTicks;
-#endif
-
-            if (!draw)
-            {
-                return;
-            }
 
             //Store a command list
             var dc = context.DeviceContext;
@@ -366,7 +402,7 @@ namespace Engine
             SetTarget(dc, renderTarget);
 
             //Draw solid
-            DrawResultComponents(context, cullIndex, components, stream);
+            DrawResultComponents(context, cullIndex, components, stream, batches);
 #if DEBUG
             swDraw.Stop();
             frameStats.ForwardDraw = swDraw.ElapsedTicks;
@@ -381,7 +417,8 @@ namespace Engine
         /// <param name="cullIndex">Cull results index</param>
         /// <param name="components">Components</param>
         /// <param name="stream">Draw stream state of this stream</param>
-        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream)
+        /// <param name="batches">Draw batches to include</param>
+        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream, DrawBatches batches)
         {
             //Save current drawer mode
             var mode = context.DrawerMode;
@@ -392,11 +429,23 @@ namespace Engine
 #if DEBUG
                 var swFill = Stopwatch.StartNew();
 #endif
-                stream.FillOpaques(cullIndex, layerComponents);
-                DrawComponents(context, mode | DrawerModes.OpaqueOnly, stream.Opaques);
+                if (batches.HasFlag(DrawBatches.Opaques))
+                {
+                    stream.FillOpaques(cullIndex, layerComponents);
+                    DrawComponents(context, mode | DrawerModes.OpaqueOnly, stream.Opaques);
+                }
 
-                stream.FillTransparents(cullIndex, layerComponents);
-                DrawComponents(context, mode | DrawerModes.TransparentOnly, stream.Transparents);
+                if (batches.HasFlag(DrawBatches.PostResolves))
+                {
+                    stream.FillPostResolves(cullIndex, layerComponents);
+                    DrawComponents(context, mode | DrawerModes.OpaqueOnly, stream.PostResolves);
+                }
+
+                if (batches.HasFlag(DrawBatches.Transparents))
+                {
+                    stream.FillTransparents(cullIndex, layerComponents);
+                    DrawComponents(context, mode | DrawerModes.TransparentOnly, stream.Transparents);
+                }
 #if DEBUG
                 WriteTrace($"Mode[{mode}] *Fill+Sort[{stream.Opaques.Count}/{stream.Transparents.Count}]", swFill.Elapsed.TotalMilliseconds);
 #endif

@@ -32,6 +32,11 @@ namespace Engine
         /// </summary>
         public BlendModes BlendMode { get; set; } = BlendModes.Opaque;
         /// <summary>
+        /// Gets or sets whether the object must be drawn after the scene objects resolve blit, so it can sample
+        /// the resolved opaque scene as a texture (e.g. water refraction)
+        /// </summary>
+        public bool PostResolve { get; set; } = false;
+        /// <summary>
         /// Culling volume by default
         /// </summary>
         public CullingVolumeTypes CullingVolumeType { get; set; } = CullingVolumeTypes.SphericVolume;

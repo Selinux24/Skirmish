@@ -33,6 +33,8 @@ namespace Engine.BuiltIn.Drawers.Water
                     Steps = state.Steps,
                     GeometryIterations = state.GeometryIterations,
                     ColorIterations = state.ColorIterations,
+
+                    RefractionEnabled = state.RefractionEnabled ? 1f : 0f,
                 };
             }
 
@@ -84,6 +86,12 @@ namespace Engine.BuiltIn.Drawers.Water
             /// </summary>
             [FieldOffset(56)]
             public uint ColorIterations;
+
+            /// <summary>
+            /// True when a resolved scene texture is available for the refraction effect
+            /// </summary>
+            [FieldOffset(60)]
+            public float RefractionEnabled;
 
             /// <inheritdoc/>
             public readonly uint GetStride()
@@ -236,6 +244,16 @@ namespace Engine.BuiltIn.Drawers.Water
 
             var pixelShader = GetPixelShader<WaterPs>();
             pixelShader?.SetWaterSkyConstantBuffer(cbWaterSky);
+        }
+
+        /// <summary>
+        /// Updates the refraction target used by the water refraction effect
+        /// </summary>
+        /// <param name="target">Resolved scene texture, null to fall back to the procedural water</param>
+        public void UpdateRefraction(EngineShaderResourceView target)
+        {
+            var pixelShader = GetPixelShader<WaterPs>();
+            pixelShader?.SetRefractionTarget(target);
         }
     }
 }

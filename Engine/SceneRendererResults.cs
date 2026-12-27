@@ -23,6 +23,10 @@ namespace Engine
         /// </summary>
         ShadowMapSpot,
         /// <summary>
+        /// Scene objects resolve texture: copy of the opaque scene taken before post-resolve drawables run
+        /// </summary>
+        SceneObjectsResolve,
+        /// <summary>
         /// Light map
         /// </summary>
         LightMap,

@@ -110,6 +110,8 @@ namespace Engine.Common
         public virtual BlendModes BlendMode { get; protected set; }
         /// <inheritdoc/>
         public virtual uint InstanceCount { get; protected set; }
+        /// <inheritdoc/>
+        public virtual bool PostResolve { get; protected set; }
 
         /// <summary>
         /// Destructor
@@ -144,6 +146,7 @@ namespace Engine.Common
             DeferredEnabled = description.DeferredEnabled;
             DepthEnabled = description.DepthEnabled;
             BlendMode = description.BlendMode;
+            PostResolve = description.PostResolve;
             InstanceCount = 1;
         }
 

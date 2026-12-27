@@ -36,6 +36,11 @@ namespace Engine
         /// Maximum instance count
         /// </summary>
         uint InstanceCount { get; }
+        /// <summary>
+        /// Gets whether the drawable must be drawn after the scene objects resolve blit, so it can sample
+        /// the resolved opaque scene as a texture (e.g. water refraction). Default is false
+        /// </summary>
+        bool PostResolve => false;
 
         /// <summary>
         /// Draw shadows

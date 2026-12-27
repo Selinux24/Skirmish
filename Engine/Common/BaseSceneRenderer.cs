@@ -135,6 +135,10 @@ namespace Engine.Common
             /// Reusable buffer for transparent components, avoids per-frame allocations
             /// </summary>
             public List<IDrawable> Transparents { get; } = [];
+            /// <summary>
+            /// Reusable buffer for post-resolve components (opaque drawables flagged as PostResolve), avoids per-frame allocations
+            /// </summary>
+            public List<IDrawable> PostResolves { get; } = [];
 
             /// <summary>
             /// Fills the opaque buffer with the non-culled opaque components and sorts them (nearest first)
@@ -154,6 +158,11 @@ namespace Engine.Common
                     }
 
                     if (!c.BlendMode.HasFlag(BlendModes.Opaque))
+                    {
+                        continue;
+                    }
+
+                    if (c.PostResolve)
                     {
                         continue;
                     }
@@ -224,6 +233,56 @@ namespace Engine.Common
                     Transparents.Sort(transparentComparer);
                 }
             }
+            /// <summary>
+            /// Fills the post-resolve buffer with the non-culled opaque components flagged as post-resolve.
+            /// These are drawn after the scene objects resolve blit so they can sample the resolved opaque scene.
+            /// No sorting is needed: depth testing resolves their order
+            /// </summary>
+            /// <param name="cullIndex">Cull index</param>
+            /// <param name="components">Component list</param>
+            public void FillPostResolves(int cullIndex, IDrawable[] components)
+            {
+                var postResolves = PostResolves;
+                postResolves.Clear();
+
+                foreach (var c in components)
+                {
+                    if (c is null)
+                    {
+                        continue;
+                    }
+
+                    if (!c.BlendMode.HasFlag(BlendModes.Opaque) || !c.PostResolve)
+                    {
+                        continue;
+                    }
+
+                    if (c is ICullable cull && renderer.cullManager.GetCullValue(cullIndex, cull).Culled)
+                    {
+                        continue;
+                    }
+
+                    postResolves.Add(c);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Selects which draw batches are included in a result components pass
+        /// </summary>
+        [Flags]
+        public enum DrawBatches
+        {
+            /// <summary>No batches</summary>
+            None = 0,
+            /// <summary>Opaque batch</summary>
+            Opaques = 1,
+            /// <summary>Transparent batch</summary>
+            Transparents = 2,
+            /// <summary>Post-resolve batch: drawn after the scene objects resolve blit</summary>
+            PostResolves = 4,
+            /// <summary>All batches</summary>
+            All = Opaques | Transparents | PostResolves,
         }
 
         #endregion
@@ -295,9 +354,17 @@ namespace Engine.Common
         /// </summary>
         private readonly BuiltInPostProcessingDrawer processingDrawerAO = null;
         /// <summary>
+        /// Scene objects resolve blit drawer. Separate instance so the resolve phase does not share drawer state with the post-processing drawers (they run as parallel actions).
+        /// </summary>
+        private readonly BuiltInPostProcessingDrawer processingDrawerResolve = null;
+        /// <summary>
         /// Scene objects target
         /// </summary>
         private readonly RenderTarget sceneObjectsTarget = null;
+        /// <summary>
+        /// Scene objects resolve target: copy of the scene objects target taken before post-resolve drawables run, so they can sample the resolved opaque scene as a texture
+        /// </summary>
+        private readonly RenderTarget sceneObjectsResolveTarget = null;
         /// <summary>
         /// Scene UI target
         /// </summary>
@@ -332,6 +399,10 @@ namespace Engine.Common
         /// True when there is a valid AO history to blend
         /// </summary>
         private bool aoHistoryValid = false;
+        /// <summary>
+        /// True when sceneObjectsResolveTarget holds a valid copy of the current frame's scene objects target
+        /// </summary>
+        protected bool sceneObjectsResolveValid = false;
         /// <summary>
         /// Previous frame view projection (row-major), used to reproject the AO history
         /// </summary>
@@ -607,6 +678,7 @@ namespace Engine.Common
             var targetFormat = Format.R32G32B32A32_Float;
 
             sceneObjectsTarget = new RenderTarget(scene.Game, "SceneObjectsTarget", targetFormat, false, 1);
+            sceneObjectsResolveTarget = new RenderTarget(scene.Game, "SceneObjectsResolveTarget", targetFormat, false, 1);
             sceneUITarget = new RenderTarget(scene.Game, "SceneUITarget", targetFormat, false, 1);
             sceneResultsTarget = new RenderTarget(scene.Game, "SceneResultsTarget", targetFormat, false, 1);
 
@@ -616,6 +688,7 @@ namespace Engine.Common
             processingDrawerUI = new BuiltInPostProcessingDrawer(scene.Game);
             processingDrawerFinal = new BuiltInPostProcessingDrawer(scene.Game);
             processingDrawerAO = new BuiltInPostProcessingDrawer(scene.Game);
+            processingDrawerResolve = new BuiltInPostProcessingDrawer(scene.Game);
 
             updateMaterialsPalette = true;
             updateAnimationsPalette = true;
@@ -649,6 +722,7 @@ namespace Engine.Common
                 ShadowMapperSpot.Dispose();
 
                 sceneObjectsTarget.Dispose();
+                sceneObjectsResolveTarget.Dispose();
                 sceneUITarget.Dispose();
                 sceneResultsTarget.Dispose();
                 postProcessingTarget0.Dispose();
@@ -666,6 +740,7 @@ namespace Engine.Common
         public virtual void Resize()
         {
             sceneObjectsTarget.Resize();
+            sceneObjectsResolveTarget.Resize();
             sceneUITarget.Resize();
             sceneResultsTarget.Resize();
             postProcessingTarget0.Resize();
@@ -674,11 +749,13 @@ namespace Engine.Common
             aoHistoryA?.Resize();
             aoHistoryB?.Resize();
             aoHistoryValid = false;
+            sceneObjectsResolveValid = false;
 
             processingDrawerObjects.Resize();
             processingDrawerUI.Resize();
             processingDrawerFinal.Resize();
             processingDrawerAO.Resize();
+            processingDrawerResolve.Resize();
             ambientOcclusionDrawer?.Resize();
         }
 
@@ -688,6 +765,7 @@ namespace Engine.Common
             if (result == SceneRendererResults.ShadowMapDirectional) return ShadowMapDirectional;
             if (result == SceneRendererResults.ShadowMapPoint) return ShadowMapPoint;
             if (result == SceneRendererResults.ShadowMapSpot) return ShadowMapSpot;
+            if (result == SceneRendererResults.SceneObjectsResolve && sceneObjectsResolveValid) return sceneObjectsResolveTarget.Texture;
             return null;
         }
         /// <summary>
@@ -708,6 +786,9 @@ namespace Engine.Common
         /// <inheritdoc/>
         public virtual void Update(IGameTime gameTime)
         {
+            //Reset the scene objects resolve validity: this frame's resolve blit refreshes it
+            sceneObjectsResolveValid = false;
+
             //Get the update context
             var updateContext = GetUpdateContext(gameTime);
 
@@ -1521,6 +1602,32 @@ namespace Engine.Common
             DrawPostProcessing(dc, renderTarget, passEffects[0], ambientOcclusionPhase);
 
             QueueCommand(dc.FinishCommandList($"{nameof(DoPostProcessing)} {renderPass}"), passIndex);
+        }
+        /// <summary>
+        /// Blits the scene objects target into the scene objects resolve target so post-resolve drawables
+        /// (e.g. water refraction) can sample the opaque scene as a texture
+        /// </summary>
+        /// <param name="passIndex">Pass index</param>
+        protected void DoSceneResolve(int passIndex)
+        {
+            var pass = passLists[passIndex];
+            var dc = pass.DeviceContext;
+            dc.ClearState();
+
+            if (!Scene.Game.SetVertexBuffers(dc))
+            {
+                return;
+            }
+
+            var graphics = Scene.Game.Graphics;
+            dc.SetDepthStencilState(graphics.GetDepthStencilNone());
+            dc.SetRasterizerState(graphics.GetRasterizerDefault());
+            dc.SetBlendState(graphics.GetBlendDefault());
+
+            BindPostProcessingTarget(dc, sceneObjectsResolveTarget, true, Color4.White);
+            processingDrawerResolve.Draw(dc, sceneObjectsTarget.Texture, 0, null);
+
+            QueueCommand(dc.FinishCommandList(nameof(DoSceneResolve)), passIndex);
         }
         /// <summary>
         /// Does the post-processing draw

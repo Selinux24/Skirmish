@@ -28,8 +28,12 @@ cbuffer cbPerWater : register(b2)
 	uint gSteps;
 	uint gGeometryIterations;
 	uint gColorIterations;
-	uint PAD22;
+	float gRefractionEnabled;
 };
+
+// Resolved opaque scene for the water refraction effect (gRefractionEnabled selects it)
+Texture2D gRefractionTarget : register(t0);
+SamplerState samplerRefraction : register(s0);
 
 // Scattering sky parameters, mirroring the sky scattering constant buffer layout
 // (Enabled is a flag to fall back to the procedural gradient when there is no scattering sky)
@@ -158,11 +162,31 @@ float3 GetSkyColor(float3 eyeDir, float3 normal)
 
 	return float3(pow(1.0 - eyeDir.y, 2.0), 1.0 - eyeDir.y, 0.6 + (1.0 - eyeDir.y) * 0.4);
 }
-float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse, float3 specular, float epsilon)
+float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse, float3 specular, float epsilon, float2 screenUv)
 {
 	float ambient = 0.3333;
 
-	float3 refracted = (gBaseColor + pow(diffuse * 0.4 + float3(0.6, 0.6, 0.6), 80.0) * gWaterColor.rgb * 0.12) * clamp(ambient * 1.5f, 0.1, 1);
+	// Refract the resolved opaque scene, distorted by the waves and tinted by the water color.
+	// Falls back to the procedural bottom color when the resolve texture is not available
+	float3 refracted;
+	if (gRefractionEnabled > 0.5f)
+	{
+		// Isotropic wave-based distortion. A view-dependent (Snell) offset has a large
+		// horizontal component at grazing angles and drags object silhouettes across the
+		// water; a small isotropic offset distorts without directional smearing
+		float2 refractUv = screenUv + normal.xz * 0.01;
+		float3 background = gRefractionTarget.Sample(samplerRefraction, refractUv).rgb;
+
+		// Far backgrounds fade toward the water color (absorption approximation)
+		float depthFade = saturate(epsilon * 6.0);
+		background = lerp(background, gWaterColor.rgb, depthFade * 0.5);
+		refracted = background * gWaterColor.rgb;
+	}
+	else
+	{
+		refracted = (gBaseColor + pow(diffuse * 0.4 + float3(0.6, 0.6, 0.6), 80.0) * gWaterColor.rgb * 0.12) * clamp(ambient * 1.5f, 0.1, 1);
+	}
+
 	float3 reflected = GetSkyColor(eyeDir, normal) * clamp(ambient * 2, 0.1, 1);
 
 	float attenuation = max(1.0 - epsilon, 0.0) * 0.18;
@@ -236,7 +260,8 @@ float4 main(PSVertex input) : SV_TARGET
 		}
 
 		// Do sea color
-		float3 color = GetSeaColor(hmPosition, hmNormal, eyeDir, saturate(lDiffuse), lSpecular, epsilon);
+		float2 screenUv = input.positionHomogeneous.xy / gPerFrame.ScreenResolution;
+		float3 color = GetSeaColor(hmPosition, hmNormal, eyeDir, saturate(lDiffuse), lSpecular, epsilon, screenUv);
 		float alpha = GetSeaAlpha(distToEye, gWaterColor.a);
 
 		return float4(lerp(color, gPerFrame.FogColor.rgb, fog), alpha);

@@ -149,6 +149,10 @@ namespace Engine.BuiltIn.Components.Water
 
             var dc = context.DeviceContext;
 
+            // Sample the resolved opaque scene for refraction when the renderer provides it;
+            // otherwise the shader falls back to its procedural bottom color
+            var refractionTarget = Scene.SceneRenderer?.GetResource(SceneRendererResults.SceneObjectsResolve);
+
             var waterState = new BuiltInWaterState
             {
                 BaseColor = WaterState.BaseColor,
@@ -160,8 +164,10 @@ namespace Engine.BuiltIn.Components.Water
                 Steps = WaterState.Steps,
                 GeometryIterations = WaterState.GeometryIterations,
                 ColorIterations = WaterState.ColorIterations,
+                RefractionEnabled = refractionTarget != null,
             };
             waterDrawer.UpdateWater(dc, waterState);
+            waterDrawer.UpdateRefraction(refractionTarget);
 
             // Use the real scattering sky for the reflections when a scattering sky is present;
             // otherwise the shader falls back to its procedural gradient

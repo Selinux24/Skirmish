@@ -25,21 +25,26 @@ namespace Engine
         /// </summary>
         private const int ObjectsAmbientOcclusionPass = NextPass + 1;
         /// <summary>
+        /// Objects resolve pass index: blits the deferred opaque scene into the resolve target so post-resolve
+        /// drawables (e.g. water refraction) can sample it. Skipped when there is no deferred scene
+        /// </summary>
+        private const int ObjectsResolvePass = NextPass + 2;
+        /// <summary>
         /// Forward objects pass index
         /// </summary>
-        private const int ObjectsForwardPass = NextPass + 2;
+        private const int ObjectsForwardPass = NextPass + 3;
         /// <summary>
         /// Objects post processing pass index
         /// </summary>
-        private const int ObjectsPostProcessingPass = NextPass + 3;
+        private const int ObjectsPostProcessingPass = NextPass + 4;
         /// <summary>
         /// UI pass index
         /// </summary>
-        private const int UIPass = NextPass + 4;
+        private const int UIPass = NextPass + 5;
         /// <summary>
         /// UI post processing pass index
         /// </summary>
-        private const int UIPostProcessingPass = NextPass + 5;
+        private const int UIPostProcessingPass = NextPass + 6;
 
 #if DEBUG
 
@@ -521,6 +526,7 @@ namespace Engine
             //Create commandList
             AddPassContext(ObjectsDeferredPass, "Objects Deferred");
             AddPassContext(ObjectsAmbientOcclusionPass, "Objects Ambient Occlusion");
+            AddPassContext(ObjectsResolvePass, "Objects Resolve");
             AddPassContext(ObjectsForwardPass, "Objects Forward");
             AddPassContext(ObjectsPostProcessingPass, "Objects Post processing");
 
@@ -614,6 +620,13 @@ namespace Engine
                     };
                     DoPostProcessing(rtpp, RenderPass.Objects, ObjectsAmbientOcclusionPass, ambientOcclusionPhase: true);
                 });
+
+                //Resolve the deferred opaque scene so post-resolve drawables (e.g. water refraction) can sample it
+                //without reading the target they are about to draw into. Mark it valid here: the resolve action
+                //runs in parallel with the forward phase, so setting the flag inside the action would race the
+                //water draw that reads it
+                QueueAction(() => DoSceneResolve(ObjectsResolvePass));
+                sceneObjectsResolveValid = true;
             }
 
             if (anyForward)
@@ -723,7 +736,7 @@ namespace Engine
             var swGeometryBufferDraw = Stopwatch.StartNew();
 #endif
             //Draw scene on g-buffer render targets
-            DrawResultComponents(context, cullIndex, components, stream);
+            DrawResultComponents(context, cullIndex, components, stream, DrawBatches.All);
 #if DEBUG
             swGeometryBufferDraw.Stop();
             swGeometryBuffer.Stop();
@@ -809,7 +822,7 @@ namespace Engine
             SetTarget(dc, renderTarget);
 
             //Draw scene
-            DrawResultComponents(context, cullIndex, components, stream);
+            DrawResultComponents(context, cullIndex, components, stream, DrawBatches.All);
 
 #if DEBUG
             swDraw.Stop();
@@ -1039,7 +1052,8 @@ namespace Engine
         /// <param name="cullIndex">Cull index</param>
         /// <param name="components">Components</param>
         /// <param name="stream">Draw stream state of this stream</param>
-        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream)
+        /// <param name="batches">Draw batches to include</param>
+        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream, DrawBatches batches)
         {
             //Save current drawing mode
             var mode = context.DrawerMode;
@@ -1047,29 +1061,51 @@ namespace Engine
             //Draw each layer, opaques first and then transparents
             foreach (var layerComponents in stream.Groups.Get(components))
             {
-                stream.FillOpaques(cullIndex, layerComponents);
-                if (stream.Opaques.Count != 0)
+                if (batches.HasFlag(DrawBatches.Opaques))
                 {
-                    //Set opaques draw mode
-                    context.DrawerMode = mode | DrawerModes.OpaqueOnly;
-
-                    //Draw items (already sorted, nearest first)
-                    foreach (var c in stream.Opaques)
+                    stream.FillOpaques(cullIndex, layerComponents);
+                    if (stream.Opaques.Count != 0)
                     {
-                        Draw(context, c);
+                        //Set opaques draw mode
+                        context.DrawerMode = mode | DrawerModes.OpaqueOnly;
+
+                        //Draw items (already sorted, nearest first)
+                        foreach (var c in stream.Opaques)
+                        {
+                            Draw(context, c);
+                        }
                     }
                 }
 
-                stream.FillTransparents(cullIndex, layerComponents);
-                if (stream.Transparents.Count != 0)
+                if (batches.HasFlag(DrawBatches.PostResolves))
                 {
-                    //Set transparents draw mode
-                    context.DrawerMode = mode | DrawerModes.TransparentOnly;
-
-                    //Draw items (already sorted, far first)
-                    foreach (var c in stream.Transparents)
+                    stream.FillPostResolves(cullIndex, layerComponents);
+                    if (stream.PostResolves.Count != 0)
                     {
-                        Draw(context, c);
+                        //Set post-resolves draw mode
+                        context.DrawerMode = mode | DrawerModes.OpaqueOnly;
+
+                        //Draw items
+                        foreach (var c in stream.PostResolves)
+                        {
+                            Draw(context, c);
+                        }
+                    }
+                }
+
+                if (batches.HasFlag(DrawBatches.Transparents))
+                {
+                    stream.FillTransparents(cullIndex, layerComponents);
+                    if (stream.Transparents.Count != 0)
+                    {
+                        //Set transparents draw mode
+                        context.DrawerMode = mode | DrawerModes.TransparentOnly;
+
+                        //Draw items (already sorted, far first)
+                        foreach (var c in stream.Transparents)
+                        {
+                            Draw(context, c);
+                        }
                     }
                 }
             }

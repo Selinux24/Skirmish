@@ -43,5 +43,9 @@ namespace Engine.BuiltIn.Drawers.Water
         /// Color iterations
         /// </summary>
         public uint ColorIterations { get; set; }
+        /// <summary>
+        /// True when a resolved scene texture is available for the refraction effect
+        /// </summary>
+        public bool RefractionEnabled { get; set; }
     }
 }

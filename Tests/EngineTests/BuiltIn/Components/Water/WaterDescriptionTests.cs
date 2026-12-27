@@ -37,6 +37,7 @@ namespace EngineTests.BuiltIn.Components.Water
             Assert.AreEqual(CullingVolumeTypes.None, description.CullingVolumeType, "No culling volume must be used");
             Assert.IsTrue(description.StartsVisible, "The water must start visible");
             Assert.AreEqual(BlendModes.Opaque, description.BlendMode, "The blend mode must default to opaque");
+            Assert.IsTrue(description.PostResolve, "The water must be drawn after the scene resolve for refraction");
         }
 
         /// <summary>

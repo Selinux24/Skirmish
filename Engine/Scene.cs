@@ -57,6 +57,11 @@ namespace Engine
         protected ISceneRenderer Renderer = null;
 
         /// <summary>
+        /// Gets the scene renderer, allowing components to query renderer resources (e.g. the resolved scene texture)
+        /// </summary>
+        public ISceneRenderer SceneRenderer => Renderer;
+
+        /// <summary>
         /// Game class
         /// </summary>
         public Game Game { get; private set; }
