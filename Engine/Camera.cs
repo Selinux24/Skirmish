@@ -541,6 +541,11 @@ namespace Engine
         /// </summary>
         public BoundingFrustum Frustum { get; private set; }
         /// <summary>
+        /// Reflection plane height (Y) when this camera is a mirrored camera; negative infinity otherwise.
+        /// Used to clip geometry below the mirror plane during planar reflection passes
+        /// </summary>
+        public float MirrorPlaneY { get; private set; } = float.NegativeInfinity;
+        /// <summary>
         /// Following object
         /// </summary>
         public IFollower Following { get; set; }
@@ -566,6 +571,49 @@ namespace Engine
             ViewProjection = View * Projection;
 
             InvertY = false;
+        }
+
+        /// <summary>
+        /// Creates a camera mirrored about the horizontal plane Y = planeY, used to render planar reflections
+        /// </summary>
+        /// <param name="source">Source camera to mirror</param>
+        /// <param name="planeY">Reflection plane height</param>
+        /// <returns>Returns the mirrored camera; null when the source is null</returns>
+        public static Camera CreateMirrored(Camera source, float planeY)
+        {
+            if (source == null)
+            {
+                return null;
+            }
+
+            // Copy the full state (position, interest, lens, viewport), then reflect it
+            var mirror = new Camera();
+            mirror.SetState(source.GetState());
+
+            // Reflect position and interest about the plane Y = planeY
+            var position = mirror.position;
+            mirror.position = new Vector3(position.X, (2f * planeY) - position.Y, position.Z);
+
+            var interest = mirror.interest;
+            mirror.interest = new Vector3(interest.X, (2f * planeY) - interest.Y, interest.Z);
+
+            // The mirror view matrix reflects world points BEFORE the source view (M * View, M
+            // reflecting Y about planeY): the reflection texture must contain, at each screen
+            // position, the geometry the main camera sees at the mirrored position (clip = P*V*M*p).
+            // Composing the reflection AFTER the view (View * M) would flip view-space Y and render
+            // the main image upside down instead of the reflection. The determinant sign reverses
+            // (the winding flips), so the reflection pass disables culling entirely
+            var reflection = Matrix4x4.Identity;
+            reflection.M22 = -1f;
+            reflection.M24 = 2f * planeY;
+
+            mirror.View = Matrix4x4.Multiply(reflection, source.View);
+            mirror.Projection = source.Projection;
+            mirror.ViewProjection = mirror.View * mirror.Projection;
+            mirror.Frustum = new BoundingFrustum(mirror.ViewProjection);
+            mirror.MirrorPlaneY = planeY;
+
+            return mirror;
         }
         /// <summary>
         /// Destructor

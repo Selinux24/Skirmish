@@ -25,9 +25,17 @@ namespace Engine.BuiltIn.Drawers.Water
         /// Refraction sampler
         /// </summary>
         private readonly EngineSamplerState samplerRefraction;
+        /// <summary>
+        /// Planar reflection target texture: opaque scene rendered from a mirrored camera, null to fall back to the sky
+        /// </summary>
+        private EngineShaderResourceView reflectionTarget;
+        /// <summary>
+        /// Planar reflection sampler
+        /// </summary>
+        private readonly EngineSamplerState samplerPlanarReflection;
 
         /// <inheritdoc/>
-        public EnginePixelShader Shader { get; private set; }
+        public EnginePixelShader Shader { get; }
 
         /// <summary>
         /// Constructor
@@ -42,6 +50,7 @@ namespace Engine.BuiltIn.Drawers.Water
             samplerDesc.AddressV = TextureAddressMode.Clamp;
 
             samplerRefraction = BuiltInShaders.GetSamplerCustom($"{nameof(WaterPs)}.RefractionSampler", samplerDesc);
+            samplerPlanarReflection = BuiltInShaders.GetSamplerCustom($"{nameof(WaterPs)}.PlanarReflectionSampler", samplerDesc);
         }
 
         /// <summary>
@@ -67,6 +76,14 @@ namespace Engine.BuiltIn.Drawers.Water
             refractionTarget = target;
         }
 
+        /// <summary>
+        /// Sets the planar reflection target texture, null to fall back to the scattering sky
+        /// </summary>
+        public void SetReflectionTarget(EngineShaderResourceView target)
+        {
+            reflectionTarget = target;
+        }
+
         /// <inheritdoc/>
         public void SetShaderResources(IEngineDeviceContext dc)
         {
@@ -84,6 +101,12 @@ namespace Engine.BuiltIn.Drawers.Water
             {
                 dc.SetPixelShaderResourceViews(0, [refractionTarget]);
                 dc.SetPixelShaderSampler(0, samplerRefraction);
+            }
+
+            if (reflectionTarget != null)
+            {
+                dc.SetPixelShaderResourceViews(1, [reflectionTarget]);
+                dc.SetPixelShaderSampler(1, samplerPlanarReflection);
             }
         }
     }

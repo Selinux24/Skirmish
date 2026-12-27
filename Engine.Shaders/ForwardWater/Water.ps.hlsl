@@ -29,11 +29,16 @@ cbuffer cbPerWater : register(b2)
 	uint gGeometryIterations;
 	uint gColorIterations;
 	float gRefractionEnabled;
+	float gPlanarReflectionEnabled;
 };
 
 // Resolved opaque scene for the water refraction effect (gRefractionEnabled selects it)
 Texture2D gRefractionTarget : register(t0);
 SamplerState samplerRefraction : register(s0);
+
+// Mirrored opaque scene for the water planar reflection (gPlanarReflectionEnabled selects it)
+Texture2D gPlanarReflection : register(t1);
+SamplerState samplerPlanarReflection : register(s1);
 
 // Scattering sky parameters, mirroring the sky scattering constant buffer layout
 // (Enabled is a flag to fall back to the procedural gradient when there is no scattering sky)
@@ -187,13 +192,33 @@ float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse
 		refracted = (gBaseColor + pow(diffuse * 0.4 + float3(0.6, 0.6, 0.6), 80.0) * gWaterColor.rgb * 0.12) * clamp(ambient * 1.5f, 0.1, 1);
 	}
 
-	float3 reflected = GetSkyColor(eyeDir, normal) * clamp(ambient * 2, 0.1, 1);
-
-	float attenuation = max(1.0 - epsilon, 0.0) * 0.18;
-	// Schlick Fresnel approximation for water (F0 ~ 0.02): looking straight down shows
-	// mostly the bottom, while grazing angles approach a mirror and reveal the sky
+	float3 reflected;
+	float reflMask = 0.0f;
+	float3 reflTex = 0;
+	if (gPlanarReflectionEnabled > 0.5f)
+	{
+		//The reflection target is cleared with alpha 0 and only the mirrored geometry writes
+		//alpha 1, so alpha acts as the presence mask: texels without mirrored geometry fall
+		//back to the procedural sky (mirrored ray through GetSkyColor) and the reflection
+		//does not depend on rasterizing the sky into the target.
+		//Wave-driven isotropic distortion like the refraction offset. The mirror reflection must
+		//stay readable as the mirrored silhouette projected on the plane (narrow at the waterline,
+		//stretching toward the eye for elevated parts), so the offset is kept to a few pixels of
+		//shimmer instead of the refraction's stronger smear
+		float2 reflUv = screenUv + normal.xz * 0.004;
+		float4 reflSample = gPlanarReflection.Sample(samplerPlanarReflection, reflUv);
+		reflTex = reflSample.rgb;
+		reflMask = step(0.5f, reflSample.a);
+		reflected = lerp(GetSkyColor(eyeDir, normal), reflTex, reflMask);
+	}
+	else
+	{
+		reflected = GetSkyColor(eyeDir, normal) * clamp(ambient * 2, 0.1, 1);
+	}
 	float cosTheta = saturate(dot(normal, eyeDir));
 	float fresnel = 0.02 + 0.98 * pow(1.0 - cosTheta, 5.0);
+
+	float attenuation = max(1.0 - epsilon, 0.0) * 0.18;
 
 	float3 color = lerp(refracted, reflected, fresnel);
 	color += gWaterColor.rgb * (position.y - gWaveHeight) * attenuation;

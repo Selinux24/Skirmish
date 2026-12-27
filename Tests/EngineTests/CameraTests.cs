@@ -68,6 +68,40 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void CreateMirrored_ReflectsAboutPlane()
+        {
+            var source = Camera.CreateFree(new Vector3(1, 2, 3), new Vector3(4, 5, 6), 800, 600);
+            source.Update(Time(0.1f));
+
+            var mirror = Camera.CreateMirrored(source, 0f);
+
+            AssertVec(new Vector3(1, -2, 3), mirror.Position);
+            AssertVec(new Vector3(4, -5, 6), mirror.Interest);
+            Assert.AreEqual(source.Projection, mirror.Projection);
+            //The mirrored camera carries its reflection plane (used to clip submerged geometry); a normal camera has clipping disabled
+            Assert.AreEqual(0f, mirror.MirrorPlaneY);
+            Assert.AreEqual(float.NegativeInfinity, source.MirrorPlaneY);
+        }
+
+        [TestMethod]
+        public void CreateMirrored_ReversesViewWindingAndKeepsRightAxis()
+        {
+            var source = Camera.CreateFree(new Vector3(1, 2, 3), new Vector3(4, 5, 6), 800, 600);
+            source.Update(Time(0.1f));
+
+            var mirror = Camera.CreateMirrored(source, 0f);
+
+            //View * plane reflection reverses the determinant sign, so winding IS reversed and the
+            //reflection pass culls front faces. The horizontal mirror never flips left/right: the
+            //right axis x component keeps its sign
+            float srcDet = source.View.Determinant();
+            float mirrorDet = mirror.View.Determinant();
+            Assert.IsGreaterThan(1e-4f, Math.Abs(srcDet), $"Source view determinant too small: {srcDet}");
+            Assert.AreEqual(-Math.Sign(srcDet), Math.Sign(mirrorDet), $"Winding not reversed: src={srcDet}, mirror={mirrorDet}");
+            Assert.AreEqual(source.View.M11, mirror.View.M11, "Right axis x was flipped by the mirror view");
+        }
+
+        [TestMethod]
         public void CreateOrtho_BoundingBox_SetsOrthoMode()
         {
             var area = new BoundingBox(new Vector3(-5, -5, -5), new Vector3(5, 5, 5));
@@ -473,7 +507,7 @@ namespace EngineTests
             cam.SetIsometric(IsometricAxis.NW, new Vector3(10, 0, 10), 50f, 800, 600);
 
             // camPosition normalized (1,1,1)/sqrt(3) * 50 + interest
-            var expected = Vector3.Normalize(new Vector3(1, 1, 1)) * 50f + new Vector3(10, 0, 10);
+            var expected = (Vector3.Normalize(new Vector3(1, 1, 1)) * 50f) + new Vector3(10, 0, 10);
             AssertVec(expected, cam.GetNextPosition());
         }
 

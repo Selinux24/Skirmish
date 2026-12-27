@@ -44,12 +44,12 @@ namespace Engine.BuiltIn.Components.Water
         {
             get
             {
-                if (vertexBuffer?.Ready != true)
+                if (vertexBuffer?.Ready is not true)
                 {
                     return false;
                 }
 
-                if (indexBuffer?.Ready != true)
+                if (indexBuffer?.Ready is not true)
                 {
                     return false;
                 }
@@ -124,6 +124,39 @@ namespace Engine.BuiltIn.Components.Water
         }
 
         /// <inheritdoc/>
+        public override void Update(UpdateContext context)
+        {
+            base.Update(context);
+
+            var sceneRenderer = Scene.SceneRenderer;
+            if (sceneRenderer == null)
+            {
+                return;
+            }
+
+            //Mirror the camera about the water plane and request the planar reflection of the opaque objects.
+            //The request is queued and rendered by the renderer before the objects pass
+            var planeY = Description.PlaneHeight;
+            var mirror = Camera.CreateMirrored(Scene.Camera, planeY);
+            if (mirror == null)
+            {
+                return;
+            }
+
+            //The water is the reflector, not the reflected: exclude it from its own reflection
+            var opaques = Scene.Components.Get<IDrawable>(c => c.Visible
+                && c is not Water
+                && !c.Usage.HasFlag(SceneObjectUsages.UI)
+                && c.BlendMode.HasFlag(BlendModes.Opaque)
+                && !c.PostResolve)
+                //Depth-disabled components (the sky) are drawn first so they don't overwrite the geometry
+                .OrderBy(c => c.DepthEnabled)
+                .ToArray();
+
+            sceneRenderer.RenderToTarget(opaques, SceneRendererResults.PlanarReflection, mirror);
+        }
+
+        /// <inheritdoc/>
         public override bool Draw(DrawContext context)
         {
             if (!Visible)
@@ -153,6 +186,10 @@ namespace Engine.BuiltIn.Components.Water
             // otherwise the shader falls back to its procedural bottom color
             var refractionTarget = Scene.SceneRenderer?.GetResource(SceneRendererResults.SceneObjectsResolve);
 
+            // Sample the mirrored scene for the planar reflection when the renderer provides it;
+            // otherwise the shader falls back to the scattering sky
+            var reflectionTarget = Scene.SceneRenderer?.GetResource(SceneRendererResults.PlanarReflection);
+
             var waterState = new BuiltInWaterState
             {
                 BaseColor = WaterState.BaseColor,
@@ -165,9 +202,11 @@ namespace Engine.BuiltIn.Components.Water
                 GeometryIterations = WaterState.GeometryIterations,
                 ColorIterations = WaterState.ColorIterations,
                 RefractionEnabled = refractionTarget != null,
+                PlanarReflectionEnabled = reflectionTarget != null,
             };
             waterDrawer.UpdateWater(dc, waterState);
             waterDrawer.UpdateRefraction(refractionTarget);
+            waterDrawer.UpdateReflection(reflectionTarget);
 
             // Use the real scattering sky for the reflections when a scattering sky is present;
             // otherwise the shader falls back to its procedural gradient

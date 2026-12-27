@@ -27,6 +27,10 @@ namespace Engine
         /// </summary>
         SceneObjectsResolve,
         /// <summary>
+        /// Planar reflection texture: the opaque scene rendered from a mirrored camera
+        /// </summary>
+        PlanarReflection,
+        /// <summary>
         /// Light map
         /// </summary>
         LightMap,

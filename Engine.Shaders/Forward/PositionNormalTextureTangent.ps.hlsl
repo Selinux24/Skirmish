@@ -47,6 +47,7 @@ POSITION NORMAL TEXTURE
 **********************************************************************************************************/
 float4 main(PSVertexPositionNormalTextureTangent input) : SV_TARGET
 {
+	clip(input.positionWorld.y - gPerFrame.ReflectionClipY);
     float4 diffuseColor = gDiffuseMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex));
 	float3 normalMap = gNormalMapArray.Sample(SamplerNormal, float3(input.tex, input.textureIndex)).rgb;
 	float3 normalWorld = NormalSampleToWorldSpace(normalMap, input.normalWorld, input.tangentWorld);

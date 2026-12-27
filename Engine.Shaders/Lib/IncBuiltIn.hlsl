@@ -28,7 +28,8 @@ struct PerFrame
     
     float FogStart;
     float FogRange;
-    float2 PAD1;
+    float ReflectionClipY;
+    float PAD1;
 };
 
 #endif

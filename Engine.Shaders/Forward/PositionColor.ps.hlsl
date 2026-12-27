@@ -15,5 +15,6 @@ POSITION COLOR
 **********************************************************************************************************/
 float4 main(PSVertexPositionColor input) : SV_TARGET
 {
+	clip(input.positionWorld.y - gPerFrame.ReflectionClipY);
 	return input.color;
 }

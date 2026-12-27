@@ -26,6 +26,7 @@ POSITION TEXTURE
 **********************************************************************************************************/
 float4 main(PSVertexPositionTexture input) : SV_TARGET
 {
+	clip(input.positionWorld.y - gPerFrame.ReflectionClipY);
 	float4 color = gDiffuseMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex));
 	color *= input.tintColor;
 

@@ -74,6 +74,7 @@ namespace Engine.BuiltIn.Drawers
                     FogColor = context.Lights?.FogColor ?? Color.Transparent,
                     FogStart = context.Lights?.FogStart ?? 0,
                     FogRange = context.Lights?.FogRange ?? 0,
+                    ReflectionClipY = context.Camera.MirrorPlaneY,
                 };
             }
 
@@ -138,6 +139,13 @@ namespace Engine.BuiltIn.Drawers
             /// </summary>
             [FieldOffset(196)]
             public float FogRange;
+
+            /// <summary>
+            /// Reflection clip plane height (Y); geometry below it is discarded during mirrored (planar reflection) passes.
+            /// Negative infinity disables clipping (normal passes)
+            /// </summary>
+            [FieldOffset(200)]
+            public float ReflectionClipY;
 
             /// <inheritdoc/>
             public readonly uint GetStride()

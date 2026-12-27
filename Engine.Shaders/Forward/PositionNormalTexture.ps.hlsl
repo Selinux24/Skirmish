@@ -45,6 +45,7 @@ POSITION NORMAL TEXTURE
 **********************************************************************************************************/
 float4 main(PSVertexPositionNormalTexture input) : SV_TARGET
 {
+	clip(input.positionWorld.y - gPerFrame.ReflectionClipY);
     float4 diffuseColor = gDiffuseMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex));
 
 	ComputeLightsInput lInput;

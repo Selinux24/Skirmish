@@ -14,7 +14,7 @@ namespace Engine.BuiltIn.Drawers.Water
         /// <summary>
         /// Per water data structure
         /// </summary>
-        [StructLayout(LayoutKind.Explicit, Size = 64)]
+        [StructLayout(LayoutKind.Explicit, Size = 80)]
         struct PerWater : IBufferData
         {
             public static PerWater Build(BuiltInWaterState state)
@@ -35,6 +35,7 @@ namespace Engine.BuiltIn.Drawers.Water
                     ColorIterations = state.ColorIterations,
 
                     RefractionEnabled = state.RefractionEnabled ? 1f : 0f,
+                    PlanarReflectionEnabled = state.PlanarReflectionEnabled ? 1f : 0f,
                 };
             }
 
@@ -92,6 +93,12 @@ namespace Engine.BuiltIn.Drawers.Water
             /// </summary>
             [FieldOffset(60)]
             public float RefractionEnabled;
+
+            /// <summary>
+            /// True when a planar reflection texture is available
+            /// </summary>
+            [FieldOffset(64)]
+            public float PlanarReflectionEnabled;
 
             /// <inheritdoc/>
             public readonly uint GetStride()
@@ -254,6 +261,16 @@ namespace Engine.BuiltIn.Drawers.Water
         {
             var pixelShader = GetPixelShader<WaterPs>();
             pixelShader?.SetRefractionTarget(target);
+        }
+
+        /// <summary>
+        /// Updates the planar reflection target used by the water reflection effect
+        /// </summary>
+        /// <param name="target">Mirrored scene texture, null to fall back to the scattering sky</param>
+        public void UpdateReflection(EngineShaderResourceView target)
+        {
+            var pixelShader = GetPixelShader<WaterPs>();
+            pixelShader?.SetReflectionTarget(target);
         }
     }
 }

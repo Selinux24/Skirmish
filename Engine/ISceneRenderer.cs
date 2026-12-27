@@ -61,5 +61,14 @@ namespace Engine
         /// <param name="result">Resource type</param>
         /// <returns>Returns renderer specified resource, if renderer produces that resource.</returns>
         EngineShaderResourceView GetResource(SceneRendererResults result);
+
+        /// <summary>
+        /// Requests rendering the specified components into a renderer result target using the given camera (planar reflection).
+        /// The request is queued and processed before the scene objects are drawn.
+        /// </summary>
+        /// <param name="components">Components to render</param>
+        /// <param name="target">Renderer result target to render into</param>
+        /// <param name="camera">Camera used to render (typically a mirrored camera)</param>
+        void RenderToTarget(IDrawable[] components, SceneRendererResults target, Camera camera);
     }
 }

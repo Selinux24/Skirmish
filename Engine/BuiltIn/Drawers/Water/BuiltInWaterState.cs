@@ -47,5 +47,9 @@ namespace Engine.BuiltIn.Drawers.Water
         /// True when a resolved scene texture is available for the refraction effect
         /// </summary>
         public bool RefractionEnabled { get; set; }
+        /// <summary>
+        /// True when a planar reflection texture is available
+        /// </summary>
+        public bool PlanarReflectionEnabled { get; set; }
     }
 }

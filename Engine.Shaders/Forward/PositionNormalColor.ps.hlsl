@@ -42,6 +42,7 @@ POSITION NORMAL COLOR
 **********************************************************************************************************/
 float4 main(PSVertexPositionNormalColor input) : SV_TARGET
 {
+	clip(input.positionWorld.y - gPerFrame.ReflectionClipY);
 	ComputeLightsInput lInput;
 
 	lInput.material = input.material;

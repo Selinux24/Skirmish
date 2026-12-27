@@ -366,6 +366,10 @@ namespace Engine.Common
         /// </summary>
         private readonly RenderTarget sceneObjectsResolveTarget = null;
         /// <summary>
+        /// Planar reflection target: the opaque scene rendered from a mirrored camera, sampled by post-resolve drawables (water)
+        /// </summary>
+        private readonly RenderTarget planarReflectionTarget = null;
+        /// <summary>
         /// Scene UI target
         /// </summary>
         private readonly RenderTarget sceneUITarget = null;
@@ -403,6 +407,19 @@ namespace Engine.Common
         /// True when sceneObjectsResolveTarget holds a valid copy of the current frame's scene objects target
         /// </summary>
         protected bool sceneObjectsResolveValid = false;
+        /// <summary>
+        /// True when planarReflectionTarget holds the current frame's planar reflection
+        /// </summary>
+        private bool planarReflectionValid = false;
+        /// <summary>
+        /// True while draining planar reflection requests; the mirrored view reverses winding,
+        /// so rasterizer culling is inverted (front faces) during those draws
+        /// </summary>
+        private bool planarReflectionDrawing = false;
+        /// <summary>
+        /// Pending planar reflection requests (components + mirrored camera), enqueued from the update phase and drained on the main thread
+        /// </summary>
+        private readonly ConcurrentQueue<(IDrawable[] components, Camera camera)> planarReflectionRequests = new();
         /// <summary>
         /// Previous frame view projection (row-major), used to reproject the AO history
         /// </summary>
@@ -500,15 +517,15 @@ namespace Engine.Common
         /// <summary>
         /// Shadow mapper for directional lights
         /// </summary>
-        protected IShadowMap ShadowMapperDirectional { get; private set; }
+        protected IShadowMap ShadowMapperDirectional { get; }
         /// <summary>
         /// Cube shadow mapper for point lights
         /// </summary>
-        protected IShadowMap ShadowMapperPoint { get; private set; }
+        protected IShadowMap ShadowMapperPoint { get; }
         /// <summary>
         /// Shadow mapper for spot lights
         /// </summary>
-        protected IShadowMap ShadowMapperSpot { get; private set; }
+        protected IShadowMap ShadowMapperSpot { get; }
 
         /// <summary>
         /// Scene
@@ -566,17 +583,17 @@ namespace Engine.Common
         {
             get
             {
-                if (PostProcessingObjectsEffects?.Ready == true)
+                if (PostProcessingObjectsEffects?.Ready is true)
                 {
                     return true;
                 }
 
-                if (PostProcessingUIEffects?.Ready == true)
+                if (PostProcessingUIEffects?.Ready is true)
                 {
                     return true;
                 }
 
-                if (PostProcessingFinalEffects?.Ready == true)
+                if (PostProcessingFinalEffects?.Ready is true)
                 {
                     return true;
                 }
@@ -626,10 +643,7 @@ namespace Engine.Common
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             };
 
-            var res = Parallel.ForEach(actionList, options, action =>
-            {
-                action.Invoke();
-            });
+            var res = Parallel.ForEach(actionList, options, action => action.Invoke());
 
             return res.IsCompleted;
         }
@@ -675,10 +689,11 @@ namespace Engine.Common
 
             cullManager = new SceneCullManager();
 
-            var targetFormat = Format.R32G32B32A32_Float;
+            const Format targetFormat = Format.R32G32B32A32_Float;
 
             sceneObjectsTarget = new RenderTarget(scene.Game, "SceneObjectsTarget", targetFormat, false, 1);
             sceneObjectsResolveTarget = new RenderTarget(scene.Game, "SceneObjectsResolveTarget", targetFormat, false, 1);
+            planarReflectionTarget = new RenderTarget(scene.Game, "PlanarReflectionTarget", targetFormat, false, 1);
             sceneUITarget = new RenderTarget(scene.Game, "SceneUITarget", targetFormat, false, 1);
             sceneResultsTarget = new RenderTarget(scene.Game, "SceneResultsTarget", targetFormat, false, 1);
 
@@ -723,6 +738,7 @@ namespace Engine.Common
 
                 sceneObjectsTarget.Dispose();
                 sceneObjectsResolveTarget.Dispose();
+                planarReflectionTarget.Dispose();
                 sceneUITarget.Dispose();
                 sceneResultsTarget.Dispose();
                 postProcessingTarget0.Dispose();
@@ -741,6 +757,7 @@ namespace Engine.Common
         {
             sceneObjectsTarget.Resize();
             sceneObjectsResolveTarget.Resize();
+            planarReflectionTarget.Resize();
             sceneUITarget.Resize();
             sceneResultsTarget.Resize();
             postProcessingTarget0.Resize();
@@ -750,6 +767,7 @@ namespace Engine.Common
             aoHistoryB?.Resize();
             aoHistoryValid = false;
             sceneObjectsResolveValid = false;
+            planarReflectionValid = false;
 
             processingDrawerObjects.Resize();
             processingDrawerUI.Resize();
@@ -766,7 +784,21 @@ namespace Engine.Common
             if (result == SceneRendererResults.ShadowMapPoint) return ShadowMapPoint;
             if (result == SceneRendererResults.ShadowMapSpot) return ShadowMapSpot;
             if (result == SceneRendererResults.SceneObjectsResolve && sceneObjectsResolveValid) return sceneObjectsResolveTarget.Texture;
+            if (result == SceneRendererResults.PlanarReflection && planarReflectionValid) return planarReflectionTarget.Texture;
             return null;
+        }
+
+        /// <inheritdoc/>
+        public void RenderToTarget(IDrawable[] components, SceneRendererResults target, Camera camera)
+        {
+            if (target != SceneRendererResults.PlanarReflection || components == null || components.Length == 0 || camera == null)
+            {
+                return;
+            }
+
+            //Queue the request: it runs on the main thread during EndScene, before the parallel draw phase,
+            //so the reflection texture is valid when post-resolve drawables (water) sample it
+            planarReflectionRequests.Enqueue((components, camera));
         }
         /// <summary>
         /// Tries to get the g-buffer textures required by the ambient occlusion effect
@@ -788,6 +820,9 @@ namespace Engine.Common
         {
             //Reset the scene objects resolve validity: this frame's resolve blit refreshes it
             sceneObjectsResolveValid = false;
+
+            //Reset the planar reflection validity: this frame's mirrored pass refreshes it
+            planarReflectionValid = false;
 
             //Get the update context
             var updateContext = GetUpdateContext(gameTime);
@@ -1172,7 +1207,17 @@ namespace Engine.Common
         /// <param name="dc">Device context</param>
         protected virtual void SetRasterizerDefault(IEngineDeviceContext dc)
         {
-            dc.SetRasterizerState(Scene.Game.Graphics.GetRasterizerDefault());
+            //The planar reflection view matrix reverses the determinant sign (View * plane reflection),
+            //so winding is reversed; culling none keeps every face and lets depth resolve the nearest,
+            //avoiding a winding-convention guess for the mirrored pass
+            if (planarReflectionDrawing)
+            {
+                dc.SetRasterizerState(Scene.Game.Graphics.GetRasterizerCullNone());
+            }
+            else
+            {
+                dc.SetRasterizerState(Scene.Game.Graphics.GetRasterizerDefault());
+            }
         }
         /// <summary>
         /// Sets the blend state
@@ -1210,7 +1255,7 @@ namespace Engine.Common
             shadowMappingDict.Clear();
 #endif
 
-            int cullIndexDir = CullShadows;
+            const int cullIndexDir = CullShadows;
             int cullIndexPoint = cullIndexDir + Scene.Lights.DirectionalLightCount;
             int cullIndexSpot = cullIndexPoint + Scene.Lights.PointLightCount;
 
@@ -2156,12 +2201,70 @@ namespace Engine.Common
                 graphics.DefaultDepthStencil, true, true,
                 false);
 
+            //Render the queued planar reflections on the main thread before the parallel draw phase,
+            //so the reflection texture is valid when post-resolve drawables (water) sample it
+            DrainPlanarReflections();
+
             if (ExecuteParallel(actions))
             {
                 //Execute command list
                 var commands = commandList.OrderBy(c => c.Order).Select(c => c.Command).ToArray();
                 ic.ExecuteCommandLists(commands);
             }
+        }
+
+        /// <summary>
+        /// Renders the queued planar reflection requests into the planar reflection target using the immediate context
+        /// </summary>
+        private void DrainPlanarReflections()
+        {
+            if (planarReflectionRequests.IsEmpty)
+            {
+                return;
+            }
+
+            var graphics = Scene.Game.Graphics;
+            var ic = graphics.ImmediateContext;
+
+            //The water bound the reflection texture as a pixel shader input during the objects pass.
+            //Clear the context state so the reflection target is not still bound on input when it is
+            //set as the render target: the feedback loop hangs the GPU (DXGI_ERROR_DEVICE_HUNG / TDR)
+            ic.ClearState();
+
+            while (planarReflectionRequests.TryDequeue(out var request))
+            {
+                ic.SetViewport(graphics.Viewport);
+                //Alpha 0 clear acts as the reflection presence mask: only the mirrored geometry
+                //writes alpha 1, empty texels fall back to the procedural sky in the water shader
+                ic.SetRenderTargets(
+                    planarReflectionTarget.Targets, true, Color4.Transparent,
+                    graphics.DefaultDepthStencil, true, true,
+                    false);
+
+                //Per-frame uses the mirrored camera while the reflection pass draws.
+                //OpaqueOnly is required so ValidateDraw accepts the opaque components,
+                //mirroring the forward renderer's opaque batch mode
+                var context = GetImmediateDrawContext(DrawerModes.Forward | DrawerModes.OpaqueOnly);
+                context.Camera = request.camera;
+                BuiltInShaders.UpdatePerFrame(context);
+
+                if (!Scene.Game.SetVertexBuffers(ic))
+                {
+                    continue;
+                }
+
+                planarReflectionDrawing = true;
+                foreach (var component in request.components)
+                {
+                    Draw(context, component);
+                }
+                planarReflectionDrawing = false;
+            }
+
+            //Restore the per-frame matrices to the main camera for the remaining passes
+            BuiltInShaders.UpdatePerFrame(GetImmediateDrawContext(DrawerModes.None));
+
+            planarReflectionValid = true;
         }
     }
 }
