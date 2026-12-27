@@ -162,7 +162,7 @@ namespace BasicSamples.SceneWater
             heightCurve.Keys.Add(0.4f, 0f);
             heightCurve.Keys.Add(1f, 1f);
 
-            float cellSize = terrainSize / mapSize;
+            const float cellSize = terrainSize / mapSize;
 
             var textures = new HeightmapTexturesDescription
             {
@@ -179,15 +179,20 @@ namespace BasicSamples.SceneWater
         }
         private async Task InitializeObelisks()
         {
-            // Two procedural stone obelisks (truncated prisms) resting on the sea floor and emerging above the water plane.
+            // Two procedural stone obelisks (truncated prisms) resting on the sea floor, tilted 45°
+            // from vertical (toward +X) and emerging above the water plane.
             const float baseHalfWidth = 2.4f;
             const float topHalfWidth = 1.0f;
             const float baseY = -terrainHeight * 0.99f;
-            const float height = 28f;
+            // The axial length is extended by 1/cos(tilt) so the tip keeps the same world height
+            // as the vertical obelisk (base + 28); a strict 28-length tilt would leave the tip
+            // exactly at the water plane (28*cos45 ≈ 19.8 = |baseY|) with nothing above water
+            const float tilt = MathF.PI / 4f;
+            float height = 28f / MathF.Cos(tilt);
 
             var vertices = new List<VertexPositionNormalColor>();
-            AppendObelisk(vertices, new Vector3(-18f, baseY, -12f), baseHalfWidth, topHalfWidth, height);
-            AppendObelisk(vertices, new Vector3(16f, baseY, 14f), baseHalfWidth, topHalfWidth, height);
+            AppendObelisk(vertices, new Vector3(-18f, baseY, -12f), baseHalfWidth, topHalfWidth, height, tilt);
+            AppendObelisk(vertices, new Vector3(16f, baseY, 14f), baseHalfWidth, topHalfWidth, height, tilt);
 
             var desc = new GeometryDrawerDescription<VertexPositionNormalColor>
             {
@@ -201,28 +206,37 @@ namespace BasicSamples.SceneWater
         }
         /// <summary>
         /// Appends a truncated-prism obelisk (base on the floor, tip emerging) as per-face VertexPositionNormalColor triangles.
+        /// The shaft is tilted <paramref name="tiltRad"/> from vertical toward +X, rotating about the base center.
         /// </summary>
         private static void AppendObelisk(
             List<VertexPositionNormalColor> vertices,
             Vector3 baseCenter,
             float baseHalfWidth,
             float topHalfWidth,
-            float height)
+            float height,
+            float tiltRad)
         {
             var stone = new Color4(0.70f, 0.66f, 0.60f, 1f);
 
-            float by = baseCenter.Y;
-            float ty = by + height;
+            // Local (x, y, z) with y = axial distance from the base; the Y axis is rotated toward
+            // +X by tiltRad (proper rotation, det +1, so the winding is preserved)
+            float cosT = MathF.Cos(tiltRad);
+            float sinT = MathF.Sin(tiltRad);
 
-            var b0 = new Vector3(baseCenter.X - baseHalfWidth, by, baseCenter.Z - baseHalfWidth);
-            var b1 = new Vector3(baseCenter.X + baseHalfWidth, by, baseCenter.Z - baseHalfWidth);
-            var b2 = new Vector3(baseCenter.X + baseHalfWidth, by, baseCenter.Z + baseHalfWidth);
-            var b3 = new Vector3(baseCenter.X - baseHalfWidth, by, baseCenter.Z + baseHalfWidth);
+            Vector3 ToWorld(Vector3 local) => new(
+                baseCenter.X + (local.X * cosT) + (local.Y * sinT),
+                baseCenter.Y - (local.X * sinT) + (local.Y * cosT),
+                baseCenter.Z + local.Z);
 
-            var t0 = new Vector3(baseCenter.X - topHalfWidth, ty, baseCenter.Z - topHalfWidth);
-            var t1 = new Vector3(baseCenter.X + topHalfWidth, ty, baseCenter.Z - topHalfWidth);
-            var t2 = new Vector3(baseCenter.X + topHalfWidth, ty, baseCenter.Z + topHalfWidth);
-            var t3 = new Vector3(baseCenter.X - topHalfWidth, ty, baseCenter.Z + topHalfWidth);
+            var b0 = ToWorld(new Vector3(-baseHalfWidth, 0f, -baseHalfWidth));
+            var b1 = ToWorld(new Vector3(baseHalfWidth, 0f, -baseHalfWidth));
+            var b2 = ToWorld(new Vector3(baseHalfWidth, 0f, baseHalfWidth));
+            var b3 = ToWorld(new Vector3(-baseHalfWidth, 0f, baseHalfWidth));
+
+            var t0 = ToWorld(new Vector3(-topHalfWidth, height, -topHalfWidth));
+            var t1 = ToWorld(new Vector3(topHalfWidth, height, -topHalfWidth));
+            var t2 = ToWorld(new Vector3(topHalfWidth, height, topHalfWidth));
+            var t3 = ToWorld(new Vector3(-topHalfWidth, height, topHalfWidth));
 
             var centroid = (b0 + b1 + b2 + b3 + t0 + t1 + t2 + t3) * (1f / 8f);
 
