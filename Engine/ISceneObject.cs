@@ -31,6 +31,10 @@ namespace Engine
         /// </summary>
         int Layer { get; set; }
         /// <summary>
+        /// Classification layers for vision and detection systems
+        /// </summary>
+        ObjectLayers Layers { get; set; }
+        /// <summary>
         /// Gets whether the current object has owner or not
         /// </summary>
         bool HasOwner { get; }

@@ -387,6 +387,8 @@ namespace Engine.PathFindingTests
         /// <inheritdoc/>
         public int Layer { get; set; } = 0;
         /// <inheritdoc/>
+        public ObjectLayers Layers { get; set; }
+        /// <inheritdoc/>
         public bool HasOwner => false;
         /// <inheritdoc/>
         public ISceneObject Owner { get; set; } = null;

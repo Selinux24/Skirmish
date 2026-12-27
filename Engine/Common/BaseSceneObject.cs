@@ -27,6 +27,8 @@ namespace Engine.Common
         /// <inheritdoc/>
         public virtual int Layer { get; set; }
         /// <inheritdoc/>
+        public virtual ObjectLayers Layers { get; set; }
+        /// <inheritdoc/>
         public virtual bool HasOwner { get { return Owner != null; } }
         /// <inheritdoc/>
         public virtual ISceneObject Owner { get; set; } = null;
@@ -66,6 +68,7 @@ namespace Engine.Common
         {
             Description = description ?? throw new ArgumentNullException(nameof(description), "The description must be specified");
             Active = description.StartsActive;
+            Layers = description.Layers;
 
             await Task.CompletedTask;
         }

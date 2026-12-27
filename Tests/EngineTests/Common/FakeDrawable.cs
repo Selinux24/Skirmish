@@ -14,6 +14,7 @@ namespace EngineTests.Common
         public Scene Scene => null;
         public SceneObjectUsages Usage { get; set; }
         public int Layer { get; set; } = layer;
+        public ObjectLayers Layers { get; set; }
         public bool HasOwner => false;
         public ISceneObject Owner { get; set; }
         public bool Visible { get; set; } = true;

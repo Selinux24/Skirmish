@@ -30,6 +30,8 @@ namespace Engine.Tween
         /// <inheritdoc/>
         public int Layer { get; set; }
         /// <inheritdoc/>
+        public ObjectLayers Layers { get; set; }
+        /// <inheritdoc/>
         public bool HasOwner
         {
             get

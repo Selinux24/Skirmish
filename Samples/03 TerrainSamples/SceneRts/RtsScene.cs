@@ -16,6 +16,7 @@ using Engine.Mathematics;
 using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.UI;
+using Engine.Vision;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -100,6 +101,16 @@ namespace TerrainSamples.SceneRts
         private GraphAgentType walkerAgentType = null;
 
         private bool useDebugTex = false;
+        private VisionAreaDrawer visionDrawer = null;
+        private bool visionVisible = false;
+        private const int VisionRaysPerFrame = 8;
+        private static readonly Color4[] VisionFanColors =
+        [
+            new(0.10f, 0.80f, 1.00f, 0.35f), // cyan
+            new(1.00f, 0.55f, 0.10f, 0.35f), // orange
+            new(0.50f, 1.00f, 0.15f, 0.35f), // lime
+            new(1.00f, 0.20f, 0.80f, 0.35f), // magenta
+        ];
         private SceneRendererResults shadowResult = SceneRendererResults.ShadowMapDirectional;
         private UITextureRenderer shadowMapDrawer = null;
         private EngineShaderResourceView debugTex = null;
@@ -467,6 +478,14 @@ namespace TerrainSamples.SceneRts
                     Count = 10000,
                     StartsVisible = false,
                 });
+
+            #endregion
+
+            #region DEBUG Vision area
+
+            visionDrawer = new VisionAreaDrawer(this, "vision", "Vision");
+            await visionDrawer.Initialize();
+            visionDrawer.SetVisible(false);
 
             #endregion
 
@@ -1133,7 +1152,7 @@ namespace TerrainSamples.SceneRts
                 SecondaryWeapon = h2W,
                 Life = 50,
                 SightDistance = 100,
-                SightAngle = 90,
+                SightAngle = 45,
                 FlightHeight = 25,
             };
 
@@ -1195,7 +1214,7 @@ namespace TerrainSamples.SceneRts
                 SecondaryWeapon = t2W,
                 Life = 300,
                 SightDistance = 80,
-                SightAngle = 145,
+                SightAngle = 45,
             };
 
             // Initialize agents
@@ -1339,6 +1358,16 @@ namespace TerrainSamples.SceneRts
                     SceneModes.ForwardLigthning);
             }
 
+            if (Game.Input.KeyJustReleased(Keys.V))
+            {
+                visionVisible = !visionVisible;
+                visionDrawer?.SetVisible(visionVisible);
+                if (!visionVisible)
+                {
+                    visionDrawer?.Clear();
+                }
+            }
+
             if (!gameReady)
             {
                 return;
@@ -1361,7 +1390,42 @@ namespace TerrainSamples.SceneRts
                 UpdateDebug();
 
                 agentManager.Update(gameTime);
+
+                UpdateVision();
             }
+        }
+
+        private void UpdateVision()
+        {
+            if (!visionVisible || visionDrawer == null)
+            {
+                return;
+            }
+
+            // Start a fresh pass only when the previous one has finished, so the ray casts
+            // are spread across frames instead of spiking in a single frame.
+            if (!visionDrawer.IsRendering)
+            {
+                List<VisionArea> areas = [];
+                List<Color4> colors = [];
+                int colorIndex = 0;
+                foreach (AIAgent agent in agentManager.GetAllAgents())
+                {
+                    if (agent.Active && agent.Stats.Life > 0)
+                    {
+                        areas.Add(agent.VisionArea);
+                        colors.Add(VisionFanColors[colorIndex % VisionFanColors.Length]);
+                        colorIndex++;
+                    }
+                }
+
+                if (areas.Count > 0)
+                {
+                    visionDrawer.StartRender(areas, colors, rays: 64, raysPerFrame: VisionRaysPerFrame);
+                }
+            }
+
+            visionDrawer.UpdatePass();
         }
         private void UpdateInputPlayer()
         {

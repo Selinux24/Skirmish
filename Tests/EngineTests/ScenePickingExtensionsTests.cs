@@ -667,6 +667,8 @@ namespace EngineTests
             /// <inheritdoc/>
             public int Layer { get; set; }
             /// <inheritdoc/>
+            public ObjectLayers Layers { get; set; }
+            /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>
             public ISceneObject Owner { get; set; }
@@ -758,6 +760,8 @@ namespace EngineTests
             public SceneObjectUsages Usage { get; set; }
             /// <inheritdoc/>
             public int Layer { get; set; }
+            /// <inheritdoc/>
+            public ObjectLayers Layers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>

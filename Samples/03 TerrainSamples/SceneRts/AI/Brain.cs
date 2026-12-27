@@ -41,6 +41,14 @@ namespace TerrainSamples.SceneRts.AI
             group.Add(agent);
         }
         /// <summary>
+        /// Gets all agents in the brain groups
+        /// </summary>
+        /// <returns>Returns all agents</returns>
+        public AIAgent[] GetAllAgents()
+        {
+            return [.. groups.Values.SelectMany(group => group)];
+        }
+        /// <summary>
         /// Gets available targets for agent
         /// </summary>
         /// <param name="agent">Agent</param>

@@ -1,15 +1,15 @@
-﻿using System;
+﻿using Engine;
+using Engine.BuiltIn.Components.Models;
+using Engine.Common;
+using Engine.Mathematics;
+using Engine.PathFinding;
+using Engine.Vision;
+using System;
 using System.Threading.Tasks;
+using TerrainSamples.SceneRts.AI.Behaviors;
 
 namespace TerrainSamples.SceneRts.AI
 {
-    using Engine;
-    using Engine.BuiltIn.Components.Models;
-    using Engine.Common;
-    using Engine.Mathematics;
-    using Engine.PathFinding;
-    using TerrainSamples.SceneRts.AI.Behaviors;
-
     /// <summary>
     /// Artificial intelligence Agent
     /// </summary>
@@ -48,6 +48,30 @@ namespace TerrainSamples.SceneRts.AI
         /// Current AI state
         /// </summary>
         public AIStates CurrentState { get; protected set; }
+        /// <summary>
+        /// Vision area
+        /// </summary>
+        private VisionArea visionArea = null;
+        /// <summary>
+        /// Gets the agent vision area, synced with the manipulator and the stats
+        /// </summary>
+        public VisionArea VisionArea
+        {
+            get
+            {
+                visionArea ??= new VisionArea
+                {
+                    DetectionLayers = ObjectLayers.Unit | ObjectLayers.Vehicle | ObjectLayers.Aircraft,
+                    OcclusionLayers = ObjectLayers.Structure | ObjectLayers.Vehicle | ObjectLayers.Foliage,
+                };
+                visionArea.Sync(Manipulator);
+                // The engine forward axis points to the model's rear; vision looks toward the visual front
+                visionArea.Direction = Vector3.Normalize(-Manipulator.Forward);
+                visionArea.Distance = Stats.SightDistance;
+                visionArea.Angle = Stats.SightAngle;
+                return visionArea;
+            }
+        }
         /// <summary>
         /// Manipulator
         /// </summary>
@@ -402,20 +426,19 @@ namespace TerrainSamples.SceneRts.AI
         /// <returns>Returns true if the target is on sight</returns>
         public virtual bool EnemyOnSight(AIAgent target)
         {
-            var p1 = Manipulator.Position;
-            var p2 = target.Manipulator.Position;
-
-            var s = p1 - p2;
-            if (s.Length() < Stats.SightDistance)
+            if (target == null)
             {
-                float a = Vector3.Angle(s, Manipulator.Forward);
-                if (a < Stats.SightAngle)
-                {
-                    return true;
-                }
+                return false;
             }
 
-            return false;
+            VisionArea area = VisionArea;
+            Vector3 targetPosition = target.Manipulator.Position;
+            if (!area.Contains(targetPosition))
+            {
+                return false;
+            }
+
+            return VisionSystem.HasLineOfSight(Parent.Scene, area.Origin, targetPosition, area.OcclusionLayers);
         }
         /// <summary>
         /// Gets whether the specified target is on range
