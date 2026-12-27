@@ -36,6 +36,7 @@ namespace Engine.BuiltIn.Drawers.Water
 
                     RefractionEnabled = state.RefractionEnabled ? 1f : 0f,
                     PlanarReflectionEnabled = state.PlanarReflectionEnabled ? 1f : 0f,
+                    Underwater = state.Underwater ? 1f : 0f,
                 };
             }
 
@@ -99,6 +100,12 @@ namespace Engine.BuiltIn.Drawers.Water
             /// </summary>
             [FieldOffset(64)]
             public float PlanarReflectionEnabled;
+
+            /// <summary>
+            /// True when the camera is below the water plane and the underwater shading applies
+            /// </summary>
+            [FieldOffset(68)]
+            public float Underwater;
 
             /// <inheritdoc/>
             public readonly uint GetStride()

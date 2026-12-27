@@ -51,5 +51,9 @@ namespace Engine.BuiltIn.Drawers.Water
         /// True when a planar reflection texture is available
         /// </summary>
         public bool PlanarReflectionEnabled { get; set; }
+        /// <summary>
+        /// True when the camera is below the water plane and the underwater shading applies
+        /// </summary>
+        public bool Underwater { get; set; }
     }
 }

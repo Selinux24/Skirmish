@@ -30,6 +30,7 @@ cbuffer cbPerWater : register(b2)
 	uint gColorIterations;
 	float gRefractionEnabled;
 	float gPlanarReflectionEnabled;
+	float gUnderwater;
 };
 
 // Resolved opaque scene for the water refraction effect (gRefractionEnabled selects it)
@@ -144,32 +145,73 @@ void GetLightColor(DirectionalLight light, float3 normal, float3 eyeDir, out flo
 	diffusePass = DiffusePass(normal, -lightDir, light.Diffuse).rgb;
 	specularPass = SpecularPassBlinnPhong(normal, eyeDir, lightDir, 0, mat).rgb;
 }
-float3 GetSkyColor(float3 eyeDir, float3 normal)
+float3 GetSkyColorDir(float3 rayDir)
 {
 	if (gSkyEnabled > 0.5f)
 	{
-		// The incident ray is the view ray toward the surface (-eyeDir); its reflection
-		// points to the sky and must be the direction sampled by the scattering
-		float3 reflectDir = reflect(-eyeDir, normal);
-
+		// rayDir is the direction whose atmosphere must be sampled (a reflected ray above
+		// the water, or the transmitted ray when looking up from below the water)
 		float4 colorM;
 		float4 colorR;
 		float3 rayPos;
 		vertexPhase(
-			gSkySamples, reflectDir, gSkyLightDirection, gSkyBackColor,
+			gSkySamples, rayDir, gSkyLightDirection, gSkyBackColor,
 			gSkySphereRadii, gSkyScatteringCoeffs, gSkyInvWaveLength, gSkyMisc,
 			colorM, colorR, rayPos);
 
 		return HDR(pixelPhase(gSkyLightDirection, rayPos, colorR, colorM), gSkyHDRExposure).rgb;
 	}
 
-	eyeDir.y = max(eyeDir.y, 0.0);
+	rayDir.y = max(rayDir.y, 0.0);
 
-	return float3(pow(1.0 - eyeDir.y, 2.0), 1.0 - eyeDir.y, 0.6 + (1.0 - eyeDir.y) * 0.4);
+	return float3(pow(1.0 - rayDir.y, 2.0), 1.0 - rayDir.y, 0.6 + (1.0 - rayDir.y) * 0.4);
+}
+float3 GetSkyColor(float3 eyeDir, float3 normal)
+{
+	// The incident ray is the view ray toward the surface (-eyeDir); its reflection
+	// points to the sky and must be the direction sampled by the scattering
+	return GetSkyColorDir(reflect(-eyeDir, normal));
 }
 float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse, float3 specular, float epsilon, float2 screenUv)
 {
 	float ambient = 0.3333;
+
+	if (gUnderwater > 0.5f)
+	{
+		// Underwater view: Snell's window. Near the vertical, the world above is seen through
+		// the surface (the mirrored geometry texture, falling back to the scattering sky along
+		// the transmitted ray); beyond the critical angle the surface totally internally
+		// reflects and only the deep water color remains
+		float cosView = saturate(dot(-eyeDir, normal));
+		float window = smoothstep(0.45f, 0.62f, cosView);
+
+		// Waves bend the ray crossing the surface: distort both the seen-above texture and the
+		// sky direction sampled through the window. The ocean wave slopes are gentle, so the
+		// normal's horizontal component is amplified to make the ripple clearly readable
+		float3 aboveDir = normalize(-eyeDir + float3(normal.xz * 0.5f, 0.0f));
+
+		float3 above;
+		if (gRefractionEnabled > 0.5f)
+		{
+			// From below, the resolved opaque scene holds the world above the water as seen
+			// by the main camera (the water draws later in post-resolve), so it is the correct
+			// "through the window" content; the mirrored pass only shows the sky from below
+			float2 aboveUv = screenUv + normal.xz * 0.2f;
+			above = gRefractionTarget.Sample(samplerRefraction, aboveUv).rgb;
+		}
+		else
+		{
+			above = GetSkyColorDir(aboveDir);
+		}
+		// Mild absorption tint: enough to read as water, light enough to keep the sky readable
+		above = lerp(above, above * gWaterColor.rgb, 0.45f);
+
+		float3 deep = gWaterColor.rgb * 0.22f + diffuse * gWaterColor.rgb * 0.18f;
+
+		float3 color = lerp(deep, above, window);
+		color += specular * specularPassNRM;
+		return color;
+	}
 
 	// Refract the resolved opaque scene, distorted by the waves and tinted by the water color.
 	// Falls back to the procedural bottom color when the resolve texture is not available

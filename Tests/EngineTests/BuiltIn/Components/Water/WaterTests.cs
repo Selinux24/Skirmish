@@ -241,5 +241,89 @@ namespace EngineTests.BuiltIn.Components.Water
             // Assert
             Assert.IsTrue(water.BuffersReady, "The buffer removal is deferred, so the descriptors stay ready");
         }
+
+        /// <summary>
+        /// A scene that lets the tests replace its camera to cross the water plane
+        /// </summary>
+        sealed class CameraScene(Game game) : Scene(game)
+        {
+            public void SetCamera(Camera camera) => Camera = camera;
+        }
+
+        /// <summary>
+        /// Diving below the plane must apply the underwater effects and surfacing must restore them
+        /// </summary>
+        [TestMethod()]
+        public async Task LateUpdate_Underwater_ShouldApplyAndRestoreEffects()
+        {
+            // Arrange
+            var testScene = new CameraScene(game);
+            var waterColor = new Color4(0.2f, 0.4f, 0.6f, 0.8f);
+            var water = new WaterComponent(testScene, "water-underwater", "water-underwater");
+            await water.ReadAssets(new WaterDescription
+            {
+                PlaneHeight = 0f,
+                WaterColor = waterColor,
+                UnderwaterEnabled = true,
+            });
+
+            var above = Camera.CreateOrtho(new Vector3(0, 5, -10), Vector3.UnitZ, 800, 600);
+            above.Update(game.GameTime);
+            testScene.SetCamera(above);
+
+            var ambientUp = testScene.Lights.HemisphericLigth.AmbientUp;
+            var ambientDown = testScene.Lights.HemisphericLigth.AmbientDown;
+            var fogRange = testScene.Lights.FogRange;
+            var background = testScene.GameEnvironment.Background;
+
+            // Act: dive
+            var below = Camera.CreateOrtho(new Vector3(0, -5, -10), Vector3.UnitZ, 800, 600);
+            below.Update(game.GameTime);
+            testScene.SetCamera(below);
+            water.LateUpdate(default);
+
+            // Assert: the effects are applied
+            Assert.IsTrue(testScene.Lights.FogRange > fogRange, "The fog must be enabled underwater");
+            Assert.AreEqual(Color3.Black, testScene.Lights.HemisphericLigth.AmbientUp, "The ambient up must be black underwater");
+            Assert.AreEqual((Color3)(waterColor.ToVector3() * 1.5f), testScene.Lights.HemisphericLigth.AmbientDown, "The ambient down must take the water color");
+            Assert.AreEqual(waterColor * 0.26f, testScene.GameEnvironment.Background, "The background must take the water tint");
+
+            // Act: surface
+            testScene.SetCamera(above);
+            water.LateUpdate(default);
+
+            // Assert: the effects are restored
+            Assert.AreEqual(fogRange, testScene.Lights.FogRange, "The fog must be restored on surfacing");
+            Assert.AreEqual(ambientUp, testScene.Lights.HemisphericLigth.AmbientUp, "The ambient up must be restored on surfacing");
+            Assert.AreEqual(ambientDown, testScene.Lights.HemisphericLigth.AmbientDown, "The ambient down must be restored on surfacing");
+            Assert.AreEqual(background, testScene.GameEnvironment.Background, "The background must be restored on surfacing");
+        }
+
+        /// <summary>
+        /// The underwater effects must stay untouched when the feature is disabled
+        /// </summary>
+        [TestMethod()]
+        public async Task LateUpdate_UnderwaterDisabled_ShouldNotApplyEffects()
+        {
+            // Arrange
+            var testScene = new CameraScene(game);
+            var water = new WaterComponent(testScene, "water-underwater-off", "water-underwater-off");
+            await water.ReadAssets(new WaterDescription
+            {
+                PlaneHeight = 0f,
+                UnderwaterEnabled = false,
+            });
+
+            var below = Camera.CreateOrtho(new Vector3(0, -5, -10), Vector3.UnitZ, 800, 600);
+            below.Update(game.GameTime);
+            testScene.SetCamera(below);
+
+            // Act
+            water.LateUpdate(default);
+
+            // Assert
+            Assert.AreEqual(0f, testScene.Lights.FogRange, "The fog must stay untouched when the feature is disabled");
+            Assert.AreEqual(Color4.Black, testScene.GameEnvironment.Background, "The background must stay untouched when the feature is disabled");
+        }
     }
 }

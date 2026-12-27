@@ -138,6 +138,8 @@ namespace BasicSamples.SceneWater
         private async Task InitializeWater()
         {
             var desc = WaterDescription.CreateOcean(terrainSize, 0f);
+            // The water component applies/restores the underwater effects automatically when the camera dives
+            desc.UnderwaterEnabled = true;
 
             await AddComponentEffect<Water, WaterDescription>("Water", "Water", desc);
         }

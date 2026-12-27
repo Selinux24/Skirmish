@@ -30,6 +30,7 @@ namespace EngineTests.BuiltIn.Components.Water
             Assert.AreEqual(0.16f, description.WaveFrequency, "The wave frequency must match the documented default");
             Assert.AreEqual(100f, description.PlaneSize, "The plane size must match the documented default");
             Assert.AreEqual(0f, description.PlaneHeight, "The plane height must match the documented default");
+            Assert.IsFalse(description.UnderwaterEnabled, "The underwater effects must default to disabled");
             Assert.AreEqual(8u, description.HeightmapIterations, "The heightmap iterations must match the documented default");
             Assert.AreEqual(4u, description.GeometryIterations, "The geometry iterations must match the documented default");
             Assert.AreEqual(6u, description.ColorIterations, "The color iterations must match the documented default");
@@ -113,6 +114,7 @@ namespace EngineTests.BuiltIn.Components.Water
                 WaveFrequency = 0.25f,
                 PlaneSize = 200f,
                 PlaneHeight = 10f,
+                UnderwaterEnabled = true,
                 HeightmapIterations = 1,
                 GeometryIterations = 2,
                 ColorIterations = 3,
@@ -127,6 +129,7 @@ namespace EngineTests.BuiltIn.Components.Water
             Assert.AreEqual(0.25f, description.WaveFrequency, "The wave frequency must round trip");
             Assert.AreEqual(200f, description.PlaneSize, "The plane size must round trip");
             Assert.AreEqual(10f, description.PlaneHeight, "The plane height must round trip");
+            Assert.IsTrue(description.UnderwaterEnabled, "The underwater flag must round trip");
             Assert.AreEqual(1u, description.HeightmapIterations, "The heightmap iterations must round trip");
             Assert.AreEqual(2u, description.GeometryIterations, "The geometry iterations must round trip");
             Assert.AreEqual(3u, description.ColorIterations, "The color iterations must round trip");

@@ -4,6 +4,7 @@ using Engine.BuiltIn.Drawers.Water;
 using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Mathematics;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -37,6 +38,38 @@ namespace Engine.BuiltIn.Components.Water
         /// Water state
         /// </summary>
         public WaterState WaterState { get; private set; }
+        /// <summary>
+        /// True when the camera is below the water plane and the underwater effects are applied
+        /// </summary>
+        private bool underwater;
+        /// <summary>
+        /// Saved hemispheric ambient colors to restore when leaving the water
+        /// </summary>
+        private Color3 savedAmbientUp;
+        /// <summary>
+        /// Saved hemispheric ambient colors to restore when leaving the water
+        /// </summary>
+        private Color3 savedAmbientDown;
+        /// <summary>
+        /// Saved fog parameters to restore when leaving the water
+        /// </summary>
+        private float savedFogStart;
+        /// <summary>
+        /// Saved fog parameters to restore when leaving the water
+        /// </summary>
+        private float savedFogRange;
+        /// <summary>
+        /// Saved fog colors to restore when leaving the water
+        /// </summary>
+        private Color4 savedBaseFogColor;
+        /// <summary>
+        /// Saved fog colors to restore when leaving the water
+        /// </summary>
+        private Color4 savedFogColor;
+        /// <summary>
+        /// Saved environment background to restore when leaving the water
+        /// </summary>
+        private Color4 savedBackground;
         /// <summary>
         /// Returns true if the buffers were ready
         /// </summary>
@@ -157,6 +190,117 @@ namespace Engine.BuiltIn.Components.Water
         }
 
         /// <inheritdoc/>
+        public override void LateUpdate(UpdateContext context)
+        {
+            base.LateUpdate(context);
+
+            if (!Description.UnderwaterEnabled)
+            {
+                return;
+            }
+
+            var camera = Scene.Camera;
+            if (camera == null)
+            {
+                return;
+            }
+
+            bool submerged = camera.Position.Y < Description.PlaneHeight;
+
+            if (submerged && !underwater)
+            {
+                underwater = true;
+                EnterUnderwater();
+            }
+            else if (!submerged && underwater)
+            {
+                underwater = false;
+                ExitUnderwater();
+            }
+            else if (submerged)
+            {
+                // Sky components rewrite the fog base color every frame; keep the underwater fog
+                ApplyUnderwaterFog();
+            }
+        }
+        /// <summary>
+        /// Saves the scene state and applies the underwater effects
+        /// </summary>
+        private void EnterUnderwater()
+        {
+            var lights = Scene.Lights;
+            var hemiLight = lights?.HemisphericLigth;
+
+            if (hemiLight != null)
+            {
+                savedAmbientUp = hemiLight.AmbientUp;
+                savedAmbientDown = hemiLight.AmbientDown;
+
+                hemiLight.AmbientUp = Color3.Black;
+                hemiLight.AmbientDown = Description.WaterColor.ToVector3() * 1.5f;
+            }
+
+            if (lights != null)
+            {
+                savedFogStart = lights.FogStart;
+                savedFogRange = lights.FogRange;
+                savedBaseFogColor = lights.BaseFogColor;
+                savedFogColor = lights.FogColor;
+            }
+
+            ApplyUnderwaterFog();
+
+            var environment = Scene.GameEnvironment;
+            if (environment != null)
+            {
+                savedBackground = environment.Background;
+                environment.Background = Description.WaterColor * 0.26f;
+            }
+        }
+        /// <summary>
+        /// Applies the underwater fog based on the camera depth below the plane
+        /// </summary>
+        private void ApplyUnderwaterFog()
+        {
+            var lights = Scene.Lights;
+            if (lights == null)
+            {
+                return;
+            }
+
+            float depth = Description.PlaneHeight - Scene.Camera.Position.Y;
+            lights.EnableFog(1, MathF.Max((1f - (depth / 300f)) * 500f, 25f), Description.WaterColor * 0.25f);
+        }
+        /// <summary>
+        /// Restores the scene state saved on entering the water
+        /// </summary>
+        private void ExitUnderwater()
+        {
+            var lights = Scene.Lights;
+            var hemiLight = lights?.HemisphericLigth;
+
+            if (hemiLight != null)
+            {
+                hemiLight.AmbientUp = savedAmbientUp;
+                hemiLight.AmbientDown = savedAmbientDown;
+            }
+
+            if (lights != null)
+            {
+                lights.FogStart = savedFogStart;
+                lights.FogRange = savedFogRange;
+                lights.BaseFogColor = savedBaseFogColor;
+                lights.FogColor = savedFogColor;
+            }
+
+            var environment = Scene.GameEnvironment;
+            if (environment != null)
+            {
+                environment.Background = savedBackground;
+            }
+        }
+
+        /// <inheritdoc/>
         public override bool Draw(DrawContext context)
         {
             if (!Visible)
@@ -182,6 +326,14 @@ namespace Engine.BuiltIn.Components.Water
 
             var dc = context.DeviceContext;
 
+            //The water plane is single-sided (front faces up); from below the water the surface
+            //would be culled, so disable culling while the camera is under the plane
+            bool underwater = Scene.Camera != null && Scene.Camera.Position.Y < Description.PlaneHeight;
+            if (underwater)
+            {
+                dc.SetRasterizerState(Scene.Game.Graphics.GetRasterizerCullNone());
+            }
+
             // Sample the resolved opaque scene for refraction when the renderer provides it;
             // otherwise the shader falls back to its procedural bottom color
             var refractionTarget = Scene.SceneRenderer?.GetResource(SceneRendererResults.SceneObjectsResolve);
@@ -203,6 +355,7 @@ namespace Engine.BuiltIn.Components.Water
                 ColorIterations = WaterState.ColorIterations,
                 RefractionEnabled = refractionTarget != null,
                 PlanarReflectionEnabled = reflectionTarget != null,
+                Underwater = underwater,
             };
             waterDrawer.UpdateWater(dc, waterState);
             waterDrawer.UpdateRefraction(refractionTarget);

@@ -95,6 +95,11 @@ namespace Engine.BuiltIn.Components.Water
         /// </summary>
         public float PlaneHeight { get; set; } = 0f;
         /// <summary>
+        /// When true, the water component automatically applies and restores the underwater effects
+        /// (hemispheric ambient, fog, background and sky visibility) when the camera crosses the water plane
+        /// </summary>
+        public bool UnderwaterEnabled { get; set; } = false;
+        /// <summary>
         /// Number of iterations to obtain the wave height
         /// </summary>
         public uint HeightmapIterations { get; set; } = 8;
