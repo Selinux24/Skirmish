@@ -15,6 +15,13 @@ namespace TerrainSamples.SceneRts.AI
     /// </summary>
     public abstract class AIAgent
     {
+        // Scene-specific vision layer masks
+        private const int LayerUnit = 1 << 0;
+        private const int LayerVehicle = 1 << 1;
+        private const int LayerAircraft = 1 << 2;
+        private const int LayerStructure = 1 << 3;
+        private const int LayerFoliage = 1 << 4;
+
         /// <summary>
         /// Current agent behavior
         /// </summary>
@@ -61,8 +68,8 @@ namespace TerrainSamples.SceneRts.AI
             {
                 visionArea ??= new VisionArea
                 {
-                    DetectionLayers = ObjectLayers.Unit | ObjectLayers.Vehicle | ObjectLayers.Aircraft,
-                    OcclusionLayers = ObjectLayers.Structure | ObjectLayers.Vehicle | ObjectLayers.Foliage,
+                    DetectionLayers = LayerUnit | LayerVehicle | LayerAircraft,
+                    OcclusionLayers = LayerStructure | LayerVehicle | LayerFoliage,
                 };
                 visionArea.Sync(Manipulator);
                 // The engine forward axis points to the model's rear; vision looks toward the visual front

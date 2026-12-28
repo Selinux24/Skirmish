@@ -14,6 +14,8 @@ namespace Engine.Vision
     {
         private GeometryColorDrawer<Triangle> fanDrawer = null;
         private GeometryColorDrawer<Line3D> sightDrawer = null;
+        private GeometryColorDrawer<Line3D> rayDrawer = null;
+        private bool raysVisible = true;
 
         private readonly Color4 fanColor = new(0.0f, 0.5f, 1.0f, 0.35f);
         private readonly Color4 visibleColor = new(0.0f, 1.0f, 0.0f, 0.9f);
@@ -32,6 +34,8 @@ namespace Engine.Vision
         private int passRayCount;
         private int passRaysPerFrame;
         private bool passActive;
+        private List<Line3D> passRayHit = null;
+        private List<Line3D> passRayMiss = null;
 
         /// <summary>
         /// Creates the underlying geometry drawers
@@ -42,6 +46,9 @@ namespace Engine.Vision
             fanDrawer.Visible = false;
             sightDrawer = await Scene.AddComponentUI<GeometryColorDrawer<Line3D>, GeometryColorDrawerDescription<Line3D>>($"{Id}_sight", $"{Name} Sight", new GeometryColorDrawerDescription<Line3D> { Count = 10000 });
             sightDrawer.Visible = false;
+            // Debug rays are drawn above the fan (LayerUIEffects > LayerUI)
+            rayDrawer = await Scene.AddComponentUI<GeometryColorDrawer<Line3D>, GeometryColorDrawerDescription<Line3D>>($"{Id}_rays", $"{Name} Rays", new GeometryColorDrawerDescription<Line3D> { Count = 10000 }, Scene.LayerUIEffects);
+            rayDrawer.Visible = false;
         }
 
         /// <summary>
@@ -51,6 +58,15 @@ namespace Engine.Vision
         {
             fanDrawer?.Visible = visible;
             sightDrawer?.Visible = visible;
+            rayDrawer?.Visible = visible && raysVisible;
+        }
+        /// <summary>
+        /// Shows or hides the debug rays independently of the rest of the drawers
+        /// </summary>
+        public void SetRaysVisible(bool visible)
+        {
+            raysVisible = visible;
+            rayDrawer?.Visible = visible;
         }
 
         /// <summary>
@@ -60,6 +76,9 @@ namespace Engine.Vision
         {
             fanDrawer?.Clear();
             sightDrawer?.Clear();
+            rayDrawer?.Clear();
+            passRayHit = null;
+            passRayMiss = null;
             passActive = false;
             passAreas = null;
             passColors = null;
@@ -107,6 +126,8 @@ namespace Engine.Vision
             passFan = [];
             passVisible = [];
             passBlocked = [];
+            passRayHit = [];
+            passRayMiss = [];
             passRayCount = Math.Max(1, rays);
             passRaysPerFrame = Math.Max(1, raysPerFrame);
             passAreaIndex = 0;
@@ -184,6 +205,11 @@ namespace Engine.Vision
             {
                 sightDrawer.AddPrimitives(blockedColor, passBlocked);
             }
+            rayDrawer?.SetPrimitives(new Dictionary<Color4, IEnumerable<Line3D>>
+            {
+                [new Color4(0f, 1f, 0f, 1f)] = passRayHit,
+                [new Color4(1f, 0f, 0f, 1f)] = passRayMiss,
+            });
 
             passActive = false;
             passAreas = null;
@@ -219,6 +245,7 @@ namespace Engine.Vision
             VisionRayHit hit = VisionSystem.CastRay(Scene, origin, rayDirection, area.Distance, occluders);
 
             Vector3 point = hit.Hit ? hit.Position : origin + rayDirection * area.Distance;
+            (hit.Hit ? passRayHit : passRayMiss).Add(new Line3D(origin, point));
             if (hit.Terrain)
             {
                 return point;

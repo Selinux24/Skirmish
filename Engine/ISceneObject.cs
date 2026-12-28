@@ -31,9 +31,9 @@ namespace Engine
         /// </summary>
         int Layer { get; set; }
         /// <summary>
-        /// Classification layers for vision and detection systems
+        /// Classification layers for vision and detection systems, as a bit mask defined by each scene
         /// </summary>
-        ObjectLayers Layers { get; set; }
+        int Layers { get; set; }
         /// <summary>
         /// Gets whether the current object has owner or not
         /// </summary>

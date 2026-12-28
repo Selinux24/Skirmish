@@ -42,7 +42,7 @@ namespace TerrainSamples.SceneGroups
         /// <inheritdoc/>
         public int Layer { get; set; } = 0;
         /// <inheritdoc/>
-        public ObjectLayers Layers { get; set; }
+        public int Layers { get; set; }
         /// <inheritdoc/>
         public bool HasOwner { get { return Owner != null; } }
         /// <inheritdoc/>

@@ -33,14 +33,14 @@ namespace Engine.Vision
         /// </summary>
         public float VerticalAngle { get; set; }
         /// <summary>
-        /// Layers detected by this area
+        /// Layers detected by this area, as a bit mask defined by each scene
         /// </summary>
-        public ObjectLayers DetectionLayers { get; set; }
+        public int DetectionLayers { get; set; }
         /// <summary>
-        /// Layers that block the line of sight
+        /// Layers that block the line of sight, as a bit mask defined by each scene
         /// </summary>
-        public ObjectLayers OcclusionLayers { get; set; }
-        
+        public int OcclusionLayers { get; set; }
+
         /// <summary>
         /// Initializes the area from a transform
         /// </summary>
@@ -49,7 +49,7 @@ namespace Engine.Vision
             Origin = transform.Position;
             Direction = Vector3.Normalize(transform.Forward);
         }
-        
+
         /// <summary>
         /// Tests whether a point is inside the area
         /// </summary>

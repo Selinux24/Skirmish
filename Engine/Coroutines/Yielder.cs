@@ -28,7 +28,7 @@ namespace Engine.Coroutines
         /// <inheritdoc/>
         public int Layer { get; set; } = 1;
         /// <inheritdoc/>
-        public ObjectLayers Layers { get; set; }
+        public int Layers { get; set; }
         /// <inheritdoc/>
         public bool HasOwner
         {

@@ -150,6 +150,11 @@ namespace EngineTests.Vision
         const float Tolerance = 1e-3f;
         static readonly float HalfPi = MathF.PI * 0.5f;
 
+        // Scene-defined layer masks (int bit flags, see ISceneObject.Layers)
+        const int UnitLayer = 1 << 0;
+        const int VehicleLayer = 1 << 1;
+        const int StructureLayer = 1 << 2;
+
         static Game game;
         static Scene scene;
 
@@ -181,11 +186,11 @@ namespace EngineTests.Vision
                 Direction = Vector3.UnitZ,
                 Distance = 10f,
                 Angle = HalfPi,
-                DetectionLayers = ObjectLayers.Unit,
+                DetectionLayers = UnitLayer,
             };
-            scene.Components.AddComponent(new FakeVisionObject("in", new Vector3(0f, 0f, 5f), ObjectLayers.Unit), SceneObjectUsages.Object, 0);
-            scene.Components.AddComponent(new FakeVisionObject("wrongLayer", new Vector3(0f, 0f, 5f), ObjectLayers.Vehicle), SceneObjectUsages.Object, 0);
-            scene.Components.AddComponent(new FakeVisionObject("far", new Vector3(0f, 0f, 50f), ObjectLayers.Unit), SceneObjectUsages.Object, 0);
+            scene.Components.AddComponent(new FakeVisionObject("in", new Vector3(0f, 0f, 5f), UnitLayer), SceneObjectUsages.Object, 0);
+            scene.Components.AddComponent(new FakeVisionObject("wrongLayer", new Vector3(0f, 0f, 5f), VehicleLayer), SceneObjectUsages.Object, 0);
+            scene.Components.AddComponent(new FakeVisionObject("far", new Vector3(0f, 0f, 50f), UnitLayer), SceneObjectUsages.Object, 0);
 
             // Act
             ISceneObject[] result = VisionSystem.Query(scene, area);
@@ -208,9 +213,9 @@ namespace EngineTests.Vision
                 Direction = Vector3.UnitZ,
                 Distance = 10f,
                 Angle = MathF.PI * 0.25f,
-                DetectionLayers = ObjectLayers.Unit,
+                DetectionLayers = UnitLayer,
             };
-            scene.Components.AddComponent(new FakeVisionObject("side", new Vector3(5f, 0f, 1f), ObjectLayers.Unit), SceneObjectUsages.Object, 0);
+            scene.Components.AddComponent(new FakeVisionObject("side", new Vector3(5f, 0f, 1f), UnitLayer), SceneObjectUsages.Object, 0);
 
             // Act
             ISceneObject[] result = VisionSystem.Query(scene, area);
@@ -228,12 +233,12 @@ namespace EngineTests.Vision
             // Arrange
             var occluder = new FakeOccluder("wall", new BoundingSphere(new Vector3(0f, 0f, 5f), 1f), new PickingResult<Triangle>(new Vector3(0f, 0f, 5f), 5f, default))
             {
-                Layers = ObjectLayers.Structure
+                Layers = StructureLayer
             };
             scene.Components.AddComponent(occluder, SceneObjectUsages.Object, 0);
 
             // Act
-            bool visible = VisionSystem.HasLineOfSight(scene, Vector3.Zero, new Vector3(0f, 0f, 10f), ObjectLayers.Structure);
+            bool visible = VisionSystem.HasLineOfSight(scene, Vector3.Zero, new Vector3(0f, 0f, 10f), StructureLayer);
 
             // Assert
             Assert.IsFalse(visible, "An occluder in the occlusion layers between the points must block the line of sight");
@@ -248,12 +253,12 @@ namespace EngineTests.Vision
             // Arrange
             var occluder = new FakeOccluder("wall", new BoundingSphere(new Vector3(0f, 0f, 5f), 1f), new PickingResult<Triangle>(new Vector3(0f, 0f, 5f), 5f, default))
             {
-                Layers = ObjectLayers.Vehicle
+                Layers = VehicleLayer
             };
             scene.Components.AddComponent(occluder, SceneObjectUsages.Object, 0);
 
             // Act
-            bool visible = VisionSystem.HasLineOfSight(scene, Vector3.Zero, new Vector3(0f, 0f, 10f), ObjectLayers.Structure);
+            bool visible = VisionSystem.HasLineOfSight(scene, Vector3.Zero, new Vector3(0f, 0f, 10f), StructureLayer);
 
             // Assert
             Assert.IsTrue(visible, "An occluder not in the occlusion layers must not block the line of sight");
@@ -266,7 +271,7 @@ namespace EngineTests.Vision
         public void HasLineOfSight_ShouldReturnTrueWithoutOccluders()
         {
             // Act
-            bool visible = VisionSystem.HasLineOfSight(scene, Vector3.Zero, new Vector3(0f, 0f, 10f), ObjectLayers.Structure);
+            bool visible = VisionSystem.HasLineOfSight(scene, Vector3.Zero, new Vector3(0f, 0f, 10f), StructureLayer);
 
             // Assert
             Assert.IsTrue(visible, "Without occluders the line of sight must be clear");
@@ -285,13 +290,13 @@ namespace EngineTests.Vision
                 Direction = Vector3.UnitZ,
                 Distance = 10f,
                 Angle = HalfPi,
-                DetectionLayers = ObjectLayers.Unit,
-                OcclusionLayers = ObjectLayers.Structure,
+                DetectionLayers = UnitLayer,
+                OcclusionLayers = StructureLayer,
             };
-            scene.Components.AddComponent(new FakeVisionObject("target", new Vector3(0f, 0f, 8f), ObjectLayers.Unit), SceneObjectUsages.Object, 0);
+            scene.Components.AddComponent(new FakeVisionObject("target", new Vector3(0f, 0f, 8f), UnitLayer), SceneObjectUsages.Object, 0);
             var occluder = new FakeOccluder("wall", new BoundingSphere(new Vector3(0f, 0f, 4f), 1f), new PickingResult<Triangle>(new Vector3(0f, 0f, 4f), 4f, default))
             {
-                Layers = ObjectLayers.Structure
+                Layers = StructureLayer
             };
             scene.Components.AddComponent(occluder, SceneObjectUsages.Object, 0);
 
@@ -305,7 +310,7 @@ namespace EngineTests.Vision
         /// <summary>
         /// Vision object fake with a position for detection queries
         /// </summary>
-        sealed class FakeVisionObject(string id, Vector3 position, ObjectLayers layers) : ISceneObject, ITransform
+        sealed class FakeVisionObject(string id, Vector3 position, int layers) : ISceneObject, ITransform
         {
             /// <inheritdoc/>
             public string Id { get; } = id;
@@ -320,7 +325,7 @@ namespace EngineTests.Vision
             /// <inheritdoc/>
             public int Layer { get; set; }
             /// <inheritdoc/>
-            public ObjectLayers Layers { get; set; } = layers;
+            public int Layers { get; set; } = layers;
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>
@@ -370,7 +375,7 @@ namespace EngineTests.Vision
             /// <inheritdoc/>
             public int Layer { get; set; }
             /// <inheritdoc/>
-            public ObjectLayers Layers { get; set; }
+            public int Layers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>

@@ -90,7 +90,7 @@ namespace IntermediateSamples.SceneStart
             mainPanel = await AddComponentUI<UIPanel, UIPanelDescription>("MainPanel", "MainPanel", UIPanelDescription.Default(Color.Transparent));
             mainPanel.Spacing = PanelSpacing;
             mainPanel.Padding = PanelPadding;
-            mainPanel.SetGridLayout(GridLayout.FixedRows(2));
+            mainPanel.SetGridLayout(GridLayout.FixedRows(3));
 
             var buttonFont = FontDescription.FromFamily(buttonFonts, 24, true);
 
@@ -116,6 +116,7 @@ namespace IntermediateSamples.SceneStart
             var panTransforms = await AddButtonPanel<SceneTransforms.TransformsScene>(buttonDesc, "Transforms");
             var panGardener = await AddButtonPanel<SceneGardener.GardenerScene>(buttonDesc, "Gardener");
             var panPostProcessing = await AddButtonPanel<ScenePostProcessing.PostProcessingScene>(buttonDesc, "Post Processing");
+            var panVisionAreas = await AddButtonPanel<SceneVisionAreas.VisionAreasScene>(buttonDesc, "Vision Areas");
             var panExit = await AddButtonExit(exitDesc, "Exit");
 
             mainPanel.AddChild(panSimpleAnimation);
@@ -130,6 +131,7 @@ namespace IntermediateSamples.SceneStart
             mainPanel.AddChild(panInstancing);
             mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty2", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panDrawOrder);
+            mainPanel.AddChild(panVisionAreas);
             mainPanel.AddChild(panExit);
         }
         private async Task<UIPanel> AddButtonPanel<T>(UIButtonDescription desc, string text, SceneModes mode = SceneModes.ForwardLigthning) where T : Scene
@@ -227,7 +229,7 @@ namespace IntermediateSamples.SceneStart
             mainPanel.Width = Game.Form.RenderWidth * 0.8f;
             //The height derives from the square cell size of the 6x2 grid
             float cell = (mainPanel.Width - 2 * PanelPadding - 5 * PanelSpacing) / 6f;
-            mainPanel.Height = 2 * cell + 2 * PanelPadding + PanelSpacing;
+            mainPanel.Height = 3 * cell + 2 * PanelPadding + 2 * PanelSpacing;
             mainPanel.Anchor = Anchors.HorizontalCenter;
             mainPanel.Top = Game.Form.RenderHeight * 0.25f;
 

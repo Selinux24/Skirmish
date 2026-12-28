@@ -469,7 +469,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             /// <inheritdoc/>
             public SceneObjectUsages Usage { get; set; } = SceneObjectUsages.Ground;
             /// <inheritdoc/>
-            public ObjectLayers Layers { get; set; }
+            public int Layers { get; set; }
             /// <inheritdoc/>
             public int Layer { get; set; }
             /// <inheritdoc/>

@@ -27,7 +27,7 @@ namespace Engine.Common
         /// <inheritdoc/>
         public virtual int Layer { get; set; }
         /// <inheritdoc/>
-        public virtual ObjectLayers Layers { get; set; }
+        public virtual int Layers { get; set; }
         /// <inheritdoc/>
         public virtual bool HasOwner { get { return Owner != null; } }
         /// <inheritdoc/>

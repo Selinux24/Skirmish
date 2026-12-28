@@ -667,7 +667,7 @@ namespace EngineTests
             /// <inheritdoc/>
             public int Layer { get; set; }
             /// <inheritdoc/>
-            public ObjectLayers Layers { get; set; }
+            public int Layers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>
@@ -761,7 +761,7 @@ namespace EngineTests
             /// <inheritdoc/>
             public int Layer { get; set; }
             /// <inheritdoc/>
-            public ObjectLayers Layers { get; set; }
+            public int Layers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>

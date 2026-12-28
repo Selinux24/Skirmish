@@ -40,9 +40,9 @@ namespace Engine
         /// </summary>
         public ColliderTypes ColliderType { get; set; } = ColliderTypes.None;
         /// <summary>
-        /// Classification layers for vision and detection systems
+        /// Classification layers for vision and detection systems, as a bit mask defined by each scene
         /// </summary>
-        public ObjectLayers Layers { get; set; } = ObjectLayers.None;
+        public int Layers { get; set; }
         /// <summary>
         /// Picking hull
         /// </summary>

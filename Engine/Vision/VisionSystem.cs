@@ -44,7 +44,7 @@ namespace Engine.Vision
         /// <summary>
         /// Tests whether the line of sight between two points is clear. Collects occluders internally.
         /// </summary>
-        public static bool HasLineOfSight(Scene scene, Vector3 from, Vector3 to, ObjectLayers occlusionLayers)
+        public static bool HasLineOfSight(Scene scene, Vector3 from, Vector3 to, int occlusionLayers)
             => HasLineOfSight(scene, from, to, CollectOccluders(scene, occlusionLayers));
 
         /// <summary>
@@ -65,13 +65,13 @@ namespace Engine.Vision
         /// Collects the scene objects that can occlude vision for the given layers. Call once and
         /// reuse the result across many rays to avoid re-querying the scene per ray.
         /// </summary>
-        public static ISceneObject[] CollectOccluders(Scene scene, ObjectLayers occlusionLayers)
+        public static ISceneObject[] CollectOccluders(Scene scene, int occlusionLayers)
             => [.. scene.Components.Get(SceneObjectUsages.Object | SceneObjectUsages.Agent, o => o.Active && (o.Layers & occlusionLayers) != 0)];
 
         /// <summary>
         /// Casts a ray against occluders and terrain, returning the first hit. Collects occluders internally.
         /// </summary>
-        public static VisionRayHit CastRay(Scene scene, Vector3 from, Vector3 direction, float maxDistance, ObjectLayers occlusionLayers)
+        public static VisionRayHit CastRay(Scene scene, Vector3 from, Vector3 direction, float maxDistance, int occlusionLayers)
             => CastRay(scene, from, direction, maxDistance, CollectOccluders(scene, occlusionLayers));
 
         /// <summary>
@@ -80,7 +80,6 @@ namespace Engine.Vision
         public static VisionRayHit CastRay(Scene scene, Vector3 from, Vector3 direction, float maxDistance, IEnumerable<ISceneObject> occluders)
         {
             direction = Vector3.Normalize(direction);
-            Vector3 target = from + direction * maxDistance;
             var ray = new PickingRay(from, direction, PickingHullTypes.Default, maxDistance);
 
             bool hit = false;
@@ -102,16 +101,7 @@ namespace Engine.Vision
                 {
                     continue;
                 }
-                BoundingSphere bsph = pickable.GetBoundingSphere();
-                if (!Collision.RayIntersectsSphere(in ray, in bsph, out _))
-                {
-                    continue;
-                }
-                // Skip the occluder that contains the ray end (the target itself)
-                if (Vector3.Distance(bsph.Center, target) <= bsph.Radius)
-                {
-                    continue;
-                }
+                // The picking helper already runs the coarse bounding volume test internally
                 if (pickable.PickNearest(in ray, out var result) && result.Distance < best)
                 {
                     best = result.Distance;
@@ -140,32 +130,9 @@ namespace Engine.Vision
             return null;
         }
 
-        private static ISceneObject[] GetCandidates(Scene scene, ObjectLayers layers)
+        private static ISceneObject[] GetCandidates(Scene scene, int layers)
         {
             return scene.Components.Get(SceneObjectUsages.Object | SceneObjectUsages.Agent, o => o.Active && (o.Layers & layers) != 0);
         }
-    }
-
-    /// <summary>
-    /// Ray cast result against occluders and terrain
-    /// </summary>
-    public readonly struct VisionRayHit(bool hit, float distance, Vector3 position, bool terrain)
-    {
-        /// <summary>
-        /// Whether the ray hit something
-        /// </summary>
-        public readonly bool Hit = hit;
-        /// <summary>
-        /// Distance from the ray origin to the hit
-        /// </summary>
-        public readonly float Distance = distance;
-        /// <summary>
-        /// Hit position
-        /// </summary>
-        public readonly Vector3 Position = position;
-        /// <summary>
-        /// Whether the hit is the terrain
-        /// </summary>
-        public readonly bool Terrain = terrain;
     }
 }
