@@ -111,7 +111,7 @@ namespace EngineTests
             obj.Setup(o => o.Name).Returns(id);
 
             obj.Object.Usage = usage;
-            obj.Object.Layer = layer;
+            obj.Object.ProcessingLayer = layer;
 
             return obj;
         }
@@ -124,7 +124,7 @@ namespace EngineTests
 
             obj.Object.Name = id;
             obj.Object.Usage = usage;
-            obj.Object.Layer = layer;
+            obj.Object.ProcessingLayer = layer;
 
             return obj;
         }

@@ -71,8 +71,8 @@ namespace EngineTests
         public bool Active { get; set; } = true;
         public Scene Scene => null;
         public SceneObjectUsages Usage { get; set; }
-        public int Layer { get; set; }
-        public int Layers { get; set; }
+        public int ProcessingLayer { get; set; }
+        public int VisionLayers { get; set; }
         public bool HasOwner => false;
         public ISceneObject Owner { get; set; }
 

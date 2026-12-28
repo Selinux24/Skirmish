@@ -29,11 +29,11 @@ namespace Engine
         /// <summary>
         /// Processing layer
         /// </summary>
-        int Layer { get; set; }
+        int ProcessingLayer { get; set; }
         /// <summary>
         /// Classification layers for vision and detection systems, as a bit mask defined by each scene
         /// </summary>
-        int Layers { get; set; }
+        int VisionLayers { get; set; }
         /// <summary>
         /// Gets whether the current object has owner or not
         /// </summary>

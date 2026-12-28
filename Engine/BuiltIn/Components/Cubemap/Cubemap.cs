@@ -230,7 +230,7 @@ namespace Engine.BuiltIn.Components.Cubemap
                 Active = Active,
                 Visible = Visible,
                 Usage = Usage,
-                Layer = Layer,
+                ProcessingLayer = ProcessingLayer,
                 OwnerId = Owner?.Name,
 
                 TextureIndex = TextureIndex,
@@ -248,7 +248,7 @@ namespace Engine.BuiltIn.Components.Cubemap
             Active = cubemapState.Active;
             Visible = cubemapState.Visible;
             Usage = cubemapState.Usage;
-            Layer = cubemapState.Layer;
+            ProcessingLayer = cubemapState.ProcessingLayer;
             Owner = Scene.Components.ById(cubemapState.OwnerId);
             TextureIndex = cubemapState.TextureIndex;
         }

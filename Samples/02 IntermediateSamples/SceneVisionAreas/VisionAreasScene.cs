@@ -243,7 +243,7 @@ namespace IntermediateSamples.SceneVisionAreas
                 {
                     CastShadow = ShadowCastingAlgorihtms.All,
                     UseAnisotropicFiltering = true,
-                    Layers = LayerStructure,
+                    VisionLayers = LayerStructure,
                     StartsVisible = false,
                     PathFindingHull = PickingHullTypes.Hull,
                     Content = ContentDescription.FromFile(SceneResourceContainer, "container.json"),
@@ -262,7 +262,7 @@ namespace IntermediateSamples.SceneVisionAreas
             {
                 CastShadow = ShadowCastingAlgorihtms.All,
                 UseAnisotropicFiltering = true,
-                Layers = LayerVehicle,
+                VisionLayers = LayerVehicle,
                 StartsVisible = false,
                 PathFindingHull = PickingHullTypes.Hull,
                 Content = ContentDescription.FromFile(SceneResourceBradley, "Bradley.json"),
@@ -276,7 +276,7 @@ namespace IntermediateSamples.SceneVisionAreas
             {
                 CastShadow = ShadowCastingAlgorihtms.All,
                 UseAnisotropicFiltering = true,
-                Layers = LayerVehicle,
+                VisionLayers = LayerVehicle,
                 StartsVisible = false,
                 PathFindingHull = PickingHullTypes.Hull,
                 Content = ContentDescription.FromFile(SceneResourceLeopard, "Leopard.json"),
@@ -306,7 +306,7 @@ namespace IntermediateSamples.SceneVisionAreas
                 {
                     CastShadow = ShadowCastingAlgorihtms.All,
                     UseAnisotropicFiltering = true,
-                    Layers = LayerUnit,
+                    VisionLayers = LayerUnit,
                     StartsVisible = false,
                     Content = ContentDescription.FromFile(SceneResourceSoldier, "soldier_anim2.json"),
                 };

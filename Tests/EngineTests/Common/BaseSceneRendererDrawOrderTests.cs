@@ -38,7 +38,7 @@ namespace EngineTests.Common
 
             // Assert
             Assert.HasCount(3, groups, "One group per layer");
-            Assert.AreSequenceEqual([0, 1, 2], groups.Select(g => g[0].Layer), "The layers must be ordered ascending");
+            Assert.AreSequenceEqual([0, 1, 2], groups.Select(g => g[0].ProcessingLayer), "The layers must be ordered ascending");
             Assert.AreSequenceEqual(["b", "e"], groups[0].Select(c => c.Id), "Layer 0 must keep both of its components");
             Assert.AreSequenceEqual(["a", "d"], groups[1].Select(c => c.Id), "Layer 1 must keep both of its components");
             Assert.AreSequenceEqual(["c"], groups[2].Select(c => c.Id), "Layer 2 must keep its component");

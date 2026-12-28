@@ -861,10 +861,10 @@ namespace Engine.Common
                     continue;
                 }
 
-                if (!layers.TryGetValue(component.Layer, out var layerComponents))
+                if (!layers.TryGetValue(component.ProcessingLayer, out var layerComponents))
                 {
                     layerComponents = [];
-                    layers[component.Layer] = layerComponents;
+                    layers[component.ProcessingLayer] = layerComponents;
                 }
 
                 layerComponents.Add(component);
@@ -890,7 +890,7 @@ namespace Engine.Common
         /// <returns>Returns sorting order (nearest first)</returns>
         protected virtual int SortOpaques(int cullIndex, IDrawable c1, IDrawable c2)
         {
-            int res = c1.Layer.CompareTo(c2.Layer);
+            int res = c1.ProcessingLayer.CompareTo(c2.ProcessingLayer);
 
             if (res == 0)
             {
@@ -931,7 +931,7 @@ namespace Engine.Common
         /// <returns>Returns sorting order (far first)</returns>
         protected virtual int SortTransparents(int cullIndex, IDrawable c1, IDrawable c2)
         {
-            int res = c1.Layer.CompareTo(c2.Layer);
+            int res = c1.ProcessingLayer.CompareTo(c2.ProcessingLayer);
 
             if (res == 0)
             {
@@ -1351,7 +1351,7 @@ namespace Engine.Common
 
             if (res == 0)
             {
-                res = c1.Layer.CompareTo(c2.Layer);
+                res = c1.ProcessingLayer.CompareTo(c2.ProcessingLayer);
             }
 
             return res;

@@ -110,7 +110,7 @@ namespace IntermediateSamples.SceneDrawOrder
             boxes = new Model[5];
 
             //Four translucent boxes, each one on a different layer
-            var translucent = new (string Name, Color4 Color, int Layer)[]
+            var translucent = new (string Name, Color4 Color, int ProcessingLayer)[]
             {
                 ("Red", new Color4(0.9f, 0.15f, 0.15f, 0.5f), 10),
                 ("Green", new Color4(0.15f, 0.85f, 0.15f, 0.5f), 20),
@@ -120,7 +120,7 @@ namespace IntermediateSamples.SceneDrawOrder
 
             for (int i = 0; i < translucent.Length; i++)
             {
-                boxes[i] = await AddBox(translucent[i].Name, translucent[i].Color, translucent[i].Layer, BlendModes.Alpha, (i - 1.5f) * BoxSize);
+                boxes[i] = await AddBox(translucent[i].Name, translucent[i].Color, translucent[i].ProcessingLayer, BlendModes.Alpha, (i - 1.5f) * BoxSize);
             }
 
             //One opaque box in the middle of the cluster
@@ -272,27 +272,27 @@ namespace IntermediateSamples.SceneDrawOrder
 
             if (Game.Input.KeyJustReleased(Keys.Left))
             {
-                selected.Layer = Math.Max(MinLayer, selected.Layer - 1);
+                selected.ProcessingLayer = Math.Max(MinLayer, selected.ProcessingLayer - 1);
             }
 
             if (Game.Input.KeyJustReleased(Keys.Right))
             {
-                selected.Layer = Math.Min(MaxLayer, selected.Layer + 1);
+                selected.ProcessingLayer = Math.Min(MaxLayer, selected.ProcessingLayer + 1);
             }
         }
         private void UpdateRuntimeText()
         {
             var order = new List<Model>(boxes);
-            order.Sort((b1, b2) => b1.Layer.CompareTo(b2.Layer));
+            order.Sort((b1, b2) => b1.ProcessingLayer.CompareTo(b2.ProcessingLayer));
 
             var parts = new List<string>(order.Count);
             foreach (var box in order)
             {
-                parts.Add($"{box.Name}:{box.Layer}");
+                parts.Add($"{box.Name}:{box.ProcessingLayer}");
             }
 
             //Scene info only: the window title already shows the runtime stats (DEBUG), repeating them here wastes the text budget
-            runtimeText.Text = $"Selected: {boxes[selectedIndex].Name} (layer {boxes[selectedIndex].Layer}). Draw order: {string.Join(" -> ", parts)}.";
+            runtimeText.Text = $"Selected: {boxes[selectedIndex].Name} (layer {boxes[selectedIndex].ProcessingLayer}). Draw order: {string.Join(" -> ", parts)}.";
         }
 
         public override void GameGraphicsResized()

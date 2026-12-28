@@ -116,10 +116,12 @@ namespace BasicSamples.SceneStart
             startButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
             startButtonDesc.StartsVisible = false;
 
+            await CreateButton("ButtonSpriteBatches", startButtonDesc, "Sprite Batches", 'B', typeof(SceneSpritesBatch.SpriteBatchScene), SceneButtonClick<SceneSpritesBatch.SpriteBatchScene>);
             await CreateButton("ButtonCascadedShadows", startButtonDesc, "Cascaded", 'C', typeof(SceneCascadedShadows.CascadedShadowsScene), SceneButtonClick<SceneCascadedShadows.CascadedShadowsScene>);
             await CreateButton("ButtonLights", startButtonDesc, "Lights", 'L', typeof(SceneLighting.LightingScene), SceneButtonClick<SceneLighting.LightingScene>);
             await CreateButton("ButtonMaterials", startButtonDesc, "Materials", 'M', typeof(SceneMaterials.MaterialsScene), SceneButtonClick<SceneMaterials.MaterialsScene>);
             await CreateButton("ButtonNormalMap", startButtonDesc, "Normal Maps", 'N', typeof(SceneNormalMap.NormalMapScene), SceneButtonClick<SceneNormalMap.NormalMapScene>);
+            await CreateButton("ButtonParallax", startButtonDesc, "Parallax", 'x', typeof(SceneParallax.ParallaxScene), SceneButtonClick<SceneParallax.ParallaxScene>);
             await CreateButton("ButtonParticles", startButtonDesc, "Particles", 'P', typeof(SceneParticles.ParticlesScene), SceneButtonClick<SceneParticles.ParticlesScene>);
             await CreateButton("ButtonStencilPass", startButtonDesc, "Stencil Pass", 'S', typeof(SceneStencilPass.StencilPassScene), SceneButtonClick<SceneStencilPass.StencilPassScene>);
             await CreateButton("ButtonTest", startButtonDesc, "Test Scene", 'T', typeof(SceneTest.TestScene), SceneButtonClick<SceneTest.TestScene>);

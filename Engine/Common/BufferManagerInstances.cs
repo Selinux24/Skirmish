@@ -62,6 +62,15 @@ namespace Engine.Common
             return default(T).GetInput((uint)BufferIndex);
         }
 
+        /// <inheritdoc/>
+        public bool OfType<TData>() where TData : struct, IInstacingData
+        {
+            var thisType = typeof(T);
+            var otherType = typeof(TData);
+
+            return otherType == thisType;
+        }
+
         /// <summary>
         /// Adds a buffer descritor to the internal descriptors list
         /// </summary>

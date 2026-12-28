@@ -50,7 +50,7 @@ namespace Engine.Common
 
             Game.Logger.WriteTrace(this, $"Add BufferDescriptor {(Dynamic ? "dynamic" : "static")} {typeof(T)} [{Id}]");
 
-            var slot = bufferManager.FindInstancingBufferDescription(Dynamic);
+            var slot = bufferManager.FindInstancingBufferDescription<T>(Dynamic);
             if (slot < 0)
             {
                 instancesDesc = new(Dynamic);

@@ -59,7 +59,7 @@ namespace EngineTests.Common
             // Assert
             Assert.IsFalse(moved.ReorderRequested, "The engine must clear the request after rebuilding");
             Assert.AreSame(rebuilt, cache.Get(components), "Once rebuilt, the cache must reuse the new groups");
-            Assert.AreSequenceEqual([0, 1], rebuilt.Select(g => g[0].Layer), "The layers must be ordered ascending");
+            Assert.AreSequenceEqual([0, 1], rebuilt.Select(g => g[0].ProcessingLayer), "The layers must be ordered ascending");
             Assert.AreEqual("a", rebuilt[0][0].Id);
             Assert.AreEqual("b", rebuilt[1][0].Id);
         }

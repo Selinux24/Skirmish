@@ -665,9 +665,9 @@ namespace EngineTests
             /// <inheritdoc/>
             public SceneObjectUsages Usage { get; set; }
             /// <inheritdoc/>
-            public int Layer { get; set; }
+            public int ProcessingLayer { get; set; }
             /// <inheritdoc/>
-            public int Layers { get; set; }
+            public int VisionLayers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>
@@ -759,9 +759,9 @@ namespace EngineTests
             /// <inheritdoc/>
             public SceneObjectUsages Usage { get; set; }
             /// <inheritdoc/>
-            public int Layer { get; set; }
+            public int ProcessingLayer { get; set; }
             /// <inheritdoc/>
-            public int Layers { get; set; }
+            public int VisionLayers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>

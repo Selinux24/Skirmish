@@ -711,7 +711,7 @@ namespace Engine.BuiltIn.Components.Models
                 Active = Active,
                 Visible = Visible,
                 Usage = Usage,
-                Layer = Layer,
+                ProcessingLayer = ProcessingLayer,
                 OwnerId = Owner?.Name,
 
                 MaximumCount = MaximumCount,
@@ -730,7 +730,7 @@ namespace Engine.BuiltIn.Components.Models
             Active = modelInstancedState.Active;
             Visible = modelInstancedState.Visible;
             Usage = modelInstancedState.Usage;
-            Layer = modelInstancedState.Layer;
+            ProcessingLayer = modelInstancedState.ProcessingLayer;
             Owner = Scene.Components.ById(modelInstancedState.OwnerId);
             MaximumCount = modelInstancedState.MaximumCount;
 

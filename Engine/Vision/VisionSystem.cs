@@ -66,7 +66,7 @@ namespace Engine.Vision
         /// reuse the result across many rays to avoid re-querying the scene per ray.
         /// </summary>
         public static ISceneObject[] CollectOccluders(Scene scene, int occlusionLayers)
-            => [.. scene.Components.Get(SceneObjectUsages.Object | SceneObjectUsages.Agent, o => o.Active && (o.Layers & occlusionLayers) != 0)];
+            => [.. scene.Components.Get(SceneObjectUsages.Object | SceneObjectUsages.Agent, o => o.Active && (o.VisionLayers & occlusionLayers) != 0)];
 
         /// <summary>
         /// Casts a ray against occluders and terrain, returning the first hit. Collects occluders internally.
@@ -132,7 +132,7 @@ namespace Engine.Vision
 
         private static ISceneObject[] GetCandidates(Scene scene, int layers)
         {
-            return scene.Components.Get(SceneObjectUsages.Object | SceneObjectUsages.Agent, o => o.Active && (o.Layers & layers) != 0);
+            return scene.Components.Get(SceneObjectUsages.Object | SceneObjectUsages.Agent, o => o.Active && (o.VisionLayers & layers) != 0);
         }
     }
 }

@@ -13,8 +13,8 @@ namespace EngineTests.Common
         public bool Active { get; set; } = true;
         public Scene Scene => null;
         public SceneObjectUsages Usage { get; set; }
-        public int Layer { get; set; } = layer;
-        public int Layers { get; set; }
+        public int ProcessingLayer { get; set; } = layer;
+        public int VisionLayers { get; set; }
         public bool HasOwner => false;
         public ISceneObject Owner { get; set; }
         public bool Visible { get; set; } = true;

@@ -123,6 +123,18 @@
   <data name="Font_vs" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\uifont\font.vs.hlsl;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
+  <data name="SpriteBatchColor_ps" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\uisprites\spritebatchcolor.ps.hlsl;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="SpriteBatchColor_vs" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\uisprites\spritebatchcolor.vs.hlsl;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="SpriteBatchTexture_ps" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\uisprites\spritebatchtexture.ps.hlsl;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="SpriteBatchTexture_vs" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\uisprites\spritebatchtexture.vs.hlsl;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
   <data name="SpriteColor_ps" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\uisprites\spritecolor.ps.hlsl;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>

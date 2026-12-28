@@ -791,11 +791,14 @@ namespace Engine.Common
         /// <summary>
         /// Finds a instancing buffer description in the buffer manager
         /// </summary>
+        /// <typeparam name="T">Data type</typeparam>
         /// <param name="dynamic">Dynamic</param>
         /// <returns>Returns the internal description index</returns>
-        public int FindInstancingBufferDescription(bool dynamic)
+        public int FindInstancingBufferDescription<T>(bool dynamic) where T : unmanaged, IInstacingData
         {
-            return instancingBufferDescriptors.FindIndex(k => k.Dynamic == dynamic);
+            return instancingBufferDescriptors.FindIndex(k =>
+                k.OfType<T>() &&
+                k.Dynamic == dynamic);
         }
         /// <summary>
         /// Gets the instancing buffer description in the specified index

@@ -27,7 +27,7 @@ namespace EngineTests.BuiltIn.Components.Models
             Assert.IsNull(state.Name, "The name must default to null");
             Assert.IsFalse(state.Active, "The state must not be active by default");
             Assert.IsFalse(state.Visible, "The state must not be visible by default");
-            Assert.AreEqual(0, state.Layer, "The layer must default to zero");
+            Assert.AreEqual(0, state.ProcessingLayer, "The layer must default to zero");
             Assert.IsNull(state.OwnerId, "The owner id must default to null");
             Assert.IsNull(state.Manipulator, "The manipulator state must default to null");
             Assert.IsNull(state.AnimationController, "The animation controller state must default to null");
@@ -51,7 +51,7 @@ namespace EngineTests.BuiltIn.Components.Models
                 Name = "model",
                 Active = true,
                 Visible = true,
-                Layer = 2,
+                ProcessingLayer = 2,
                 OwnerId = "owner",
                 Manipulator = manipulator,
                 AnimationController = animationController,
@@ -63,7 +63,7 @@ namespace EngineTests.BuiltIn.Components.Models
             Assert.AreEqual("model", state.Name, "The name must round trip");
             Assert.IsTrue(state.Active, "The active flag must round trip");
             Assert.IsTrue(state.Visible, "The visible flag must round trip");
-            Assert.AreEqual(2, state.Layer, "The layer must round trip");
+            Assert.AreEqual(2, state.ProcessingLayer, "The layer must round trip");
             Assert.AreEqual("owner", state.OwnerId, "The owner id must round trip");
             Assert.AreSame(manipulator, state.Manipulator, "The manipulator state must round trip");
             Assert.AreSame(animationController, state.AnimationController, "The animation controller state must round trip");

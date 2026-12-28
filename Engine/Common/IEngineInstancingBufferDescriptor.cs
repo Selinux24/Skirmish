@@ -16,6 +16,12 @@ namespace Engine.Common
         int BufferBindingIndex { get; set; }
 
         /// <summary>
+        /// Gets whether the instancing data is of the specified type
+        /// </summary>
+        /// <param name="instancingData">Instancing data</param>
+        bool OfType<TData>() where TData : struct, IInstacingData;
+
+        /// <summary>
         /// Gets the input element collection
         /// </summary>
         /// <returns></returns>

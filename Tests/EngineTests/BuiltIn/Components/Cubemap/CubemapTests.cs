@@ -327,7 +327,7 @@ namespace EngineTests.BuiltIn.Components.Cubemap
             Assert.IsTrue(state.Active, "The active flag must carry through");
             Assert.IsTrue(state.Visible, "The visible flag must carry through");
             Assert.AreEqual(cubemap.Usage, state.Usage, "The usage must carry through");
-            Assert.AreEqual(cubemap.Layer, state.Layer, "The layer must carry through");
+            Assert.AreEqual(cubemap.ProcessingLayer, state.ProcessingLayer, "The layer must carry through");
             Assert.IsNull(state.OwnerId, "A component without owner must expose no owner id");
             Assert.AreEqual(2u, state.TextureIndex, "The texture index must carry through");
         }
@@ -348,7 +348,7 @@ namespace EngineTests.BuiltIn.Components.Cubemap
                 Name = "renamed",
                 Active = false,
                 Visible = false,
-                Layer = 3,
+                ProcessingLayer = 3,
                 TextureIndex = 5,
                 OwnerId = "missing-owner",
             });
@@ -357,7 +357,7 @@ namespace EngineTests.BuiltIn.Components.Cubemap
             Assert.AreEqual("renamed", cubemap.Name, "The name must be applied");
             Assert.IsFalse(cubemap.Active, "The active flag must be applied");
             Assert.IsFalse(cubemap.Visible, "The visible flag must be applied");
-            Assert.AreEqual(3, cubemap.Layer, "The layer must be applied");
+            Assert.AreEqual(3, cubemap.ProcessingLayer, "The layer must be applied");
             Assert.AreEqual(5u, cubemap.TextureIndex, "The texture index must be applied");
             Assert.IsNull(cubemap.Owner, "A missing owner must resolve to null");
         }

@@ -42,7 +42,7 @@ namespace Engine
         /// <summary>
         /// Classification layers for vision and detection systems, as a bit mask defined by each scene
         /// </summary>
-        public int Layers { get; set; }
+        public int VisionLayers { get; set; }
         /// <summary>
         /// Picking hull
         /// </summary>

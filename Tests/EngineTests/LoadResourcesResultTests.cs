@@ -134,6 +134,34 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void ThrowExceptions_WithOnlyCancellationExceptions_DoesNotThrow()
+        {
+            //Cancellation aborts loads of disposed scenes and is not a load error
+            var result = new LoadResourcesResult
+            {
+                Results = [Task(false, new OperationCanceledException()), Task(false, new OperationCanceledException())],
+            };
+
+            result.ThrowExceptions();
+
+            Assert.IsFalse(result.Completed);
+        }
+
+        [TestMethod]
+        public void ThrowExceptions_WithMixedCancellationAndRealExceptions_ThrowsOnlyReal()
+        {
+            var result = new LoadResourcesResult
+            {
+                Results = [Task(false, new OperationCanceledException()), Task(false, new Exception("real failure"))],
+            };
+
+            var aggregate = Assert.Throws<AggregateException>(() => result.ThrowExceptions());
+
+            Assert.HasCount(1, aggregate.InnerExceptions);
+            Assert.Contains("real failure", aggregate.InnerExceptions[0].Message);
+        }
+
+        [TestMethod]
         public void GenericResults_TypedList_IsReadableThroughDerivedProperty()
         {
             var result = new LoadResourcesResult<int>

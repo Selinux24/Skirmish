@@ -85,18 +85,18 @@ namespace Engine.Common
         /// <inheritdoc/>
         public bool ReorderRequested { get; set; }
         /// <inheritdoc/>
-        public override int Layer
+        public override int ProcessingLayer
         {
-            get => base.Layer;
+            get => base.ProcessingLayer;
             set
             {
                 //Setting the same value has no effect on the draw order
-                if (base.Layer == value)
+                if (base.ProcessingLayer == value)
                 {
                     return;
                 }
 
-                base.Layer = value;
+                base.ProcessingLayer = value;
                 ReorderRequested = true;
             }
         }

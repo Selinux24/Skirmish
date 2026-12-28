@@ -147,10 +147,9 @@ namespace EngineTests.Vision
     [OSCondition(OperatingSystems.Windows)]
     public class VisionSystemTests
     {
-        const float Tolerance = 1e-3f;
         static readonly float HalfPi = MathF.PI * 0.5f;
 
-        // Scene-defined layer masks (int bit flags, see ISceneObject.Layers)
+        // Scene-defined layer masks (int bit flags, see ISceneObject.VisionLayers)
         const int UnitLayer = 1 << 0;
         const int VehicleLayer = 1 << 1;
         const int StructureLayer = 1 << 2;
@@ -233,7 +232,7 @@ namespace EngineTests.Vision
             // Arrange
             var occluder = new FakeOccluder("wall", new BoundingSphere(new Vector3(0f, 0f, 5f), 1f), new PickingResult<Triangle>(new Vector3(0f, 0f, 5f), 5f, default))
             {
-                Layers = StructureLayer
+                VisionLayers = StructureLayer
             };
             scene.Components.AddComponent(occluder, SceneObjectUsages.Object, 0);
 
@@ -253,7 +252,7 @@ namespace EngineTests.Vision
             // Arrange
             var occluder = new FakeOccluder("wall", new BoundingSphere(new Vector3(0f, 0f, 5f), 1f), new PickingResult<Triangle>(new Vector3(0f, 0f, 5f), 5f, default))
             {
-                Layers = VehicleLayer
+                VisionLayers = VehicleLayer
             };
             scene.Components.AddComponent(occluder, SceneObjectUsages.Object, 0);
 
@@ -296,7 +295,7 @@ namespace EngineTests.Vision
             scene.Components.AddComponent(new FakeVisionObject("target", new Vector3(0f, 0f, 8f), UnitLayer), SceneObjectUsages.Object, 0);
             var occluder = new FakeOccluder("wall", new BoundingSphere(new Vector3(0f, 0f, 4f), 1f), new PickingResult<Triangle>(new Vector3(0f, 0f, 4f), 4f, default))
             {
-                Layers = StructureLayer
+                VisionLayers = StructureLayer
             };
             scene.Components.AddComponent(occluder, SceneObjectUsages.Object, 0);
 
@@ -323,9 +322,9 @@ namespace EngineTests.Vision
             /// <inheritdoc/>
             public SceneObjectUsages Usage { get; set; }
             /// <inheritdoc/>
-            public int Layer { get; set; }
+            public int ProcessingLayer { get; set; }
             /// <inheritdoc/>
-            public int Layers { get; set; } = layers;
+            public int VisionLayers { get; set; } = layers;
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>
@@ -373,9 +372,9 @@ namespace EngineTests.Vision
             /// <inheritdoc/>
             public SceneObjectUsages Usage { get; set; }
             /// <inheritdoc/>
-            public int Layer { get; set; }
+            public int ProcessingLayer { get; set; }
             /// <inheritdoc/>
-            public int Layers { get; set; }
+            public int VisionLayers { get; set; }
             /// <inheritdoc/>
             public bool HasOwner => Owner != null;
             /// <inheritdoc/>
