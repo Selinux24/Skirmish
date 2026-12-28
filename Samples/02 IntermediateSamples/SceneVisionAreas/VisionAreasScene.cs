@@ -10,6 +10,7 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.UI;
 using Engine.Vision;
+using IntermediateSamples.SceneVisionAreas.AI;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -17,8 +18,9 @@ using System.Threading.Tasks;
 namespace IntermediateSamples.SceneVisionAreas
 {
     /// <summary>
-    /// Vision areas test scene: the user moves one soldier with point and click,
-    /// and the other soldiers are marked with a red circle when seen or a green circle when hidden
+    /// Hide-and-seek scene: the user moves one soldier with point and click, and the other soldiers
+    /// are marked with a red circle when seen, a green circle when hidden and an orange circle while fleeing.
+    /// Blocked soldiers also show a red ray toward the player for 30 seconds when the overlays (F3) are on
     /// </summary>
     public class VisionAreasScene : WalkableScene
     {
@@ -34,6 +36,7 @@ namespace IntermediateSamples.SceneVisionAreas
         private const string SceneResourceLeopard = SceneResource + "Leopard/";
 
         private const float SoldierSpeed = 4f;
+        private const float SoldierMinSeparation = 5f;
         private const float VisionDistance = 30f;
         private const float VisionAngleDegrees = 45f;
         private const float VisionEyeHeight = 1.6f;
@@ -41,6 +44,7 @@ namespace IntermediateSamples.SceneVisionAreas
         private const int VisionRaysPerFrame = 8;
         private const int MarkerSegments = 24;
         private const float MarkerRadius = 0.7f;
+        private const float BlockedRayLifetime = 30f;
 
         private const float CameraDistance = 14f;
         private const float CameraHeight = 12f;
@@ -62,16 +66,17 @@ namespace IntermediateSamples.SceneVisionAreas
 
         private readonly List<Model> soldiers = [];
         private readonly List<Model> obstacles = [];
+        private readonly List<HideSeekAgent> agents = [];
+        // Expiry time in seconds of the red ray drawn toward each blocked soldier
+        private readonly Dictionary<HideSeekAgent, float> blockedRayExpiries = [];
         private Model controlledSoldier = null;
-
-        private Vector3[] currentPath = null;
-        private int pathIndex = 0;
+        private PathFollower controlledFollower = null;
 
         private readonly GraphAgentType soldierAgentType = new()
         {
             Name = "Soldier",
             Height = 1.8f,
-            Radius = 0.4f,
+            Radius = 0.5f,
             MaxClimb = 0.5f,
             MaxSlope = 45f,
         };
@@ -86,6 +91,8 @@ namespace IntermediateSamples.SceneVisionAreas
         private readonly Color4 boundaryColor = new(1.0f, 0.85f, 0.0f, 0.3f);
         // Overlays (boundaries and rays) start hidden and are toggled with F3
         private bool overlaysVisible = false;
+        // The uncontrolled soldiers stay hidden until the navigation graph is ready
+        private bool soldiersRevealed = false;
         private readonly Color4 navMeshColor = new(0.2f, 1.0f, 0.4f, 0.3f);
 
         private readonly VisionArea visionArea = new()
@@ -96,9 +103,12 @@ namespace IntermediateSamples.SceneVisionAreas
         private readonly Color4 fanColor = new(0.0f, 0.6f, 1.0f, 0.3f);
         private readonly Color4 seenColor = new(Color.Red, 0.9f);
         private readonly Color4 hiddenColor = new(Color.Lime, 0.9f);
+        private readonly Color4 fleeingColor = new(Color.Orange, 0.9f);
+        private readonly Color4 blockedRayColor = new(Color.Red, 0.9f);
 
         private readonly AnimationPlan idlePlan = AnimationPlan.CreateLoop("idle1");
         private readonly AnimationPlan walkPlan = AnimationPlan.CreateLoop("walk");
+        private readonly AnimationPlan runPlan = AnimationPlan.CreateLoop("run");
 
         private bool uiReady = false;
         private bool gameReady = false;
@@ -147,6 +157,7 @@ namespace IntermediateSamples.SceneVisionAreas
                 "Tab: toggle free camera\n" +
                 "    W A S D: move | Space: up | C: down | Shift: slow\n" +
                 "V: toggle vision area\n" +
+                "Soldiers you spot will flee to a random point (orange circle while fleeing)\n" +
                 "F2: show navigation area\n" +
                 "F3: show or hide debug overlays (boundaries and vision rays)\n" +
                 "F1: show or hide this help\n" +
@@ -307,6 +318,13 @@ namespace IntermediateSamples.SceneVisionAreas
             }
 
             controlledSoldier = soldiers[0];
+            controlledFollower = new PathFollower(controlledSoldier, SoldierSpeed);
+
+            // agents[i - 1] matches soldiers[i]: the controlled soldier is soldiers[0]
+            foreach (Model soldier in soldiers.GetRange(1, soldiers.Count - 1))
+            {
+                agents.Add(new HideSeekAgent(soldier, this, soldierAgentType, controlledSoldier, idlePlan, runPlan));
+            }
         }
         private async Task InitializeVision()
         {
@@ -358,6 +376,16 @@ namespace IntermediateSamples.SceneVisionAreas
             // The nav drawer was only the loading curtain; it is shown on demand with F2
             navDrawer.Visible = false;
 
+            // The uncontrolled soldiers appear and run to their hiding positions once the
+            // navigation graph is ready, so they stay hidden until then
+            foreach (Model soldier in soldiers)
+            {
+                if (soldier != controlledSoldier)
+                {
+                    soldier.Visible = false;
+                }
+            }
+
             List<Triangle> boundaries = [];
             foreach (Model obstacle in obstacles)
             {
@@ -369,6 +397,8 @@ namespace IntermediateSamples.SceneVisionAreas
 
             visionDrawer.SetVisible(visionVisible);
             visionDrawer.SetRaysVisible(overlaysVisible);
+            // The scene draws its own blocked sight rays, with a lifetime and gated by F3
+            visionDrawer.BlockedSightVisible = false;
 
             Camera.NearPlaneDistance = 0.1f;
             Camera.FarPlaneDistance = 500;
@@ -396,6 +426,13 @@ namespace IntermediateSamples.SceneVisionAreas
             if (loaded)
             {
                 FillNavigationDrawer();
+                PlaceSoldiersRandomly();
+
+                soldiersRevealed = true;
+                foreach (HideSeekAgent agent in agents)
+                {
+                    agent.Soldier.Visible = true;
+                }
             }
         }
         /// <summary>
@@ -442,7 +479,8 @@ namespace IntermediateSamples.SceneVisionAreas
                 UpdateCamera();
             }
 
-            UpdateMarkers();
+            UpdateMarkers(gameTime);
+            UpdateAgents(gameTime);
             UpdateVisionFan();
         }
 
@@ -490,8 +528,7 @@ namespace IntermediateSamples.SceneVisionAreas
 
                     if (path != null)
                     {
-                        currentPath = path.GetPositions();
-                        pathIndex = 0;
+                        controlledFollower.SetPath(path.GetPositions());
                         controlledSoldier.AnimationController.ReplacePlan(walkPlan);
                     }
                 }
@@ -499,31 +536,12 @@ namespace IntermediateSamples.SceneVisionAreas
         }
         private void UpdateControlledSoldier(IGameTime gameTime)
         {
-            if (currentPath is null || pathIndex >= currentPath.Length)
+            bool moving = !controlledFollower.Idle;
+            controlledFollower.Update(gameTime);
+            if (moving && controlledFollower.Idle)
             {
-                return;
+                controlledSoldier.AnimationController.ReplacePlan(idlePlan);
             }
-
-            Vector3 target = currentPath[pathIndex];
-            Vector3 position = controlledSoldier.Manipulator.Position;
-            Vector3 delta = target - position;
-            delta.Y = 0f;
-            float distance = delta.Length();
-
-            if (distance <= 0.3f)
-            {
-                pathIndex++;
-                if (pathIndex >= currentPath.Length)
-                {
-                    currentPath = null;
-                    controlledSoldier.AnimationController.ReplacePlan(idlePlan);
-                }
-                return;
-            }
-
-            float step = MathF.Min(SoldierSpeed * gameTime.ElapsedSeconds, distance);
-            controlledSoldier.Manipulator.SetPosition(position + Vector3.Normalize(delta) * step);
-            controlledSoldier.Manipulator.RotateTo(target, Vector3.Up, Axis.Y, 0.12f);
         }
         /// <summary>
         /// Rigidly follows the controlled soldier from behind; a smoothed translation lags
@@ -615,9 +633,13 @@ namespace IntermediateSamples.SceneVisionAreas
 
             visionDrawer.UpdatePass();
         }
-        private void UpdateMarkers()
+        /// <summary>
+        /// Updates the soldier markers and the blocked sight rays, which live BlockedRayLifetime
+        /// seconds and are only drawn while the overlays (F3) are on
+        /// </summary>
+        private void UpdateMarkers(IGameTime gameTime)
         {
-            if (markerDrawer == null)
+            if (markerDrawer == null || !soldiersRevealed)
             {
                 return;
             }
@@ -627,8 +649,12 @@ namespace IntermediateSamples.SceneVisionAreas
 
             List<Line3D> seen = [];
             List<Line3D> hidden = [];
-            foreach (Model soldier in soldiers)
+            List<Line3D> fleeing = [];
+            List<Line3D> blockedRays = [];
+            Vector3 playerPosition = controlledSoldier.Manipulator.Position;
+            for (int i = 0; i < soldiers.Count; i++)
             {
+                Model soldier = soldiers[i];
                 if (soldier == controlledSoldier)
                 {
                     continue;
@@ -636,14 +662,49 @@ namespace IntermediateSamples.SceneVisionAreas
 
                 Vector3 position = soldier.Manipulator.Position;
                 bool visible = area.Contains(position) && VisionSystem.HasLineOfSight(this, area.Origin, position, occluders);
-                AddCircle(visible ? seen : hidden, position);
+
+                // agents[i - 1] matches soldiers[i]: the controlled soldier is soldiers[0]
+                HideSeekAgent agent = agents[i - 1];
+                agent.PlayerSeesMe = visible;
+                AddCircle(agent.IsFleeing ? fleeing : visible ? seen : hidden, position);
+
+                // A blocked soldier keeps a red ray toward the player until it expires
+                if (visible)
+                {
+                    blockedRayExpiries.Remove(agent);
+                }
+                else
+                {
+                    if (!blockedRayExpiries.TryGetValue(agent, out float value1))
+                    {
+                        value1 = gameTime.TotalSeconds + BlockedRayLifetime;
+                        blockedRayExpiries[agent] = value1;
+                    }
+
+                    if (overlaysVisible && value1 > gameTime.TotalSeconds)
+                    {
+                        blockedRays.Add(new Line3D(position, playerPosition));
+                    }
+                }
             }
 
             markerDrawer.SetPrimitives(new Dictionary<Color4, IEnumerable<Line3D>>
             {
                 [seenColor] = seen,
                 [hiddenColor] = hidden,
+                [fleeingColor] = fleeing,
+                [blockedRayColor] = blockedRays,
             });
+        }
+        /// <summary>
+        /// Advances the hide-and-seek agents
+        /// </summary>
+        private void UpdateAgents(IGameTime gameTime)
+        {
+            foreach (HideSeekAgent agent in agents)
+            {
+                agent.Update(gameTime);
+            }
         }
         private static void AddCircle(List<Line3D> lines, Vector3 center)
         {
@@ -654,6 +715,49 @@ namespace IntermediateSamples.SceneVisionAreas
                 Vector3 point = center + new Vector3(MathF.Cos(angle) * MarkerRadius, 0.02f, MathF.Sin(angle) * MarkerRadius);
                 lines.Add(new Line3D(previous, point));
                 previous = point;
+            }
+        }
+        /// <summary>
+        /// Finds a random point over the navigation graph, avoiding obstacles
+        /// </summary>
+        /// <returns>A random navigable position, or null when the graph is not ready</returns>
+        public Vector3? FindRandomNavigationPoint()
+        {
+            return NavigationGraph?.FindRandomPoint(soldierAgentType);
+        }
+        /// <summary>
+        /// Sends the uncontrolled soldiers running to random navigation points, keeping them apart
+        /// </summary>
+        private void PlaceSoldiersRandomly()
+        {
+            List<Vector3> taken = [controlledSoldier.Manipulator.Position];
+            foreach (HideSeekAgent agent in agents)
+            {
+                for (int attempt = 0; attempt < 50; attempt++)
+                {
+                    Vector3? candidate = FindRandomNavigationPoint();
+                    if (candidate is null)
+                    {
+                        break;
+                    }
+
+                    bool farEnough = true;
+                    foreach (Vector3 other in taken)
+                    {
+                        if (Vector3.DistanceSquared(candidate.Value, other) < SoldierMinSeparation * SoldierMinSeparation)
+                        {
+                            farEnough = false;
+                            break;
+                        }
+                    }
+
+                    if (farEnough)
+                    {
+                        agent.MoveTo(candidate.Value);
+                        taken.Add(candidate.Value);
+                        break;
+                    }
+                }
             }
         }
         /// <summary>

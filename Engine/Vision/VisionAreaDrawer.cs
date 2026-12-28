@@ -17,6 +17,12 @@ namespace Engine.Vision
         private GeometryColorDrawer<Line3D> rayDrawer = null;
         private bool raysVisible = true;
 
+        /// <summary>
+        /// Gets or sets whether blocked line-of-sight lines (red) are drawn. Scenes drawing their
+        /// own blocked sight visualization can turn them off
+        /// </summary>
+        public bool BlockedSightVisible { get; set; } = true;
+
         private readonly Color4 fanColor = new(0.0f, 0.5f, 1.0f, 0.35f);
         private readonly Color4 visibleColor = new(0.0f, 1.0f, 0.0f, 0.9f);
         private readonly Color4 blockedColor = new(1.0f, 0.0f, 0.0f, 0.9f);
@@ -201,7 +207,7 @@ namespace Engine.Vision
 
             fanDrawer.SetPrimitives(fanPrimitives);
             sightDrawer.SetPrimitives(visibleColor, passVisible);
-            if (passBlocked.Count > 0)
+            if (BlockedSightVisible && passBlocked.Count > 0)
             {
                 sightDrawer.AddPrimitives(blockedColor, passBlocked);
             }
