@@ -68,6 +68,7 @@ namespace IntermediateSamples.SceneStart
         {
             var backGroundDesc = new ModelDescription()
             {
+                StartsVisible = false,
                 Content = ContentDescription.FromFile("scenestart/resources", "SkyPlane.json"),
             };
             backGround = await AddComponentUI<Model, ModelDescription>("Background", "Background", backGroundDesc);
@@ -76,7 +77,9 @@ namespace IntermediateSamples.SceneStart
         {
             var titleFont = FontDescription.FromFamily(titleFonts, 72, true);
 
-            title = await AddComponentUI<UITextArea, UITextAreaDescription>("Title", "Title", UITextAreaDescription.Default(titleFont));
+            var titleDesc = UITextAreaDescription.Default(titleFont);
+            titleDesc.StartsVisible = false;
+            title = await AddComponentUI<UITextArea, UITextAreaDescription>("Title", "Title", titleDesc);
             title.GrowControlWithText = false;
             title.Text = "Intermediate Samples";
             title.TextForeColor = Color.Gold;
@@ -87,7 +90,9 @@ namespace IntermediateSamples.SceneStart
         }
         private async Task InitializeMainPanel()
         {
-            mainPanel = await AddComponentUI<UIPanel, UIPanelDescription>("MainPanel", "MainPanel", UIPanelDescription.Default(Color.Transparent));
+            var mainPanelDesc = UIPanelDescription.Default(Color.Transparent);
+            mainPanelDesc.StartsVisible = false;
+            mainPanel = await AddComponentUI<UIPanel, UIPanelDescription>("MainPanel", "MainPanel", mainPanelDesc);
             mainPanel.Spacing = PanelSpacing;
             mainPanel.Padding = PanelPadding;
             mainPanel.SetGridLayout(GridLayout.FixedRows(3));
@@ -196,6 +201,12 @@ namespace IntermediateSamples.SceneStart
             soundEffectsManager.Play();
 
             backGround.Manipulator.SetScaling(1.5f, 1.25f, 1.5f);
+
+            // Only show the components once every resource has loaded correctly; the panel
+            // visibility propagates to its children
+            backGround.Visible = true;
+            title.Visible = true;
+            mainPanel.Visible = true;
 
             UpdateLayout();
         }

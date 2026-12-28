@@ -77,6 +77,7 @@ namespace BasicSamples.SceneStart
         {
             var backGroundDesc = new ModelDescription()
             {
+                StartsVisible = false,
                 Content = ContentDescription.FromFile("SceneStart", "SkyPlane.json"),
             };
 
@@ -87,6 +88,7 @@ namespace BasicSamples.SceneStart
             var titleFont = FontDescription.FromFamily(titleFonts, 72, FontMapStyles.Bold, true);
 
             var titleDesc = UITextAreaDescription.Default(titleFont);
+            titleDesc.StartsVisible = false;
             titleDesc.TextForeColor = Color.Gold;
             titleDesc.TextShadowColor = new(Color.LightYellow, 0.25f);
             titleDesc.TextShadowDelta = new Vector2(4, 4);
@@ -174,9 +176,11 @@ namespace BasicSamples.SceneStart
             Color shadow = new(0f, 0f, 0f, 0.5f);
             title.Text = $"{Color.Red}|{shadow}B{Color.Cyan}a{Color.Red}s{Color.Cyan}i{Color.Red}c {Color.Green}S{Color.Orange}a{Color.Green}m{Color.Orange}p{Color.Green}l{Color.Orange}e{Color.Green}s";
 
-            UpdateLayout();
-
+            // Only show the components once every resource has loaded correctly
             sceneReady = true;
+            backGround.Visible = true;
+            title.Visible = true;
+            UpdateLayout();
         }
 
         public override void Update(IGameTime gameTime)
@@ -243,7 +247,11 @@ namespace BasicSamples.SceneStart
             buttonPanel.Anchor = Anchors.HorizontalCenter;
             buttonPanel.Top = Game.Form.RenderHeight / h * hv - buttonPanel.Height;
 
-            sceneButtons.ForEach(button => button.Visible = true);
+            // Resizes during loading must not reveal the buttons before loading completes
+            if (sceneReady)
+            {
+                sceneButtons.ForEach(button => button.Visible = true);
+            }
         }
 
         private void SceneButtonMouseEnter(IUIControl sender, MouseEventArgs e)

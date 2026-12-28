@@ -86,6 +86,7 @@ namespace AISamples.SceneStart
                 Height = Game.Form.RenderHeight,
                 BaseColor = Color.White,
                 TintColor = Color.White,
+                StartsVisible = false,
             };
             background = await AddComponentUI<Sprite, SpriteDescription>("Background", "Background", backGroundDesc, LayerUI - 1);
         }
@@ -98,6 +99,7 @@ namespace AISamples.SceneStart
 
             var titleDesc = UITextAreaDescription.Default(titleFont);
             titleDesc.ContentPath = resourcesFolder;
+            titleDesc.StartsVisible = false;
             titleDesc.TextForeColor = Color.White;
             titleDesc.TextShadowColor = new(Color.White, 0.25f);
             titleDesc.TextShadowDelta = new Vector2(4, 4);
@@ -124,6 +126,7 @@ namespace AISamples.SceneStart
             startButtonDesc.TextForeColor = sceneButtonTextColor;
             startButtonDesc.TextHorizontalAlign = TextHorizontalAlign.Center;
             startButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
+            startButtonDesc.StartsVisible = false;
 
             sceneSelfDrivingCarButton = await InitializeButton(nameof(sceneSelfDrivingCarButton), "SELF-DRIVING CAR", startButtonDesc);
             sceneVirtualWorldButton = await InitializeButton(nameof(sceneVirtualWorldButton), "A VIRTUAL WORLD", startButtonDesc);
@@ -141,6 +144,7 @@ namespace AISamples.SceneStart
             exitButtonDesc.TextForeColor = exitButtonTextColor;
             exitButtonDesc.TextHorizontalAlign = TextHorizontalAlign.Center;
             exitButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
+            exitButtonDesc.StartsVisible = false;
 
             exitButton = await AddComponentUI<UIButton, UIButtonDescription>("ButtonExit", "ButtonExit", exitButtonDesc, layerHUD);
             exitButton.MouseClick += ExitButtonClick;
@@ -177,11 +181,18 @@ namespace AISamples.SceneStart
 
             Renderer.PostProcessingObjectsEffects.AddToneMapping(BuiltInToneMappingTones.Uncharted2);
 
+            // Only show the components once every resource has loaded correctly
+            sceneReady = true;
+            title.Visible = true;
+            background.Visible = true;
+            foreach (UIButton button in sceneButtons)
+            {
+                button?.Visible = true;
+            }
+
             UpdateLayout();
 
             uiTweener.ScaleColor(background, Color.White, Color.LightPink, 1000);
-
-            sceneReady = true;
         }
 
         public override void GameGraphicsResized()
