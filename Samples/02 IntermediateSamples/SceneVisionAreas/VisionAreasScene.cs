@@ -666,7 +666,12 @@ namespace IntermediateSamples.SceneVisionAreas
                 // agents[i - 1] matches soldiers[i]: the controlled soldier is soldiers[0]
                 HideSeekAgent agent = agents[i - 1];
                 agent.PlayerSeesMe = visible;
-                AddCircle(agent.IsFleeing ? fleeing : visible ? seen : hidden, position);
+
+                List<Line3D> marker;
+                if (agent.IsFleeing) marker = fleeing;
+                else if (visible) marker = seen;
+                else marker = hidden;
+                AddCircle(marker, position);
 
                 // A blocked soldier keeps a red ray toward the player until it expires
                 if (visible)
