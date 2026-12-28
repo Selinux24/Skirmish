@@ -99,8 +99,8 @@ namespace IntermediateSamples.SceneStart
             buttonDesc.TextForeColor = Color.Gold;
             buttonDesc.TextHorizontalAlign = TextHorizontalAlign.Center;
             buttonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
-            var exitDesc = UIButtonDescription.DefaultTwoStateButton(buttonFont, Color.Orange, Color.Orange + highlightColor);
-            exitDesc.TextForeColor = Color.Gold;
+            var exitDesc = UIButtonDescription.DefaultTwoStateButton(buttonFont, Color.Gold, Color.Gold + highlightColor);
+            exitDesc.TextForeColor = Color.Black;
             exitDesc.TextHorizontalAlign = TextHorizontalAlign.Center;
             exitDesc.TextVerticalAlign = TextVerticalAlign.Middle;
 
@@ -119,19 +119,24 @@ namespace IntermediateSamples.SceneStart
             var panVisionAreas = await AddButtonPanel<SceneVisionAreas.VisionAreasScene>(buttonDesc, "Vision Areas");
             var panExit = await AddButtonExit(exitDesc, "Exit");
 
+            //15 cells in a 5x3 grid: 12 buttons plus blue decorative squares,
+            //with the yellow Exit button at the bottom right
+            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty1", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panSimpleAnimation);
             mainPanel.AddChild(panTransforms);
             mainPanel.AddChild(panPostProcessing);
             mainPanel.AddChild(panGardener);
+
             mainPanel.AddChild(panMixamo);
             mainPanel.AddChild(panDeferredLights);
-
             mainPanel.AddChild(panSmoothTransitions);
             mainPanel.AddChild(panAnimationParts);
-            mainPanel.AddChild(panInstancing);
             mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty2", EmtpyNameString, emptyDesc));
+
+            mainPanel.AddChild(panInstancing);
             mainPanel.AddChild(panDrawOrder);
             mainPanel.AddChild(panVisionAreas);
+            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty3", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panExit);
         }
         private async Task<UIPanel> AddButtonPanel<T>(UIButtonDescription desc, string text, SceneModes mode = SceneModes.ForwardLigthning) where T : Scene
@@ -227,9 +232,9 @@ namespace IntermediateSamples.SceneStart
         private void UpdateLayout()
         {
             mainPanel.Width = Game.Form.RenderWidth * 0.8f;
-            //The height derives from the square cell size of the 6x2 grid
-            float cell = (mainPanel.Width - 2 * PanelPadding - 5 * PanelSpacing) / 6f;
-            mainPanel.Height = 3 * cell + 2 * PanelPadding + 2 * PanelSpacing;
+            //The height derives from the square cell size of the 5x3 grid, capped so the panel always fits on screen
+            float cell = (mainPanel.Width - 2 * PanelPadding - 4 * PanelSpacing) / 5f;
+            mainPanel.Height = Math.Min(3 * cell + 2 * PanelPadding + 2 * PanelSpacing, Game.Form.RenderHeight * 0.7f);
             mainPanel.Anchor = Anchors.HorizontalCenter;
             mainPanel.Top = Game.Form.RenderHeight * 0.25f;
 
