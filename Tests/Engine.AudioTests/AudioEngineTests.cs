@@ -163,6 +163,30 @@ namespace Engine.AudioTests
         }
 
         [TestMethod]
+        public void CreateEffect_WithOggFile_CreatesEffectWithRequestedParameters()
+        {
+            // Committed asset, so it is not deleted after the test.
+            string fileName = AudioTestSupport.OggFile("sine-mono.ogg");
+
+            using var audio = AudioTestSupport.Create();
+
+            var parameters = new GameAudioEffectParameters
+            {
+                IsLooped = true,
+                Volume = 0.4f,
+                ReverbPreset = null,
+            };
+
+            using IGameAudioEffect effect = audio.CreateEffect(fileName, parameters);
+
+            Assert.IsNotNull(effect);
+            Assert.IsGreaterThan(TimeSpan.Zero, effect.Duration);
+            Assert.AreEqual(GameAudioState.Stopped, effect.State);
+            Assert.IsTrue(effect.IsLooped);
+            Assert.AreEqual(0.4f, effect.Volume, 0.01f);
+        }
+
+        [TestMethod]
         public void CreateEffect_WithMissingFile_ThrowsFileNotFoundException()
         {
             using var audio = AudioTestSupport.Create();

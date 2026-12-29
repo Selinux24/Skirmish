@@ -30,4 +30,11 @@
     <ProjectReference Include="..\..\Engine.Audio\Engine.Audio.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Synthesised sine tones from the MIT licensed naudio/Vorbis repository (NAudio.Vorbis.Tests/TestFiles) -->
+    <Content Include="Resources\Ogg\*.ogg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>
