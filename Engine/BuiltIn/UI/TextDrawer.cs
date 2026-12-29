@@ -4,6 +4,7 @@ using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Mathematics;
 using Engine.UI;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -224,6 +225,10 @@ namespace Engine.BuiltIn.UI
         /// </summary>
         public float AlphaMultplier { get; set; } = 1.2f;
         /// <summary>
+        /// Half pixel removed from the text position to keep it on pixel boundaries
+        /// </summary>
+        private static readonly Vector2 HalfPixel = new(0.5f);
+        /// <summary>
         /// Fine sampling
         /// </summary>
         /// <remarks>
@@ -331,11 +336,19 @@ namespace Engine.BuiltIn.UI
 
             var sca = Vector2.One * (Parent?.AbsoluteScale ?? 1f);
             float rot = Parent?.AbsoluteRotation ?? 0f;
-            var pos = renderArea.Center;
+
+            //The manipulator adds half of its size to the position, and the text drawer keeps the
+            //default unit size, so the half pixel is removed to keep the text on pixel boundaries
+            var pos = renderArea.Center - HalfPixel;
             pos.Y += baseLineThr;
 
             // Apply scroll if any
             pos = ApplyScroll(pos, renderArea);
+
+            //Keep the origin on the half pixel grid: after the manipulator adds its half unit size,
+            //the text must land on integer screen pixels, otherwise the point sampler shifts glyphs
+            pos.X = MathF.Floor(pos.X + HalfPixel.X) - HalfPixel.X;
+            pos.Y = MathF.Floor(pos.Y + HalfPixel.Y) - HalfPixel.Y;
 
             var parentPos = Parent?.GetTransformationPivot();
 
@@ -374,10 +387,7 @@ namespace Engine.BuiltIn.UI
             ClippingRectangle = renderArea;
 
             pos.X -= ta.Scroll.HasFlag(ScrollModes.Horizontal) ? ta.ScrollHorizontalOffset : 0f;
-            pos.X = (int)pos.X;
-
             pos.Y -= ta.Scroll.HasFlag(ScrollModes.Vertical) ? ta.ScrollVerticalOffset : 0f;
-            pos.Y = (int)pos.Y;
 
             return pos;
         }

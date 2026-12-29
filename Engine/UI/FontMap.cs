@@ -202,6 +202,10 @@ namespace Engine.UI
         /// Space size
         /// </summary>
         private Vector2 spaceSize = Vector2.Zero;
+        /// <summary>
+        /// Cell advance of a monospaced map, 0 when the cells have different widths
+        /// </summary>
+        private float monospacedAdvance = 0f;
 
         /// <summary>
         /// Texure width
@@ -296,6 +300,8 @@ namespace Engine.UI
         /// <param name="game">Game</param>
         public void Initialize(Game game)
         {
+            monospacedAdvance = DetectMonospacedAdvance();
+
             spaceSize = MapSpace();
             if (spaceSize == Vector2.Zero)
             {
@@ -308,6 +314,57 @@ namespace Engine.UI
             }
         }
 
+        /// <summary>
+        /// Detects the cell advance of a monospaced map
+        /// </summary>
+        /// <returns>Returns the cell width, or 0 when the cells are not all the same width</returns>
+        private float DetectMonospacedAdvance()
+        {
+            float width = 0f;
+
+            foreach (KeyValuePair<char, FontMapChar> entry in map)
+            {
+                //The space cell is packed with its own width, so it does not take part in the check
+                if (entry.Key == ' ')
+                {
+                    continue;
+                }
+
+                if (width == 0f)
+                {
+                    width = entry.Value.Width;
+                }
+                else if (MathF.Abs(width - entry.Value.Width) > 0.001f)
+                {
+                    return 0f;
+                }
+            }
+
+            return width;
+        }
+        /// <summary>
+        /// Resolves the horizontal advance of a character
+        /// </summary>
+        /// <remarks>
+        /// Maps built from an image only store the cell box, so characters without an explicit advance
+        /// use the cell advance when the map is monospaced, and the legacy estimate otherwise
+        /// </remarks>
+        private float GetAdvance(FontMapChar chr)
+        {
+            if (chr.Advance > 0f)
+            {
+                return chr.Advance;
+            }
+
+            return monospacedAdvance > 0f ? monospacedAdvance : LegacyAdvance(chr.Width);
+        }
+        /// <summary>
+        /// Estimates the advance of a character from its cell width
+        /// </summary>
+        private static float LegacyAdvance(float width)
+        {
+            return MathF.Max(1f, width - MathF.Sqrt(width));
+        }
         /// <summary>
         /// Maps a space
         /// </summary>
@@ -470,11 +527,14 @@ namespace Engine.UI
                 }
 
                 //Move the position to the last character of the new line
-                pos.X -= (int)prevPos.X;
-                pos.Y -= (int)height;
+                var lineStep = new Vector2((int)prevPos.X, (int)height);
 
-                //Move the part to the next line
-                var diff = new Vector3(prevPos.X, height, 0);
+                pos.X -= lineStep.X;
+                pos.Y -= lineStep.Y;
+
+                //Move the part to the next line with the same step used for the cursor,
+                //otherwise the wrapped characters end up subpixels away from the rest of the line
+                var diff = new Vector3(lineStep.X, lineStep.Y, 0);
                 for (int index = prevIndex; index < desc.VertexCount; index++)
                 {
                     var position = desc.Vertices[index].GetChannelValue<Vector3>(VertexDataChannels.Position);
@@ -507,14 +567,18 @@ namespace Engine.UI
                 chr.X, chr.Y,
                 TextureWidth, TextureHeight);
 
-            //Creates the sprite
+            //Creates the sprite snapped to integer pixels: the advances are fractional, so placing
+            //the glyph at the exact cursor would leave every character on a different subpixel phase
+            //and the point sampler would shift some of them a pixel
+            var snappedPos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
+
             var s = GeometryUtil.CreateSprite(
-                pos,
+                snappedPos,
                 chr.Width, chr.Height, 0, 0,
                 uv);
 
             //Move the cursor position to the next character
-            pos.X += chr.Width - MathF.Sqrt(chr.Width);
+            pos.X += GetAdvance(chr);
 
             //Store data
             return desc.Add(s.Indices, s.Vertices, s.Uvs, color);
