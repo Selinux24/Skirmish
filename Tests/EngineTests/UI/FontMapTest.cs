@@ -358,6 +358,46 @@ I'm the next line";
         }
 
         [TestMethod()]
+        public void WrappedLinesStartAtZeroToBeCenteredTest()
+        {
+            //The advances are fractional, so a wrap can land the cursor on a fractional X. The glyphs
+            //are snapped to whole pixels and the per-line centering finds the line breaks at X=0, so the
+            //wrap must shift the part by the same snapped value; otherwise the wrapped line would start
+            //at a nonzero X and the lines would no longer be centered independently
+            const string sample = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp";
+
+            var sentence = FontMapParser.ParseSentence(sample, Color.White, Color.White);
+
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(200);
+            Assert.IsTrue(font.MapSentence(sentence, false, 40, ref desc));
+
+            float previousTop = float.PositiveInfinity;
+            int lines = 0;
+
+            for (int index = 0; index < desc.VertexCount; index += 4)
+            {
+                var top = float.NegativeInfinity;
+                var left = float.MaxValue;
+
+                for (int offset = 0; offset < 4; offset++)
+                {
+                    top = MathF.Max(top, desc.Vertices[index + offset].Position.Y);
+                    left = MathF.Min(left, desc.Vertices[index + offset].Position.X);
+                }
+
+                if (MathF.Abs(top - previousTop) > 0.001f)
+                {
+                    previousTop = top;
+                    lines++;
+
+                    Assert.AreEqual(0f, left, 0.001f, $"Line {lines} starts at X={left}, it must start at 0 to be centered independently");
+                }
+            }
+
+            Assert.IsGreaterThan(1, lines, "The sample must wrap to more than one line");
+        }
+
+        [TestMethod()]
         public void GlyphsSnapToIntegerPixelsTest()
         {
             const string sample = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj";

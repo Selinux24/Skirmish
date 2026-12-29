@@ -526,8 +526,12 @@ namespace Engine.UI
                     return complete;
                 }
 
-                //Move the position to the last character of the new line
-                var lineStep = new Vector2((int)prevPos.X, (int)height);
+                //Move the position to the last character of the new line.
+                //The glyphs are snapped to whole pixels, so the wrap step must use the same snapped
+                //value as the first character of the part: subtracting the raw cursor would leave the
+                //wrapped line starting at a nonzero X, which the per-line centering uses to detect line
+                //breaks, and the lines would no longer be centered independently
+                var lineStep = new Vector2((int)MathF.Round(prevPos.X), (int)height);
 
                 pos.X -= lineStep.X;
                 pos.Y -= lineStep.Y;
