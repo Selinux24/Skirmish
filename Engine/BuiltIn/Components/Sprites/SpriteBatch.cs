@@ -24,28 +24,28 @@ namespace Engine.BuiltIn.Components.Sprites
         /// <summary>
         /// Sprite data stored in the batch
         /// </summary>
-        public struct SpriteInfo
+        public struct SpriteInfo(Vector2 position, Vector2 size, float rotation, Color4 color, uint textureIndex)
         {
             /// <summary>
             /// Sprite position (top-left corner)
             /// </summary>
-            public Vector2 Position;
+            public Vector2 Position { get; set; } = position;
             /// <summary>
             /// Sprite size
             /// </summary>
-            public Vector2 Size;
+            public Vector2 Size { get; set; } = size;
             /// <summary>
             /// Sprite rotation in radians
             /// </summary>
-            public float Rotation;
+            public float Rotation { get; set; } = rotation;
             /// <summary>
             /// Sprite color
             /// </summary>
-            public Color4 Color;
+            public Color4 Color { get; set; } = color;
             /// <summary>
             /// Texture slice index
             /// </summary>
-            public uint TextureIndex;
+            public uint TextureIndex { get; set; } = textureIndex;
         }
 
         /// <summary>
@@ -171,14 +171,7 @@ namespace Engine.BuiltIn.Components.Sprites
                 return -1;
             }
 
-            sprites[count] = new SpriteInfo
-            {
-                Position = position,
-                Size = size,
-                Rotation = rotation,
-                Color = color ?? defaultColor,
-                TextureIndex = textureIndex,
-            };
+            sprites[count] = new SpriteInfo(position, size, rotation, color ?? defaultColor, textureIndex);
 
             count++;
 
