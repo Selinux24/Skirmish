@@ -40,6 +40,8 @@ namespace Engine.Vision
         private int passRayCount;
         private int passRaysPerFrame;
         private bool passActive;
+        //Whether the current area already cast its initial fan point and collected its occluders
+        private bool passAreaStarted;
         private List<Line3D> passRayHit = null;
         private List<Line3D> passRayMiss = null;
 
@@ -94,6 +96,7 @@ namespace Engine.Vision
             passOccluders = null;
             passAreaIndex = 0;
             passRayIndex = 0;
+            passAreaStarted = false;
         }
 
         /// <summary>Whether an incremental render pass is in progress</summary>
@@ -138,6 +141,7 @@ namespace Engine.Vision
             passRaysPerFrame = Math.Max(1, raysPerFrame);
             passAreaIndex = 0;
             passRayIndex = 0;
+            passAreaStarted = false;
             passActive = passAreas.Count > 0;
         }
 
@@ -160,7 +164,7 @@ namespace Engine.Vision
                 Vector3 direction = Vector3.Normalize(area.Direction);
                 Vector3 right = ComputeRight(direction);
 
-                if (passRayIndex == 0)
+                if (!passAreaStarted)
                 {
                     // Collect occluders once per area and reuse across all its rays
                     passOccluders = VisionSystem.CollectOccluders(Scene, area.OcclusionLayers);
@@ -171,6 +175,7 @@ namespace Engine.Vision
                         passFan[color] = triangles;
                     }
                     passPrevPoint = GetFanPoint(area, origin, direction, right, -area.Angle, passOccluders);
+                    passAreaStarted = true;
                     budget--;
                 }
 
@@ -188,6 +193,7 @@ namespace Engine.Vision
                 {
                     passAreaIndex++;
                     passRayIndex = 0;
+                    passAreaStarted = false;
                 }
             }
 
