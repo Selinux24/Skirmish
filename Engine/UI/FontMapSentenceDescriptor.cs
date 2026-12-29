@@ -186,9 +186,12 @@ namespace Engine.UI
             //Find this line width
             var lineSize = GetSize(from, to);
 
-            //Calculate displacement deltas
-            float diffX = GetDeltaX(horizontalAlign, rect.Width, lineSize.X);
-            float diffY = GetDeltaY(verticalAlign, rect.Height, textSize.Y);
+            //Calculate displacement deltas. The alignment deltas center the line inside the render area,
+            //and the area dimensions can be odd, which would leave the line on a half pixel. Snapping the
+            //deltas to whole pixels keeps every glyph on the pixel grid (the manipulator already lands on
+            //integer screen pixels), so the text stays crisp regardless of the area position parity
+            float diffX = MathF.Round(GetDeltaX(horizontalAlign, rect.Width, lineSize.X));
+            float diffY = MathF.Round(GetDeltaY(verticalAlign, rect.Height, textSize.Y));
 
             if (MathUtils.IsZero(diffX) && MathUtils.IsZero(diffY))
             {
