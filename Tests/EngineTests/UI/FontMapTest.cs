@@ -5,6 +5,7 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace EngineTests.UI
@@ -284,6 +285,176 @@ I'm the next line";
             var badFont = FontMap<VertexFont>.FromMap(game, "resources", mapping);
 
             Assert.AreEqual(Path.Combine("resources", "FontBad.png") + " 0 Regular", badFont.ToString());
+        }
+        [TestMethod()]
+        public void MappedSpaceAdvanceFallbackTest()
+        {
+            //Font.txt packs the space cell in an 80 wide box and declares no advance, so the estimate
+            //from the cell width is kept
+            const float spaceWidth = 780f - 700f;
+
+            Assert.AreEqual(spaceWidth - MathF.Sqrt(spaceWidth), fontMapped.GetSpaceSize().X, 0.0001f);
+        }
+        [TestMethod()]
+        public void ExplicitAdvanceIsUsedTest()
+        {
+            using var fontMap = CreateMap((' ', new FontMapChar() { Width = 80f, Height = 165.5f, Advance = 7f }));
+
+            Assert.AreEqual(7f, fontMap.GetSpaceSize().X, 0.0001f);
+        }
+        [TestMethod()]
+        public void MonospacedMapUsesCellAdvanceTest()
+        {
+            using var fontMap = CreateMap(
+                (' ', new FontMapChar() { Width = 12f, Height = 16f }),
+                ('A', new FontMapChar() { Width = 12f, Height = 16f }),
+                ('B', new FontMapChar() { Width = 12f, Height = 16f }));
+
+            Assert.AreEqual(12f, fontMap.GetSpaceSize().X, 0.0001f);
+        }
+        [TestMethod()]
+        public void ProportionalMapKeepsCellEstimateTest()
+        {
+            const float spaceWidth = 12f;
+
+            using var fontMap = CreateMap(
+                (' ', new FontMapChar() { Width = spaceWidth, Height = 16f }),
+                ('A', new FontMapChar() { Width = 12f, Height = 16f }),
+                ('B', new FontMapChar() { Width = 20f, Height = 16f }));
+
+            Assert.AreEqual(spaceWidth - MathF.Sqrt(spaceWidth), fontMap.GetSpaceSize().X, 0.0001f);
+        }
+        [TestMethod()]
+        public void WrappedPartsStayOnTheLineGridTest()
+        {
+            const string sample = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj";
+
+            var sentence = FontMapParser.ParseSentence(sample, Color.White, Color.White);
+
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(100);
+            Assert.IsTrue(font.MapSentence(sentence, false, 40, ref desc));
+
+            var lineStep = (int)font.GetSpaceSize().Y;
+
+            Assert.IsGreaterThan(0, lineStep, "The font must report a line height");
+            Assert.IsGreaterThan(8, (int)desc.VertexCount, "The sample must wrap to more than one line");
+
+            //Characters are mapped in groups of four vertices, the highest one being the line top
+            for (int index = 0; index < desc.VertexCount; index += 4)
+            {
+                var lineTop = float.NegativeInfinity;
+
+                for (int offset = 0; offset < 4; offset++)
+                {
+                    lineTop = MathF.Max(lineTop, desc.Vertices[index + offset].Position.Y);
+                }
+
+                var remainder = MathF.Abs(lineTop) % lineStep;
+
+                Assert.IsTrue(
+                    remainder < 0.001f || MathF.Abs(remainder - lineStep) < 0.001f,
+                    $"Character at index {index / 4} has its top at Y={lineTop}, off the {lineStep} pixel line grid");
+            }
+        }
+
+        [TestMethod()]
+        public void WrappedLinesStartAtZeroToBeCenteredTest()
+        {
+            //The advances are fractional, so a wrap can land the cursor on a fractional X. The glyphs
+            //are snapped to whole pixels and the per-line centering finds the line breaks at X=0, so the
+            //wrap must shift the part by the same snapped value; otherwise the wrapped line would start
+            //at a nonzero X and the lines would no longer be centered independently
+            const string sample = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp";
+
+            var sentence = FontMapParser.ParseSentence(sample, Color.White, Color.White);
+
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(200);
+            Assert.IsTrue(font.MapSentence(sentence, false, 40, ref desc));
+
+            float previousTop = float.PositiveInfinity;
+            int lines = 0;
+
+            for (int index = 0; index < desc.VertexCount; index += 4)
+            {
+                var top = float.NegativeInfinity;
+                var left = float.MaxValue;
+
+                for (int offset = 0; offset < 4; offset++)
+                {
+                    top = MathF.Max(top, desc.Vertices[index + offset].Position.Y);
+                    left = MathF.Min(left, desc.Vertices[index + offset].Position.X);
+                }
+
+                if (MathF.Abs(top - previousTop) > 0.001f)
+                {
+                    previousTop = top;
+                    lines++;
+
+                    Assert.AreEqual(0f, left, 0.001f, $"Line {lines} starts at X={left}, it must start at 0 to be centered independently");
+                }
+            }
+
+            Assert.IsGreaterThan(1, lines, "The sample must wrap to more than one line");
+        }
+
+        [TestMethod()]
+        public void GlyphsSnapToIntegerPixelsTest()
+        {
+            const string sample = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj";
+
+            var sentence = FontMapParser.ParseSentence(sample, Color.White, Color.White);
+
+            var desc = FontMapSentenceDescriptor<VertexFont>.Create(100);
+            Assert.IsTrue(font.MapSentence(sentence, false, 40, ref desc));
+
+            Assert.IsGreaterThan(8, (int)desc.VertexCount, "The sample must wrap to more than one line");
+
+            //The advances are fractional, so every glyph is snapped to a pixel to keep the
+            //point sampler from shifting characters a subpixel up or down. Only the glyph origin
+            //is snapped, the cell size keeps its measured fractional extent
+            for (int index = 0; index < desc.VertexCount; index += 4)
+            {
+                var glyphLeft = float.MaxValue;
+                var glyphTop = float.NegativeInfinity;
+
+                for (int offset = 0; offset < 4; offset++)
+                {
+                    var position = desc.Vertices[index + offset].Position;
+
+                    glyphLeft = MathF.Min(glyphLeft, position.X);
+                    glyphTop = MathF.Max(glyphTop, position.Y);
+                }
+
+                Assert.AreEqual(0f, glyphLeft - MathF.Round(glyphLeft), 0.001f, $"Character at index {index / 4} starts at a fractional X={glyphLeft}");
+                Assert.AreEqual(0f, glyphTop - MathF.Round(glyphTop), 0.001f, $"Character at index {index / 4} starts at a fractional Y={glyphTop}");
+            }
+        }
+
+        /// <summary>
+        /// Creates an in memory font map, as the ones loaded from an image do not declare advance
+        /// </summary>
+        private static FontMap<VertexFont> CreateMap(params (char Key, FontMapChar Chr)[] chars)
+        {
+            var map = new Dictionary<char, FontMapChar>();
+
+            foreach (var (Key, Chr) in chars)
+            {
+                map.Add(Key, Chr);
+            }
+
+            var fontMap = new FontMap<VertexFont>(new FontMapDescription()
+            {
+                FontName = "InMemoryMap",
+                FontSize = 10f,
+                FontStyle = FontMapStyles.Regular,
+                Map = map,
+                TextureWidth = 256,
+                TextureHeight = 256,
+            });
+
+            fontMap.Initialize(game);
+
+            return fontMap;
         }
     }
 }

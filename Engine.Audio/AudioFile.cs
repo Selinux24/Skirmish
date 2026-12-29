@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using Vortice.Multimedia;
 using Vortice.XAudio2;
 
 namespace Engine.Audio
 {
     using AudioFileReader = NAudio.Wave.AudioFileReader;
+    using VorbisWaveReader = NAudio.Vorbis.VorbisWaveReader;
+    using WaveStream = NAudio.Wave.WaveStream;
 
     /// <summary>
     /// Game audio file
@@ -14,6 +17,11 @@ namespace Engine.Audio
     {
         private const int DefaultBufferCount = 3;
         private const int DefaultBufferSize = 32 * 1024; //32Kb
+
+        /// <summary>
+        /// Container extensions decoded with the Vorbis decoder
+        /// </summary>
+        private static readonly HashSet<string> VorbisExtensions = new(StringComparer.OrdinalIgnoreCase) { ".ogg", ".oga" };
 
         /// <summary>
         /// Loads a file
@@ -25,7 +33,7 @@ namespace Engine.Audio
         }
 
         private int currentSample = 0;
-        private readonly AudioFileReader audioDecoder;
+        private WaveStream audioDecoder;
         private readonly AudioBuffer[] audioBuffers;
         private readonly byte[][] memBuffers;
         private int nextBuffer = 0;
@@ -62,8 +70,8 @@ namespace Engine.Audio
         {
             FileName = fileName;
 
-            // Initialize NAudio universal decoder
-            audioDecoder = new(fileName);
+            // Initialize the decoder for the file container (Vorbis for ogg containers)
+            audioDecoder = CreateDecoder(fileName);
 
             // Convert and map the NAudio format to the native Vortice WaveFormat
             WaveFormat = WaveFormat.CreateCustomFormat(
@@ -93,6 +101,20 @@ namespace Engine.Audio
                 memBuffers[i] = new byte[DefaultBufferSize];
                 audioBuffers[i] = new AudioBuffer(memBuffers[i]);
             }
+        }
+
+        /// <summary>
+        /// Creates the decoder for the file, selecting the Vorbis decoder for ogg containers
+        /// </summary>
+        /// <param name="fileName">File name</param>
+        /// <returns>Returns the decoder for the file container</returns>
+        private static WaveStream CreateDecoder(string fileName)
+        {
+            var extension = Path.GetExtension(fileName);
+
+            return VorbisExtensions.Contains(extension)
+                ? new VorbisWaveReader(fileName)
+                : new AudioFileReader(fileName);
         }
         /// <summary>
         /// Destructor
@@ -171,8 +193,14 @@ namespace Engine.Audio
         /// <returns>Returns the audio buffer prepared to submit</returns>
         public AudioBuffer GetCompleteAudioBuffer(bool isLooped)
         {
-            // Reset the file position to the beginning to perform a full read
-            audioDecoder.Position = 0;
+            // The Vorbis decoder does not rewind reliably to the first sample, so a full read
+            // always starts from a decoder positioned at the beginning of the file.
+            if (audioDecoder.Position != 0)
+            {
+                var restarted = CreateDecoder(FileName);
+                audioDecoder.Dispose();
+                audioDecoder = restarted;
+            }
 
             var bufferBytes = new List<byte>();
             byte[] tempBuffer = new byte[DefaultBufferSize];

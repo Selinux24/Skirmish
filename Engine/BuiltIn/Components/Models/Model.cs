@@ -534,7 +534,7 @@ namespace Engine.BuiltIn.Components.Models
                 Active = Active,
                 Visible = Visible,
                 Usage = Usage,
-                Layer = Layer,
+                ProcessingLayer = ProcessingLayer,
                 OwnerId = Owner?.Name,
 
                 Manipulator = Manipulator.GetState(),
@@ -554,7 +554,7 @@ namespace Engine.BuiltIn.Components.Models
             Active = modelState.Active;
             Visible = modelState.Visible;
             Usage = modelState.Usage;
-            Layer = modelState.Layer;
+            ProcessingLayer = modelState.ProcessingLayer;
             Owner = Scene.Components.ById(modelState.OwnerId);
             Manipulator?.SetState(modelState.Manipulator);
             AnimationController?.SetState(modelState.AnimationController);

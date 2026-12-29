@@ -43,8 +43,8 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// </summary>
         ToneMapping = 8,
         /// <summary>
-        /// Ambient occlusion (requires deferred rendering g-buffer)
+        /// Color ramp (luminance mapped through a shadows/midtones/highlights gradient)
         /// </summary>
-        AmbientOcclusion = 9,
+        ColorRamp = 9,
     }
 }

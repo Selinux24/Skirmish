@@ -1,9 +1,12 @@
 ﻿using Engine;
+using Engine.Common;
 using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using System;
 using System.Drawing;
+using System.Threading.Tasks;
 
 namespace EngineTests
 {
@@ -241,6 +244,35 @@ namespace EngineTests
             // Assert
             Assert.IsNull(scene.Camera, "The camera must be disposed");
             Assert.IsNull(scene.Components, "The components must be disposed");
+            Assert.IsTrue(scene.Disposed, "The scene must be flagged as disposed");
+        }
+
+        /// <summary>
+        /// Adding a component after disposal must abort with cancellation instead of null-referencing
+        /// </summary>
+        [TestMethod()]
+        public async Task AddComponent_WhenDisposed_ShouldThrowOperationCanceled()
+        {
+            // Arrange
+            scene.Dispose();
+
+            // Act && Assert
+            try
+            {
+                await scene.AddComponentUI<TestComponent, SceneObjectDescription>("test", "test", new SceneObjectDescription());
+                Assert.Fail("Should have thrown OperationCanceledException");
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected: the scene was disposed while the component was loading
+            }
+        }
+
+        /// <summary>
+        /// Minimal component for the disposed-scene cancellation test
+        /// </summary>
+        private sealed class TestComponent(Scene scene, string id, string name) : BaseSceneObject<SceneObjectDescription>(scene, id, name)
+        {
         }
 
         /// <summary>

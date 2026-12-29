@@ -56,7 +56,7 @@ namespace EngineTests.BuiltIn.Components.Models
             Assert.IsFalse(model.Active, "A new model must be inactive");
             Assert.IsFalse(model.Visible, "A model is only visible once its assets are read");
             Assert.AreEqual(SceneObjectUsages.None, model.Usage, "The default usage must be none");
-            Assert.AreEqual(0, model.Layer, "The default layer must be zero");
+            Assert.AreEqual(0, model.ProcessingLayer, "The default layer must be zero");
             Assert.AreEqual(0, model.ModelPartCount, "A model without parts reports no parts");
             Assert.IsEmpty(model.Lights, "The lights stay unset until the content is read");
             Assert.IsNull(model.AnimationController, "The animation controller is built when the content is read");

@@ -30,7 +30,9 @@ namespace Engine
         /// </summary>
         public virtual void ThrowExceptions()
         {
-            var aggregate = Flatten();
+            //OperationCanceledException aborts loads that belong to a disposed scene;
+            //cancellation is not a load error, so it must not be rethrown here
+            var aggregate = Flatten(e => e is not OperationCanceledException);
             if (aggregate == null)
             {
                 return;
@@ -41,9 +43,14 @@ namespace Engine
         /// <summary>
         /// Gets the aggregate exception, if any
         /// </summary>
-        public virtual AggregateException Flatten()
+        /// <param name="filter">Optional predicate to select which exceptions are aggregated</param>
+        public virtual AggregateException Flatten(Func<Exception, bool> filter = null)
         {
             var exList = GetExceptions();
+            if (filter != null)
+            {
+                exList = [.. exList.Where(filter)];
+            }
             if (!exList.Any())
             {
                 return null;

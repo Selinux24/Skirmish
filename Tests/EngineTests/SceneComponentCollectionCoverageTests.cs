@@ -20,7 +20,7 @@ namespace EngineTests
             obj.Setup(o => o.Name).Returns(id);
 
             obj.Object.Usage = usage;
-            obj.Object.Layer = layer;
+            obj.Object.ProcessingLayer = layer;
 
             return obj;
         }
@@ -179,7 +179,7 @@ namespace EngineTests
             var allMatching = coll.Get(SceneObjectUsages.None, (c, i) => true);
             Assert.HasCount(3, allMatching);
 
-            var layer0 = coll.Get(SceneObjectUsages.Object, (c, i) => c.Layer == 0);
+            var layer0 = coll.Get(SceneObjectUsages.Object, (c, i) => c.ProcessingLayer == 0);
             Assert.HasCount(1, layer0);
             Assert.AreEqual(objectLayer0.Object, layer0[0]);
         }

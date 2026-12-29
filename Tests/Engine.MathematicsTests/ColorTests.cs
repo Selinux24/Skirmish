@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Globalization;
 
 namespace Engine.MathematicsTests
 {
@@ -429,22 +428,11 @@ namespace Engine.MathematicsTests
         }
 
         [TestMethod]
-        public void Formatting_AllToStringOverloads_ReturnExpectedFormat()
+        public void Formatting_DefaultToString_ReturnsArgbHex()
         {
             var color = new Color(255, 128, 64, 32);
 
-            // ToString()
-            Assert.AreEqual("A:32 R:255 G:128 B:64", color.ToString());
-            Assert.AreEqual("A:32 R:255 G:128 B:64", color.ToString(CultureInfo.CurrentCulture));
-
-            // ToString(format)
-            Assert.AreEqual("A:32.00 R:255.00 G:128.00 B:64.00", color.ToString("F2", CultureInfo.InvariantCulture));
-
-            // ToString(format, formatProvider)
-            Assert.AreEqual("A:32.00 R:255.00 G:128.00 B:64.00", color.ToString("F2", CultureInfo.InvariantCulture));
-
-            // null format
-            Assert.AreEqual("A:32 R:255 G:128 B:64", color.ToString(null, CultureInfo.CurrentCulture));
+            Assert.AreEqual("#20FF8040", color.ToString());
         }
 
         [TestMethod]

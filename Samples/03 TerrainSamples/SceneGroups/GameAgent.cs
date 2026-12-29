@@ -40,7 +40,9 @@ namespace TerrainSamples.SceneGroups
         /// <inheritdoc/>
         public SceneObjectUsages Usage { get; set; } = SceneObjectUsages.Agent;
         /// <inheritdoc/>
-        public int Layer { get; set; } = 0;
+        public int ProcessingLayer { get; set; } = 0;
+        /// <inheritdoc/>
+        public int VisionLayers { get; set; }
         /// <inheritdoc/>
         public bool HasOwner { get { return Owner != null; } }
         /// <inheritdoc/>

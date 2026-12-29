@@ -32,6 +32,9 @@
 #ifndef EFFECT_TONEMAPPING
 #define EFFECT_TONEMAPPING 8
 #endif
+#ifndef EFFECT_COLORRAMP
+#define EFFECT_COLORRAMP 9
+#endif
 
 cbuffer cbPerFrame : register(b0)
 {
@@ -68,7 +71,11 @@ cbuffer cbPerPass : register(b1)
 
     float gToneMappingIntensity;
     uint gToneMappingTone;
-    uint PAD11;
+    
+    float gColorRampIntensity;
+    float4 gColorRampShadows;
+    float4 gColorRampMidtones;
+    float4 gColorRampHighlights;
 };
 
 cbuffer cbPerEffect : register(b2)
@@ -347,6 +354,27 @@ inline float4 toneMapping(float4 color, float intensity)
 
     return float4(lerp(color.rgb, output, intensity), color.a);
 }
+inline float4 colorRamp(float4 color, float intensity)
+{
+    if (intensity <= 0)
+    {
+        return color;
+    }
+
+    float luma = dot(color.rgb, float3(0.2126, 0.7152, 0.0722));
+
+    float3 ramp;
+    if (luma < 0.5)
+    {
+        ramp = lerp(gColorRampShadows.rgb, gColorRampMidtones.rgb, luma * 2.0);
+    }
+    else
+    {
+        ramp = lerp(gColorRampMidtones.rgb, gColorRampHighlights.rgb, (luma - 0.5) * 2.0);
+    }
+
+    return float4(lerp(color.rgb, ramp, intensity), color.a);
+}
 
 struct PSVertexEmpty
 {
@@ -398,6 +426,11 @@ float4 main(PSVertexEmpty input) : SV_TARGET
     if (effect == EFFECT_TONEMAPPING)
     {
         return toneMapping(color, gToneMappingIntensity);
+    }
+
+    if (effect == EFFECT_COLORRAMP)
+    {
+        return colorRamp(color, gColorRampIntensity);
     }
 
     return color;

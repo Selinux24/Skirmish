@@ -100,6 +100,7 @@ namespace TerrainSamples.SceneStart
         {
             var desc = new ModelDescription()
             {
+                StartsVisible = false,
                 Content = ContentDescription.FromFile(resourceUIFolder, resourceBackgroundFile),
             };
 
@@ -299,11 +300,12 @@ namespace TerrainSamples.SceneStart
 
             Renderer.PostProcessingObjectsEffects.AddToneMapping(BuiltInToneMappingTones.Uncharted2);
 
-            UpdateLayout();
-
             backGround.Manipulator.SetScaling(1.5f, 1.25f, 1.5f);
 
+            // Only show the components once every resource has loaded correctly
             sceneReady = true;
+            backGround.Visible = true;
+            UpdateLayout();
         }
 
         public override void GameGraphicsResized()
@@ -353,9 +355,13 @@ namespace TerrainSamples.SceneStart
             modularDungeonTabs.Top = (Game.Form.RenderHeight - modularDungeonTabs.Height) * 0.5f;
             modularDungeonTabs.Left = (Game.Form.RenderWidth - modularDungeonTabs.Width) * 0.5f;
 
-            title.Visible = true;
-            sceneButtons.ToList().ForEach(b => b.Visible = true);
-            exitButton.Visible = true;
+            // Resizes during loading must not reveal the UI before loading completes
+            if (sceneReady)
+            {
+                title.Visible = true;
+                sceneButtons.ToList().ForEach(b => b.Visible = true);
+                exitButton.Visible = true;
+            }
         }
 
         public override void Update(IGameTime gameTime)

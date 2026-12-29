@@ -22,6 +22,10 @@ namespace Engine.UI
         /// Character map height
         /// </summary>
         public float Height { get; set; }
+        /// <summary>
+        /// Horizontal advance used to place the next character
+        /// </summary>
+        public float Advance { get; set; }
 
         /// <summary>
         /// Gets text representation of character map
@@ -29,7 +33,7 @@ namespace Engine.UI
         /// <returns>Returns text representation of character map</returns>
         public override readonly string ToString()
         {
-            return $"X: {X}; Y: {Y}; Width: {Width}; Height: {Height}";
+            return $"X: {X}; Y: {Y}; Width: {Width}; Height: {Height}; Advance: {Advance}";
         }
     }
 }

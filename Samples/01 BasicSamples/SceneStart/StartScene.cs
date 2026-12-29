@@ -77,6 +77,7 @@ namespace BasicSamples.SceneStart
         {
             var backGroundDesc = new ModelDescription()
             {
+                StartsVisible = false,
                 Content = ContentDescription.FromFile("SceneStart", "SkyPlane.json"),
             };
 
@@ -87,6 +88,7 @@ namespace BasicSamples.SceneStart
             var titleFont = FontDescription.FromFamily(titleFonts, 72, FontMapStyles.Bold, true);
 
             var titleDesc = UITextAreaDescription.Default(titleFont);
+            titleDesc.StartsVisible = false;
             titleDesc.TextForeColor = Color.Gold;
             titleDesc.TextShadowColor = new(Color.LightYellow, 0.25f);
             titleDesc.TextShadowDelta = new Vector2(4, 4);
@@ -114,15 +116,17 @@ namespace BasicSamples.SceneStart
             startButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
             startButtonDesc.StartsVisible = false;
 
-            await CreateButton("ButtonCascadedShadows", startButtonDesc, "Cascaded", 'C', SceneButtonClick<SceneCascadedShadows.CascadedShadowsScene>);
-            await CreateButton("ButtonLights", startButtonDesc, "Lights", 'L', SceneButtonClick<SceneLighting.LightingScene>);
-            await CreateButton("ButtonMaterials", startButtonDesc, "Materials", 'M', SceneButtonClick<SceneMaterials.MaterialsScene>);
-            await CreateButton("ButtonNormalMap", startButtonDesc, "Normal Maps", 'N', SceneButtonClick<SceneNormalMap.NormalMapScene>);
-            await CreateButton("ButtonParticles", startButtonDesc, "Particles", 'P', SceneButtonClick<SceneParticles.ParticlesScene>);
-            await CreateButton("ButtonStencilPass", startButtonDesc, "Stencil Pass", 'S', SceneButtonClick<SceneStencilPass.StencilPassScene>);
-            await CreateButton("ButtonTest", startButtonDesc, "Test Scene", 'T', SceneButtonClick<SceneTest.TestScene>);
-            await CreateButton("ButtonUI", startButtonDesc, "User Interface", 'U', SceneButtonClick<SceneUI.UIScene>);
-            await CreateButton("ButtonWater", startButtonDesc, "Water", 'W', SceneButtonClick<SceneWater.WaterScene>);
+            await CreateButton("ButtonSpriteBatches", startButtonDesc, "Sprite Batches", 'B', typeof(SceneSpritesBatch.SpriteBatchScene), SceneButtonClick<SceneSpritesBatch.SpriteBatchScene>);
+            await CreateButton("ButtonCascadedShadows", startButtonDesc, "Cascaded", 'C', typeof(SceneCascadedShadows.CascadedShadowsScene), SceneButtonClick<SceneCascadedShadows.CascadedShadowsScene>);
+            await CreateButton("ButtonLights", startButtonDesc, "Lights", 'L', typeof(SceneLighting.LightingScene), SceneButtonClick<SceneLighting.LightingScene>);
+            await CreateButton("ButtonMaterials", startButtonDesc, "Materials", 'M', typeof(SceneMaterials.MaterialsScene), SceneButtonClick<SceneMaterials.MaterialsScene>);
+            await CreateButton("ButtonNormalMap", startButtonDesc, "Normal Maps", 'N', typeof(SceneNormalMap.NormalMapScene), SceneButtonClick<SceneNormalMap.NormalMapScene>);
+            await CreateButton("ButtonParallax", startButtonDesc, "Parallax", 'x', typeof(SceneParallax.ParallaxScene), SceneButtonClick<SceneParallax.ParallaxScene>);
+            await CreateButton("ButtonParticles", startButtonDesc, "Particles", 'P', typeof(SceneParticles.ParticlesScene), SceneButtonClick<SceneParticles.ParticlesScene>);
+            await CreateButton("ButtonStencilPass", startButtonDesc, "Stencil Pass", 'S', typeof(SceneStencilPass.StencilPassScene), SceneButtonClick<SceneStencilPass.StencilPassScene>);
+            await CreateButton("ButtonTest", startButtonDesc, "Test Scene", 'T', typeof(SceneTest.TestScene), SceneButtonClick<SceneTest.TestScene>);
+            await CreateButton("ButtonUI", startButtonDesc, "User Interface", 'U', typeof(SceneUI.UIScene), SceneButtonClick<SceneUI.UIScene>);
+            await CreateButton("ButtonWater", startButtonDesc, "Water", 'W', typeof(SceneWater.WaterScene), SceneButtonClick<SceneWater.WaterScene>);
 
             var exitButtonDesc = UIButtonDescription.DefaultTwoStateButton(buttonsFont, "common/buttons.png", new Vector4(44, 30, 556, 136) / 600f, new Vector4(44, 30, 556, 136) / 600f);
             exitButtonDesc.ColorReleased = new(exitButtonColor, 0.8f);
@@ -131,10 +135,10 @@ namespace BasicSamples.SceneStart
             exitButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
             exitButtonDesc.StartsVisible = false;
 
-            await CreateButton("ButtonExit", exitButtonDesc, "Exit", 'E', ExitButtonClick);
+            await CreateButton("ButtonExit", exitButtonDesc, "Exit", 'E', null, ExitButtonClick);
             buttonPanel.AddChildren([.. sceneButtons]);
         }
-        private async Task<UIButton> CreateButton(string name, UIButtonDescription desc, string title, char keyChar, MouseEventHandler onClick)
+        private async Task<UIButton> CreateButton(string name, UIButtonDescription desc, string title, char keyChar, Type sceneType, MouseEventHandler onClick)
         {
             var button = await CreateComponent<UIButton, UIButtonDescription>(name, name, desc);
             button.Caption.SetTextWithKeyChar(title, keyChar, Color.Gold, Color.Red);
@@ -144,6 +148,11 @@ namespace BasicSamples.SceneStart
             button.MouseLeave += SceneButtonMouseLeave;
 
             sceneButtons.Add(button);
+
+            if (sceneType != null)
+            {
+                sceneButtonsChars.Add((keyChar, sceneType));
+            }
 
             return button;
         }
@@ -169,9 +178,11 @@ namespace BasicSamples.SceneStart
             Color shadow = new(0f, 0f, 0f, 0.5f);
             title.Text = $"{Color.Red}|{shadow}B{Color.Cyan}a{Color.Red}s{Color.Cyan}i{Color.Red}c {Color.Green}S{Color.Orange}a{Color.Green}m{Color.Orange}p{Color.Green}l{Color.Orange}e{Color.Green}s";
 
-            UpdateLayout();
-
+            // Only show the components once every resource has loaded correctly
             sceneReady = true;
+            backGround.Visible = true;
+            title.Visible = true;
+            UpdateLayout();
         }
 
         public override void Update(IGameTime gameTime)
@@ -238,7 +249,11 @@ namespace BasicSamples.SceneStart
             buttonPanel.Anchor = Anchors.HorizontalCenter;
             buttonPanel.Top = Game.Form.RenderHeight / h * hv - buttonPanel.Height;
 
-            sceneButtons.ForEach(button => button.Visible = true);
+            // Resizes during loading must not reveal the buttons before loading completes
+            if (sceneReady)
+            {
+                sceneButtons.ForEach(button => button.Visible = true);
+            }
         }
 
         private void SceneButtonMouseEnter(IUIControl sender, MouseEventArgs e)

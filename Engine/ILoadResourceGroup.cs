@@ -11,7 +11,10 @@ namespace Engine
         /// Group identifier
         /// </summary>
         string Id { get; set; }
-
+        /// <summary>
+        /// Gets or sets the scene that requested the group
+        /// </summary>
+        Scene Owner { get; set; }
         /// <summary>
         /// Process the load resource group
         /// </summary>

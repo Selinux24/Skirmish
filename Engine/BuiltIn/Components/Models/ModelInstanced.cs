@@ -666,7 +666,12 @@ namespace Engine.BuiltIn.Components.Models
         {
             distance = float.MaxValue;
 
-            if (instancesVisible == null || instancesVisible.Length == 0) return true;
+            //Drop any stale culled instances so a later draw cannot reuse instances that are no longer visible
+            if (instancesVisible == null || instancesVisible.Length == 0)
+            {
+                cullInstances.TryRemove(cullIndex, out _);
+                return true;
+            }
 
             List<(ModelInstance Instance, float Distance)> cullItems = [];
             foreach (var instance in instancesVisible)
@@ -679,7 +684,11 @@ namespace Engine.BuiltIn.Components.Models
                 }
             }
 
-            if (cullItems.Count == 0) return true;
+            if (cullItems.Count == 0)
+            {
+                cullInstances.TryRemove(cullIndex, out _);
+                return true;
+            }
 
             cullItems.Sort(static (left, right) => left.Distance.CompareTo(right.Distance));
             var data = new ModelInstance[cullItems.Count];
@@ -702,7 +711,7 @@ namespace Engine.BuiltIn.Components.Models
                 Active = Active,
                 Visible = Visible,
                 Usage = Usage,
-                Layer = Layer,
+                ProcessingLayer = ProcessingLayer,
                 OwnerId = Owner?.Name,
 
                 MaximumCount = MaximumCount,
@@ -721,7 +730,7 @@ namespace Engine.BuiltIn.Components.Models
             Active = modelInstancedState.Active;
             Visible = modelInstancedState.Visible;
             Usage = modelInstancedState.Usage;
-            Layer = modelInstancedState.Layer;
+            ProcessingLayer = modelInstancedState.ProcessingLayer;
             Owner = Scene.Components.ById(modelInstancedState.OwnerId);
             MaximumCount = modelInstancedState.MaximumCount;
 

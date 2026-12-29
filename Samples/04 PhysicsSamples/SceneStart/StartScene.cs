@@ -78,6 +78,7 @@ namespace PhysicsSamples.SceneStart
         {
             var backGroundDesc = new ModelDescription()
             {
+                StartsVisible = false,
                 Content = ContentDescription.FromFile(resourcesFolder, "SkyPlane.json"),
             };
             backGround = await AddComponent<Model, ModelDescription>("Background", "Background", backGroundDesc);
@@ -91,6 +92,7 @@ namespace PhysicsSamples.SceneStart
 
             var titleDesc = UITextAreaDescription.Default(titleFont);
             titleDesc.ContentPath = resourcesFolder;
+            titleDesc.StartsVisible = false;
             titleDesc.TextForeColor = Color.Gold;
             titleDesc.TextShadowColor = new(Color.LightYellow, 0.25f);
             titleDesc.TextShadowDelta = new Vector2(4, 4);
@@ -117,6 +119,7 @@ namespace PhysicsSamples.SceneStart
             startButtonDesc.TextForeColor = Color.Gold;
             startButtonDesc.TextHorizontalAlign = TextHorizontalAlign.Center;
             startButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
+            startButtonDesc.StartsVisible = false;
 
             scenePhysicsButton = await InitializeButton(nameof(scenePhysicsButton), "Physics", startButtonDesc);
 
@@ -132,6 +135,7 @@ namespace PhysicsSamples.SceneStart
             exitButtonDesc.ColorPressed = new(exitButtonColor * 1.2f, 0.9f);
             exitButtonDesc.TextHorizontalAlign = TextHorizontalAlign.Center;
             exitButtonDesc.TextVerticalAlign = TextVerticalAlign.Middle;
+            exitButtonDesc.StartsVisible = false;
 
             exitButton = await AddComponentUI<UIButton, UIButtonDescription>("ButtonExit", "ButtonExit", exitButtonDesc, layerHUD);
             exitButton.MouseClick += ExitButtonClick;
@@ -166,11 +170,18 @@ namespace PhysicsSamples.SceneStart
 
             Renderer.PostProcessingObjectsEffects.AddToneMapping(BuiltInToneMappingTones.Uncharted2);
 
-            UpdateLayout();
-
             backGround.Manipulator.SetScaling(1.5f, 1.25f, 1.5f);
 
+            // Only show the components once every resource has loaded correctly
             sceneReady = true;
+            title.Visible = true;
+            backGround.Visible = true;
+            foreach (UIButton button in sceneButtons)
+            {
+                button.Visible = true;
+            }
+
+            UpdateLayout();
         }
 
         public override void GameGraphicsResized()

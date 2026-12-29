@@ -80,11 +80,25 @@ namespace Engine.Windows
                         int.MaxValue,
                         fmt);
 
-                    if (left + s.Width >= mapSize.Width)
+                    //The measured box includes side bearings, so the advance is the extra width that
+                    //repeating the character adds
+                    var doubled = gra.MeasureString(
+                        c.ToString() + c,
+                        fnt,
+                        int.MaxValue,
+                        fmt);
+
+                    //Cells are snapped to whole pixels: a fractional cell makes the glyph occupy a
+                    //fraction of a texel, so each character would land on a different pixel phase
+                    //and some glyphs would render one pixel off the baseline
+                    float cellWidth = MathF.Ceiling(s.Width);
+                    float cellHeight = MathF.Ceiling(s.Height);
+
+                    if (left + cellWidth >= mapSize.Width)
                     {
                         //Next texture line with lineSeparationPixels
                         left = 0;
-                        top += (int)s.Height + mapParams.LineSeparationPixels;
+                        top += (int)cellHeight + mapParams.LineSeparationPixels;
                     }
 
                     gra.DrawString(
@@ -99,24 +113,33 @@ namespace Engine.Windows
                     {
                         X = left,
                         Y = top,
-                        Width = s.Width,
-                        Height = s.Height,
+                        Width = cellWidth,
+                        Height = cellHeight,
+                        Advance = MathF.Max(1f, doubled.Width - s.Width),
                     };
 
                     fontDesc.Map.Add(c, chr);
 
-                    left += (int)s.Width + charSeparationPixels;
+                    left += (int)cellWidth + charSeparationPixels;
                 }
 
-                fontDesc.GetSpaceSize(out float wsWidth, out float wsHeight);
+                fontDesc.GetSpaceSize(out _, out float wsHeight);
+
+                //GdiPlus trims trailing white spaces, so the space advance is measured
+                //with an embedded space
+                float wsWidth = MathF.Max(
+                    1f,
+                    gra.MeasureString(" a", fnt, int.MaxValue, fmt).Width -
+                    gra.MeasureString("a", fnt, int.MaxValue, fmt).Width);
 
                 //Adds the white space
                 var wsChr = new FontMapChar()
                 {
                     X = left,
                     Y = top,
-                    Width = wsWidth,
-                    Height = wsHeight,
+                    Width = MathF.Ceiling(wsWidth),
+                    Height = MathF.Ceiling(wsHeight),
+                    Advance = wsWidth,
                 };
                 fontDesc.Map.Add(' ', wsChr);
 
@@ -224,20 +247,24 @@ namespace Engine.Windows
                         int.MaxValue,
                         fmt);
 
-                    if (left + s.Width >= mapParams.MaxTextureSize)
+                    //Same whole-pixel cells as FromFamily, so the estimated texture size matches
+                    float cellWidth = MathF.Ceiling(s.Width);
+                    float cellHeight = MathF.Ceiling(s.Height);
+
+                    if (left + cellWidth >= mapParams.MaxTextureSize)
                     {
                         //Next line with lineSeparationPixels
                         left = 0;
-                        top += (int)s.Height + mapParams.LineSeparationPixels;
+                        top += (int)cellHeight + mapParams.LineSeparationPixels;
 
                         //Store height
-                        height = Math.Max(height, (int)top + (int)s.Height + 1);
+                        height = Math.Max(height, (int)top + (int)cellHeight + 1);
                     }
 
                     //Store width
-                    width = Math.Max(width, (int)left + (int)s.Width);
+                    width = Math.Max(width, (int)left + (int)cellWidth);
 
-                    left += (int)s.Width + charSeparationPixels;
+                    left += (int)cellWidth + charSeparationPixels;
                 }
             }
 

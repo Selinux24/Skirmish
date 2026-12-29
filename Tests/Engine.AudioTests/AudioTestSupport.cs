@@ -69,6 +69,15 @@ namespace Engine.AudioTests
         }
 
         /// <summary>
+        /// Path of a Vorbis ogg test asset shipped with the test project. The assets are synthesised
+        /// sine tones taken from the MIT licensed naudio/Vorbis repository, so they carry no third-party rights.
+        /// </summary>
+        public static string OggFile(string fileName)
+        {
+            return Path.Combine(AppContext.BaseDirectory, "Resources", "Ogg", fileName);
+        }
+
+        /// <summary>
         /// Maximum time waited for the playback thread to release a wave file.
         /// </summary>
         static readonly TimeSpan WaveFileDeleteTimeout = TimeSpan.FromMilliseconds(250);

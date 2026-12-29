@@ -385,7 +385,9 @@ namespace Engine.PathFindingTests
         /// <inheritdoc/>
         public SceneObjectUsages Usage { get; set; } = SceneObjectUsages.Ground;
         /// <inheritdoc/>
-        public int Layer { get; set; } = 0;
+        public int ProcessingLayer { get; set; } = 0;
+        /// <inheritdoc/>
+        public int VisionLayers { get; set; }
         /// <inheritdoc/>
         public bool HasOwner => false;
         /// <inheritdoc/>
@@ -393,6 +395,8 @@ namespace Engine.PathFindingTests
 
         /// <inheritdoc/>
         public bool Visible { get; set; } = true;
+        /// <inheritdoc/>
+        public bool ReorderRequested { get; set; }
         /// <inheritdoc/>
         public ShadowCastingAlgorihtms CastShadow => default;
         /// <inheritdoc/>

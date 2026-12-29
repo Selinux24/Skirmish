@@ -25,7 +25,9 @@ namespace Engine.Common
         /// <inheritdoc/>
         public virtual SceneObjectUsages Usage { get; set; }
         /// <inheritdoc/>
-        public virtual int Layer { get; set; }
+        public virtual int ProcessingLayer { get; set; }
+        /// <inheritdoc/>
+        public virtual int VisionLayers { get; set; }
         /// <inheritdoc/>
         public virtual bool HasOwner { get { return Owner != null; } }
         /// <inheritdoc/>
@@ -53,7 +55,7 @@ namespace Engine.Common
             Name = name ?? $"_noname_{id}";
             Scene = scene ?? throw new ArgumentNullException(nameof(scene), "The scene must be specified");
             Usage = SceneObjectUsages.None;
-            Layer = 0;
+            ProcessingLayer = 0;
             Game = scene.Game;
             Active = false;
         }
@@ -66,6 +68,7 @@ namespace Engine.Common
         {
             Description = description ?? throw new ArgumentNullException(nameof(description), "The description must be specified");
             Active = description.StartsActive;
+            VisionLayers = description.VisionLayers;
 
             await Task.CompletedTask;
         }

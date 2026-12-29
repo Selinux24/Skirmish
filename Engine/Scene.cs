@@ -77,6 +77,10 @@ namespace Engine
         /// </summary>
         public int Order { get; set; }
         /// <summary>
+        /// Gets whether the scene has been disposed
+        /// </summary>
+        public bool Disposed { get; private set; } = false;
+        /// <summary>
         /// Scene component list
         /// </summary>
         public SceneComponentCollection Components { get; private set; } = new();
@@ -147,6 +151,8 @@ namespace Engine
             {
                 return;
             }
+
+            Disposed = true;
 
             Game.Graphics.Resized -= FireGraphicsResized;
 
@@ -278,6 +284,8 @@ namespace Engine
         /// </summary>
         public void LoadResources(ILoadResourceGroup taskGroup)
         {
+            taskGroup?.Owner = this;
+
             Game.LoadResources(taskGroup);
         }
 
@@ -381,6 +389,18 @@ namespace Engine
             where TDescription : SceneObjectDescription
         {
             var component = await CreateComponent<TObj, TDescription>(id, name, description);
+
+            //The scene can be disposed while the component assets are loaded asynchronously.
+            if (Disposed)
+            {
+                //Adding to a disposed scene would null-reference the components collection, so abort the operation and release the orphan component instead
+                if (component is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+
+                throw new OperationCanceledException($"{nameof(Scene)} was disposed while adding component '{id}'. The component was not added.");
+            }
 
             Components.AddComponent(component, usage, layer, ComponentsUpdated);
 

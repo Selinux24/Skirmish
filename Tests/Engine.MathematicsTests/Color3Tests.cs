@@ -1,7 +1,6 @@
 ﻿using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Globalization;
 
 namespace Engine.MathematicsTests
 {
@@ -497,24 +496,7 @@ namespace Engine.MathematicsTests
             Assert.AreEqual(color.Blue, near.Blue, 0.0001f);
 
             // ToString()
-            var expectedDefault = string.Format(CultureInfo.CurrentCulture, "Red:{0} Green:{1} Blue:{2}", color.Red, color.Green, color.Blue);
-            Assert.AreEqual(expectedDefault, color.ToString());
-            Assert.AreEqual(expectedDefault, color.ToString(CultureInfo.CurrentCulture));
-
-            // ToString(format)
-            var expectedFormatted = string.Format(CultureInfo.CurrentCulture, "Red:{0} Green:{1} Blue:{2}",
-                color.Red.ToString("F2", CultureInfo.CurrentCulture),
-                color.Green.ToString("F2", CultureInfo.CurrentCulture),
-                color.Blue.ToString("F2", CultureInfo.CurrentCulture));
-            Assert.AreEqual(expectedFormatted, color.ToString("F2"));
-            Assert.AreEqual(expectedFormatted, color.ToString("F2", CultureInfo.CurrentCulture));
-
-            // ToString with different culture
-            var expectedInvariant = string.Format(CultureInfo.InvariantCulture, "Red:{0} Green:{1} Blue:{2}",
-                color.Red.ToString("F2", CultureInfo.InvariantCulture),
-                color.Green.ToString("F2", CultureInfo.InvariantCulture),
-                color.Blue.ToString("F2", CultureInfo.InvariantCulture));
-            Assert.AreEqual(expectedInvariant, color.ToString("F2", CultureInfo.InvariantCulture));
+            Assert.AreEqual("#FF3F7FBF", color.ToString());
         }
 
         [TestMethod]

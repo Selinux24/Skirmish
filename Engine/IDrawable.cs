@@ -12,6 +12,11 @@ namespace Engine
         /// </summary>
         bool Visible { get; set; }
         /// <summary>
+        /// Gets or sets whether the engine must reorder the layer groups; the drawable sets it
+        /// when the properties affecting the draw order change and the engine clears it after rebuilding
+        /// </summary>
+        bool ReorderRequested { get; set; }
+        /// <summary>
         /// Gets or sets whether the object cast shadows or not
         /// </summary>
         ShadowCastingAlgorihtms CastShadow { get; }

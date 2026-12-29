@@ -151,6 +151,12 @@ namespace Engine.UI
             {
                 base.Active = value;
 
+                //Half-constructed objects reach the finalizer with null children
+                if (children == null)
+                {
+                    return;
+                }
+
                 var childrenArray = children.ToArray();
                 foreach (var c in childrenArray)
                 {
@@ -168,6 +174,12 @@ namespace Engine.UI
             set
             {
                 base.Visible = value;
+
+                //Half-constructed objects reach the finalizer with null children
+                if (children == null)
+                {
+                    return;
+                }
 
                 var childrenArray = children.ToArray();
                 foreach (var c in childrenArray)

@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using Engine.Mathematics;
+using System.Runtime.InteropServices;
 
 namespace Engine.BuiltIn.Drawers.PostProcess
 {
@@ -29,7 +30,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
     /// <summary>
     /// Per pass structure
     /// </summary>
-    [StructLayout(LayoutKind.Explicit, Size = 96)]
+    [StructLayout(LayoutKind.Explicit, Size = 144)]
     struct PerPass : IBufferData
     {
         public const int MaxEffects = 8;
@@ -66,6 +67,11 @@ namespace Engine.BuiltIn.Drawers.PostProcess
 
                 ToneMappingIntensity = state.ToneMappingIntensity,
                 ToneMappingTone = (uint)state.ToneMappingTone,
+
+                ColorRampIntensity = state.ColorRampIntensity,
+                ColorRampShadows = new Vector4(state.ColorRampShadows.Red, state.ColorRampShadows.Green, state.ColorRampShadows.Blue, 1f),
+                ColorRampMidtones = new Vector4(state.ColorRampMidtones.Red, state.ColorRampMidtones.Green, state.ColorRampMidtones.Blue, 1f),
+                ColorRampHighlights = new Vector4(state.ColorRampHighlights.Red, state.ColorRampHighlights.Green, state.ColorRampHighlights.Blue, 1f),
             };
         }
 
@@ -120,6 +126,15 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         public float ToneMappingIntensity;
         [FieldOffset(88)]
         public uint ToneMappingTone;
+
+        [FieldOffset(92)]
+        public float ColorRampIntensity;
+        [FieldOffset(96)]
+        public Vector4 ColorRampShadows;
+        [FieldOffset(112)]
+        public Vector4 ColorRampMidtones;
+        [FieldOffset(128)]
+        public Vector4 ColorRampHighlights;
 
         /// <inheritdoc/>
         public readonly uint GetStride()

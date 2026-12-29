@@ -26,7 +26,7 @@ namespace Engine
         private static int SortComponents(ISceneObject p1, ISceneObject p2)
         {
             //First by layer (numeric asc)
-            int i = p1.Layer.CompareTo(p2.Layer);
+            int i = p1.ProcessingLayer.CompareTo(p2.ProcessingLayer);
             if (i != 0) return -i;
 
             var drawable1 = p1 as IDrawable;
@@ -147,7 +147,7 @@ namespace Engine
                     }
 
                     component.Usage = usage;
-                    component.Layer = layer;
+                    component.ProcessingLayer = layer;
 
                     var tmp = internalComponents.ToList();
                     tmp.Add(component);

@@ -20,6 +20,8 @@ namespace Engine.Common
     /// </summary>
     public abstract class BaseSceneRenderer : ISceneRenderer
     {
+        #region Helper Structs & Classes
+
         /// <summary>
         /// Render targets
         /// </summary>
@@ -92,6 +94,156 @@ namespace Engine.Common
             /// </summary>
             public (int Effect, int TargetIndex)[] Effects = [];
         }
+        /// <summary>
+        /// Comparer that delegates to a comparison method with a mutable cull index,
+        /// avoids allocating a closure on every sort
+        /// </summary>
+        private sealed class CullIndexComparer(Func<int, IDrawable, IDrawable, int> comparison) : IComparer<IDrawable>
+        {
+            private readonly Func<int, IDrawable, IDrawable, int> comparison = comparison;
+            private int cullIndex;
+
+            public void SetCullIndex(int cullIndex)
+            {
+                this.cullIndex = cullIndex;
+            }
+            public int Compare(IDrawable x, IDrawable y) => comparison(cullIndex, x, y);
+        }
+        /// <summary>
+        /// Reusable draw state of a single draw stream: layer groups, opaque/transparent buffers and their sorters.
+        /// Each stream (objects, UI, ...) owns one instance, so streams running in parallel never share mutable state
+        /// </summary>
+        /// <remarks>
+        /// Constructor
+        /// </remarks>
+        /// <param name="renderer">Renderer that provides the component ordering and the cull data</param>
+        internal sealed class DrawStream(BaseSceneRenderer renderer)
+        {
+            private readonly BaseSceneRenderer renderer = renderer;
+            private readonly CullIndexComparer opaqueComparer = new(renderer.SortOpaques);
+            private readonly CullIndexComparer transparentComparer = new(renderer.SortTransparents);
+
+            /// <summary>
+            /// Layer groups cache of this stream
+            /// </summary>
+            public LayerGroupCache Groups { get; } = new();
+            /// <summary>
+            /// Reusable buffer for opaque components, avoids per-frame allocations
+            /// </summary>
+            public List<IDrawable> Opaques { get; } = [];
+            /// <summary>
+            /// Reusable buffer for transparent components, avoids per-frame allocations
+            /// </summary>
+            public List<IDrawable> Transparents { get; } = [];
+
+            /// <summary>
+            /// Fills the opaque buffer with the non-culled opaque components and sorts them (nearest first)
+            /// </summary>
+            /// <param name="cullIndex">Cull index</param>
+            /// <param name="components">Component list</param>
+            public void FillOpaques(int cullIndex, IDrawable[] components)
+            {
+                var opaques = Opaques;
+                opaques.Clear();
+
+                foreach (var c in components)
+                {
+                    if (c is null)
+                    {
+                        continue;
+                    }
+
+                    if (!c.BlendMode.HasFlag(BlendModes.Opaque))
+                    {
+                        continue;
+                    }
+
+                    if (c is ICullable cull && renderer.cullManager.GetCullValue(cullIndex, cull).Culled)
+                    {
+                        continue;
+                    }
+
+                    opaques.Add(c);
+                }
+
+                SortOpaques(cullIndex);
+            }
+            /// <summary>
+            /// Sorts the opaque buffer (nearest first)
+            /// </summary>
+            /// <param name="cullIndex">Cull index</param>
+            private void SortOpaques(int cullIndex)
+            {
+                if (Opaques.Count > 1)
+                {
+                    opaqueComparer.SetCullIndex(cullIndex);
+                    Opaques.Sort(opaqueComparer);
+                }
+            }
+            /// <summary>
+            /// Fills the transparent buffer with the non-culled transparent components and sorts them (far first)
+            /// </summary>
+            /// <param name="cullIndex">Cull index</param>
+            /// <param name="components">Component list</param>
+            public void FillTransparents(int cullIndex, IDrawable[] components)
+            {
+                var transparents = Transparents;
+                transparents.Clear();
+
+                foreach (var c in components)
+                {
+                    if (c is null)
+                    {
+                        continue;
+                    }
+
+                    if (!c.BlendMode.HasFlag(BlendModes.Alpha) && !c.BlendMode.HasFlag(BlendModes.Transparent))
+                    {
+                        continue;
+                    }
+
+                    if (c is ICullable cull && renderer.cullManager.GetCullValue(cullIndex, cull).Culled)
+                    {
+                        continue;
+                    }
+
+                    transparents.Add(c);
+                }
+
+                SortTransparents(cullIndex);
+            }
+            /// <summary>
+            /// Sorts the transparent buffer (far first)
+            /// </summary>
+            /// <param name="cullIndex">Cull index</param>
+            private void SortTransparents(int cullIndex)
+            {
+                if (Transparents.Count > 1)
+                {
+                    transparentComparer.SetCullIndex(cullIndex);
+                    Transparents.Sort(transparentComparer);
+                }
+            }
+        }
+
+        #endregion
+
+        /// <summary>
+        /// Directional shadows pass string
+        /// </summary>
+        private const string strShadowsDirectionalPass = "Directional light pass";
+        /// <summary>
+        /// Spot shadows pass string
+        /// </summary>
+        private const string strShadowsSpotPass = "Spot light pass";
+        /// <summary>
+        /// Point shadows pass string
+        /// </summary>
+        private const string strShadowsPointPass = "Point light pass";
+        /// <summary>
+        /// Merge to screen pass string
+        /// </summary>
+        private const string strMergeScreenPass = "Merge to Screen pass";
 
         /// <summary>
         /// Directional shadows pass index
@@ -113,24 +265,6 @@ namespace Engine.Common
         /// Next free pass index
         /// </summary>
         protected const int NextPass = 4;
-
-        /// <summary>
-        /// Directional shadows pass string
-        /// </summary>
-        private const string strShadowsDirectionalPass = "Directional light pass";
-        /// <summary>
-        /// Spot shadows pass string
-        /// </summary>
-        private const string strShadowsSpotPass = "Spot light pass";
-        /// <summary>
-        /// Point shadows pass string
-        /// </summary>
-        private const string strShadowsPointPass = "Point light pass";
-        /// <summary>
-        /// Merge to screen pass string
-        /// </summary>
-        private const string strMergeScreenPass = "Merge to Screen pass";
-
         /// <summary>
         /// Cull index for objects
         /// </summary>
@@ -547,6 +681,7 @@ namespace Engine.Common
             processingDrawerAO.Resize();
             ambientOcclusionDrawer?.Resize();
         }
+
         /// <inheritdoc/>
         public virtual EngineShaderResourceView GetResource(SceneRendererResults result)
         {
@@ -707,28 +842,44 @@ namespace Engine.Common
         }
 
         /// <summary>
-        /// Gets opaque components
+        /// Groups the components by processing layer, ordered by layer ascending
         /// </summary>
-        /// <param name="cullIndex">Cull index</param>
         /// <param name="components">Component list</param>
-        /// <returns>Returns the opaque components</returns>
-        protected virtual List<IDrawable> GetOpaques(int cullIndex, IEnumerable<IDrawable> components)
+        /// <returns>Returns one component array per layer, in draw order</returns>
+        /// <remarks>
+        /// The scene renderers draw every layer as a group, opaques first and then
+        /// transparents, so the layer grouping must keep all the components of a
+        /// layer together regardless of their blend mode.
+        /// </remarks>
+        internal static List<IDrawable[]> GroupComponentsByLayer(IEnumerable<IDrawable> components)
         {
-            var opaques = components.Where(c =>
+            var layers = new Dictionary<int, List<IDrawable>>();
+            foreach (var component in components)
             {
-                if (c is null) return false;
-
-                if (!c.BlendMode.HasFlag(BlendModes.Opaque)) return false;
-
-                if (c is ICullable cull)
+                if (component == null)
                 {
-                    return !cullManager.GetCullValue(cullIndex, cull).Culled;
+                    continue;
                 }
 
-                return true;
-            });
+                if (!layers.TryGetValue(component.ProcessingLayer, out var layerComponents))
+                {
+                    layerComponents = [];
+                    layers[component.ProcessingLayer] = layerComponents;
+                }
 
-            return [.. opaques];
+                layerComponents.Add(component);
+            }
+
+            var layerKeys = new List<int>(layers.Keys);
+            layerKeys.Sort();
+
+            var groups = new List<IDrawable[]>(layerKeys.Count);
+            foreach (var layer in layerKeys)
+            {
+                groups.Add([.. layers[layer]]);
+            }
+
+            return groups;
         }
         /// <summary>
         /// Sorting opaque list comparer
@@ -739,7 +890,7 @@ namespace Engine.Common
         /// <returns>Returns sorting order (nearest first)</returns>
         protected virtual int SortOpaques(int cullIndex, IDrawable c1, IDrawable c2)
         {
-            int res = c1.Layer.CompareTo(c2.Layer);
+            int res = c1.ProcessingLayer.CompareTo(c2.ProcessingLayer);
 
             if (res == 0)
             {
@@ -772,33 +923,6 @@ namespace Engine.Common
             return res;
         }
         /// <summary>
-        /// Gets transparent components
-        /// </summary>
-        /// <param name="cullIndex">Cull index</param>
-        /// <param name="components">Component list</param>
-        /// <returns>Returns the transparent components</returns>
-        protected virtual List<IDrawable> GetTransparents(int cullIndex, IEnumerable<IDrawable> components)
-        {
-            var transparents = components.Where(c =>
-            {
-                if (c is null) return false;
-
-                if (!c.BlendMode.HasFlag(BlendModes.Alpha) && !c.BlendMode.HasFlag(BlendModes.Transparent))
-                {
-                    return false;
-                }
-
-                if (c is ICullable cull)
-                {
-                    return !cullManager.GetCullValue(cullIndex, cull).Culled;
-                }
-
-                return true;
-            });
-
-            return [.. transparents];
-        }
-        /// <summary>
         /// Sorting transparent list comparer
         /// </summary>
         /// <param name="cullIndex">Cull index</param>
@@ -807,7 +931,7 @@ namespace Engine.Common
         /// <returns>Returns sorting order (far first)</returns>
         protected virtual int SortTransparents(int cullIndex, IDrawable c1, IDrawable c2)
         {
-            int res = c1.Layer.CompareTo(c2.Layer);
+            int res = c1.ProcessingLayer.CompareTo(c2.ProcessingLayer);
 
             if (res == 0)
             {
@@ -1227,7 +1351,7 @@ namespace Engine.Common
 
             if (res == 0)
             {
-                res = c1.Layer.CompareTo(c2.Layer);
+                res = c1.ProcessingLayer.CompareTo(c2.ProcessingLayer);
             }
 
             return res;
@@ -1406,7 +1530,9 @@ namespace Engine.Common
         /// <param name="renderPass">Render pass</param>
         private void DrawPostProcessing(IEngineDeviceContext dc, RenderTargetParameters renderTarget, PostProcessingStateData state, bool ambientOcclusionPhase = false)
         {
-            if (state.Effects.Length == 0)
+            //Ambient occlusion is not part of the effect chain: it is driven by its own activation flag and runs
+            //in a dedicated phase, so an AO-only state has an empty effect list
+            if (state.Effects.Length == 0 && !(ambientOcclusionPhase && state.State.AmbientOcclusionEnabled))
             {
                 return;
             }
@@ -1427,11 +1553,7 @@ namespace Engine.Common
             // Ambient occlusion runs in an earlier phase (before transparent/forward objects are drawn) so that
             // particles and other transparents are not darkened by AO. The objects pass is processed twice:
             // once with ambientOcclusionPhase=true (only AO) and once with false (the remaining effects).
-            var effects = ambientOcclusionPhase
-                ? Array.FindAll(state.Effects, e => e.Effect == (int)BuiltInPostProcessEffects.AmbientOcclusion)
-                : Array.FindAll(state.Effects, e => e.Effect != (int)BuiltInPostProcessEffects.AmbientOcclusion);
-
-            if (effects.Length == 0)
+            if (ambientOcclusionPhase && !state.State.AmbientOcclusionEnabled)
             {
                 return;
             }
@@ -1446,18 +1568,14 @@ namespace Engine.Common
             dc.SetBlendState(graphics.GetBlendDefault());
 
             bool applied = false;
-            foreach (var (effect, targetIndex) in effects)
-            {
-                //Get the next post-processing buffer
-                var target = GetPostProcessingTargets(targetIndex);
 
-                if (effect == (int)BuiltInPostProcessEffects.AmbientOcclusion)
+            if (ambientOcclusionPhase)
+            {
+                //Ambient occlusion requires the deferred rendering g-buffer
+                if (TryGetAmbientOcclusionSources(out var positionTexture, out var normalTexture, out var emissiveTexture))
                 {
-                    //Ambient occlusion requires the deferred rendering g-buffer
-                    if (!TryGetAmbientOcclusionSources(out var positionTexture, out var normalTexture, out var emissiveTexture))
-                    {
-                        continue;
-                    }
+                    //Get the next post-processing buffer
+                    var target = GetPostProcessingTargets(0);
 
                     ambientOcclusionTarget ??= new RenderTarget(Scene.Game, "AmbientOcclusionTarget", Format.R32G32B32A32_Float, false, 1);
                     aoHistoryA ??= new RenderTarget(Scene.Game, "AOHistoryA", Format.R32G32B32A32_Float, false, 1);
@@ -1496,19 +1614,25 @@ namespace Engine.Common
                     //Set the new source texture
                     source = target.Texture;
                     applied = true;
-
-                    continue;
                 }
+            }
+            else
+            {
+                foreach (var (effect, targetIndex) in state.Effects)
+                {
+                    //Get the next post-processing buffer
+                    var target = GetPostProcessingTargets(targetIndex);
 
-                //Bind the buffer as render target
-                BindPostProcessingTarget(dc, target, false, Color4.Transparent);
+                    //Bind the buffer as render target
+                    BindPostProcessingTarget(dc, target, false, Color4.Transparent);
 
-                //Draw effect into target, using the source texture
-                processingDrawer.Draw(dc, source, effect, state.State);
+                    //Draw effect into target, using the source texture
+                    processingDrawer.Draw(dc, source, effect, state.State);
 
-                //Set the new source texture
-                source = target.Texture;
-                applied = true;
+                    //Set the new source texture
+                    source = target.Texture;
+                    applied = true;
+                }
             }
 
             if (!applied)

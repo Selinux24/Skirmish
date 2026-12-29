@@ -745,6 +745,14 @@ namespace Engine
             var groups = Task.Run(IntegrateResourcesAsync).ConfigureAwait(false).GetAwaiter().GetResult();
             foreach (var gr in groups)
             {
+                if (gr.Owner != null && gr.Owner.Disposed)
+                {
+                    //The scene that requested the group can be disposed while the load runs
+                    //Invoking its callbacks against a disposed scene null-references renderer state
+                    Logger.WriteWarning(this, $"{nameof(IntegrateResources)} => Load group {gr.Id ?? NoIdString} skipped: owner scene was disposed");
+                    continue;
+                }
+
                 gr.End();
             }
         }

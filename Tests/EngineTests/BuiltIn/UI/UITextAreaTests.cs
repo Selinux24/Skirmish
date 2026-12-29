@@ -6,6 +6,7 @@ using Engine.UI;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using System;
 using System.Drawing;
 using Color = Engine.Mathematics.Color;
 
@@ -480,6 +481,10 @@ namespace EngineTests.BuiltIn.UI
         public void ScrollMethods_ShouldRespectBounds()
         {
             // Arrange
+            // The hidden test form can be deactivated while the swap chain is created, which pauses the
+            // game clock; resume it so the first tick always reports a positive elapsed time
+            game.GameTime.Resume();
+            game.GameTime.Reset(TimeSpan.FromMilliseconds(10).Ticks);
             game.GameTime.Update();
             float elapsed = game.GameTime.ElapsedSeconds;
             Assert.IsGreaterThan(0f, elapsed, "The elapsed time must advance after the first update");

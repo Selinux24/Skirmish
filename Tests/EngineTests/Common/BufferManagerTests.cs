@@ -156,12 +156,42 @@ namespace EngineTests.Common
 
             // Assert
             Assert.HasCount(1, manager.GetInstancingBufferDescriptors(), "One instancing description must be created");
-            Assert.AreEqual(0, manager.FindInstancingBufferDescription(true), "The dynamic instancing description must be found");
-            Assert.AreEqual(-1, manager.FindInstancingBufferDescription(false), "The static instancing description must not be found");
+            Assert.AreEqual(0, manager.FindInstancingBufferDescription<VertexInstancingData>(true), "The dynamic instancing description must be found");
+            Assert.AreEqual(-1, manager.FindInstancingBufferDescription<VertexInstancingData>(false), "The static instancing description must not be found");
             Assert.AreEqual(4u, manager.GetInstancingBufferDescription(0).Instances, "The description must carry the instance count");
             Assert.HasCount(2, manager.GetVertexBuffers(), "The instancing buffer shares the vertex buffer slot");
             Assert.IsNotNull(manager.GetVertexBuffer(1), "The instancing buffer must be created after the reserved slot");
             Assert.AreEqual(4u, descriptor.Count, "The descriptor must carry the instance count");
+        }
+
+        /// <summary>
+        /// Dynamic instancing descriptions of different data types must not share the same slot
+        /// </summary>
+        [TestMethod()]
+        public void AddInstancingData_WithMixedDynamicTypes_ShouldCreateSeparateDescriptions()
+        {
+            // Arrange
+            using var manager = new BufferManager(game);
+
+            // Act
+            // Mirrors navigating from an instanced model scene to a sprite scene: the dynamic
+            // slot left by the first data type must not be reused by the second one
+            manager.AddInstancingData<VertexInstancingData>("model instances", true, 4);
+            manager.AddInstancingData<SpriteBatchInstancingData>("sprite instances", true, 2);
+            manager.CreateBuffers("mixed group");
+
+            // Assert
+            // The request bag does not guarantee processing order, so the slots are located by type
+            Assert.HasCount(2, manager.GetInstancingBufferDescriptors(), "Each dynamic data type must get its own description");
+
+            int vertexSlot = manager.FindInstancingBufferDescription<VertexInstancingData>(true);
+            int spriteSlot = manager.FindInstancingBufferDescription<SpriteBatchInstancingData>(true);
+
+            Assert.IsGreaterThanOrEqualTo(0, vertexSlot, "The model instancing description must be found");
+            Assert.IsGreaterThanOrEqualTo(0, spriteSlot, "The sprite instancing description must be found");
+            Assert.AreNotEqual(vertexSlot, spriteSlot, "Each data type must have a dedicated description");
+            Assert.AreEqual(4u, manager.GetInstancingBufferDescription(vertexSlot).Instances, "The model description must carry its instances");
+            Assert.AreEqual(2u, manager.GetInstancingBufferDescription(spriteSlot).Instances, "The sprite description must carry its instances");
         }
 
         /// <summary>

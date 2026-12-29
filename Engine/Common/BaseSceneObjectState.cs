@@ -30,9 +30,9 @@ namespace Engine.Common
         [JsonConverter(typeof(StringEnumConverter))]
         public SceneObjectUsages Usage { get; set; }
         /// <summary>
-        /// Layer
+        /// Processing layer
         /// </summary>
-        public int Layer { get; set; }
+        public int ProcessingLayer { get; set; }
         /// <summary>
         /// Owner id
         /// </summary>

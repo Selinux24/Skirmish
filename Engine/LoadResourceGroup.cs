@@ -98,11 +98,13 @@ namespace Engine
 
         /// <inheritdoc/>
         public string Id { get; set; } = null;
+        /// <inheritdoc/>
+        public Scene Owner { get; set; } = null;
 
         /// <inheritdoc/>
         public async Task Process()
         {
-            var taskArray = tasks as IReadOnlyList<Func<Task>> ?? tasks.ToList();
+            var taskArray = tasks as IReadOnlyList<Func<Task>> ?? [.. tasks];
             int totalTasks = taskArray.Count;
 
             List<LoadTaskResult> loadResult = new(totalTasks);
@@ -232,13 +234,15 @@ namespace Engine
 
         /// <inheritdoc/>
         public string Id { get; set; } = null;
+        /// <inheritdoc/>
+        public Scene Owner { get; set; } = null;
 
         /// <inheritdoc/>
         public async Task Process()
         {
             List<LoadTaskResult<T>> loadResult = [];
 
-            List<Task<T>> taskList = new(tasks.Select(fnc => fnc.Invoke()));
+            List<Task<T>> taskList = [.. tasks.Select(fnc => fnc.Invoke())];
 
             int totalTasks = taskList.Count;
             int currentTask = 0;

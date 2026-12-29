@@ -40,7 +40,7 @@ namespace EngineTests.Coroutines
             Assert.AreEqual("Yielder", yielder.Name, "The name must be the type name");
             Assert.AreEqual("Yielder", yielder.Id, "The id must be the type name");
             Assert.IsTrue(yielder.Active, "The yielder must be active by default");
-            Assert.AreEqual(1, yielder.Layer, "The layer must be one by default");
+            Assert.AreEqual(1, yielder.ProcessingLayer, "The layer must be one by default");
             Assert.IsFalse(yielder.HasOwner, "The yielder must have no owner by default");
             Assert.IsNull(yielder.Owner, "The owner must be null by default");
             Assert.AreSame(scene, yielder.Scene, "The scene must be the given one");

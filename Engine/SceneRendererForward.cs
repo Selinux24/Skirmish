@@ -15,8 +15,7 @@ namespace Engine
     /// <remarks>
     /// Constructor
     /// </remarks>
-    /// <param name="scene">Scene</param>
-    public class SceneRendererForward(Scene scene) : BaseSceneRenderer(scene)
+    public class SceneRendererForward : BaseSceneRenderer
     {
         /// <summary>
         /// Objects pass index
@@ -34,6 +33,24 @@ namespace Engine
         /// UI post processing pass index
         /// </summary>
         private const int UIPostProcessingPass = NextPass + 3;
+        /// <summary>
+        /// Draw stream state of the objects stream
+        /// </summary>
+        private readonly DrawStream objectsStream;
+        /// <summary>
+        /// Draw stream state of the UI stream
+        /// </summary>
+        private readonly DrawStream uiStream;
+
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        /// <param name="scene">Scene</param>
+        public SceneRendererForward(Scene scene) : base(scene)
+        {
+            objectsStream = new(this);
+            uiStream = new(this);
+        }
 
 #if DEBUG
 
@@ -100,9 +117,9 @@ namespace Engine
                 long totalShadowMap = ShadowMapStart + ShadowMapCull + ShadowMapDraw;
                 if (totalShadowMap > 0)
                 {
-                    float prcStart = (float)ShadowMapStart / (float)totalShadowMap;
-                    float prcCull = (float)ShadowMapCull / (float)totalShadowMap;
-                    float prcDraw = (float)ShadowMapDraw / (float)totalShadowMap;
+                    float prcStart = ShadowMapStart / (float)totalShadowMap;
+                    float prcCull = ShadowMapCull / (float)totalShadowMap;
+                    float prcDraw = ShadowMapDraw / (float)totalShadowMap;
 
                     FrameCounters.SetStatistics("Scene.Draw.totalShadowMap", string.Format(
                         "SM = {0:000000}; Start {1:00}%; Cull {2:00}%; Draw {3:00}%",
@@ -115,10 +132,10 @@ namespace Engine
                 long totalForward = ForwardStart + ForwardCull + ForwardDraw + ForwardDraw2D;
                 if (totalForward > 0)
                 {
-                    float prcStart = (float)ForwardStart / (float)totalForward;
-                    float prcCull = (float)ForwardCull / (float)totalForward;
-                    float prcDraw = (float)ForwardDraw / (float)totalForward;
-                    float prcDraw2D = (float)ForwardDraw2D / (float)totalForward;
+                    float prcStart = ForwardStart / (float)totalForward;
+                    float prcCull = ForwardCull / (float)totalForward;
+                    float prcDraw = ForwardDraw / (float)totalForward;
+                    float prcDraw2D = ForwardDraw2D / (float)totalForward;
 
                     FrameCounters.SetStatistics("Scene.Draw.totalForward", string.Format(
                         "FR = {0:000000}; Start {1:00}%; Cull {2:00}%; Draw {3:00}%; Draw2D {4:00}%",
@@ -131,9 +148,9 @@ namespace Engine
 
                 long other = Total - (totalShadowMap + totalForward);
 
-                float prcSM = (float)totalShadowMap / (float)Total;
-                float prcFR = (float)totalForward / (float)Total;
-                float prcOther = (float)other / (float)Total;
+                float prcSM = totalShadowMap / (float)Total;
+                float prcFR = totalForward / (float)Total;
+                float prcOther = other / (float)Total;
 
                 FrameCounters.SetStatistics("Scene.Draw", string.Format(
                     "TOTAL = {0:000000}; Shadows {1:00}%; Forwars {2:00}%; Other {3:00}%;",
@@ -253,7 +270,7 @@ namespace Engine
                     ClearDepth = true,
                     ClearStencil = true,
                 };
-                DoRender(rt, objectComponents, CullObjects, ObjectsPass);
+                DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream);
             });
 
             QueueAction(() =>
@@ -288,7 +305,7 @@ namespace Engine
                     ClearRT = true,
                     ClearRTColor = Color4.Transparent,
                 };
-                DoRender(rt, uiComponents, CullUI, UIPass);
+                DoRender(rt, uiComponents, CullUI, UIPass, uiStream);
             });
 
             QueueAction(() =>
@@ -310,7 +327,8 @@ namespace Engine
         /// <param name="components">Components</param>
         /// <param name="cullIndex">Cull index</param>
         /// <param name="passIndex">Pass index</param>
-        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex)
+        /// <param name="stream">Draw stream state of this stream</param>
+        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
         {
             if (components.Length == 0)
             {
@@ -348,7 +366,7 @@ namespace Engine
             SetTarget(dc, renderTarget);
 
             //Draw solid
-            DrawResultComponents(context, cullIndex, components);
+            DrawResultComponents(context, cullIndex, components, stream);
 #if DEBUG
             swDraw.Stop();
             frameStats.ForwardDraw = swDraw.ElapsedTicks;
@@ -362,16 +380,27 @@ namespace Engine
         /// <param name="context">Context</param>
         /// <param name="cullIndex">Cull results index</param>
         /// <param name="components">Components</param>
-        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components)
+        /// <param name="stream">Draw stream state of this stream</param>
+        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream)
         {
             //Save current drawer mode
             var mode = context.DrawerMode;
 
-            //First opaques
-            DrawComponents(context, mode | DrawerModes.OpaqueOnly, cullIndex, components, GetOpaques, SortOpaques);
+            //Draw each layer, opaques first and then transparents
+            foreach (var layerComponents in stream.Groups.Get(components))
+            {
+#if DEBUG
+                var swFill = Stopwatch.StartNew();
+#endif
+                stream.FillOpaques(cullIndex, layerComponents);
+                DrawComponents(context, mode | DrawerModes.OpaqueOnly, stream.Opaques);
 
-            //Then transparents
-            DrawComponents(context, mode | DrawerModes.TransparentOnly, cullIndex, components, GetTransparents, SortTransparents);
+                stream.FillTransparents(cullIndex, layerComponents);
+                DrawComponents(context, mode | DrawerModes.TransparentOnly, stream.Transparents);
+#if DEBUG
+                WriteTrace($"Mode[{mode}] *Fill+Sort[{stream.Opaques.Count}/{stream.Transparents.Count}]", swFill.Elapsed.TotalMilliseconds);
+#endif
+            }
 
             //Reset drawer mode
             context.DrawerMode = mode;
@@ -388,22 +417,9 @@ namespace Engine
         /// </summary>
         /// <param name="context">Drawing context</param>
         /// <param name="mode">Draw mode to apply</param>
-        /// <param name="cullIndex">Cull results index</param>
-        /// <param name="components">Component list</param>
-        /// <param name="get">Function to get the drawable component list</param>
-        /// <param name="sort">Function to sort the drawable component list</param>
-        private void DrawComponents(DrawContext context, DrawerModes mode, int cullIndex, IDrawable[] components, Func<int, IDrawable[], List<IDrawable>> get, Func<int, IDrawable, IDrawable, int> sort)
+        /// <param name="toDrawComponents">Pre-filtered and sorted component buffer</param>
+        private void DrawComponents(DrawContext context, DrawerModes mode, List<IDrawable> toDrawComponents)
         {
-#if DEBUG
-            var sw = Stopwatch.StartNew();
-#endif
-            var toDrawComponents = get(cullIndex, components);
-#if DEBUG
-            sw.Stop();
-            WriteTrace($"Mode[{mode}] *Get[{toDrawComponents.Count}]", sw.Elapsed.TotalMilliseconds);
-#endif
-
-
             if (toDrawComponents.Count == 0)
             {
                 return;
@@ -412,34 +428,17 @@ namespace Engine
             //Set drawer mode
             context.DrawerMode = mode;
 
-
-            if (toDrawComponents.Count > 1)
-            {
 #if DEBUG
-                sw.Restart();
-#endif
-                //Sort items
-                toDrawComponents.Sort((c1, c2) => sort(cullIndex, c1, c2));
-#if DEBUG
-                sw.Stop();
-                WriteTrace($"Mode[{mode}] *Sort[{toDrawComponents.Count}]", sw.Elapsed.TotalMilliseconds);
-#endif
-            }
-
-
-#if DEBUG
-            sw.Restart();
+            var sw = Stopwatch.StartNew();
             var swd = Stopwatch.StartNew();
             int count = 0;
 #endif
             //Draw items
             for (int i = 0; i < toDrawComponents.Count; i++)
             {
-#if DEBUG
-                swd.Restart();
-#endif
                 var c = toDrawComponents[i];
 #if DEBUG
+                swd.Restart();
                 if (Draw(context, c))
                 {
                     count++;

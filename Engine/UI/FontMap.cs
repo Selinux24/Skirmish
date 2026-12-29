@@ -46,7 +46,7 @@ namespace Engine.UI
             var fileName = p[0];
             var fontName = Game.Fonts.GetFromFileFontName(fileName);
 
-            var fMap = FontMapCache<T>.Get(fontName, size, style);
+            var fMap = FontMapCache<T>.Get(fontName, size, style, generator.Keys);
             if (fMap != null)
             {
                 return fMap;
@@ -145,7 +145,7 @@ namespace Engine.UI
                 return null;
             }
 
-            var fMap = FontMapCache<T>.Get(fontFamily, size, style);
+            var fMap = FontMapCache<T>.Get(fontFamily, size, style, generator.Keys);
             if (fMap != null)
             {
                 return fMap;
@@ -202,6 +202,10 @@ namespace Engine.UI
         /// Space size
         /// </summary>
         private Vector2 spaceSize = Vector2.Zero;
+        /// <summary>
+        /// Cell advance of a monospaced map, 0 when the cells have different widths
+        /// </summary>
+        private float monospacedAdvance = 0f;
 
         /// <summary>
         /// Texure width
@@ -296,6 +300,8 @@ namespace Engine.UI
         /// <param name="game">Game</param>
         public void Initialize(Game game)
         {
+            monospacedAdvance = DetectMonospacedAdvance();
+
             spaceSize = MapSpace();
             if (spaceSize == Vector2.Zero)
             {
@@ -308,6 +314,57 @@ namespace Engine.UI
             }
         }
 
+        /// <summary>
+        /// Detects the cell advance of a monospaced map
+        /// </summary>
+        /// <returns>Returns the cell width, or 0 when the cells are not all the same width</returns>
+        private float DetectMonospacedAdvance()
+        {
+            float width = 0f;
+
+            foreach (KeyValuePair<char, FontMapChar> entry in map)
+            {
+                //The space cell is packed with its own width, so it does not take part in the check
+                if (entry.Key == ' ')
+                {
+                    continue;
+                }
+
+                if (width == 0f)
+                {
+                    width = entry.Value.Width;
+                }
+                else if (MathF.Abs(width - entry.Value.Width) > 0.001f)
+                {
+                    return 0f;
+                }
+            }
+
+            return width;
+        }
+        /// <summary>
+        /// Resolves the horizontal advance of a character
+        /// </summary>
+        /// <remarks>
+        /// Maps built from an image only store the cell box, so characters without an explicit advance
+        /// use the cell advance when the map is monospaced, and the legacy estimate otherwise
+        /// </remarks>
+        private float GetAdvance(FontMapChar chr)
+        {
+            if (chr.Advance > 0f)
+            {
+                return chr.Advance;
+            }
+
+            return monospacedAdvance > 0f ? monospacedAdvance : LegacyAdvance(chr.Width);
+        }
+        /// <summary>
+        /// Estimates the advance of a character from its cell width
+        /// </summary>
+        private static float LegacyAdvance(float width)
+        {
+            return MathF.Max(1f, width - MathF.Sqrt(width));
+        }
         /// <summary>
         /// Maps a space
         /// </summary>
@@ -469,12 +526,19 @@ namespace Engine.UI
                     return complete;
                 }
 
-                //Move the position to the last character of the new line
-                pos.X -= (int)prevPos.X;
-                pos.Y -= (int)height;
+                //Move the position to the last character of the new line.
+                //The glyphs are snapped to whole pixels, so the wrap step must use the same snapped
+                //value as the first character of the part: subtracting the raw cursor would leave the
+                //wrapped line starting at a nonzero X, which the per-line centering uses to detect line
+                //breaks, and the lines would no longer be centered independently
+                var lineStep = new Vector2((int)MathF.Round(prevPos.X), (int)height);
 
-                //Move the part to the next line
-                var diff = new Vector3(prevPos.X, height, 0);
+                pos.X -= lineStep.X;
+                pos.Y -= lineStep.Y;
+
+                //Move the part to the next line with the same step used for the cursor,
+                //otherwise the wrapped characters end up subpixels away from the rest of the line
+                var diff = new Vector3(lineStep.X, lineStep.Y, 0);
                 for (int index = prevIndex; index < desc.VertexCount; index++)
                 {
                     var position = desc.Vertices[index].GetChannelValue<Vector3>(VertexDataChannels.Position);
@@ -507,17 +571,38 @@ namespace Engine.UI
                 chr.X, chr.Y,
                 TextureWidth, TextureHeight);
 
-            //Creates the sprite
+            //Creates the sprite snapped to integer pixels: the advances are fractional, so placing
+            //the glyph at the exact cursor would leave every character on a different subpixel phase
+            //and the point sampler would shift some of them a pixel
+            var snappedPos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
+
             var s = GeometryUtil.CreateSprite(
-                pos,
+                snappedPos,
                 chr.Width, chr.Height, 0, 0,
                 uv);
 
             //Move the cursor position to the next character
-            pos.X += chr.Width - MathF.Sqrt(chr.Width);
+            pos.X += GetAdvance(chr);
 
             //Store data
             return desc.Add(s.Indices, s.Vertices, s.Uvs, color);
+        }
+        /// <summary>
+        /// Gets whether the map contains all the specified characters
+        /// </summary>
+        /// <param name="keys">Characters to look for</param>
+        /// <returns>Returns true when every character is mapped</returns>
+        public bool ContainsKeys(IEnumerable<char> keys)
+        {
+            foreach (char c in keys)
+            {
+                if (!map.ContainsKey(c))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
         /// <summary>
         /// Gets the font's white space size

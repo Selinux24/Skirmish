@@ -26,15 +26,11 @@ namespace Engine.Coroutines
         /// <inheritdoc/>
         public SceneObjectUsages Usage { get; set; } = SceneObjectUsages.None;
         /// <inheritdoc/>
-        public int Layer { get; set; } = 1;
+        public int ProcessingLayer { get; set; } = 1;
         /// <inheritdoc/>
-        public bool HasOwner
-        {
-            get
-            {
-                return Owner != null;
-            }
-        }
+        public int VisionLayers { get; set; }
+        /// <inheritdoc/>
+        public bool HasOwner => Owner != null;
         /// <inheritdoc/>
         public ISceneObject Owner { get; set; }
 
