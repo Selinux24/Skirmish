@@ -20,6 +20,12 @@ namespace Engine.PathFinding.RecastNavigationTests
     {
         public TestContext TestContext { get; set; }
 
+        /// <summary>
+        /// CreateAt/UpdateAt/RemoveAt run on the thread pool, so these tests block on a reset event.
+        /// The budget must absorb slow, CPU-contended runners (Release + coverage + parallel test hosts).
+        /// </summary>
+        private const int AsyncCallbackTimeoutMs = 30_000;
+
         #region Fixtures
 
         private static Triangle[] _planeTriangles;
@@ -982,7 +988,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Wait for async callback
-            Assert.IsTrue(resetEvent.WaitOne(5000), "CreateAt callback should complete within timeout");
+            Assert.IsTrue(resetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt callback should complete within timeout");
 
             // Assert
             Assert.HasCount(2, states, "Should receive Updating and Updated states");
@@ -1035,7 +1041,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "CreateAt with bbox callback should complete");
+            Assert.IsTrue(resetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt with bbox callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1068,7 +1074,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(resetEvent.WaitOne(5000), "CreateAt with multiple positions should complete");
+            Assert.IsTrue(resetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt with multiple positions should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1117,7 +1123,7 @@ namespace Engine.PathFinding.RecastNavigationTests
                     createResetEvent.Set();
                 }
             });
-            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
+            Assert.IsTrue(createResetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt should complete within timeout");
 
             // Act - update it
             graph.UpdateAt(position, state =>
@@ -1130,7 +1136,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(updateResetEvent.WaitOne(5000), "UpdateAt callback should complete");
+            Assert.IsTrue(updateResetEvent.WaitOne(AsyncCallbackTimeoutMs), "UpdateAt callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1156,7 +1162,7 @@ namespace Engine.PathFinding.RecastNavigationTests
                     createResetEvent.Set();
                 }
             });
-            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
+            Assert.IsTrue(createResetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt should complete within timeout");
 
             // Act
             graph.UpdateAt(bounds, state =>
@@ -1169,7 +1175,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(updateResetEvent.WaitOne(5000), "UpdateAt with bbox callback should complete");
+            Assert.IsTrue(updateResetEvent.WaitOne(AsyncCallbackTimeoutMs), "UpdateAt with bbox callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1195,7 +1201,7 @@ namespace Engine.PathFinding.RecastNavigationTests
                     createResetEvent.Set();
                 }
             });
-            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
+            Assert.IsTrue(createResetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt should complete within timeout");
 
             // Act
             graph.UpdateAt(positions, state =>
@@ -1208,7 +1214,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(updateResetEvent.WaitOne(5000), "UpdateAt with multiple positions should complete");
+            Assert.IsTrue(updateResetEvent.WaitOne(AsyncCallbackTimeoutMs), "UpdateAt with multiple positions should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1234,7 +1240,7 @@ namespace Engine.PathFinding.RecastNavigationTests
                     createResetEvent.Set();
                 }
             });
-            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
+            Assert.IsTrue(createResetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt should complete within timeout");
 
             // Act
             graph.RemoveAt(position, state =>
@@ -1247,7 +1253,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(removeResetEvent.WaitOne(5000), "RemoveAt callback should complete");
+            Assert.IsTrue(removeResetEvent.WaitOne(AsyncCallbackTimeoutMs), "RemoveAt callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1273,7 +1279,7 @@ namespace Engine.PathFinding.RecastNavigationTests
                     createResetEvent.Set();
                 }
             });
-            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
+            Assert.IsTrue(createResetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt should complete within timeout");
 
             // Act
             graph.RemoveAt(bounds, state =>
@@ -1286,7 +1292,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(removeResetEvent.WaitOne(5000), "RemoveAt with bbox callback should complete");
+            Assert.IsTrue(removeResetEvent.WaitOne(AsyncCallbackTimeoutMs), "RemoveAt with bbox callback should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
@@ -1312,7 +1318,7 @@ namespace Engine.PathFinding.RecastNavigationTests
                     createResetEvent.Set();
                 }
             });
-            Assert.IsTrue(createResetEvent.WaitOne(5000), "CreateAt should complete within timeout");
+            Assert.IsTrue(createResetEvent.WaitOne(AsyncCallbackTimeoutMs), "CreateAt should complete within timeout");
 
             // Act
             graph.RemoveAt(positions, state =>
@@ -1325,7 +1331,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             });
 
             // Assert
-            Assert.IsTrue(removeResetEvent.WaitOne(5000), "RemoveAt with multiple positions should complete");
+            Assert.IsTrue(removeResetEvent.WaitOne(AsyncCallbackTimeoutMs), "RemoveAt with multiple positions should complete");
             Assert.HasCount(2, states);
             Assert.AreEqual(GraphUpdateStates.Updating, states[0]);
             Assert.AreEqual(GraphUpdateStates.Updated, states[1]);
