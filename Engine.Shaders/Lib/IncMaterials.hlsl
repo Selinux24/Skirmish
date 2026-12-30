@@ -11,8 +11,9 @@
 #define SPECULAR_ALGORITHM_COOKTORRANCE	2
 #endif
 
+// Must match BufferMaterials.Pack() entry count
 #ifndef MATERIAL_STRIDE
-#define MATERIAL_STRIDE 8
+#define MATERIAL_STRIDE 6
 #endif
 
 struct Material
@@ -43,16 +44,6 @@ inline float4 LoadMaterialEntry(Texture2D materialsTexture, inout uint col, inou
 
     return value;
 }
-inline void AdvanceMaterialCursor(inout uint col, inout uint row, uint paletteWidth, uint count)
-{
-    col += count;
-    if (col >= paletteWidth)
-    {
-        row += col / paletteWidth;
-        col %= paletteWidth;
-    }
-}
-
 inline Material GetMaterialData(Texture2D materialsTexture, uint materialIndex, uint paletteWidth)
 {
     uint baseIndex = MATERIAL_STRIDE * materialIndex;
@@ -62,14 +53,10 @@ inline Material GetMaterialData(Texture2D materialsTexture, uint materialIndex, 
 
     float4 mat1 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
     float4 mat2 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-
-    // The third and fourth palette entries are unused, so the cursor moves past them
-    AdvanceMaterialCursor(col, row, paletteWidth, 2);
-
+    float4 mat3 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
+    float4 mat4 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
     float4 mat5 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
     float4 mat6 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat7 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat8 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
 
     Material mat;
 
@@ -78,14 +65,14 @@ inline Material GetMaterialData(Texture2D materialsTexture, uint materialIndex, 
     mat.Metallic = clamp(mat2.r, 0.0, 1.0);
     mat.Roughness = clamp(mat2.g, 0.01, 1.0);
 
-    mat.Diffuse = mat5;
-    
-    mat.Emissive = mat6.rgb;
+    mat.Diffuse = mat3;
 
-    mat.Ambient = mat7.rgb;
+    mat.Emissive = mat4.rgb;
 
-    mat.Specular = mat8.rgb;
-    mat.Shininess = mat8.a;
+    mat.Ambient = mat5.rgb;
+
+    mat.Specular = mat6.rgb;
+    mat.Shininess = mat6.a;
 
     return mat;
 }
