@@ -111,26 +111,28 @@ float3 HeightMapTracing(float3 eyePos, float3 eyeDir, float time)
 // Water lighting
 void GetLightColor(DirectionalLight light, float3 normal, float3 eyeDir, out float3 diffusePass, out float3 specularPass)
 {
-	float3 lightDir = normalize(-light.DirToLight);
+	// DirToLight already points from the surface toward the light, same as the rest of the light passes
+	float3 lightDir = normalize(light.DirToLight);
 
 	Material mat = (Material)0;
 	mat.Shininess = waterShinniness;
 
-	diffusePass = DiffusePass(normal, -lightDir, light.Diffuse).rgb;
-	specularPass = SpecularPassBlinnPhong(normal, eyeDir, lightDir, 0, mat).rgb;
+	diffusePass = DiffusePass(normal, lightDir, light.Diffuse);
+	specularPass = SpecularPassBlinnPhong(normal, eyeDir, lightDir, light.Specular, mat);
 }
-float3 GetSkyColor(float3 eyeDir)
+float3 GetSkyColor(float3 rayDir)
 {
-	eyeDir.y = max(eyeDir.y, 0.0);
+	rayDir.y = max(rayDir.y, 0.0);
 
-	return float3(pow(1.0 - eyeDir.y, 2.0), 1.0 - eyeDir.y, 0.6 + (1.0 - eyeDir.y) * 0.4);
+	return float3(pow(1.0 - rayDir.y, 2.0), 1.0 - rayDir.y, 0.6 + (1.0 - rayDir.y) * 0.4);
 }
 float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse, float3 specular, float epsilon)
 {
 	float ambient = 0.3333;
 
 	float3 refracted = (gBaseColor + pow(diffuse * 0.4 + float3(0.6, 0.6, 0.6), 80.0) * gWaterColor.rgb * 0.12) * clamp(ambient * 1.5f, 0.1, 1);
-	float3 reflected = GetSkyColor(reflect(eyeDir, normal)) * clamp(ambient * 2, 0.1, 1);
+	// eyeDir points toward the eye, so the reflection ray is the one built from -eyeDir
+	float3 reflected = GetSkyColor(reflect(-eyeDir, normal)) * clamp(ambient * 2, 0.1, 1);
 
 	float attenuation = max(1.0 - epsilon, 0.0) * 0.18;
 	float fresnel = clamp(1.0 - dot(normal, eyeDir), 0.0, 1.0);
