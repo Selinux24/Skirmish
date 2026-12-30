@@ -58,6 +58,7 @@ namespace Engine.BuiltIn.Drawers.Deferred
 
             var pixelShader = GetPixelShader<PositionNormalTextureTangentPs>();
             pixelShader?.SetDiffuseMap(state.Material?.DiffuseTexture);
+            pixelShader?.SetSpecularMap(state.Material?.SpecularTexture);
             pixelShader?.SetDiffseSampler(state.UseAnisotropic ? anisotropic : linear);
             pixelShader?.SetNormalMap(state.Material?.NormalMap);
             pixelShader?.SetNormalSampler(state.UseAnisotropic ? anisotropic : linear);

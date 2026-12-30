@@ -95,6 +95,7 @@ namespace Engine.Content
                 EmissionTexture = textures?.GetImage(EmissiveTexture),
                 AmbientTexture = textures?.GetImage(AmbientTexture),
                 DiffuseTexture = textures?.GetImage(DiffuseTexture),
+                SpecularTexture = textures?.GetImage(SpecularTexture),
                 NormalMap = textures?.GetImage(NormalMapTexture),
             };
         }

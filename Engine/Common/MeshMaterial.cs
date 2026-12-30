@@ -28,6 +28,8 @@ namespace Engine.Common
         /// <inheritdoc/>
         public EngineShaderResourceView DiffuseTexture { get; set; }
         /// <inheritdoc/>
+        public EngineShaderResourceView SpecularTexture { get; set; }
+        /// <inheritdoc/>
         public EngineShaderResourceView NormalMap { get; set; }
 
         /// <inheritdoc/>
@@ -53,6 +55,7 @@ namespace Engine.Common
                 EmissionTexture == other.EmissionTexture &&
                 AmbientTexture == other.AmbientTexture &&
                 DiffuseTexture == other.DiffuseTexture &&
+                SpecularTexture == other.SpecularTexture &&
                 NormalMap == other.NormalMap;
         }
         /// <inheritdoc/>
@@ -63,12 +66,12 @@ namespace Engine.Common
         /// <inheritdoc/>
         public override int GetHashCode()
         {
-            return HashCode.Combine(Material, EmissionTexture, AmbientTexture, DiffuseTexture, NormalMap);
+            return HashCode.Combine(Material, EmissionTexture, AmbientTexture, DiffuseTexture, SpecularTexture, NormalMap);
         }
         /// <inheritdoc/>
         public override string ToString()
         {
-            return $"{Material} EmissionTexture: {EmissionTexture != null}; AmbientTexture: {AmbientTexture != null}; DiffuseTexture: {DiffuseTexture != null}; NormalMapTexture: {NormalMap != null};";
+            return $"{Material} EmissionTexture: {EmissionTexture != null}; AmbientTexture: {AmbientTexture != null}; DiffuseTexture: {DiffuseTexture != null}; SpecularTexture: {SpecularTexture != null}; NormalMapTexture: {NormalMap != null};";
         }
     }
 }

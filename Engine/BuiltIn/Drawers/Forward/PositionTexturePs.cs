@@ -17,6 +17,10 @@ namespace Engine.BuiltIn.Drawers.Forward
         /// </summary>
         private EngineShaderResourceView diffuseMapArray;
         /// <summary>
+        /// Specular map resource view
+        /// </summary>
+        private EngineShaderResourceView specularMapArray;
+        /// <summary>
         /// Diffuse sampler
         /// </summary>
         private EngineSamplerState samplerDiffuse;
@@ -51,6 +55,14 @@ namespace Engine.BuiltIn.Drawers.Forward
             this.diffuseMapArray = diffuseMapArray;
         }
         /// <summary>
+        /// Sets the specular map array
+        /// </summary>
+        /// <param name="specularMapArray">Specular map array</param>
+        public void SetSpecularMap(EngineShaderResourceView specularMapArray)
+        {
+            this.specularMapArray = specularMapArray;
+        }
+        /// <summary>
         /// Sets the diffuse sampler state
         /// </summary>
         /// <param name="samplerDiffuse">Diffuse sampler</param>
@@ -70,7 +82,13 @@ namespace Engine.BuiltIn.Drawers.Forward
 
             dc.SetPixelShaderConstantBuffers(0, cb);
 
-            dc.SetPixelShaderResourceView(0, diffuseMapArray);
+            var rv = new[]
+            {
+                diffuseMapArray,
+                specularMapArray,
+            };
+
+            dc.SetPixelShaderResourceViews(0, rv);
 
             dc.SetPixelShaderSampler(0, samplerDiffuse);
         }
