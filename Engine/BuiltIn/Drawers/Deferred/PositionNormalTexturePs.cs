@@ -65,7 +65,8 @@ namespace Engine.BuiltIn.Drawers.Deferred
             var rv = new[]
             {
                 diffuseMapArray,
-                specularMapArray,
+                // An unbound specular slot samples as zero and would kill the highlight, so it falls back to white
+                specularMapArray ?? BuiltInShaders.GetWhiteTextureResourceView(),
             };
 
             dc.SetPixelShaderResourceViews(0, rv);

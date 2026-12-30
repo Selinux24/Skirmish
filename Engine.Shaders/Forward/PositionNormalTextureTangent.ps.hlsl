@@ -38,6 +38,7 @@ Texture2DArray<float> gShadowMapSpot : register(t1);
 TextureCubeArray<float> gShadowMapPoint : register(t2);
 Texture2DArray gDiffuseMapArray : register(t3);
 Texture2DArray gNormalMapArray : register(t4);
+Texture2DArray gSpecularMapArray : register(t5);
 
 SamplerState SamplerDiffuse : register(s0);
 SamplerState SamplerNormal : register(s1);
@@ -54,6 +55,8 @@ float4 main(PSVertexPositionNormalTextureTangent input) : SV_TARGET
 	ComputeLightsInput lInput;
 
 	lInput.material = input.material;
+	// The specular map acts as a scalar mask over the material specular color
+	lInput.material.Specular *= gSpecularMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
 	lInput.objectPosition = input.positionWorld;
 	lInput.objectNormal = normalWorld;
     lInput.objectDiffuseColor = diffuseColor * input.tintColor;

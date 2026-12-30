@@ -914,5 +914,48 @@ namespace Engine
 
             return new(name, Create2DTextureResourceView(name, size, values, dynamic));
         }
+        /// <summary>
+        /// Creates a single texel white texture array, used as fallback when a material texture slot is empty
+        /// </summary>
+        /// <param name="name">Name</param>
+        /// <returns>Returns the created shader resource view</returns>
+        public EngineShaderResourceView CreateWhiteTextureArray(string name)
+        {
+            FrameCounters.Textures++;
+
+            var desc = new Texture2DDescription1()
+            {
+                Format = Format.R32G32B32A32_Float,
+                Width = 1,
+                Height = 1,
+                ArraySize = 1,
+                MipLevels = 1,
+                Usage = ResourceUsage.Immutable,
+                BindFlags = BindFlags.ShaderResource,
+                CPUAccessFlags = CpuAccessFlags.None,
+                MiscFlags = ResourceOptionFlags.None,
+                SampleDescription = new SampleDescription(1, 0),
+            };
+
+            // The array view dimension keeps the fallback compatible with the material texture arrays the shaders sample
+            using var texture = CreateWithSubresource([new Vector4(1, 1, 1, 1)], 1, 1, desc.Format, data => device.CreateTexture2D1(desc, [data]));
+            texture.DebugName = name;
+
+            var viewDesc = new ShaderResourceViewDescription1()
+            {
+                Format = desc.Format,
+                ViewDimension = ShaderResourceViewDimension.Texture2DArray,
+                Texture2DArray = new Texture2DArrayShaderResourceView1()
+                {
+                    ArraySize = 1,
+                    MipLevels = 1,
+                },
+            };
+
+            var srv = device.CreateShaderResourceView1(texture, viewDesc);
+            srv.DebugName = name;
+
+            return new(name, srv);
+        }
     }
 }

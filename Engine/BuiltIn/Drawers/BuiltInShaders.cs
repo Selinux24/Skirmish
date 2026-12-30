@@ -102,6 +102,10 @@ namespace Engine.BuiltIn.Drawers
         /// Point shadow map resource view
         /// </summary>
         private static EngineShaderResourceView rvShadowMapPoint;
+        /// <summary>
+        /// White texture resource view used as fallback for empty material texture slots
+        /// </summary>
+        private static EngineShaderResourceView rvWhiteTexture;
 
         /// <summary>
         /// Initializes pool
@@ -139,6 +143,9 @@ namespace Engine.BuiltIn.Drawers
             samplerComparisonLessEqualBorder = null;
             samplerComparisonLessEqualClamp?.Dispose();
             samplerComparisonLessEqualClamp = null;
+
+            rvWhiteTexture?.Dispose();
+            rvWhiteTexture = null;
 
             vertexShaders.Clear();
             hullShaders.Clear();
@@ -636,6 +643,15 @@ namespace Engine.BuiltIn.Drawers
         public static EngineShaderResourceView GetShadowMapPointResourceView()
         {
             return rvShadowMapPoint;
+        }
+        /// <summary>
+        /// Gets the white texture resource view used when a material texture slot is empty
+        /// </summary>
+        public static EngineShaderResourceView GetWhiteTextureResourceView()
+        {
+            rvWhiteTexture ??= graphics.CreateWhiteTextureArray("white");
+
+            return rvWhiteTexture;
         }
     }
 }

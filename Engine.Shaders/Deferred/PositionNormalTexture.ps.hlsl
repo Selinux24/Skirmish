@@ -1,6 +1,7 @@
 #include "..\Lib\IncGBuffer.hlsl"
 
 Texture2DArray gDiffuseMapArray : register(t0);
+Texture2DArray gSpecularMapArray : register(t1);
 
 SamplerState SamplerDiffuse : register(s0);
 
@@ -22,5 +23,9 @@ GBuffer main(PSVertex input)
 {
     float4 diffuse = gDiffuseMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex));
 
-    return Pack(input.positionWorld, normalize(input.normalWorld), diffuse * input.tintColor * input.material.Diffuse, true, input.material);
+    // The specular map acts as a scalar mask over the material specular color
+    Material material = input.material;
+    material.Specular *= gSpecularMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
+
+    return Pack(input.positionWorld, normalize(input.normalWorld), diffuse * input.tintColor * input.material.Diffuse, true, material);
 }

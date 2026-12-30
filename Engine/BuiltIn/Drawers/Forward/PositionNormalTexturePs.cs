@@ -79,7 +79,8 @@ namespace Engine.BuiltIn.Drawers.Forward
                 BuiltInShaders.GetShadowMapSpotResourceView(),
                 BuiltInShaders.GetShadowMapPointResourceView(),
                 diffuseMapArray,
-                specularMapArray,
+                // An unbound specular slot samples as zero and would kill the highlight, so it falls back to white
+                specularMapArray ?? BuiltInShaders.GetWhiteTextureResourceView(),
             };
 
             dc.SetPixelShaderResourceViews(0, rv);
