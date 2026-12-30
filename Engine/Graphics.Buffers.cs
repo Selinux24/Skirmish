@@ -309,23 +309,24 @@ namespace Engine
                 }
             }
 
-            uint bytesPerPixel = (uint)Marshal.SizeOf<T>() * length;
-            uint rowPitch = length * bytesPerPixel;
-            uint slicePitch = rowPitch;
+            uint sizeInBytes = (uint)Marshal.SizeOf<T>() * length;
+            //A buffer holds a single row, so the pitch is the whole payload and not a multiple of it
+            uint rowPitch = sizeInBytes;
+            uint slicePitch = sizeInBytes;
 
             var desc = new BufferDescription()
             {
                 Usage = usage,
-                ByteWidth = bytesPerPixel,
+                ByteWidth = sizeInBytes,
                 BindFlags = binding,
                 CPUAccessFlags = access,
                 MiscFlags = ResourceOptionFlags.None,
                 StructureByteStride = 0,
             };
 
-            FrameCounters.RegBuffer<T>(name, (int)usage, (int)binding, bytesPerPixel, length);
+            FrameCounters.RegBuffer<T>(name, (int)usage, (int)binding, sizeInBytes, length);
 
-            byteWidth = bytesPerPixel;
+            byteWidth = sizeInBytes;
 
             fixed (T* ptr = array)
             {
