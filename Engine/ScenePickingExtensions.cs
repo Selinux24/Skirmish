@@ -471,21 +471,27 @@ namespace Engine
         /// <param name="rayList">Picking ray list</param>
         /// <param name="usage">Component usage</param>
         /// <param name="callback">Result callback</param>
-        public static Task PickFirstAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResult<T>)[]> callback) where T : IRayIntersectable
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
+        public static Task PickFirstAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResult<T>)[]> callback, CancellationToken cancellationToken = default) where T : IRayIntersectable
         {
             return Task.Run(() =>
             {
                 var query = new (bool, ScenePickingResult<T>)[rayList.Length];
 
-                Parallel.For(0, rayList.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
-                {
-                    bool found = PickFirst<T>(scene, in rayList[i], usage, out var result);
+                Query(
+                    scene,
+                    rayList.Length,
+                    i =>
+                    {
+                        bool found = PickFirst<T>(scene, in rayList[i], usage, out var result);
 
-                    query[i] = (found, result);
-                });
+                        query[i] = (found, result);
+                    },
+                    cancellationToken);
 
                 callback(query);
-            });
+            },
+            cancellationToken);
         }
         /// <summary>
         /// Gets all picking positions of the given ray list
@@ -495,21 +501,27 @@ namespace Engine
         /// <param name="rayList">Picking ray list</param>
         /// <param name="usage">Component usage</param>
         /// <param name="callback">Result callback</param>
-        public static Task PickAllAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResultMultiple<T>[])[]> callback) where T : IRayIntersectable
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
+        public static Task PickAllAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResultMultiple<T>[])[]> callback, CancellationToken cancellationToken = default) where T : IRayIntersectable
         {
             return Task.Run(() =>
             {
                 var query = new (bool, ScenePickingResultMultiple<T>[])[rayList.Length];
 
-                Parallel.For(0, rayList.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
-                {
-                    bool found = PickAll<T>(scene, in rayList[i], usage, out var results);
+                Query(
+                    scene,
+                    rayList.Length,
+                    i =>
+                    {
+                        bool found = PickAll<T>(scene, in rayList[i], usage, out var results);
 
-                    query[i] = (found, results);
-                });
+                        query[i] = (found, results);
+                    },
+                    cancellationToken);
 
                 callback(query);
-            });
+            },
+            cancellationToken);
         }
         /// <summary>
         /// Gets nearest picking position of the given ray list
@@ -519,21 +531,54 @@ namespace Engine
         /// <param name="rayList">Picking ray list</param>
         /// <param name="usage">Component usage</param>
         /// <param name="callback">Result callback</param>
-        public static Task PickNearestAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResult<T>)[]> callback) where T : IRayIntersectable
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
+        public static Task PickNearestAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResult<T>)[]> callback, CancellationToken cancellationToken = default) where T : IRayIntersectable
         {
             return Task.Run(() =>
             {
                 var query = new (bool, ScenePickingResult<T>)[rayList.Length];
 
-                Parallel.For(0, rayList.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
-                {
-                    bool found = PickNearest<T>(scene, in rayList[i], usage, out var result);
+                Query(
+                    scene,
+                    rayList.Length,
+                    i =>
+                    {
+                        bool found = PickNearest<T>(scene, in rayList[i], usage, out var result);
 
-                    query[i] = (found, result);
-                });
+                        query[i] = (found, result);
+                    },
+                    cancellationToken);
 
                 callback(query);
-            });
+            },
+            cancellationToken);
+        }
+
+        /// <summary>
+        /// Runs the picking work over the ray indexes, tied to the scene lifetime
+        /// </summary>
+        /// <param name="scene">Scene owning the query</param>
+        /// <param name="length">Ray count</param>
+        /// <param name="action">Work to perform per ray index</param>
+        /// <param name="cancellationToken">Additional cancellation token</param>
+        /// <remarks>
+        /// Disposing the scene cancels the query, so the rays left unprocessed keep their default no hit
+        /// result and the caller callback still runs, never leaving the requester hanging. Caller
+        /// cancellation, in contrast, surfaces to the requester as a cancelled task
+        /// </remarks>
+        private static void Query(Scene scene, int length, Action<int> action, CancellationToken cancellationToken)
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(scene.CancellationToken, cancellationToken);
+
+            try
+            {
+                Parallel.For(0, length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism, CancellationToken = linked.Token }, action);
+            }
+            catch (OperationCanceledException)
+            {
+                //Scene disposal cancels softly, the rays left unprocessed report no hit. Caller cancellation surfaces instead
+                cancellationToken.ThrowIfCancellationRequested();
+            }
         }
 
         /// <summary>

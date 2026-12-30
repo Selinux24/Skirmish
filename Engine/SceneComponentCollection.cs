@@ -73,6 +73,13 @@ namespace Engine
         private readonly Lock syncRoot = new();
 
         /// <summary>
+        /// Gets whether the collection has been disposed
+        /// </summary>
+        /// <remarks>
+        /// A disposed collection keeps answering empty queries and ignores mutations, so that work still in flight when the owning scene is disposed finds nothing instead of throwing
+        /// </remarks>
+        public bool Disposed { get; private set; } = false;
+        /// <summary>
         /// Gets the component count
         /// </summary>
         public int Count { get => internalComponents.Count; }
@@ -105,15 +112,19 @@ namespace Engine
         /// <param name="disposing">Free managed resources</param>
         protected virtual void Dispose(bool disposing)
         {
-            if (disposing)
+            if (!disposing)
             {
-                internalComponents
-                    .OfType<IDisposable>()
-                    .ToList()
-                    .ForEach(x => x.Dispose());
-
-                internalComponents.Clear();
+                return;
             }
+
+            Disposed = true;
+
+            internalComponents
+                .OfType<IDisposable>()
+                .ToList()
+                .ForEach(x => x.Dispose());
+
+            internalComponents.Clear();
         }
 
         /// <summary>
@@ -127,7 +138,7 @@ namespace Engine
         /// <returns>Returns the added component</returns>
         public void AddComponent(ISceneObject component, SceneObjectUsages usage, int layer, Action<ISceneObject[]> callback = null)
         {
-            if (component == null)
+            if (component == null || Disposed)
             {
                 return;
             }
@@ -168,7 +179,7 @@ namespace Engine
         /// <param name="component">Component</param>
         public void RemoveComponent(ISceneObject component, Action<ISceneObject[]> callback = null)
         {
-            if (component == null)
+            if (component == null || Disposed)
             {
                 return;
             }
@@ -210,7 +221,7 @@ namespace Engine
         {
             ArgumentNullException.ThrowIfNull(components);
 
-            if (components.Length == 0)
+            if (components.Length == 0 || Disposed)
             {
                 return;
             }

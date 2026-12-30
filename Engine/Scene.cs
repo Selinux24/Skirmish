@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine
@@ -46,6 +47,10 @@ namespace Engine
         /// Scene mode
         /// </summary>
         private SceneModes sceneMode = SceneModes.Unknown;
+        /// <summary>
+        /// Scene disposal signalling
+        /// </summary>
+        private readonly CancellationTokenSource cancellation = new();
 
         /// <summary>
         /// Scene bounding box
@@ -80,6 +85,14 @@ namespace Engine
         /// Gets whether the scene has been disposed
         /// </summary>
         public bool Disposed { get; private set; } = false;
+        /// <summary>
+        /// Gets the cancellation token signalled when the scene is disposed
+        /// </summary>
+        /// <remarks>
+        /// Work running against the scene can be tied to its lifetime, so that the queries in flight are
+        /// abandoned instead of running over disposed resources
+        /// </remarks>
+        public CancellationToken CancellationToken => cancellation.Token;
         /// <summary>
         /// Scene component list
         /// </summary>
@@ -154,6 +167,9 @@ namespace Engine
 
             Disposed = true;
 
+            //The source is kept alive, only cancelled: tokens already handed out must stay readable
+            cancellation.Cancel();
+
             Game.Graphics.Resized -= FireGraphicsResized;
 
             Renderer?.Dispose();
@@ -162,8 +178,9 @@ namespace Engine
             Camera?.Dispose();
             Camera = null;
 
+            // Disposed but not dropped.
+            // The collection answers empty queries afterwards, so queries still in flight when the scene goes away find nothing instead of null-referencing the collection
             Components?.Dispose();
-            Components = null;
         }
 
         /// <summary>
@@ -393,7 +410,7 @@ namespace Engine
             //The scene can be disposed while the component assets are loaded asynchronously.
             if (Disposed)
             {
-                //Adding to a disposed scene would null-reference the components collection, so abort the operation and release the orphan component instead
+                //The collection would drop the component silently, so report the cancellation and release the orphan instead
                 if (component is IDisposable disposable)
                 {
                     disposable.Dispose();

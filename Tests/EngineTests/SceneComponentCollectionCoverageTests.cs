@@ -55,6 +55,32 @@ namespace EngineTests
         }
 
         [TestMethod()]
+        public void Dispose_KeepsCollectionQueryable()
+        {
+            var coll = new SceneComponentCollection();
+            coll.AddComponent(Setup("component").Object, SceneObjectUsages.Object, 0);
+
+            coll.Dispose();
+
+            Assert.IsTrue(coll.Disposed);
+            Assert.AreEqual(0, coll.Count);
+            Assert.IsEmpty(coll.Get());
+        }
+
+        [TestMethod()]
+        public void AddComponent_WhenDisposed_IsIgnored()
+        {
+            var coll = new SceneComponentCollection();
+            var added = false;
+
+            coll.Dispose();
+            coll.AddComponent(Setup("component").Object, SceneObjectUsages.Object, 0, components => added = true);
+
+            Assert.AreEqual(0, coll.Count);
+            Assert.IsFalse(added, "The callback must not run when the component is dropped");
+        }
+
+        [TestMethod()]
         public void Dispose_EmptyCollection_DoesNotThrow()
         {
             var coll = new SceneComponentCollection();
