@@ -82,5 +82,7 @@ float4 main(PSLightInput input) : SV_TARGET
         color = ApplyFog(color, gPerFrame.FogColor, fog);
     }
 
-    return saturate(color);
+    //The scene targets are HDR float buffers and the bloom and tone mapping passes run after this one,
+    //so clamping here would erase every highlight above one before they can use it
+    return color;
 };

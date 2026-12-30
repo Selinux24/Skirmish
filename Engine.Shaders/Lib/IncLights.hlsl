@@ -750,7 +750,7 @@ inline float4 ComputeLightsLOD1(ComputeLightsInput input)
 
     float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, lSpecular);
 
-    return saturate(float4(light, 1) * input.objectDiffuseColor);
+    return float4(light, 1) * input.objectDiffuseColor;
 }
 inline float4 ComputeLightsLOD2(ComputeLightsInput input)
 {
@@ -848,7 +848,7 @@ inline float4 ComputeLightsLOD2(ComputeLightsInput input)
 
     float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, 0);
         
-    return saturate(float4(light, 1) * input.objectDiffuseColor);
+    return float4(light, 1) * input.objectDiffuseColor;
 }
 inline float4 ComputeLightsLOD3(ComputeLightsInput input)
 {
@@ -883,7 +883,7 @@ inline float4 ComputeLightsLOD3(ComputeLightsInput input)
 
     float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, 0);
         
-    return saturate(float4(light, 1) * input.objectDiffuseColor);
+    return float4(light, 1) * input.objectDiffuseColor;
 }
 inline float4 ComputeLights(ComputeLightsInput input)
 {

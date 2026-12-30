@@ -114,9 +114,11 @@ namespace TerrainSamples.SceneModularDungeon
             Game.LockMouse = true;
 #endif
 
-            postProcessingState.AddToneMapping(BuiltInToneMappingTones.SimpleReinhard);
-            postProcessingState.AddBlurVignette();
+            //Bloom extracts the highlights from the HDR scene, so it has to run before the tone mapping
+            //that compresses the result to the display range
             postProcessingState.AddBloomLow();
+            postProcessingState.AddBlurVignette();
+            postProcessingState.AddToneMapping(BuiltInToneMappingTones.SimpleReinhard);
         }
 
         private string GetCurrentLeveName()
