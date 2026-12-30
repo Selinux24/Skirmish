@@ -20,6 +20,7 @@ namespace BasicSamples.SceneMaterials
     {
         private const float spaceSize = 40;
         private const float radius = 1;
+        private const float pbrRadius = 2.5f;
         private const int stacks = 40;
         private const string resourceFlare = "Common/lensFlare/";
         private const string resourceGlowString = "lfGlow.png";
@@ -31,6 +32,9 @@ namespace BasicSamples.SceneMaterials
         private const string resourceDefaultDiffuse = "SceneMaterials/white.png";
         private const string resourceDefaultNormal1 = "SceneMaterials/nmap1.jpg";
         private const string resourceDefaultNormal2 = "SceneMaterials/nmap2.png";
+        private const string resourceSandDiffuse = "Common/floors/sand/Diffuse.jpg";
+        private const string resourceSandNormal = "Common/floors/sand/Normal.jpg";
+        private const string resourceSandSpecular = "Common/floors/sand/Specular.jpg";
 
         private const string helpText = @"TAB: Cycle the specular algorithm of the spheres.
 R: Toggle forward/deferred lightning.
@@ -44,6 +48,7 @@ ESC: Exit.";
 
         private ModelInstanced spheres1 = null;
         private ModelInstanced spheres2 = null;
+        private Model pbrSphere = null;
         private Model lightEmitter1 = null;
         private Model lightEmitter2 = null;
         private SceneLightPoint movingLight1 = null;
@@ -98,6 +103,7 @@ ESC: Exit.";
                     () => InitializeColorGroups($"Spheres {(SpecularAlgorithms)currentAlgorithm}"),
                     InitializeBuiltInList,
                     InitializeMetallicList,
+                    InitializePbrSphere,
                 ],
                 InitializeComponentsCompleted);
 
@@ -335,6 +341,28 @@ ESC: Exit.";
                     y += 2.2f;
                 }
             }
+        }
+        // Showcase of a complete texture set. Blinn-Phong on purpose: the specular mask modulates the Phong and Blinn highlights, while the Cook-Torrance workflow ignores it
+        private async Task InitializePbrSphere()
+        {
+            var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
+
+            var mat = MaterialBlinnPhongContent.Default;
+            mat.DiffuseTexture = resourceSandDiffuse;
+            mat.NormalMapTexture = resourceSandNormal;
+            mat.SpecularTexture = resourceSandSpecular;
+            // A white specular lets the mask reveal the map itself instead of tinting an already colored highlight
+            mat.SpecularColor = Color.White;
+
+            var desc = new ModelDescription()
+            {
+                CastShadow = ShadowCastingAlgorihtms.All,
+                UseAnisotropicFiltering = true,
+                Content = ContentDescription.FromContentData(sphere, mat),
+            };
+
+            pbrSphere = await AddComponent<Model, ModelDescription>("PbrSphere", "PbrSphere", desc);
+            pbrSphere.Manipulator.SetPosition(0, 15, 20);
         }
         // Keeps the horizontal range covered by the built-in and metallic material spheres, so the side to side light can travel from the first to the last one
         private void UpdateSweepRange(float x)
