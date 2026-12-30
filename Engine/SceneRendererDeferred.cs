@@ -927,11 +927,6 @@ namespace Engine
 
                 foreach (var light in pointLights)
                 {
-                    if (light.ShadowMapIndex < 0)
-                    {
-                        continue;
-                    }
-
                     //Draw Pass
                     lightPointDrawer.UpdatePerLight(dc, light);
 
