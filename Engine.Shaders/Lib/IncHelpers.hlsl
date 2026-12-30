@@ -181,9 +181,13 @@ inline float3 NormalSampleToWorldSpace(float3 normalMapSample, float3 normalW, f
 	//Uncompress each component from [0,1] to [-1,1].
 	float3 normalT = (2.0f * normalMapSample) - 1.0f;
 
-	float3 binormalW = cross(normalW, tangentW);
+	// The tangent arrives skewed after skinning, interpolation or non-uniform scaling, so it is projected over the plane
+	// perpendicular to the normal before building the basis. The TBN matrix has to be orthonormal for the map to line up
+	float3 normal = normalize(normalW);
+	float3 tangent = normalize(tangentW - normal * dot(normal, tangentW));
+	float3 binormalW = cross(normal, tangent);
 
-	return normalize((normalT.x * tangentW) + (normalT.y * binormalW) + (normalT.z * normalW));
+	return normalize((normalT.x * tangent) + (normalT.y * binormalW) + (normalT.z * normal));
 }
 
 inline float2 MapUVToScreenPixel(float2 uv, float2 screen)
