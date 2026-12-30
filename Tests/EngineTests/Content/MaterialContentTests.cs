@@ -267,10 +267,10 @@ namespace EngineTests.Content
         }
 
         /// <summary>
-        /// The Cook-Torrance conversion must use the shininess as roughness
+        /// The Cook-Torrance conversion must invert the shininess as roughness and stay dielectric
         /// </summary>
         [TestMethod()]
-        public void BuiltInMaterial_ToCookTorrance_ShouldUseShininessAsRoughness()
+        public void BuiltInMaterial_ToCookTorrance_ShouldInvertShininessAsRoughness()
         {
             // Arrange
             BuiltInMaterial builtIn = new() { Shininess = 0.4f };
@@ -279,8 +279,8 @@ namespace EngineTests.Content
             MaterialCookTorranceContent cookTorrance = builtIn;
 
             // Assert
-            Assert.AreEqual(0.4f, cookTorrance.Roughness);
-            Assert.AreEqual(MaterialConstants.Metallic, cookTorrance.Metallic);
+            Assert.AreEqual(1f - 0.4f, cookTorrance.Roughness);
+            Assert.AreEqual(0f, cookTorrance.Metallic, "The built-in definitions carry no metallic data");
         }
 
         /// <summary>
