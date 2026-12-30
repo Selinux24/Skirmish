@@ -1590,12 +1590,6 @@ namespace Engine.Common
                     ambientOcclusionDrawer.UpdateAO(dc, positionTexture, normalTexture, state.State);
                     ambientOcclusionDrawer.DrawAO(dc);
 
-                    //Optionally measure the result and adapt the AO parameters to the scene scale
-                    if (state.State.AmbientOcclusionAutoTune)
-                    {
-                        ambientOcclusionDrawer.TuneAmbientOcclusion(dc, positionTexture, ambientOcclusionTarget.Texture, state.State);
-                    }
-
                     //Temporal accumulation: blend the raw AO with the reprojected history to reduce the swimming noise
                     var writeHistoryTarget = aoHistoryInA ? aoHistoryA : aoHistoryB;
                     var readHistoryTarget = aoHistoryInA ? aoHistoryB : aoHistoryA;
@@ -1604,6 +1598,12 @@ namespace Engine.Common
                     BindPostProcessingTarget(dc, writeHistoryTarget, true, Color4.Transparent);
                     ambientOcclusionDrawer.UpdateTemporalAccumulation(dc, ambientOcclusionTarget.Texture, readHistoryTarget.Texture, positionTexture, aoPreviousViewProjection, aoHistoryValid);
                     ambientOcclusionDrawer.DrawTemporalAccumulation(dc);
+
+                    if (state.State.AmbientOcclusionAutoTune)
+                    {
+                        //Optionally measure the result and adapt the AO parameters to the scene scale.
+                        ambientOcclusionDrawer.TuneAmbientOcclusion(dc, positionTexture, ambientOcclusionTarget.Texture, state.State);
+                    }
 
                     aoHistoryInA = !aoHistoryInA;
                     aoHistoryValid = true;

@@ -44,7 +44,9 @@ void main(uint3 groupThreadID : SV_GroupThreadID)
         // Empty pixels have zero world position
         if (dot(position.xyz, position.xyz) >= 1e-8)
         {
-            darkSamples += gAoMap.Load(pixel).r < AO_DARK_THRESHOLD ? 1.0 : 0.0;
+            float ao = gAoMap.Load(pixel).r;
+
+            darkSamples += ao < AO_DARK_THRESHOLD ? 1.0 : 0.0;
             coveredSamples += 1.0;
         }
     }

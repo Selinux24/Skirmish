@@ -15,6 +15,10 @@ namespace Engine.BuiltIn.Drawers.PostProcess
     public class AmbientOcclusionTuner(Game game)
     {
         /// <summary>
+        /// Number of floats the measurement shader writes: the dark fraction
+        /// </summary>
+        private const int MeasurementSlots = 1;
+        /// <summary>
         /// Maximum number of measurement frames
         /// </summary>
         private const int MaxFrames = 30;
@@ -35,17 +39,32 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// </summary>
         private const float TargetDarkFraction = 0.4f;
         /// <summary>
-        /// Convergence threshold on the measured dark fraction
+        /// Convergence threshold on the smoothed dark fraction
         /// </summary>
         private const float Epsilon = 0.02f;
         /// <summary>
+        /// Weight of the previous measurement when smoothing
+        /// </summary>
+        /// <remarks>
+        /// The raw measurement jumps from frame to frame because the AO sampling is stochastic and the
+        /// radius is itself changing while it is measured. Stepping on single readings drives the radius
+        /// into a limit cycle around the target instead of settling on it
+        /// </remarks>
+        private const float Smoothing = 0.7f;
+        /// <summary>
         /// Minimum radius step per frame
         /// </summary>
-        private const float StepMin = 0.9f;
+        /// <remarks>
+        /// Kept close to one on purpose. The smoothed fraction lags the measurement by a few frames, so a
+        /// wide step carries the radius past the target and the convergence test then stops below the real
+        /// equilibrium, leaving the effect too light. The 30 frame budget still covers the whole radius
+        /// range at this step size
+        /// </remarks>
+        private const float StepMin = 0.95f;
         /// <summary>
         /// Maximum radius step per frame
         /// </summary>
-        private const float StepMax = 1.1f;
+        private const float StepMax = 1.05f;
 
         /// <summary>
         /// Game
@@ -75,6 +94,10 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// True when a measurement was recorded and is still waiting to be read back
         /// </summary>
         private bool measurementPending;
+        /// <summary>
+        /// Smoothed dark fraction, negative until the first measurement arrives
+        /// </summary>
+        private float smoothedDarkFraction = -1f;
 
         /// <summary>
         /// Measures the ambient occlusion map and tunes the radius toward the scene scale
@@ -130,6 +153,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
             frames = 0;
             converged = false;
             measurementPending = false;
+            smoothedDarkFraction = -1f;
         }
         /// <summary>
         /// Reads the measured dark fraction from the immediate context and adjusts the radius
@@ -137,17 +161,20 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// <param name="state">Post-process state</param>
         private void ReadMeasurement(BuiltInPostProcessState state)
         {
-            var data = game.Graphics.ImmediateContext.ReadBuffer<float>(resultBuffer, 1);
+            var data = game.Graphics.ImmediateContext.ReadBuffer<float>(resultBuffer, MeasurementSlots);
             float darkFraction = data.Length > 0 ? data[0] : 0f;
 
             frames++;
 
-            AdjustRadius(state, darkFraction);
+            //The radius is driven from the smoothed value so that one noisy reading cannot move it
+            smoothedDarkFraction = smoothedDarkFraction < 0f ? darkFraction : smoothedDarkFraction * Smoothing + darkFraction * (1f - Smoothing);
 
-            if (frames >= MaxFrames || Math.Abs(darkFraction - TargetDarkFraction) < Epsilon)
+            AdjustRadius(state, smoothedDarkFraction);
+
+            if (frames >= MaxFrames || Math.Abs(smoothedDarkFraction - TargetDarkFraction) < Epsilon)
             {
                 converged = true;
-                Game.Logger.WriteInformation(game, $"{nameof(AmbientOcclusionTuner)} =>Tuned after {frames} frames: radius {state.AmbientOcclusionRadius:0.##}, dark fraction {darkFraction:0.##}");
+                Game.Logger.WriteInformation(game, $"{nameof(AmbientOcclusionTuner)} =>Tuned after {frames} frames: radius {state.AmbientOcclusionRadius:0.##}, dark fraction {smoothedDarkFraction:0.##}");
             }
         }
         /// <summary>
@@ -174,8 +201,9 @@ namespace Engine.BuiltIn.Drawers.PostProcess
                 return;
             }
 
-            resultBuffer = game.Graphics.CreateBuffer<float>(nameof(AmbientOcclusionTuner), 1, EngineResourceUsage.Default, EngineBinds.UnorderedAccess, EngineCpuAccess.Read);
-            resultUnorderedAccessView = game.Graphics.CreateUnorderedAccessView(nameof(AmbientOcclusionTuner), resultBuffer, Vortice.DXGI.Format.R32_Float, 1);
+            resultBuffer = game.Graphics.CreateBuffer<float>(nameof(AmbientOcclusionTuner), MeasurementSlots, EngineResourceUsage.Default, EngineBinds.UnorderedAccess, EngineCpuAccess.Read);
+            //The view must span every written slot: an out of range UAV write is dropped silently
+            resultUnorderedAccessView = game.Graphics.CreateUnorderedAccessView(nameof(AmbientOcclusionTuner), resultBuffer, Vortice.DXGI.Format.R32_Float, MeasurementSlots);
         }
     }
 }
