@@ -75,7 +75,7 @@ float4 main(PSLightInput input) : SV_TARGET
     linput.minShadowIntensity = gPerFrame.ShadowIntensity;
 
     ComputeLightsOutput loutput = ComputeDirectionalLight(linput);
-    float3 diffuseSpecular = (k.Diffuse.rgb * loutput.diffuse) + (k.Specular * loutput.specular);
+    float3 diffuseSpecular = (k.Diffuse.rgb * loutput.diffuse) + (SpecularTint(k, k.Diffuse.rgb) * loutput.specular);
         
     return float4(diffuseSpecular, 1);
 }

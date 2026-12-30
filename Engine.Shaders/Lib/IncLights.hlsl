@@ -249,6 +249,16 @@ inline float3 DiffusePassMaterial(float3 normal, float3 viewDir, float3 lightDir
 
     return DiffusePass(normal, lightDir, lightDiffuseColor);
 }
+// The Phong specular color is a legacy tint that carries the object albedo: the Cook-Torrance BRDF carries it in F0 instead
+inline float3 SpecularTint(Material k, float3 albedo)
+{
+    if (k.Algorithm == SPECULAR_ALGORITHM_COOKTORRANCE)
+    {
+        return float3(1.0, 1.0, 1.0);
+    }
+
+    return k.Specular * albedo;
+}
 
 inline float3 SpecularPassPhong(float3 normal, float3 viewDir, float3 lightDir, float3 lightSpecularColor, Material k)
 {
@@ -262,7 +272,7 @@ inline float3 SpecularPassBlinnPhong(float3 normal, float3 viewDir, float3 light
     
     return pow(max(0, dot(R, -lightDir)), k.Shininess) * lightSpecularColor;
 }
-inline float3 SpecularPassCookTorrance(float3 normal, float3 viewDir, float3 lightDir, float3 lightSpecularColor, Material k)
+inline float3 SpecularPassCookTorrance(float3 normal, float3 viewDir, float3 lightDir, float3 lightSpecularColor, float3 albedo, Material k)
 {
     float3 specularColor = 0;
     
@@ -273,7 +283,7 @@ inline float3 SpecularPassCookTorrance(float3 normal, float3 viewDir, float3 lig
         float NdotH = max(0, dot(normal, H));
         float NdotV = max(0, dot(normal, viewDir));
         float VdotH = max(0, dot(lightDir, H));
-        float3 F0 = lerp(float3(0.04, 0.04, 0.04), k.Diffuse.rgb, k.Metallic);
+        float3 F0 = lerp(float3(0.04, 0.04, 0.04), albedo, k.Metallic);
         
 		// Microfacet distribution by Beckmann
         float D = DistributionBeckmann(k.Roughness, NdotH);
@@ -289,7 +299,7 @@ inline float3 SpecularPassCookTorrance(float3 normal, float3 viewDir, float3 lig
     
     return specularColor * lightSpecularColor;
 }
-inline float3 SpecularPass(float3 normal, float3 viewDir, float3 lightDir, float3 lightSpecularColor, Material k)
+inline float3 SpecularPass(float3 normal, float3 viewDir, float3 lightDir, float3 lightSpecularColor, float3 albedo, Material k)
 {
     if (lightSpecularColor.r == 0 && lightSpecularColor.g == 0 && lightSpecularColor.b == 0)
     {
@@ -306,7 +316,7 @@ inline float3 SpecularPass(float3 normal, float3 viewDir, float3 lightDir, float
     }
     if (k.Algorithm == SPECULAR_ALGORITHM_COOKTORRANCE)
     {
-        return SpecularPassCookTorrance(normal, viewDir, lightDir, lightSpecularColor, k);
+        return SpecularPassCookTorrance(normal, viewDir, lightDir, lightSpecularColor, albedo, k);
     }
     
     return 0;
@@ -348,13 +358,14 @@ inline float CalcSpotCone(float3 lightDir, float spotAngle, float3 L)
     return smoothstep(minCos, maxCos, cosAngle);
 }
 
-inline float3 ForwardLightEquation(Material k, float3 lAmbient, float3 lDiffuse, float3 lSpecular)
+inline float3 ForwardLightEquation(Material k, float3 lAmbient, float3 lDiffuse, float3 lSpecular, float3 albedo)
 {
     float3 ambient = k.Ambient * lAmbient;
-    float3 diffuseSpecular = (k.Diffuse.rgb * lDiffuse) + (k.Specular * lSpecular);
+    float3 diffuse = k.Diffuse.rgb * lDiffuse;
     float3 emissive = k.Emissive;
 
-    return ambient + diffuseSpecular + emissive;
+    // The albedo tints the lit terms once: the specular is already tinted by its own algorithm
+    return (ambient + diffuse + emissive) * albedo + SpecularTint(k, albedo) * lSpecular;
 }
 inline float3 DeferredLightEquation(Material k, float3 lAmbient, float3 lDiffuseSpecular)
 {
@@ -406,7 +417,7 @@ inline ComputeLightsOutput ComputeDirectionalLightLOD1(ComputeDirectionalLightsI
     ComputeLightsOutput output;
 
     output.diffuse = DiffusePassMaterial(input.pNormal, V, L, input.dirLight.Diffuse, input.material) * cShadowFactor;
-    output.specular = SpecularPass(input.pNormal, V, L, input.dirLight.Specular, input.material) * cShadowFactor;
+    output.specular = SpecularPass(input.pNormal, V, L, input.dirLight.Specular, input.material.Diffuse.rgb, input.material) * cShadowFactor;
 
     return output;
 }
@@ -495,7 +506,7 @@ inline ComputeLightsOutput ComputeSpotLightLOD1(ComputeSpotLightsInput input)
     ComputeLightsOutput output;
 
     output.diffuse = DiffusePassMaterial(input.pNormal, V, L, input.spotLight.Diffuse, input.material) * attenuation * cShadowFactor;
-    output.specular = SpecularPass(input.pNormal, V, L, input.spotLight.Specular, input.material) * attenuation * cShadowFactor;
+    output.specular = SpecularPass(input.pNormal, V, L, input.spotLight.Specular, input.material.Diffuse.rgb, input.material) * attenuation * cShadowFactor;
 
     return output;
 }
@@ -593,7 +604,7 @@ inline ComputeLightsOutput ComputePointLightLOD1(ComputePointLightsInput input)
     ComputeLightsOutput output;
 
     output.diffuse = DiffusePassMaterial(input.pNormal, V, L, input.pointLight.Diffuse, input.material) * attenuation * cShadowFactor;
-    output.specular = SpecularPass(input.pNormal, V, L, input.pointLight.Specular, input.material) * attenuation * cShadowFactor;
+    output.specular = SpecularPass(input.pNormal, V, L, input.pointLight.Specular, input.material.Diffuse.rgb, input.material) * attenuation * cShadowFactor;
 
     return output;
 }
@@ -700,7 +711,7 @@ inline float4 ComputeLightsLOD1(ComputeLightsInput input)
         float3 L = normalize(input.dirLights[i].DirToLight);
 
         float3 cDiffuse = DiffusePassMaterial(input.objectNormal, V, L, input.dirLights[i].Diffuse, input.material);
-        float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.dirLights[i].Specular, input.material);
+        float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.dirLights[i].Specular, input.objectDiffuseColor.rgb, input.material);
 
         lDiffuse += (cDiffuse * cShadowFactor);
         lSpecular += (cSpecular * cShadowFactor);
@@ -735,7 +746,7 @@ inline float4 ComputeLightsLOD1(ComputeLightsInput input)
 		}
 
 		float3 cDiffuse = DiffusePassMaterial(input.objectNormal, V, L, input.spotLights[i].Diffuse, input.material);
-		float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.spotLights[i].Specular, input.material);
+		float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.spotLights[i].Specular, input.objectDiffuseColor.rgb, input.material);
 
 		lDiffuse += (cDiffuse * cShadowFactor * attenuation);
 		lSpecular += (cSpecular * cShadowFactor * attenuation);
@@ -769,15 +780,15 @@ inline float4 ComputeLightsLOD1(ComputeLightsInput input)
         }
 
         float3 cDiffuse = DiffusePassMaterial(input.objectNormal, V, L, input.pointLights[i].Diffuse, input.material);
-        float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.pointLights[i].Specular, input.material);
+        float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.pointLights[i].Specular, input.objectDiffuseColor.rgb, input.material);
 
         lDiffuse += (cDiffuse * cShadowFactor * attenuation);
         lSpecular += (cSpecular * cShadowFactor * attenuation);
     }
 
-    float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, lSpecular);
+    float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, lSpecular, input.objectDiffuseColor.rgb);
 
-    return float4(light, 1) * input.objectDiffuseColor;
+    return float4(light, input.objectDiffuseColor.a);
 }
 inline float4 ComputeLightsLOD2(ComputeLightsInput input)
 {
@@ -875,9 +886,9 @@ inline float4 ComputeLightsLOD2(ComputeLightsInput input)
         lDiffuse += (cDiffuse * cShadowFactor * attenuation);
     }
 
-    float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, 0);
-        
-    return float4(light, 1) * input.objectDiffuseColor;
+    float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, 0, input.objectDiffuseColor.rgb);
+
+    return float4(light, input.objectDiffuseColor.a);
 }
 inline float4 ComputeLightsLOD3(ComputeLightsInput input)
 {
@@ -912,9 +923,9 @@ inline float4 ComputeLightsLOD3(ComputeLightsInput input)
         lDiffuse += (cDiffuse * cShadowFactor);
     }
 
-    float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, 0);
-        
-    return float4(light, 1) * input.objectDiffuseColor;
+    float3 light = ForwardLightEquation(input.material, lAmbient, lDiffuse, 0, input.objectDiffuseColor.rgb);
+
+    return float4(light, input.objectDiffuseColor.a);
 }
 inline float4 ComputeLights(ComputeLightsInput input)
 {
