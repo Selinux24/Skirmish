@@ -411,7 +411,10 @@ namespace Engine.Common
         /// <summary>
         /// Cubic shadow map size
         /// </summary>
-        protected const int CubicShadowMapSize = 1024;
+        /// <remarks>
+        /// Point light shadow maps are stored in a single cube array of MaxCubicShadows cubes (6 faces each).
+        /// </remarks>
+        protected const int CubicShadowMapSize = 512;
         /// <summary>
         /// Maximum number of cubic shadow maps
         /// </summary>
