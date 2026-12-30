@@ -63,8 +63,8 @@ namespace Engine.Content
                 AmbientColor = value.AmbientColor,
                 DiffuseColor = value.DiffuseColor,
                 SpecularColor = value.SpecularColor,
-                Roughness = value.Shininess,
-                Metallic = MaterialConstants.Metallic,
+                Roughness = 1f - value.Shininess, //A shininess is a tight highlight, a roughness is a wide one: the built-in data speaks the first language
+                Metallic = 0f, //The built-in definitions carry no metallic data
             };
         }
     }

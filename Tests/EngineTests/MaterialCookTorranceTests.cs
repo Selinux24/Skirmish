@@ -28,7 +28,7 @@ namespace EngineTests
         }
 
         [TestMethod]
-        public void FromBuiltIn_UsesTheShininessAsRoughnessAndTheConstantMetallic()
+        public void FromBuiltIn_InvertsTheShininessIntoRoughnessAndStaysDielectric()
         {
             var builtIn = new BuiltInMaterial
             {
@@ -43,8 +43,8 @@ namespace EngineTests
             Assert.AreEqual(builtIn.AmbientColor, material.AmbientColor);
             Assert.AreEqual(builtIn.DiffuseColor, material.DiffuseColor);
             Assert.AreEqual(builtIn.SpecularColor, material.SpecularColor);
-            Assert.AreEqual(0.75f, material.Roughness, Tolerance);
-            Assert.AreEqual(MaterialConstants.Metallic, material.Metallic, Tolerance);
+            Assert.AreEqual(0.25f, material.Roughness, Tolerance);
+            Assert.AreEqual(0f, material.Metallic, Tolerance);
             Assert.IsFalse(material.IsTransparent);
         }
 
