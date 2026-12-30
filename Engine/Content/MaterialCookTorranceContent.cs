@@ -104,7 +104,7 @@ namespace Engine.Content
             var emissive = string.IsNullOrWhiteSpace(EmissiveTexture) ? "[]" : $"[{EmissiveColor}]";
             var ambient = string.IsNullOrWhiteSpace(AmbientTexture) ? "[]" : $"[{AmbientColor}]";
             var diffuse = string.IsNullOrWhiteSpace(DiffuseTexture) ? "[]" : $"[{DiffuseColor}]";
-            var specular = string.IsNullOrWhiteSpace(NormalMapTexture) ? "[]" : $"[{SpecularColor}]";
+            var specular = string.IsNullOrWhiteSpace(SpecularTexture) ? "[]" : $"[{SpecularColor}]";
 
             return $"Cook-Torrance. Emissive: {emissive}; Ambient: {ambient}; Diffuse: {diffuse}; Specular: {specular}; Metallic: {Metallic}; Roughness: {Roughness};";
         }

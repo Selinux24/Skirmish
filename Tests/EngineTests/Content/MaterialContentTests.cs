@@ -63,6 +63,7 @@ namespace EngineTests.Content
                 EmissiveTexture = "emissive.png",
                 AmbientTexture = "ambient.png",
                 NormalMapTexture = "normal.png",
+                SpecularTexture = "specular.png",
                 DiffuseColor = new Color4(0.1f, 0.2f, 0.3f, 1f),
                 EmissiveColor = new Color3(0.4f, 0.5f, 0.6f),
                 AmbientColor = new Color3(0.7f, 0.8f, 0.9f),
