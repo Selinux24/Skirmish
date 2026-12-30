@@ -475,17 +475,19 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         /// When enabling, default parameters are applied only if the effect is not already active, so existing tuning is preserved on re-enable.
         /// Requires deferred rendering (g-buffer).
         /// </remarks>
+        /// <param name="autoTune">Auto tune AO parameters</param>
         /// <param name="intensity">Intensity</param>
         /// <param name="radius">Radius in world units</param>
         /// <param name="bias">Depth bias</param>
         /// <param name="power">AO curve power</param>
-        public void AddAmbientOcclusion(float intensity = 0.6f, float radius = 1.4f, float bias = 0.05f, float power = 1.25f)
+        public void AddAmbientOcclusion(bool autoTune = true, float intensity = 0.75f, float radius = 1.4f, float bias = 0.05f, float power = 1f)
         {
             if (AmbientOcclusionEnabled)
             {
                 return;
             }
 
+            AmbientOcclusionAutoTune = autoTune;
             AmbientOcclusionIntensity = intensity;
             AmbientOcclusionRadius = radius;
             AmbientOcclusionBias = bias;

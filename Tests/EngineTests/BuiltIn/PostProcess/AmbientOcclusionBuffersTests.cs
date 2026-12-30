@@ -24,7 +24,7 @@ namespace EngineTests.BuiltIn.PostProcess
         {
             // Arrange
             var state = new BuiltInPostProcessState();
-            state.AddAmbientOcclusion(0.7f, 2.5f, 0.1f, 1.8f);
+            state.AddAmbientOcclusion(intensity: 0.7f, radius: 2.5f, bias: 0.1f, power: 1.8f);
 
             // Act
             var buffer = PerPassAO.Build(state);
@@ -49,10 +49,10 @@ namespace EngineTests.BuiltIn.PostProcess
             var buffer = PerPassAO.Build(state);
 
             // Assert
-            Assert.AreEqual(0.6f, buffer.Intensity);
+            Assert.AreEqual(0.75f, buffer.Intensity);
             Assert.AreEqual(1.4f, buffer.Radius);
             Assert.AreEqual(0.05f, buffer.Bias);
-            Assert.AreEqual(1.25f, buffer.Power);
+            Assert.AreEqual(1f, buffer.Power);
         }
         /// <summary>
         /// The per-pass buffer layout must match the HLSL cbuffer declaration

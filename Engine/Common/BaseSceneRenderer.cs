@@ -1555,6 +1555,9 @@ namespace Engine.Common
             // once with ambientOcclusionPhase=true (only AO) and once with false (the remaining effects).
             if (ambientOcclusionPhase && !state.State.AmbientOcclusionEnabled)
             {
+                //The tuning of the previous run is dropped: enabling the effect again resets its parameters
+                ambientOcclusionDrawer?.ResetTuning();
+
                 return;
             }
 
