@@ -49,6 +49,7 @@ float4 main(PSLightInput input) : SV_TARGET
         return 0;
     }
     
+    float4 tg1 = gTG1Map.SampleLevel(SamplerPoint, tex, 0);
     float4 tg3 = gTG3Map.SampleLevel(SamplerPoint, tex, 0);
     float4 tg4 = gTG4Map.SampleLevel(SamplerPoint, tex, 0);
     float4 tg5 = gTG5Map.SampleLevel(SamplerPoint, tex, 0);
@@ -71,6 +72,7 @@ float4 main(PSLightInput input) : SV_TARGET
 
     linput.spotLight = gSpotLight;
     linput.material = k;
+    linput.albedo = tg1.rgb;
     linput.pPosition = position;
     linput.pNormal = normal;
     linput.ePosition = gPerFrame.EyePosition;
@@ -79,7 +81,7 @@ float4 main(PSLightInput input) : SV_TARGET
     linput.minShadowIntensity = gPerFrame.ShadowIntensity;
 
     ComputeLightsOutput loutput = ComputeSpotLight(linput);
-    float3 diffuseSpecular = (k.Diffuse.rgb * loutput.diffuse) + (SpecularTint(k, k.Diffuse.rgb) * loutput.specular);
+    float3 diffuseSpecular = (tg1.rgb * loutput.diffuse) + (SpecularTint(k, tg1.rgb) * loutput.specular);
         
     return float4(diffuseSpecular, 1);
 };

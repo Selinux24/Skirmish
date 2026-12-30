@@ -74,8 +74,8 @@ float4 main(PSLightInput input) : SV_TARGET
 
     float3 lAmbient = CalcAmbientHemispheric(gHemiLight.AmbientDown, gHemiLight.AmbientRange, normal);
 
-    float3 light = DeferredLightEquation(k, lAmbient, diffuseSpecular);
-    float4 color = float4(light, 1) * albedo;
+    float3 light = DeferredLightEquation(k, lAmbient, diffuseSpecular, albedo.rgb);
+    float4 color = float4(light, 1);
 
     if (fog > 0)
     {
