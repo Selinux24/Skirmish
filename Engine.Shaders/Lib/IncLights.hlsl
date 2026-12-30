@@ -353,6 +353,7 @@ struct ComputeLightsOutput
     float3 specular;
 };
 
+// The lod members are packed by GameEnvironment.GetLODDistances(): x = LODDistanceHigh, y = LODDistanceMedium, z = LODDistanceLow
 struct ComputeDirectionalLightsInput
 {
     DirectionalLight dirLight;
@@ -516,6 +517,7 @@ inline ComputeLightsOutput ComputeSpotLight(ComputeSpotLightsInput input)
 {
     float distToEye = length(input.ePosition - input.pPosition);
 
+    // Deferred lights reach LODDistanceLow, the same distance BaseSceneRenderer uses to cull them from the frustum, so the diffuse-only tier extends to lod.z
     if (distToEye < input.lod.x)
     {
         return ComputeSpotLightLOD1(input);
@@ -605,6 +607,7 @@ inline ComputeLightsOutput ComputePointLight(ComputePointLightsInput input)
 {
     float distToEye = length(input.ePosition - input.pPosition);
 
+    // Same range as the spot dispatcher: the diffuse-only tier reaches lod.z because that is how far the lights are sent to the GPU
     if (distToEye < input.lod.x)
     {
         return ComputePointLightLOD1(input);
@@ -900,6 +903,7 @@ inline float4 ComputeLights(ComputeLightsInput input)
     }
     
     float4 color = 0;
+    // Forward tiers stop at LODDistanceMedium, where only the directional lights survive as LOD3
     if (distToEye < input.levelOfDetailRanges.x)
     {
         color = ComputeLightsLOD1(input);
