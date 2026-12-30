@@ -32,9 +32,15 @@ namespace BasicSamples.SceneMaterials
         private const string resourceDefaultNormal1 = "SceneMaterials/nmap1.jpg";
         private const string resourceDefaultNormal2 = "SceneMaterials/nmap2.png";
 
+        private const string helpText = @"TAB: Cycle the specular algorithm of the spheres.
+R: Toggle forward/deferred lightning.
+WASD Space/C: Move the camera. Mouse: Rotate the camera.
+ESC: Exit.";
+
         private Sprite backpanel = null;
         private UITextArea title = null;
         private UITextArea runtime = null;
+        private UITextArea help = null;
 
         private ModelInstanced spheres1 = null;
         private ModelInstanced spheres2 = null;
@@ -45,6 +51,9 @@ namespace BasicSamples.SceneMaterials
 
         private uint currentAlgorithm = (uint)SpecularAlgorithms.Phong;
         private readonly uint algorithmCount = 3;
+
+        private float sweepMinX = float.MaxValue;
+        private float sweepMaxX = float.MinValue;
 
         private bool gameReady = false;
 
@@ -65,6 +74,8 @@ namespace BasicSamples.SceneMaterials
             Camera.LookTo(0, 10, 0);
 
             Lights.KeyLight.CastShadow = false;
+            // Cook-Torrance metals have almost no diffuse, so the hemispheric light is their only stand-in for the environment
+            Lights.SetAmbient(new SceneLightHemispheric("White ambient", Color.Black, new Color3(0.45f, 0.45f, 0.45f), true));
 
             GameEnvironment.Background = Color.CornflowerBlue;
         }
@@ -97,6 +108,7 @@ namespace BasicSamples.SceneMaterials
             var spDesc = new SpriteDescription()
             {
                 BaseColor = new(0, 0, 0, 0.75f),
+                StartsVisible = false,
             };
             backpanel = await AddComponentUI<Sprite, SpriteDescription>("Backpanel", "Backpanel", spDesc, LayerUI - 1);
 
@@ -108,7 +120,8 @@ namespace BasicSamples.SceneMaterials
                 Font = defaultFont18,
                 Text = "Scene Test - Materials",
                 TextForeColor = Color.White,
-                TextShadowColor = Color.Orange
+                TextShadowColor = Color.Orange,
+                StartsVisible = false,
             };
 
             title = await AddComponentUI<UITextArea, UITextAreaDescription>("Title", "Title", titleDesc);
@@ -120,9 +133,21 @@ namespace BasicSamples.SceneMaterials
                 TextForeColor = Color.Yellow,
                 TextShadowColor = Color.Orange,
                 MaxTextLength = 1024,
+                StartsVisible = false,
             };
 
             runtime = await AddComponentUI<UITextArea, UITextAreaDescription>("Runtime", "Runtime", runtimeDesc);
+
+            var helpDesc = new UITextAreaDescription
+            {
+                Font = defaultFont10,
+                Text = helpText,
+                TextForeColor = Color.Yellow,
+                MaxTextLength = 512,
+                StartsVisible = false,
+            };
+
+            help = await AddComponentUI<UITextArea, UITextAreaDescription>("Help", "Help", helpDesc);
         }
         private async Task InitializeSkyEffects()
         {
@@ -254,7 +279,9 @@ namespace BasicSamples.SceneMaterials
             int index = 0;
             foreach (var item in spheres.GetInstances())
             {
-                item.Manipulator.SetPosition(x - (sep * index++), 5, 20);
+                float px = x - (sep * index++);
+                item.Manipulator.SetPosition(px, 5, 20);
+                UpdateSweepRange(px);
             }
         }
         private async Task InitializeMetallicList()
@@ -299,13 +326,21 @@ namespace BasicSamples.SceneMaterials
             int index = 0;
             foreach (var item in spheres.GetInstances())
             {
-                item.Manipulator.SetPosition(x - (sep * index++), y, 20);
+                float px = x - (sep * index++);
+                item.Manipulator.SetPosition(px, y, 20);
+                UpdateSweepRange(px);
                 if (index >= itemsPerRow)
                 {
                     index = 0;
                     y += 2.2f;
                 }
             }
+        }
+        // Keeps the horizontal range covered by the built-in and metallic material spheres, so the side to side light can travel from the first to the last one
+        private void UpdateSweepRange(float x)
+        {
+            sweepMinX = MathF.Min(sweepMinX, x);
+            sweepMaxX = MathF.Max(sweepMaxX, x);
         }
         private static IMaterialContent[] GenerateMaterials(int n, int colorCount, float specularFactor, MaterialParams matParams, bool nmap)
         {
@@ -411,6 +446,11 @@ namespace BasicSamples.SceneMaterials
                 res.ThrowExceptions();
             }
 
+            backpanel.Visible = true;
+            title.Visible = true;
+            runtime.Visible = true;
+            help.Visible = true;
+
             UpdateLayout();
             PrepareScene();
 
@@ -465,7 +505,14 @@ namespace BasicSamples.SceneMaterials
             UpdateLight(gameTime);
             UpdateInput();
 
-            runtime.Text = Game.RuntimeText;
+            runtime.Text = GetInfoText();
+        }
+        // The window caption already shows the frame counters when the game runs windowed, so the info text repeats only the scene data
+        private string GetInfoText()
+        {
+            string sceneInfo = $"Algorithm: {(SpecularAlgorithms)currentAlgorithm}.";
+
+            return Game.Form.IsFullscreen ? $"{Game.RuntimeText}. {sceneInfo}" : sceneInfo;
         }
 
         private void UpdateCamera(IGameTime gameTime)
@@ -532,11 +579,11 @@ namespace BasicSamples.SceneMaterials
             lightEmitter1.Manipulator.SetPosition(position1);
             movingLight1.Position = position1;
 
-            float r2 = 25f;
-            float d2 = 0.5f;
             float v2 = 0.6f;
             Vector3 position2 = Vector3.Zero;
-            position2.X = r2 * d2 * MathF.Cos(v2 * totalSeconds);
+            float centerX = (sweepMinX + sweepMaxX) * 0.5f;
+            float radiusX = (sweepMaxX - sweepMinX) * 0.5f;
+            position2.X = centerX + (radiusX * MathF.Cos(v2 * totalSeconds));
             position2.Y = 8f;
             position2.Z = 24;
 
@@ -576,9 +623,10 @@ namespace BasicSamples.SceneMaterials
         {
             title.SetPosition(Vector2.Zero);
             runtime.SetPosition(new Vector2(5, title.Top + title.Height + 3));
+            help.SetPosition(new Vector2(5, runtime.Top + runtime.Height + 3));
 
             backpanel.Width = Game.Form.RenderWidth;
-            backpanel.Height = runtime.Top + runtime.Height + 3;
+            backpanel.Height = help.Top + help.Height + 3;
         }
     }
 }
