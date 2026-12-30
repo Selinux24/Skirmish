@@ -200,17 +200,19 @@ inline float4 ApplyFog(float4 litColor, float4 fogColor, float fog)
 
 inline float DistributionBeckmann(float roughness, float NdotH)
 {
-    float a2 = roughness * roughness;
-    float NdotH2 = NdotH * NdotH;
-    float r1 = 1.0 / (4.0 * a2 * pow(NdotH, 4.0));
+    // Grazing angles drive NdotH to zero, where the raw form divides by zero and yields NaN
+    float a2 = max(roughness * roughness, 1e-4);
+    float NdotH2 = max(NdotH * NdotH, 1e-6);
+    float r1 = min(1.0 / (4.0 * a2 * NdotH2 * NdotH2), 1e6);
     float r2 = (NdotH2 - 1.0) / (a2 * NdotH2);
     return r1 * exp(r2);
 }
 inline float GeometryFunction(float NdotL, float NdotH, float NdotV, float VdotH)
 {
     float two_NdotH = 2.0 * NdotH;
-    float g1 = (two_NdotH * NdotV) / VdotH;
-    float g2 = (two_NdotH * NdotL) / VdotH;
+    float invVdotH = 1.0 / max(VdotH, 1e-4);
+    float g1 = (two_NdotH * NdotV) * invVdotH;
+    float g2 = (two_NdotH * NdotL) * invVdotH;
     return min(1.0, min(g1, g2));
 }
 inline float3 FresnelSchlick(float VdotH, float3 F0)
@@ -302,13 +304,17 @@ inline float3 CalcAmbientHemispheric(float3 ambientDown, float3 ambientRange, fl
 }
 inline float CalcSphericAttenuation(float intensity, float radius, float distance)
 {
-    float attenuation = 0.0f;
+    if (distance >= radius)
+    {
+        return 0.0f;
+    }
 
+    float attenuation = 0.0f;
     float f = distance / radius;
     float denom = max(1.0f - (f * f), 0.0f);
     if (denom > 0.0f)
     {
-        float d = distance / (1.0f - (f * f));
+        float d = distance / denom;
         float dn = (d / intensity) + 1.0f;
 
         attenuation = 1.0f / (dn * dn);
@@ -385,32 +391,8 @@ inline ComputeLightsOutput ComputeDirectionalLightLOD1(ComputeDirectionalLightsI
 
     return output;
 }
+// Beyond the medium LOD range a directional light keeps the diffuse-only evaluation of LOD2, so both far tiers share the same code
 inline ComputeLightsOutput ComputeDirectionalLightLOD2(ComputeDirectionalLightsInput input)
-{
-    float3 L = normalize(input.dirLight.DirToLight);
-
-    float cShadowFactor = 1;
-    [flatten]
-    if (input.dirLight.CastShadow == 1)
-    {
-        cShadowFactor = CalcCascadedShadowFactor(
-            input.pPosition,
-            input.minShadowIntensity,
-            input.dirLight.ToShadowSpace,
-            input.dirLight.ToCascadeOffsetX,
-            input.dirLight.ToCascadeOffsetY,
-            input.dirLight.ToCascadeScale,
-            input.shadowMap);
-    }
-
-    ComputeLightsOutput output;
-
-    output.diffuse = DiffusePass(input.pNormal, L, input.dirLight.Diffuse) * cShadowFactor;
-    output.specular = 0;
-
-    return output;
-}
-inline ComputeLightsOutput ComputeDirectionalLightLOD3(ComputeDirectionalLightsInput input)
 {
     float3 L = normalize(input.dirLight.DirToLight);
 
@@ -443,14 +425,8 @@ inline ComputeLightsOutput ComputeDirectionalLight(ComputeDirectionalLightsInput
     {
         return ComputeDirectionalLightLOD1(input);
     }
-    else if (distToEye < input.lod.y)
-    {
-        return ComputeDirectionalLightLOD2(input);
-    }
-    else
-    {
-        return ComputeDirectionalLightLOD3(input);
-    }
+
+    return ComputeDirectionalLightLOD2(input);
 }
 
 struct ComputeSpotLightsInput
@@ -470,6 +446,16 @@ inline ComputeLightsOutput ComputeSpotLightLOD1(ComputeSpotLightsInput input)
     float3 L = input.spotLight.Position - input.pPosition;
     float D = length(L);
     L /= D;
+
+    float attenuation = CalcSphericAttenuation(input.spotLight.Intensity, input.spotLight.Radius, D);
+    attenuation *= CalcSpotCone(input.spotLight.Direction, input.spotLight.Angle, L);
+
+    // Outside the radius or the cone the light contributes nothing, so the shadow PCF and the specular pass can be skipped entirely
+    if (attenuation <= 0.0)
+    {
+        return (ComputeLightsOutput) 0;
+    }
+
     float3 V = normalize(input.ePosition - input.pPosition);
 
     float cShadowFactor = 1;
@@ -485,9 +471,6 @@ inline ComputeLightsOutput ComputeSpotLightLOD1(ComputeSpotLightsInput input)
             SHADOW_SAMPLES_HD);
     }
 
-    float attenuation = CalcSphericAttenuation(input.spotLight.Intensity, input.spotLight.Radius, D);
-    attenuation *= CalcSpotCone(input.spotLight.Direction, input.spotLight.Angle, L);
-
     ComputeLightsOutput output;
 
     output.diffuse = DiffusePass(input.pNormal, L, input.spotLight.Diffuse) * attenuation * cShadowFactor;
@@ -501,6 +484,14 @@ inline ComputeLightsOutput ComputeSpotLightLOD2(ComputeSpotLightsInput input)
     float D = length(L);
     L /= D;
 
+    float attenuation = CalcSphericAttenuation(input.spotLight.Intensity, input.spotLight.Radius, D);
+    attenuation *= CalcSpotCone(input.spotLight.Direction, input.spotLight.Angle, L);
+
+    if (attenuation <= 0.0)
+    {
+        return (ComputeLightsOutput) 0;
+    }
+
     float cShadowFactor = 1;
     [flatten]
     if (input.spotLight.CastShadow == 1 && input.spotLight.MapIndex >= 0)
@@ -513,9 +504,6 @@ inline ComputeLightsOutput ComputeSpotLightLOD2(ComputeSpotLightsInput input)
             input.shadowMap,
             SHADOW_SAMPLES_LD);
     }
-
-    float attenuation = CalcSphericAttenuation(input.spotLight.Intensity, input.spotLight.Radius, D);
-    attenuation *= CalcSpotCone(input.spotLight.Direction, input.spotLight.Angle, L);
 
     ComputeLightsOutput output;
 
@@ -559,6 +547,15 @@ inline ComputeLightsOutput ComputePointLightLOD1(ComputePointLightsInput input)
     float3 L = input.pointLight.Position - input.pPosition;
     float D = length(L);
     L /= D;
+
+    float attenuation = CalcSphericAttenuation(input.pointLight.Intensity, input.pointLight.Radius, D);
+
+    // Beyond the light radius the contribution is zero, so the cube shadow sample and the specular pass can be skipped entirely
+    if (attenuation <= 0.0)
+    {
+        return (ComputeLightsOutput) 0;
+    }
+
     float3 V = normalize(input.ePosition - input.pPosition);
 
     float cShadowFactor = 1;
@@ -568,8 +565,6 @@ inline ComputeLightsOutput ComputePointLightLOD1(ComputePointLightsInput input)
         float3 P = input.pPosition - input.pointLight.Position;
         cShadowFactor = CalcPointShadowFactor(P, input.minShadowIntensity, input.pointLight.MapIndex, input.pointLight.PerspectiveValues, input.shadowMapPoint);
     }
-
-    float attenuation = CalcSphericAttenuation(input.pointLight.Intensity, input.pointLight.Radius, D);
 
     ComputeLightsOutput output;
 
@@ -584,6 +579,13 @@ inline ComputeLightsOutput ComputePointLightLOD2(ComputePointLightsInput input)
     float D = length(L);
     L /= D;
 
+    float attenuation = CalcSphericAttenuation(input.pointLight.Intensity, input.pointLight.Radius, D);
+
+    if (attenuation <= 0.0)
+    {
+        return (ComputeLightsOutput) 0;
+    }
+
     float cShadowFactor = 1;
     [flatten]
     if (input.pointLight.CastShadow == 1 && input.pointLight.MapIndex >= 0)
@@ -591,8 +593,6 @@ inline ComputeLightsOutput ComputePointLightLOD2(ComputePointLightsInput input)
         float3 P = input.pPosition - input.pointLight.Position;
         cShadowFactor = CalcPointShadowFactor(P, input.minShadowIntensity, input.pointLight.MapIndex, input.pointLight.PerspectiveValues, input.shadowMapPoint);
     }
-
-    float attenuation = CalcSphericAttenuation(input.pointLight.Intensity, input.pointLight.Radius, D);
 
     ComputeLightsOutput output;
 
@@ -679,37 +679,55 @@ inline float4 ComputeLightsLOD1(ComputeLightsInput input)
         lSpecular += (cSpecular * cShadowFactor);
     }
 
-    for (i = 0; i < input.spotLightsCount; i++)
-    {
-        float cShadowFactor = 1;
+	for (i = 0; i < input.spotLightsCount; i++)
+	{
+		float3 L = input.spotLights[i].Position - input.objectPosition;
+		float D = length(L);
+		L /= D;
+
+		float attenuation = CalcSphericAttenuation(input.spotLights[i].Intensity, input.spotLights[i].Radius, D);
+		attenuation *= CalcSpotCone(input.spotLights[i].Direction, input.spotLights[i].Angle, L);
+
+		// The light only multiplies the accumulated terms, so a zero attenuation makes the whole iteration a no-op and the expensive shadow PCF can be skipped
+		if (attenuation <= 0.0)
+		{
+			continue;
+		}
+
+		float cShadowFactor = 1;
 		[flatten]
-        if (input.spotLights[i].CastShadow == 1 && input.spotLights[i].MapIndex >= 0)
-        {
-            cShadowFactor = CalcSpotShadowFactor(
-                input.objectPosition,
-                input.minShadowIntensity,
-                input.spotLights[i].MapIndex,
-                input.spotLights[i].FromLightVP,
-                input.shadowMapSpot,
-                SHADOW_SAMPLES_HD);
-        }
-        
-        float3 L = input.spotLights[i].Position - input.objectPosition;
-        float D = length(L);
-        L /= D;
+		if (input.spotLights[i].CastShadow == 1 && input.spotLights[i].MapIndex >= 0)
+		{
+			cShadowFactor = CalcSpotShadowFactor(
+				input.objectPosition,
+				input.minShadowIntensity,
+				input.spotLights[i].MapIndex,
+				input.spotLights[i].FromLightVP,
+				input.shadowMapSpot,
+				SHADOW_SAMPLES_HD);
+		}
 
-        float attenuation = CalcSphericAttenuation(input.spotLights[i].Intensity, input.spotLights[i].Radius, D);
-        attenuation *= CalcSpotCone(input.spotLights[i].Direction, input.spotLights[i].Angle, L);
+		float3 cDiffuse = DiffusePass(input.objectNormal, L, input.spotLights[i].Diffuse);
+		float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.spotLights[i].Diffuse, input.spotLights[i].Specular, input.material);
 
-        float3 cDiffuse = DiffusePass(input.objectNormal, L, input.spotLights[i].Diffuse);
-        float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.spotLights[i].Diffuse, input.spotLights[i].Specular, input.material);
-        
-        lDiffuse += (cDiffuse * cShadowFactor * attenuation);
-        lSpecular += (cSpecular * cShadowFactor * attenuation);
-    }
+		lDiffuse += (cDiffuse * cShadowFactor * attenuation);
+		lSpecular += (cSpecular * cShadowFactor * attenuation);
+	}
 
     for (i = 0; i < input.pointLightsCount; i++)
     {
+        float3 L = input.pointLights[i].Position - input.objectPosition;
+        float D = length(L);
+        L /= D;
+
+        float attenuation = CalcSphericAttenuation(input.pointLights[i].Intensity, input.pointLights[i].Radius, D);
+
+        // Same as the spot loop: a zero attenuation contributes nothing
+        if (attenuation <= 0.0)
+        {
+            continue;
+        }
+
         float cShadowFactor = 1;
         [flatten]
         if (input.pointLights[i].CastShadow == 1 && input.pointLights[i].MapIndex >= 0)
@@ -722,12 +740,6 @@ inline float4 ComputeLightsLOD1(ComputeLightsInput input)
                 input.pointLights[i].PerspectiveValues,
                 input.shadowMapPoint);
         }
-
-        float3 L = input.pointLights[i].Position - input.objectPosition;
-        float D = length(L);
-        L /= D;
-
-        float attenuation = CalcSphericAttenuation(input.pointLights[i].Intensity, input.pointLights[i].Radius, D);
 
         float3 cDiffuse = DiffusePass(input.objectNormal, L, input.pointLights[i].Diffuse);
         float3 cSpecular = SpecularPass(input.objectNormal, V, L, input.pointLights[i].Diffuse, input.pointLights[i].Specular, input.material);
@@ -771,35 +783,51 @@ inline float4 ComputeLightsLOD2(ComputeLightsInput input)
         lDiffuse += (cDiffuse * cShadowFactor);
     }
 
-    for (i = 0; i < input.spotLightsCount; i++)
-    {
-        float cShadowFactor = 1;
+	for (i = 0; i < input.spotLightsCount; i++)
+	{
+		float3 L = input.spotLights[i].Position - input.objectPosition;
+		float D = length(L);
+		L /= D;
+
+		float attenuation = CalcSphericAttenuation(input.spotLights[i].Intensity, input.spotLights[i].Radius, D);
+		attenuation *= CalcSpotCone(input.spotLights[i].Direction, input.spotLights[i].Angle, L);
+
+		if (attenuation <= 0.0)
+		{
+			continue;
+		}
+
+		float cShadowFactor = 1;
 		[flatten]
-        if (input.spotLights[i].CastShadow == 1 && input.spotLights[i].MapIndex >= 0)
-        {
-            cShadowFactor = CalcSpotShadowFactor(
-                input.objectPosition,
-                input.minShadowIntensity,
-                input.spotLights[i].MapIndex,
-                input.spotLights[i].FromLightVP,
-                input.shadowMapSpot,
-                SHADOW_SAMPLES_LD);
-        }
+		if (input.spotLights[i].CastShadow == 1 && input.spotLights[i].MapIndex >= 0)
+		{
+			cShadowFactor = CalcSpotShadowFactor(
+				input.objectPosition,
+				input.minShadowIntensity,
+				input.spotLights[i].MapIndex,
+				input.spotLights[i].FromLightVP,
+				input.shadowMapSpot,
+				SHADOW_SAMPLES_LD);
+		}
 
-        float3 L = input.spotLights[i].Position - input.objectPosition;
-        float D = length(L);
-        L /= D;
+		float3 cDiffuse = DiffusePass(input.objectNormal, L, input.spotLights[i].Diffuse);
 
-        float attenuation = CalcSphericAttenuation(input.spotLights[i].Intensity, input.spotLights[i].Radius, D);
-        attenuation *= CalcSpotCone(input.spotLights[i].Direction, input.spotLights[i].Angle, L);
-
-        float3 cDiffuse = DiffusePass(input.objectNormal, L, input.spotLights[i].Diffuse);
-
-        lDiffuse += (cDiffuse * cShadowFactor * attenuation);
-    }
+		lDiffuse += (cDiffuse * cShadowFactor * attenuation);
+	}
 
     for (i = 0; i < input.pointLightsCount; i++)
     {
+        float3 L = input.pointLights[i].Position - input.objectPosition;
+        float D = length(L);
+        L /= D;
+
+        float attenuation = CalcSphericAttenuation(input.pointLights[i].Intensity, input.pointLights[i].Radius, D);
+
+        if (attenuation <= 0.0)
+        {
+            continue;
+        }
+
         float cShadowFactor = 1;
         [flatten]
         if (input.pointLights[i].CastShadow == 1 && input.pointLights[i].MapIndex >= 0)
@@ -812,12 +840,6 @@ inline float4 ComputeLightsLOD2(ComputeLightsInput input)
                 input.pointLights[i].PerspectiveValues,
                 input.shadowMapPoint);
         }
-
-        float3 L = input.pointLights[i].Position - input.objectPosition;
-        float D = length(L);
-        L /= D;
-
-        float attenuation = CalcSphericAttenuation(input.pointLights[i].Intensity, input.pointLights[i].Radius, D);
 
         float3 cDiffuse = DiffusePass(input.objectNormal, L, input.pointLights[i].Diffuse);
 
