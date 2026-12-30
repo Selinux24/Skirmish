@@ -14,5 +14,5 @@ POSITION NORMAL COLOR
 **********************************************************************************************************/
 GBuffer main(PSVertex input)
 {
-    return Pack(input.positionWorld, normalize(input.normalWorld), input.color, true, input.material);
+    return Pack(input.positionWorld, normalize(input.normalWorld), input.color * input.material.Diffuse, true, input.material);
 }

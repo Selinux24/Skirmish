@@ -17,7 +17,7 @@ inline GBuffer Pack(float3 position, float3 normal, float4 diffuse, bool doLight
 {
     GBuffer output = (GBuffer) 0;
     
-    output.color = diffuse * material.Diffuse;
+    output.color = diffuse;
     output.normal = float4(normal, doLighting ? 1 : 0);
     output.depth = float4(position, material.Algorithm);
     output.mat1 = float4(material.Specular, material.Shininess);
@@ -52,7 +52,6 @@ inline void UnPack(GBuffer gBuffer, out float3 position, out float3 normal, out 
     normal = tgNormal.xyz;
 
     material.Algorithm = tgDepth.w;
-    material.Diffuse = float4(1, 1, 1, 1);
     material.Specular = tgMat1.rgb;
     material.Shininess = tgMat1.a;
     material.Emissive = tgMat2.rgb;

@@ -22,5 +22,5 @@ GBuffer main(PSVertex input)
 {
     float4 diffuse = gDiffuseMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex));
 
-    return Pack(input.positionWorld, normalize(input.normalWorld), diffuse * input.tintColor, true, input.material);
+    return Pack(input.positionWorld, normalize(input.normalWorld), diffuse * input.tintColor * input.material.Diffuse, true, input.material);
 }

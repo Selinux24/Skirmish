@@ -28,5 +28,5 @@ GBuffer main(PSVertex input)
     float3 normalMapSample = gNormalMapArray.Sample(SamplerNormal, float3(input.tex, input.textureIndex)).rgb;
     float3 bumpedNormalW = NormalSampleToWorldSpace(normalMapSample, input.normalWorld, input.tangentWorld);
     
-    return Pack(input.positionWorld, bumpedNormalW, diffuse * input.tintColor, true, input.material);
+    return Pack(input.positionWorld, bumpedNormalW, diffuse * input.tintColor * input.material.Diffuse, true, input.material);
 }

@@ -56,7 +56,6 @@ float4 main(PSLightInput input) : SV_TARGET
         
     Material k = (Material) 0;
     k.Algorithm = tg3.w;
-    k.Diffuse = float4(1, 1, 1, 1);
     k.Specular = tg4.rgb;
     k.Shininess = tg4.a;
     k.Emissive = tg5.rgb;
