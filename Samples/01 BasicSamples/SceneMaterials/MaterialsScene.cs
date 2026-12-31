@@ -62,9 +62,6 @@ ESC: Exit.";
 
         private ModelInstanced spheres1 = null;
         private ModelInstanced spheres2 = null;
-        private Model pbrSphere = null;
-        private Model shinySphere = null;
-        private Model maskSphere = null;
         private Model lightEmitter1 = null;
         private Model lightEmitter2 = null;
         private Model lightEmitter3 = null;
@@ -375,9 +372,9 @@ ESC: Exit.";
                 }
             }
         }
-        // Complete PBR texture set on a metallic workflow: the metallic and roughness maps mask the palette scalars, which the specular map ignores
         private async Task InitializePbrSphere()
         {
+            // Complete PBR texture set on a metallic workflow: the metallic and roughness maps mask the palette scalars, which the specular map ignores
             var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
 
             var mat = MaterialCookTorranceContent.Default;
@@ -400,13 +397,13 @@ ESC: Exit.";
             };
 
             float x = 0f;
-            pbrSphere = await AddComponent<Model, ModelDescription>("PbrSphere", "PbrSphere", desc);
+            var pbrSphere = await AddComponent<Model, ModelDescription>("PbrSphere", "PbrSphere", desc);
             pbrSphere.Manipulator.SetPosition(x, 15f, 20f);
             UpdatePbrSweepRange(x);
         }
-        // Shiny metal reference: the same recipe as the rusty set, so the difference on screen comes from the textures themselves
         private async Task InitializeShinySphere()
         {
+            // Shiny metal reference: the same recipe as the rusty set, so the difference on screen comes from the textures themselves
             var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
 
             var mat = MaterialCookTorranceContent.Default;
@@ -427,13 +424,13 @@ ESC: Exit.";
             };
 
             float x = 7f;
-            shinySphere = await AddComponent<Model, ModelDescription>("ShinySphere", "ShinySphere", desc);
+            var shinySphere = await AddComponent<Model, ModelDescription>("ShinySphere", "ShinySphere", desc);
             shinySphere.Manipulator.SetPosition(x, 15f, 20f);
             UpdatePbrSweepRange(x);
         }
-        // Specular mask showcase: Blinn-Phong modulates the highlight with the specular map, which the metallic workflow ignores
         private async Task InitializeMaskSphere()
         {
+            // Specular mask showcase: Blinn-Phong modulates the highlight with the specular map, which the metallic workflow ignores
             var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
 
             var mat = MaterialBlinnPhongContent.Default;
@@ -451,19 +448,19 @@ ESC: Exit.";
             };
 
             float x = -7f;
-            maskSphere = await AddComponent<Model, ModelDescription>("MaskSphere", "MaskSphere", desc);
+            var maskSphere = await AddComponent<Model, ModelDescription>("MaskSphere", "MaskSphere", desc);
             maskSphere.Manipulator.SetPosition(x, 15f, 20f);
             UpdatePbrSweepRange(x);
         }
-        // Keeps the horizontal range covered by the built-in and metallic material spheres, so the side to side light can travel from the first to the last one
         private void UpdateSweepRange(float x)
         {
+            // Keeps the horizontal range covered by the built-in and metallic material spheres, so the side to side light can travel from the first to the last one
             sweepMinX = MathF.Min(sweepMinX, x);
             sweepMaxX = MathF.Max(sweepMaxX, x);
         }
-        // Same idea for the texture showcase row, which sits higher and needs its own light
         private void UpdatePbrSweepRange(float x)
         {
+            // Same idea for the texture showcase row, which sits higher and needs its own light
             pbrSweepMinX = MathF.Min(pbrSweepMinX, x);
             pbrSweepMaxX = MathF.Max(pbrSweepMaxX, x);
         }
@@ -642,7 +639,6 @@ ESC: Exit.";
 
             runtime.Text = GetInfoText();
         }
-        // The window caption already shows the frame counters when the game runs windowed, so the info text repeats only the scene data
         private string GetInfoText()
         {
             // The help starts hidden, so the info text carries the only hint about how to bring it back
