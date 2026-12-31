@@ -146,7 +146,7 @@ namespace Engine
         /// <param name="descriptor">Buffer descriptor</param>
         /// <param name="data">Instancig data</param>
         /// <param name="discard">Discards buffer content, no overwrite otherwise</param>
-        public static bool WriteInstancingData<T>(this Game game, IEngineDeviceContext dc, BufferDescriptor descriptor, ReadOnlySpan<T> data, bool discard = true)
+        public static bool WriteInstancingData<T>(this Game game, IEngineDeviceContext dc, BufferDescriptor descriptor, T[] data, bool discard = true)
             where T : unmanaged
         {
             var bufferManager = game.BufferManager;
