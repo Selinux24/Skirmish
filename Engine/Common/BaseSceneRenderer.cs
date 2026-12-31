@@ -370,10 +370,6 @@ namespace Engine.Common
         /// Material palette resource
         /// </summary>
         private EngineShaderResourceView materialPalette;
-        /// <summary>
-        /// Material palette width
-        /// </summary>
-        private uint materialPaletteWidth;
 
         /// <summary>
         /// Update animation palette flag
@@ -383,10 +379,6 @@ namespace Engine.Common
         /// Animation palette resource
         /// </summary>
         private EngineShaderResourceView animationPalette;
-        /// <summary>
-        /// Animation palette width
-        /// </summary>
-        private uint animationPaletteWidth;
 
 #if DEBUG
         /// <summary>
@@ -523,22 +515,6 @@ namespace Engine.Common
         /// <inheritdoc/>
         public BuiltInPostProcessState PostProcessingFinalEffects { get; set; } = BuiltInPostProcessState.Empty;
 
-        /// <summary>
-        /// Gets first normal texture size for the specified pixel count
-        /// </summary>
-        /// <param name="pixelCount">Pixel count</param>
-        /// <returns>Returns the texture size</returns>
-        protected static uint GetTextureSize(int pixelCount)
-        {
-            uint texWidth = (uint)MathF.Sqrt(pixelCount) + 1;
-            uint texHeight = 1;
-            while (texHeight < texWidth)
-            {
-                texHeight <<= 1;
-            }
-
-            return texHeight;
-        }
         /// <summary>
         /// Executes the specified action list in parallel
         /// </summary>
@@ -1683,7 +1659,7 @@ namespace Engine.Common
 
             if (RefreshGlobalState())
             {
-                BuiltInShaders.UpdateGlobals(context, materialPalette, materialPaletteWidth, animationPalette, animationPaletteWidth);
+                BuiltInShaders.UpdateGlobals(context, materialPalette, animationPalette);
             }
 
             BuiltInShaders.UpdatePerFrame(context);
@@ -1698,7 +1674,7 @@ namespace Engine.Common
 
             if (updateMaterialsPalette)
             {
-                BuildMaterialPalette(out materialPalette, out materialPaletteWidth);
+                BuildMaterialPalette(out materialPalette);
 
                 updateMaterialsPalette = false;
 
@@ -1707,7 +1683,7 @@ namespace Engine.Common
 
             if (updateAnimationsPalette)
             {
-                BuildAnimationPalette(out animationPalette, out animationPaletteWidth);
+                BuildAnimationPalette(out animationPalette);
 
                 updateAnimationsPalette = false;
 
@@ -1720,8 +1696,7 @@ namespace Engine.Common
         /// Builds the global material palette
         /// </summary>
         /// <param name="materialPalette">Material palette</param>
-        /// <param name="materialPaletteWidth">Material palette width</param>
-        private void BuildMaterialPalette(out EngineShaderResourceView materialPalette, out uint materialPaletteWidth)
+        private void BuildMaterialPalette(out EngineShaderResourceView materialPalette)
         {
             Game.Logger.WriteInformation(this, $"{nameof(BuildMaterialPalette)} =>Building Material palette.");
 
@@ -1748,17 +1723,13 @@ namespace Engine.Common
                 values.AddRange(matV);
             }
 
-            uint texWidth = GetTextureSize(values.Count);
-
-            materialPalette = Scene.Game.ResourceManager.CreateGlobalResource("MaterialPalette", [.. values], texWidth);
-            materialPaletteWidth = texWidth;
+            materialPalette = Scene.Game.ResourceManager.CreateGlobalStructuredResource("MaterialPalette", [.. values]);
         }
         /// <summary>
         /// Builds the global animation palette
         /// </summary>
         /// <param name="animationPalette">Animation palette</param>
-        /// <param name="animationPaletteWidth">Animation palette width</param>
-        private void BuildAnimationPalette(out EngineShaderResourceView animationPalette, out uint animationPaletteWidth)
+        private void BuildAnimationPalette(out EngineShaderResourceView animationPalette)
         {
             Game.Logger.WriteInformation(this, $"{nameof(BuildAnimationPalette)} =>Building Animation palette.");
 
@@ -1769,7 +1740,6 @@ namespace Engine.Common
             if (skData.Length == 0)
             {
                 animationPalette = null;
-                animationPaletteWidth = uint.MaxValue;
                 return;
             }
 
@@ -1799,10 +1769,7 @@ namespace Engine.Common
                 }
             }
 
-            uint texWidth = GetTextureSize(values.Count);
-
-            animationPalette = Scene.Game.ResourceManager.CreateGlobalResource("AnimationPalette", [.. values], texWidth);
-            animationPaletteWidth = texWidth;
+            animationPalette = Scene.Game.ResourceManager.CreateGlobalStructuredResource("AnimationPalette", [.. values]);
         }
         /// <summary>
         /// Assign light information for shadow mapping

@@ -16,7 +16,7 @@ cbuffer cbPerMaterial : register(b1)
     uint PAD11;
 };
 
-Texture2D gMaterialPalette : register(t0);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
 
 struct Foliage
 {
@@ -35,7 +35,7 @@ GSFoliage main(Foliage input)
 {
     GSFoliage output;
 
-    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex, gGlobal.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex);
     
     output.positionWorld = input.positionWorld;
     output.sizeWorld = input.sizeWorld;

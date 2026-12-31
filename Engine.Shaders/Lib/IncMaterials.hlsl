@@ -29,34 +29,16 @@ struct Material
     uint Algorithm : ALGORITHM;
 };
 
-// Palette entries are contiguous, so a cursor walk replaces the per-load division and modulo by the palette width.
-// The cursor wraps to the next row when the current one is exhausted.
-inline float4 LoadMaterialEntry(Texture2D materialsTexture, inout uint col, inout uint row, uint paletteWidth)
-{
-    float4 value = materialsTexture.Load(uint3(col, row, 0));
-
-    col++;
-    if (col >= paletteWidth)
-    {
-        col = 0;
-        row++;
-    }
-
-    return value;
-}
-inline Material GetMaterialData(Texture2D materialsTexture, uint materialIndex, uint paletteWidth)
+inline Material GetMaterialData(StructuredBuffer<float4> materialsBuffer, uint materialIndex)
 {
     uint baseIndex = MATERIAL_STRIDE * materialIndex;
 
-    uint col = baseIndex % paletteWidth;
-    uint row = baseIndex / paletteWidth;
-
-    float4 mat1 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat2 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat3 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat4 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat5 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
-    float4 mat6 = LoadMaterialEntry(materialsTexture, col, row, paletteWidth);
+    float4 mat1 = materialsBuffer[baseIndex];
+    float4 mat2 = materialsBuffer[baseIndex + 1];
+    float4 mat3 = materialsBuffer[baseIndex + 2];
+    float4 mat4 = materialsBuffer[baseIndex + 3];
+    float4 mat5 = materialsBuffer[baseIndex + 4];
+    float4 mat6 = materialsBuffer[baseIndex + 5];
 
     Material mat;
 

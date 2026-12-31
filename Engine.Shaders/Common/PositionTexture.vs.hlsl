@@ -28,7 +28,7 @@ cbuffer cbPerMaterial : register(b3)
     uint2 PAD31;
 };
 
-Texture2D gMaterialPalette : register(t0);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
 
 /**********************************************************************************************************
 POSITION TEXTURE
@@ -37,7 +37,7 @@ PSVertexPositionTexture main(VSVertexPositionTexture input)
 {
     float4x4 wvp = mul(gLocal, gPerFrame.ViewProjection);
 
-    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex, gGlobals.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex);
 
     PSVertexPositionTexture output = (PSVertexPositionTexture) 0;
 

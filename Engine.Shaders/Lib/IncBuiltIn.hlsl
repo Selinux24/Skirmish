@@ -3,9 +3,7 @@
 
 struct Globals
 {
-    uint MaterialPaletteWidth;
-    uint AnimationPaletteWidth;
-    uint2 PAD0;
+    float4 PAD0;
 };
 
 struct PerFrame

@@ -15,13 +15,13 @@ float4x4 DecodeMatrix(float3x4 m)
     return result;
 }
 
-float4x4 LoadBoneMatrix(Texture2D animationTexture, uint animationOffset, uint bone, uint paletteWidth)
+float4x4 LoadBoneMatrix(StructuredBuffer<float4> animationBuffer, uint animationOffset, uint bone)
 {
     uint baseIndex = animationOffset + (3 * bone);
 
-    float4 mat1 = animationTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    float4 mat2 = animationTexture.Load(uint3((baseIndex + 1) % paletteWidth, (baseIndex + 1) / paletteWidth, 0));
-    float4 mat3 = animationTexture.Load(uint3((baseIndex + 2) % paletteWidth, (baseIndex + 2) / paletteWidth, 0));
+    float4 mat1 = animationBuffer[baseIndex];
+    float4 mat2 = animationBuffer[baseIndex + 1];
+    float4 mat3 = animationBuffer[baseIndex + 2];
 
     return DecodeMatrix(float3x4(mat1, mat2, mat3));
 }
@@ -61,94 +61,90 @@ float4x4 LerpByComponents(float4x4 trn1, float4x4 trn2, float amount)
 }
 
 float4x4 ComputeAnimationTransform(
-	Texture2D animationTexture,
+	StructuredBuffer<float4> animationBuffer,
 	uint animationOffset,
-	uint paletteWidth,
 	float3 inputWeights,
 	uint4 inputBoneIndices)
 {
-    float4 weights = PopulateWeights(inputWeights);
-	
-    float4x4 finalMatrix = IDENTITY_MATRIX;
-    if (weights.x > 0)
-    {
-        finalMatrix = mul(weights.x, LoadBoneMatrix(animationTexture, animationOffset, inputBoneIndices.x, paletteWidth));
-        if (weights.y > 0)
-        {
-            finalMatrix += mul(weights.y, LoadBoneMatrix(animationTexture, animationOffset, inputBoneIndices.y, paletteWidth));
-            if (weights.z > 0)
-            {
-                finalMatrix += mul(weights.z, LoadBoneMatrix(animationTexture, animationOffset, inputBoneIndices.z, paletteWidth));
-                if (weights.w > 0)
-                {
-                    finalMatrix += mul(weights.w, LoadBoneMatrix(animationTexture, animationOffset, inputBoneIndices.w, paletteWidth));
-                }
-            }
-        }
-    }
-    
-    return finalMatrix;
+	float4 weights = PopulateWeights(inputWeights);
+
+	float4x4 finalMatrix = IDENTITY_MATRIX;
+	if (weights.x > 0)
+	{
+		finalMatrix = mul(weights.x, LoadBoneMatrix(animationBuffer, animationOffset, inputBoneIndices.x));
+		if (weights.y > 0)
+		{
+			finalMatrix += mul(weights.y, LoadBoneMatrix(animationBuffer, animationOffset, inputBoneIndices.y));
+			if (weights.z > 0)
+			{
+				finalMatrix += mul(weights.z, LoadBoneMatrix(animationBuffer, animationOffset, inputBoneIndices.z));
+				if (weights.w > 0)
+				{
+					finalMatrix += mul(weights.w, LoadBoneMatrix(animationBuffer, animationOffset, inputBoneIndices.w));
+				}
+			}
+		}
+	}
+
+	return finalMatrix;
 }
 
 float4x4 ComputeInterpolatedAnimationTransform(
-	Texture2D animationTexture,
+	StructuredBuffer<float4> animationBuffer,
 	uint animationOffset1,
 	uint animationOffset2,
-    float interpolationValue,
-	uint paletteWidth,
+	float interpolationValue,
 	float3 inputWeights,
 	uint4 inputBoneIndices)
 {
-    float4 weights = PopulateWeights(inputWeights);
-	
-    float4x4 finalMatrix1 = IDENTITY_MATRIX;
-    float4x4 finalMatrix2 = IDENTITY_MATRIX;
-    if (weights.x > 0)
-    {
-        finalMatrix1 = mul(weights.x, LoadBoneMatrix(animationTexture, animationOffset1, inputBoneIndices.x, paletteWidth));
-        finalMatrix2 = mul(weights.x, LoadBoneMatrix(animationTexture, animationOffset2, inputBoneIndices.x, paletteWidth));
-        if (weights.y > 0)
-        {
-            finalMatrix1 += mul(weights.y, LoadBoneMatrix(animationTexture, animationOffset1, inputBoneIndices.y, paletteWidth));
-            finalMatrix2 += mul(weights.y, LoadBoneMatrix(animationTexture, animationOffset2, inputBoneIndices.y, paletteWidth));
-            if (weights.z > 0)
-            {
-                finalMatrix1 += mul(weights.z, LoadBoneMatrix(animationTexture, animationOffset1, inputBoneIndices.z, paletteWidth));
-                finalMatrix2 += mul(weights.z, LoadBoneMatrix(animationTexture, animationOffset2, inputBoneIndices.z, paletteWidth));
-                if (weights.w > 0)
-                {
-                    finalMatrix1 += mul(weights.w, LoadBoneMatrix(animationTexture, animationOffset1, inputBoneIndices.w, paletteWidth));
-                    finalMatrix2 += mul(weights.w, LoadBoneMatrix(animationTexture, animationOffset2, inputBoneIndices.w, paletteWidth));
-                }
-            }
-        }
-    }
-    
-    return LerpByComponents(finalMatrix1, finalMatrix2, interpolationValue);
+	float4 weights = PopulateWeights(inputWeights);
+
+	float4x4 finalMatrix1 = IDENTITY_MATRIX;
+	float4x4 finalMatrix2 = IDENTITY_MATRIX;
+	if (weights.x > 0)
+	{
+		finalMatrix1 = mul(weights.x, LoadBoneMatrix(animationBuffer, animationOffset1, inputBoneIndices.x));
+		finalMatrix2 = mul(weights.x, LoadBoneMatrix(animationBuffer, animationOffset2, inputBoneIndices.x));
+		if (weights.y > 0)
+		{
+			finalMatrix1 += mul(weights.y, LoadBoneMatrix(animationBuffer, animationOffset1, inputBoneIndices.y));
+			finalMatrix2 += mul(weights.y, LoadBoneMatrix(animationBuffer, animationOffset2, inputBoneIndices.y));
+			if (weights.z > 0)
+			{
+				finalMatrix1 += mul(weights.z, LoadBoneMatrix(animationBuffer, animationOffset1, inputBoneIndices.z));
+				finalMatrix2 += mul(weights.z, LoadBoneMatrix(animationBuffer, animationOffset2, inputBoneIndices.z));
+				if (weights.w > 0)
+				{
+					finalMatrix1 += mul(weights.w, LoadBoneMatrix(animationBuffer, animationOffset1, inputBoneIndices.w));
+					finalMatrix2 += mul(weights.w, LoadBoneMatrix(animationBuffer, animationOffset2, inputBoneIndices.w));
+				}
+			}
+		}
+	}
+
+	return LerpByComponents(finalMatrix1, finalMatrix2, interpolationValue);
 }
 
 void ComputePositionWeights(
-	Texture2D animationTexture,
+	StructuredBuffer<float4> animationBuffer,
 	uint animationOffset1,
 	uint animationOffset2,
 	float interpValue,
-	uint paletteWidth,
 	float3 inputWeights,
 	uint4 inputBoneIndices,
 	float3 inputPositionLocal,
 	out float4 positionLocal)
 {
-    float4x4 finalMatrix = ComputeInterpolatedAnimationTransform(animationTexture, animationOffset1, animationOffset2, interpValue, paletteWidth, inputWeights, inputBoneIndices);
-    
-    positionLocal = mul(float4(inputPositionLocal, 1.0f), finalMatrix);
+	float4x4 finalMatrix = ComputeInterpolatedAnimationTransform(animationBuffer, animationOffset1, animationOffset2, interpValue, inputWeights, inputBoneIndices);
+
+	positionLocal = mul(float4(inputPositionLocal, 1.0f), finalMatrix);
 }
 
 void ComputePositionNormalWeights(
-	Texture2D animationTexture,
+	StructuredBuffer<float4> animationBuffer,
 	uint animationOffset1,
 	uint animationOffset2,
 	float interpValue,
-	uint paletteWidth,
 	float3 inputWeights,
 	uint4 inputBoneIndices,
 	float3 inputPositionLocal,
@@ -156,18 +152,17 @@ void ComputePositionNormalWeights(
 	out float4 positionLocal,
 	out float4 normalLocal)
 {
-    float4x4 finalMatrix = ComputeInterpolatedAnimationTransform(animationTexture, animationOffset1, animationOffset2, interpValue, paletteWidth, inputWeights, inputBoneIndices);
+	float4x4 finalMatrix = ComputeInterpolatedAnimationTransform(animationBuffer, animationOffset1, animationOffset2, interpValue, inputWeights, inputBoneIndices);
 
-    positionLocal = mul(float4(inputPositionLocal, 1.0f), finalMatrix);
-    normalLocal = mul(float4(inputNormalLocal, 0.0f), finalMatrix);
+	positionLocal = mul(float4(inputPositionLocal, 1.0f), finalMatrix);
+	normalLocal = mul(float4(inputNormalLocal, 0.0f), finalMatrix);
 }
 
 void ComputePositionNormalTangentWeights(
-	Texture2D animationTexture,
+	StructuredBuffer<float4> animationBuffer,
 	uint animationOffset1,
 	uint animationOffset2,
 	float interpValue,
-	uint paletteWidth,
 	float3 inputWeights,
 	uint4 inputBoneIndices,
 	float3 inputPositionLocal,
@@ -177,11 +172,11 @@ void ComputePositionNormalTangentWeights(
 	out float4 normalLocal,
 	out float4 tangentLocal)
 {
-    float4x4 finalMatrix = ComputeInterpolatedAnimationTransform(animationTexture, animationOffset1, animationOffset2, interpValue, paletteWidth, inputWeights, inputBoneIndices);
+	float4x4 finalMatrix = ComputeInterpolatedAnimationTransform(animationBuffer, animationOffset1, animationOffset2, interpValue, inputWeights, inputBoneIndices);
 
-    positionLocal = mul(float4(inputPositionLocal, 1.0f), finalMatrix);
-    normalLocal = mul(float4(inputNormalLocal, 0.0f), finalMatrix);
-    tangentLocal = mul(float4(inputTangentLocal, 0.0f), finalMatrix);
+	positionLocal = mul(float4(inputPositionLocal, 1.0f), finalMatrix);
+	normalLocal = mul(float4(inputNormalLocal, 0.0f), finalMatrix);
+	tangentLocal = mul(float4(inputTangentLocal, 0.0f), finalMatrix);
 }
 
 #endif

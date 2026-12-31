@@ -19,27 +19,16 @@ namespace Engine.BuiltIn.Drawers
             /// <summary>
             /// Builds the main vertex shader global buffer
             /// </summary>
-            /// <param name="materialPaletteWidth">Global material palette width</param>
-            /// <param name="animationPaletteWidth">Global animation palette width</param>
-            public static Global Build(uint materialPaletteWidth, uint animationPaletteWidth)
+            public static Global Build()
             {
-                return new Global
-                {
-                    MaterialPaletteWidth = materialPaletteWidth,
-                    AnimationPaletteWidth = animationPaletteWidth
-                };
+                return new Global();
             }
 
             /// <summary>
-            /// Material palette width
+            /// Padding
             /// </summary>
             [FieldOffset(0)]
-            public uint MaterialPaletteWidth;
-            /// <summary>
-            /// Animation palette width
-            /// </summary>
-            [FieldOffset(4)]
-            public uint AnimationPaletteWidth;
+            public Vector4 PAD0;
 
             /// <inheritdoc/>
             public readonly uint GetStride()

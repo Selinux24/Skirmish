@@ -354,6 +354,24 @@ namespace Engine
             return resource.ResourceView;
         }
         /// <summary>
+        /// Creates a new global structured buffer resource by name
+        /// </summary>
+        /// <typeparam name="T">Data type</typeparam>
+        /// <param name="name">Resource name</param>
+        /// <param name="values">Values</param>
+        /// <returns>Returns the created resource view, or null when there is no data</returns>
+        public EngineShaderResourceView CreateGlobalStructuredResource<T>(string name, T[] values) where T : unmanaged
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            ArgumentNullException.ThrowIfNull(values);
+
+            var resource = new GameResourceStructuredBuffer<T>(name, values);
+
+            resource.Create(game);
+            SetGlobalResource(name, resource.ResourceView);
+            return resource.ResourceView;
+        }
+        /// <summary>
         /// Creates a new global resource by name
         /// </summary>
         /// <param name="name">Name</param>

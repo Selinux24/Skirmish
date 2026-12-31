@@ -239,7 +239,7 @@ namespace Engine
         /// <param name="binding">Binding</param>
         /// <param name="access">Cpu access</param>
         /// <returns>Returns created buffer initialized with the specified data</returns>
-        public EngineBuffer CreateBuffer<T>(string name, IEnumerable<T> values, EngineResourceUsage usage, EngineBinds binding, EngineCpuAccess access)
+        public EngineBuffer CreateBuffer<T>(string name, IEnumerable<T> values, EngineResourceUsage usage, EngineBinds binding, EngineCpuAccess access, uint structureByteStride = 0)
             where T : unmanaged
         {
             if (!values.Any())
@@ -259,6 +259,7 @@ namespace Engine
                     }
                     return b;
                 },
+                structureByteStride,
                 out var sizeInBytes);
 
             buffer.DebugName = name;
@@ -280,6 +281,7 @@ namespace Engine
         private static unsafe TResource CreateWithSubresource<T, TResource>(
             string name, IEnumerable<T> values, ResourceUsage usage, BindFlags binding, CpuAccessFlags access,
             Func<BufferDescription, SubresourceData, TResource> createResourceFunc,
+            uint structureByteStride,
             out uint byteWidth)
             where T : unmanaged
         {
@@ -310,9 +312,6 @@ namespace Engine
             }
 
             uint sizeInBytes = (uint)Marshal.SizeOf<T>() * length;
-            //A buffer holds a single row, so the pitch is the whole payload and not a multiple of it
-            uint rowPitch = sizeInBytes;
-            uint slicePitch = sizeInBytes;
 
             var desc = new BufferDescription()
             {
@@ -320,8 +319,8 @@ namespace Engine
                 ByteWidth = sizeInBytes,
                 BindFlags = binding,
                 CPUAccessFlags = access,
-                MiscFlags = ResourceOptionFlags.None,
-                StructureByteStride = 0,
+                MiscFlags = structureByteStride != 0 ? ResourceOptionFlags.BufferStructured : ResourceOptionFlags.None,
+                StructureByteStride = structureByteStride,
             };
 
             FrameCounters.RegBuffer<T>(name, (int)usage, (int)binding, sizeInBytes, length);
@@ -333,8 +332,9 @@ namespace Engine
                 var srData = new SubresourceData()
                 {
                     DataPointer = (IntPtr)ptr,
-                    RowPitch = rowPitch,
-                    SlicePitch = slicePitch
+                    //A buffer holds a single row, so the pitch is the whole payload and not a multiple of it
+                    RowPitch = sizeInBytes,
+                    SlicePitch = sizeInBytes
                 };
 
                 return createResourceFunc(desc, srData);
@@ -363,6 +363,46 @@ namespace Engine
             var uav = device.CreateUnorderedAccessView(resource, description);
 
             return new EngineUnorderedAccessView(name, uav);
+        }
+
+        /// <summary>
+        /// Creates a shader resource view for the specified buffer as a structured buffer
+        /// </summary>
+        /// <typeparam name="T">Data type</typeparam>
+        /// <param name="name">View name</param>
+        /// <param name="values">Data</param>
+        /// <returns>Returns the created shader resource view, or null when there is no data</returns>
+        public EngineShaderResourceView CreateStructuredBufferResourceView<T>(string name, IEnumerable<T> values)
+            where T : unmanaged
+        {
+            uint elementWidth = (uint)Marshal.SizeOf<T>();
+
+            var buffer = CreateBuffer(name, values, EngineResourceUsage.Immutable, EngineBinds.ShaderResource, EngineCpuAccess.None, elementWidth);
+            if (buffer == null)
+            {
+                return null;
+            }
+
+            var resource = buffer.GetBuffer();
+
+            var description = new ShaderResourceViewDescription
+            {
+                ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
+                Buffer = new BufferShaderResourceView
+                {
+                    FirstElement = 0,
+                    NumElements = buffer.Size / elementWidth,
+                },
+            };
+
+            var srv = device.CreateShaderResourceView(resource, description);
+            if (srv == null)
+            {
+                buffer.Dispose();
+                return null;
+            }
+
+            return new EngineShaderResourceView(name, srv);
         }
     }
 }

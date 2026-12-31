@@ -528,15 +528,13 @@ namespace Engine.BuiltIn.Drawers
         /// </summary>
         /// <param name="context">Draw context</param>
         /// <param name="materialPalette">Material palette resource view</param>
-        /// <param name="materialPaletteWidth">Material palette width</param>
         /// <param name="animationPalette">Animation palette resource view</param>
-        /// <param name="animationPaletteWidth">Animation palette width</param>
-        public static void UpdateGlobals(DrawContext context, EngineShaderResourceView materialPalette, uint materialPaletteWidth, EngineShaderResourceView animationPalette, uint animationPaletteWidth)
+        public static void UpdateGlobals(DrawContext context, EngineShaderResourceView materialPalette, EngineShaderResourceView animationPalette)
         {
             var dc = context.DeviceContext;
 
             var cbGlobal = GetConstantBuffer<Global>();
-            dc.UpdateConstantBuffer(cbGlobal, Global.Build(materialPaletteWidth, animationPaletteWidth));
+            dc.UpdateConstantBuffer(cbGlobal, Global.Build());
 
             rvMaterialPalette = materialPalette;
             rvAnimationPalette = animationPalette;
