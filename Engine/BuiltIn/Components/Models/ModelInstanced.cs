@@ -36,6 +36,10 @@ namespace Engine.BuiltIn.Components.Models
         /// Cached parallel options for the instance update loop
         /// </summary>
         private static readonly ParallelOptions UpdateParallelOptions = new() { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism };
+        /// <summary>
+        /// Reusable scratch buffer for instancing data, resized on demand to avoid per-frame allocations
+        /// </summary>
+        private VertexInstancingData[] instancingScratch = [];
 
         /// <summary>
         /// Instancing buffer
@@ -91,14 +95,14 @@ namespace Engine.BuiltIn.Components.Models
         }
 
         /// <summary>
-        /// Prepare the instancing buffer data
+        /// Prepare the instancing buffer data into the reusable scratch buffer
         /// </summary>
         /// <param name="instances">Instace list</param>
         /// <param name="pointOfView">Point of view</param>
-        /// <returns>Returns the instancing data for the instancing buffer</returns>
-        private static VertexInstancingData[] PrepareInstancingBuffer(ModelInstance[] instances, Vector3 pointOfView)
+        /// <returns>Returns the number of instances written into the scratch buffer</returns>
+        private int PrepareInstancingBuffer(ModelInstance[] instances, Vector3 pointOfView)
         {
-            if (instances == null) return [];
+            if (instances == null) return 0;
 
             SortInstances(instances, pointOfView);
 
@@ -107,15 +111,19 @@ namespace Engine.BuiltIn.Components.Models
             {
                 if (instance != null) count++;
             }
-            if (count == 0) return [];
+            if (count == 0) return 0;
 
-            var data = new VertexInstancingData[count];
+            if (instancingScratch == null || instancingScratch.Length < count)
+            {
+                instancingScratch = new VertexInstancingData[count];
+            }
+
             int index = 0;
             foreach (var instance in instances)
             {
                 if (instance == null) continue;
 
-                data[index++] = new VertexInstancingData
+                instancingScratch[index++] = new VertexInstancingData
                 {
                     Local = instance.Manipulator.GlobalTransform,
                     TintColor = instance.TintColor,
@@ -127,7 +135,7 @@ namespace Engine.BuiltIn.Components.Models
                 };
             }
 
-            return data;
+            return count;
         }
         /// <summary>
         /// Updates the instances order
@@ -263,7 +271,7 @@ namespace Engine.BuiltIn.Components.Models
                 instanceIndex++;
             }
 
-            bool written = Game.WriteInstancingData(dc, InstancingBuffer, instancingData);
+            bool written = Game.WriteInstancingData(dc, InstancingBuffer, instancingData.AsSpan(0, instanceIndex));
 
             if (!written)
             {
@@ -304,16 +312,16 @@ namespace Engine.BuiltIn.Components.Models
             {
                 return false;
             }
-            var cullInstanceData = PrepareInstancingBuffer(cullInstanceList, context.ShadowMap.LightSource.Position);
+            int count = PrepareInstancingBuffer(cullInstanceList, context.ShadowMap.LightSource.Position);
             Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(DrawShadows)} {context.ShadowMap} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset}");
-            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
+            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, instancingScratch.AsSpan(0, count)))
             {
                 //Instancing buffer could not be updated: drawing now would place instances with stale transforms
                 MarkWriteError("Instancing buffer write failed during shadow drawing: instances would be drawn with stale transforms");
 
                 return false;
             }
-            return DrawShadowsInstances(context, cullInstanceList, cullInstanceData);
+            return DrawShadowsInstances(context, cullInstanceList, instancingScratch);
         }
         /// <summary>
         /// Shadow drawing
@@ -446,16 +454,16 @@ namespace Engine.BuiltIn.Components.Models
             {
                 return false;
             }
-            var cullInstanceData = PrepareInstancingBuffer(cullInstanceList, context.Camera.Position);
+            int count = PrepareInstancingBuffer(cullInstanceList, context.Camera.Position);
             Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(Draw)} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset} {context.DrawerMode}");
-            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
+            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, instancingScratch.AsSpan(0, count)))
             {
                 //Instancing buffer could not be updated: drawing now would place instances with stale transforms
                 MarkWriteError("Instancing buffer write failed during drawing: instances would be drawn with stale transforms");
 
                 return false;
             }
-            return DrawInstances(context, cullInstanceList, cullInstanceData);
+            return DrawInstances(context, cullInstanceList, instancingScratch);
         }
         /// <summary>
         /// Draw
