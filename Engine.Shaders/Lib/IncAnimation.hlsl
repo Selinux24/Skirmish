@@ -17,13 +17,11 @@ float4x4 DecodeMatrix(float3x4 m)
 
 float4x4 LoadBoneMatrix(Texture2D animationTexture, uint animationOffset, uint bone, uint paletteWidth)
 {
-    uint baseIndex = animationOffset + (4 * bone);
-    uint baseU = baseIndex % paletteWidth;
-    uint baseV = baseIndex / paletteWidth;
-   
-    float4 mat1 = animationTexture.Load(uint3(baseU, baseV, 0));
-    float4 mat2 = animationTexture.Load(uint3(baseU + 1, baseV, 0));
-    float4 mat3 = animationTexture.Load(uint3(baseU + 2, baseV, 0));
+    uint baseIndex = animationOffset + (3 * bone);
+
+    float4 mat1 = animationTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
+    float4 mat2 = animationTexture.Load(uint3((baseIndex + 1) % paletteWidth, (baseIndex + 1) / paletteWidth, 0));
+    float4 mat3 = animationTexture.Load(uint3((baseIndex + 2) % paletteWidth, (baseIndex + 2) / paletteWidth, 0));
 
     return DecodeMatrix(float3x4(mat1, mat2, mat3));
 }

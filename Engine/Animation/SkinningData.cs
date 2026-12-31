@@ -2,7 +2,6 @@
 using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Engine.Animation
 {
@@ -121,7 +120,7 @@ namespace Engine.Animation
                 {
                     var mat = GetPoseAtTime(t * TimeStep, i);
 
-                    offset += mat.Length * 4;
+                    offset += mat.Length * 3;
                 }
             }
         }
@@ -154,7 +153,7 @@ namespace Engine.Animation
             percent -= percentINT;
             int index = (int)(clipLength * percent);
 
-            animationOffset = offset + (uint)(4 * skeleton.JointCount * index) + ResourceOffset;
+            animationOffset = offset + (uint)(3 * skeleton.JointCount * index) + ResourceOffset;
         }
         /// <inheritdoc/>
         public int GetClipIndex(string clipName)
@@ -247,7 +246,6 @@ namespace Engine.Animation
                         values.Add(new Vector4(mat.Row1.XYZ, mat.Row4.X));
                         values.Add(new Vector4(mat.Row2.XYZ, mat.Row4.Y));
                         values.Add(new Vector4(mat.Row3.XYZ, mat.Row4.Z));
-                        values.Add(Vector4.Zero);
                     }
                 }
             }
