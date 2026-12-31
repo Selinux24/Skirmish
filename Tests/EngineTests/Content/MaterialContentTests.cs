@@ -1,4 +1,5 @@
 ﻿using Engine;
+using Engine.Common;
 using Engine.Content;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -226,6 +227,70 @@ namespace EngineTests.Content
             Assert.AreEqual(content.DiffuseColor, cookTorrance.DiffuseColor);
             Assert.AreEqual(0.7f, cookTorrance.Metallic);
             Assert.AreEqual(0.3f, cookTorrance.Roughness);
+        }
+
+        /// <summary>
+        /// A Cook-Torrance content with masks must report the texture names instead of the scalars they scale
+        /// </summary>
+        [TestMethod()]
+        public void CookTorrance_ToString_WithMasks_ShouldShowTextureNames()
+        {
+            // Arrange
+            var material = new MaterialCookTorranceContent
+            {
+                Metallic = 0.7f,
+                Roughness = 0.3f,
+                MetallicTexture = "metallic.png",
+                RoughnessTexture = "roughness.png",
+                DiffuseTexture = "diffuse.png",
+                SpecularTexture = "specular.png",
+                DiffuseColor = new Color4(0.1f, 0.2f, 0.3f, 1f),
+                SpecularColor = new Color3(0.4f, 0.5f, 0.6f),
+            };
+
+            // Act
+            string text = material.ToString();
+
+            // Assert
+            Assert.Contains("Metallic: [metallic.png]", text, "The mask takes the place of the scalar");
+            Assert.Contains("Roughness: [roughness.png]", text);
+            Assert.DoesNotContain("Metallic: 0.7", text);
+            Assert.Contains($"Diffuse: [{material.DiffuseColor}]", text);
+            Assert.Contains($"Specular: [{material.SpecularColor}]", text);
+        }
+
+        /// <summary>
+        /// Creating a mesh material with masks must map each one to its own slot
+        /// </summary>
+        [TestMethod()]
+        public void CookTorrance_CreateMeshMaterial_WithMasks_ShouldMapTheSlots()
+        {
+            // Arrange
+            var content = new MaterialCookTorranceContent
+            {
+                MetallicTexture = "metallic.png",
+                RoughnessTexture = "roughness.png",
+            };
+
+            var textures = new MeshImageDataCollection();
+            textures.SetValue("metallic.png", new MeshImageData { Texture = new FakeMeshImage("metallic") });
+            textures.SetValue("roughness.png", new MeshImageData { Texture = new FakeMeshImage("roughness") });
+
+            // Act
+            var material = content.CreateMeshMaterial(textures);
+
+            // Assert
+            Assert.AreEqual("metallic", material.MetallicTexture?.Name);
+            Assert.AreEqual("roughness", material.RoughnessTexture?.Name);
+            Assert.IsNull(material.DiffuseTexture, "A name without an image stays unmapped");
+        }
+
+        /// <summary>
+        /// Minimal mesh image so the texture lookup can be exercised without a graphics device
+        /// </summary>
+        private sealed class FakeMeshImage(string name) : IMeshImage
+        {
+            public EngineShaderResourceView Resource { get; set; } = new EngineShaderResourceView(name);
         }
 
         #endregion
