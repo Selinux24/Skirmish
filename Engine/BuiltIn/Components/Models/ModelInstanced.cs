@@ -5,7 +5,6 @@ using Engine.Mathematics;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Models
@@ -26,10 +25,6 @@ namespace Engine.BuiltIn.Components.Models
         /// </summary>
         private ModelInstance[] instancesAll = null;
         /// <summary>
-        /// Visible instance list
-        /// </summary>
-        private ModelInstance[] instancesVisible = null;
-        /// <summary>
         /// Independent transforms flag
         /// </summary>
         private bool hasIndependentTransforms = false;
@@ -37,6 +32,10 @@ namespace Engine.BuiltIn.Components.Models
         /// Culling instance dictionary by cull index
         /// </summary>
         private readonly ConcurrentDictionary<int, ModelInstance[]> cullInstances = new();
+        /// <summary>
+        /// Cached parallel options for the instance update loop
+        /// </summary>
+        private static readonly ParallelOptions UpdateParallelOptions = new() { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism };
 
         /// <summary>
         /// Instancing buffer
@@ -61,7 +60,20 @@ namespace Engine.BuiltIn.Components.Models
         {
             get
             {
-                return Visible ? Array.FindAll(instancesAll, i => i.Visible).Length : 0;
+                if (!Visible || instancesAll == null)
+                {
+                    return 0;
+                }
+
+                int count = 0;
+                foreach (var instance in instancesAll)
+                {
+                    if (instance != null && instance.Visible)
+                    {
+                        count++;
+                    }
+                }
+                return count;
             }
         }
         /// <summary>
@@ -88,22 +100,34 @@ namespace Engine.BuiltIn.Components.Models
         {
             if (instances == null) return [];
 
-            var iList = Array.FindAll(instances, i => i != null);
-            if (iList.Length == 0) return [];
-
             SortInstances(instances, pointOfView);
 
-            return [.. iList
-                .Select(i => new VertexInstancingData
+            int count = 0;
+            foreach (var instance in instances)
+            {
+                if (instance != null) count++;
+            }
+            if (count == 0) return [];
+
+            var data = new VertexInstancingData[count];
+            int index = 0;
+            foreach (var instance in instances)
+            {
+                if (instance == null) continue;
+
+                data[index++] = new VertexInstancingData
                 {
-                    Local = i.Manipulator.GlobalTransform,
-                    TintColor = i.TintColor,
-                    TextureIndex = i.TextureIndex,
-                    MaterialIndex = i.MaterialIndex,
-                    AnimationOffset = i.AnimationController.AnimationOffset,
-                    AnimationOffsetB = i.AnimationController.TransitionOffset,
-                    AnimationInterpolation = i.AnimationController.TransitionInterpolationAmount,
-                })];
+                    Local = instance.Manipulator.GlobalTransform,
+                    TintColor = instance.TintColor,
+                    TextureIndex = instance.TextureIndex,
+                    MaterialIndex = instance.MaterialIndex,
+                    AnimationOffset = instance.AnimationController.AnimationOffset,
+                    AnimationOffsetB = instance.AnimationController.TransitionOffset,
+                    AnimationInterpolation = instance.AnimationController.TransitionInterpolationAmount,
+                };
+            }
+
+            return data;
         }
         /// <summary>
         /// Updates the instances order
@@ -189,20 +213,20 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public override void Update(UpdateContext context)
         {
-            if (instancesAll.Length == 0)
+            if (instancesAll == null || instancesAll.Length == 0)
             {
                 return;
             }
 
-            // Store visible instances
-            instancesVisible = Array.FindAll(instancesAll, i => i.Visible && i.LevelOfDetail != LevelOfDetail.None);
-
-            // Update each active instance
-            var activeInstances = Array.FindAll(instancesAll, i => i.Active) ?? [];
-            activeInstances
-                .AsParallel()
-                .WithDegreeOfParallelism(GameEnvironment.DegreeOfParalelism)
-                .ForAll(i => i.Update(context));
+            // Update each active instance in parallel without intermediate arrays
+            Parallel.For(0, instancesAll.Length, UpdateParallelOptions, i =>
+            {
+                var instance = instancesAll[i];
+                if (instance != null && instance.Active)
+                {
+                    instance.Update(context);
+                }
+            });
         }
         /// <summary>
         /// Updates independent transforms
@@ -314,18 +338,24 @@ namespace Engine.BuiltIn.Components.Models
 
                 LevelOfDetail lod = (LevelOfDetail)l;
 
-                //Get instances in this LOD
-                var lodInstances = Array.FindAll(cullInstanceList, i => i != null && i.LevelOfDetail == lod);
-                if (lodInstances.Length <= 0) continue;
+                //Find the instances of this LOD without allocating
+                int lodCount = 0;
+                int firstIndex = -1;
+                for (int i = 0; i < cullInstanceList.Length; i++)
+                {
+                    var instance = cullInstanceList[i];
+                    if (instance == null || instance.LevelOfDetail != lod) continue;
+
+                    if (firstIndex < 0) firstIndex = i;
+                    lodCount++;
+                }
+                if (lodCount == 0) continue;
 
                 var drawingData = GetDrawingData(lod);
                 if (drawingData == null) continue;
 
-                int idx = Array.IndexOf(cullInstanceList, lodInstances[0]);
-                if (idx < 0) continue;
-
-                uint startInstanceLocation = (uint)idx + InstancingBuffer.BufferOffset;
-                uint instancesToDraw = Math.Min(maxCount, (uint)lodInstances.Length);
+                uint startInstanceLocation = (uint)firstIndex + InstancingBuffer.BufferOffset;
+                uint instancesToDraw = Math.Min(maxCount, (uint)lodCount);
                 if (instancesToDraw <= 0) continue;
 
                 maxCount -= instancesToDraw;
@@ -447,18 +477,24 @@ namespace Engine.BuiltIn.Components.Models
 
                 LevelOfDetail lod = (LevelOfDetail)l;
 
-                //Get instances in this LOD
-                var lodInstances = Array.FindAll(cullInstanceList, i => i?.LevelOfDetail == lod);
-                if (lodInstances.Length == 0) continue;
+                //Find the instances of this LOD without allocating
+                int lodCount = 0;
+                int firstIndex = -1;
+                for (int i = 0; i < cullInstanceList.Length; i++)
+                {
+                    var instance = cullInstanceList[i];
+                    if (instance == null || instance.LevelOfDetail != lod) continue;
+
+                    if (firstIndex < 0) firstIndex = i;
+                    lodCount++;
+                }
+                if (lodCount == 0) continue;
 
                 var drawingData = GetDrawingData(lod);
                 if (drawingData == null) continue;
 
-                int idx = Array.IndexOf(cullInstanceList, lodInstances[0]);
-                if (idx < 0) continue;
-
-                uint startInstanceLocation = (uint)idx + InstancingBuffer.BufferOffset;
-                uint instancesToDraw = Math.Min(maxCount, (uint)lodInstances.Length);
+                uint startInstanceLocation = (uint)firstIndex + InstancingBuffer.BufferOffset;
+                uint instancesToDraw = Math.Min(maxCount, (uint)lodCount);
                 if (instancesToDraw <= 0)
                 {
                     continue;
@@ -609,7 +645,28 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public T[] GetComponents<T>()
         {
-            return [.. Array.FindAll(instancesAll, i => i.Visible).OfType<T>()];
+            ArgumentNullException.ThrowIfNull(instancesAll);
+
+            int count = 0;
+            foreach (var instance in instancesAll)
+            {
+                if (instance != null && instance.Visible && instance is T)
+                {
+                    count++;
+                }
+            }
+            if (count == 0) return [];
+
+            var components = new T[count];
+            int index = 0;
+            foreach (var instance in instancesAll)
+            {
+                if (instance != null && instance.Visible && instance is T component)
+                {
+                    components[index++] = component;
+                }
+            }
+            return components;
         }
 
         /// <summary>
@@ -667,16 +724,17 @@ namespace Engine.BuiltIn.Components.Models
             distance = float.MaxValue;
 
             //Drop any stale culled instances so a later draw cannot reuse instances that are no longer visible
-            if (instancesVisible == null || instancesVisible.Length == 0)
+            if (instancesAll == null || instancesAll.Length == 0)
             {
                 cullInstances.TryRemove(cullIndex, out _);
                 return true;
             }
 
-            List<(ModelInstance Instance, float Distance)> cullItems = [];
-            foreach (var instance in instancesVisible)
+            //Local per call: culling actions run in parallel (EndScene executes the queued actions concurrently)
+            List<(ModelInstance Instance, float Distance)> cullItems = new(instancesAll.Length);
+            foreach (var instance in instancesAll)
             {
-                if (!instance.Visible) continue;
+                if (instance == null || !instance.Visible || instance.LevelOfDetail == LevelOfDetail.None) continue;
 
                 if (!instance.Cull(cullIndex, volume, out float instanceDistance))
                 {
@@ -705,6 +763,12 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public IGameState GetState()
         {
+            var instanceStates = new IGameState[instancesAll?.Length ?? 0];
+            for (int i = 0; i < instanceStates.Length; i++)
+            {
+                instanceStates[i] = instancesAll[i].GetState();
+            }
+
             return new ModelInstancedState
             {
                 Name = Name,
@@ -715,7 +779,7 @@ namespace Engine.BuiltIn.Components.Models
                 OwnerId = Owner?.Name,
 
                 MaximumCount = MaximumCount,
-                Instances = [.. instancesAll.Select(i => i.GetState())],
+                Instances = instanceStates,
             };
         }
         /// <inheritdoc/>
