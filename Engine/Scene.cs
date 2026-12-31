@@ -54,7 +54,7 @@ namespace Engine
         /// <summary>
         /// Token cached at construction: it stays readable after the source is disposed
         /// </summary>
-        private CancellationToken cancellationToken;
+        private readonly CancellationToken cancellationToken;
 
         /// <summary>
         /// Scene bounding box
