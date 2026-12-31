@@ -29,6 +29,14 @@ namespace Engine
         /// </summary>
         EngineShaderResourceView SpecularTexture { get; set; }
         /// <summary>
+        /// Metallic texture
+        /// </summary>
+        EngineShaderResourceView MetallicTexture { get; set; }
+        /// <summary>
+        /// Roughness texture
+        /// </summary>
+        EngineShaderResourceView RoughnessTexture { get; set; }
+        /// <summary>
         /// Normal map
         /// </summary>
         EngineShaderResourceView NormalMap { get; set; }

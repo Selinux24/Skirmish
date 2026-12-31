@@ -38,6 +38,8 @@ Texture2DArray<float> gShadowMapSpot : register(t1);
 TextureCubeArray<float> gShadowMapPoint : register(t2);
 Texture2DArray gDiffuseMapArray : register(t3);
 Texture2DArray gSpecularMapArray : register(t4);
+Texture2DArray gMetallicMapArray : register(t5);
+Texture2DArray gRoughnessMapArray : register(t6);
 
 SamplerState SamplerDiffuse : register(s0);
 
@@ -53,6 +55,9 @@ float4 main(PSVertexPositionNormalTexture input) : SV_TARGET
 	lInput.material = input.material;
 	// The specular map acts as a scalar mask over the material specular color
 	lInput.material.Specular *= gSpecularMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
+	// The metallic and roughness maps act as scalar masks over the material scalars
+	lInput.material.Metallic *= gMetallicMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
+	lInput.material.Roughness *= gRoughnessMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
 	lInput.objectPosition = input.positionWorld;
 	lInput.objectNormal = normalize(input.normalWorld);
     lInput.objectDiffuseColor = diffuseColor * input.tintColor;
