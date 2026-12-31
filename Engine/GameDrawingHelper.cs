@@ -157,6 +157,23 @@ namespace Engine
             return game.WriteDiscardBuffer(dc, descriptor, data, descriptors, vertexBuffers, discard);
         }
         /// <summary>
+        /// Writes instancing data
+        /// </summary>
+        /// <param name="dc">Device context</param>
+        /// <param name="descriptor">Buffer descriptor</param>
+        /// <param name="data">Instancing data</param>
+        /// <param name="discard">Discards buffer content, no overwrite otherwise</param>
+        public static bool WriteInstancingData<T>(this Game game, IEngineDeviceContext dc, BufferDescriptor descriptor, ReadOnlySpan<T> data, bool discard = true)
+            where T : unmanaged
+        {
+            var bufferManager = game.BufferManager;
+
+            var descriptors = bufferManager.GetInstancingBufferDescriptors();
+            var vertexBuffers = bufferManager.GetVertexBuffers();
+
+            return game.WriteDiscardBuffer(dc, descriptor, data, descriptors, vertexBuffers, discard);
+        }
+        /// <summary>
         /// Writes vertex data into buffer
         /// </summary>
         /// <typeparam name="T">Data type</typeparam>
