@@ -51,6 +51,10 @@ namespace Engine
         /// Scene disposal signalling
         /// </summary>
         private readonly CancellationTokenSource cancellation = new();
+        /// <summary>
+        /// Token cached at construction: it stays readable after the source is disposed
+        /// </summary>
+        private CancellationToken cancellationToken;
 
         /// <summary>
         /// Scene bounding box
@@ -92,7 +96,7 @@ namespace Engine
         /// Work running against the scene can be tied to its lifetime, so that the queries in flight are
         /// abandoned instead of running over disposed resources
         /// </remarks>
-        public CancellationToken CancellationToken => cancellation.Token;
+        public CancellationToken CancellationToken => cancellationToken;
         /// <summary>
         /// Scene component list
         /// </summary>
@@ -125,6 +129,8 @@ namespace Engine
         /// <param name="game">Game class</param>
         public Scene(Game game)
         {
+            cancellationToken = cancellation.Token;
+
             if (game != null)
             {
                 Game = game;
@@ -167,8 +173,9 @@ namespace Engine
 
             Disposed = true;
 
-            //The source is kept alive, only cancelled: tokens already handed out must stay readable
+            //Cancel and dispose the source: tokens already handed out stay readable because they are cached copies
             cancellation.Cancel();
+            cancellation.Dispose();
 
             Game.Graphics.Resized -= FireGraphicsResized;
 

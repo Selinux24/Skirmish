@@ -447,6 +447,30 @@ namespace EngineTests.BuiltIn.Components.Models
         }
 
         /// <summary>
+        /// Getting the state of a model whose instances were never created must return empty
+        /// instance states instead of null-referencing
+        /// </summary>
+        [TestMethod()]
+        public void GetState_WithoutInitializedInstances_ShouldReturnEmptyStates()
+        {
+            // Arrange
+            var model = new ModelInstanced(scene, "uninitialized instanced model", "UninitializedInstanced");
+
+            try
+            {
+                // Act
+                var state = (ModelInstancedState)model.GetState();
+
+                // Assert
+                Assert.IsEmpty(state.Instances, "A model without instances must report no instance states");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
         /// The state must round-trip through the instanced model
         /// </summary>
         [TestMethod()]
