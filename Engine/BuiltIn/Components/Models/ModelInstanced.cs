@@ -789,8 +789,8 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public IGameState GetState()
         {
-            var instances = instancesAll;
-            var instanceStates = new IGameState[instances?.Length ?? 0];
+            var instances = instancesAll ?? [];
+            var instanceStates = new IGameState[instances.Length];
             for (int i = 0; i < instanceStates.Length; i++)
             {
                 instanceStates[i] = instances[i]?.GetState();

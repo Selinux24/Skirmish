@@ -30,7 +30,7 @@ namespace IntermediateSamples.SceneWindEffect
         /// <summary>
         /// Editor row: caption, value and slider
         /// </summary>
-        private class Row
+        private sealed class Row
         {
             public UITextArea Caption;
             public UITextArea Value;
@@ -90,16 +90,20 @@ namespace IntermediateSamples.SceneWindEffect
 
             title = await scene.AddComponentUI<UITextArea, UITextAreaDescription>("WindEditor.Title", "WindEditor.Title", titleDesc, Scene.LayerUI + 1);
 
-            await AddRow(font, "Direction", 0f, 360f, 1f, "{0:F0}", initialAngleDegrees, setAngleDegrees);
-            await AddRow(font, "Strength", 0f, 15f, 0.05f, "{0:F2}", initialStrength, setStrength);
-            await AddRow(font, "GustSpeed", 0f, 2f, 0.01f, "{0:F2}", parameters.GustSpeed, v => parameters.GustSpeed = v);
-            await AddRow(font, "GustDepth", 0f, 1f, 0.01f, "{0:F2}", parameters.GustDepth, v => parameters.GustDepth = v);
-            await AddRow(font, "GustWaveLength", 0f, 0.5f, 0.005f, "{0:F3}", parameters.GustWaveLength, v => parameters.GustWaveLength = v);
-            await AddRow(font, "SwaySpeed", 0f, 6f, 0.05f, "{0:F2}", parameters.SwaySpeed, v => parameters.SwaySpeed = v);
-            await AddRow(font, "SwayWaveLength", 0f, 3f, 0.05f, "{0:F2}", parameters.SwayWaveLength, v => parameters.SwayWaveLength = v);
-            await AddRow(font, "SwayAmplitude", 0f, 3f, 0.05f, "{0:F2}", parameters.SwayAmplitude, v => parameters.SwayAmplitude = v);
-            await AddRow(font, "Octave2Speed", 0f, 8f, 0.05f, "{0:F2}", parameters.Octave2Speed, v => parameters.Octave2Speed = v);
-            await AddRow(font, "Octave2Amplitude", 0f, 2f, 0.05f, "{0:F2}", parameters.Octave2Amplitude, v => parameters.Octave2Amplitude = v);
+            const string fmt0 = "{0:F0}";
+            const string fmt2 = "{0:F2}";
+            const string fmt3 = "{0:F3}";
+
+            await AddRow(font, "Direction", 0f, 360f, 1f, fmt0, initialAngleDegrees, setAngleDegrees);
+            await AddRow(font, "Strength", 0f, 15f, 0.05f, fmt2, initialStrength, setStrength);
+            await AddRow(font, "GustSpeed", 0f, 2f, 0.01f, fmt2, parameters.GustSpeed, v => parameters.GustSpeed = v);
+            await AddRow(font, "GustDepth", 0f, 1f, 0.01f, fmt2, parameters.GustDepth, v => parameters.GustDepth = v);
+            await AddRow(font, "GustWaveLength", 0f, 0.5f, 0.005f, fmt3, parameters.GustWaveLength, v => parameters.GustWaveLength = v);
+            await AddRow(font, "SwaySpeed", 0f, 6f, 0.05f, fmt2, parameters.SwaySpeed, v => parameters.SwaySpeed = v);
+            await AddRow(font, "SwayWaveLength", 0f, 3f, 0.05f, fmt2, parameters.SwayWaveLength, v => parameters.SwayWaveLength = v);
+            await AddRow(font, "SwayAmplitude", 0f, 3f, 0.05f, fmt2, parameters.SwayAmplitude, v => parameters.SwayAmplitude = v);
+            await AddRow(font, "Octave2Speed", 0f, 8f, 0.05f, fmt2, parameters.Octave2Speed, v => parameters.Octave2Speed = v);
+            await AddRow(font, "Octave2Amplitude", 0f, 2f, 0.05f, fmt2, parameters.Octave2Amplitude, v => parameters.Octave2Amplitude = v);
 
             initialized = true;
 

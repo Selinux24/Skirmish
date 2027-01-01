@@ -5,6 +5,7 @@ using Engine.Mathematics;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Foliage
@@ -151,7 +152,8 @@ namespace Engine.BuiltIn.Components.Foliage
 
                 FinishPlanting(callback);
             }, 
-            degree);
+            degree,
+            CancellationToken.None);
         }
         /// <summary>
         /// Plants sampling the ground surface analytically, without ray tests

@@ -1667,17 +1667,13 @@ namespace Engine.Common
         /// Refresh the global resources state
         /// </summary>
         /// <returns>Returns true if the global state changes</returns>
-        private bool RefreshGlobalState()
+        private void RefreshGlobalState()
         {
-            bool updated = false;
-
             if (updateMaterialsPalette)
             {
                 BuildMaterialPalette(out materialPalette);
 
                 updateMaterialsPalette = false;
-
-                updated = true;
             }
 
             if (updateAnimationsPalette)
@@ -1685,11 +1681,7 @@ namespace Engine.Common
                 BuildAnimationPalette(out animationPalette);
 
                 updateAnimationsPalette = false;
-
-                updated = true;
             }
-
-            return updated;
         }
         /// <summary>
         /// Builds the global material palette

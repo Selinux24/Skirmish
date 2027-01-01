@@ -58,7 +58,6 @@ WASD,Space,C - Move camera. Right mouse button to rotate.
 ESC       - Back to start scene.";
 
         private float[,] heightData = null;
-        private Foliage grass = null;
         private GeometryColorDrawer<Triangle> windArrow = null;
 
         private readonly Color4 windArrowColor = new(Color.Yellow, 1f);
@@ -184,7 +183,7 @@ ESC       - Back to start scene.";
             };
 
             var desc = SceneryDescription.FromHeightmap(noiseMap, cellSize, maximumHeight, heightCurve, textures);
-            var terrain = await AddComponentGround<Scenery, SceneryDescription>("Terrain", "Terrain", desc);
+            _ = await AddComponentGround<Scenery, SceneryDescription>("Terrain", "Terrain", desc);
         }
         private async Task InitializeGrass()
         {
@@ -244,7 +243,7 @@ ESC       - Back to start scene.";
                     Enabled = true,
                 },
             };
-            grass = await AddComponentEffect<Foliage, FoliageDescription>("Grass", "Grass", vDesc);
+            var grass = await AddComponentEffect<Foliage, FoliageDescription>("Grass", "Grass", vDesc);
             grass.Visible = true;
         }
         private async Task InitializeWindArrow()
