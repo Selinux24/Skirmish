@@ -20,7 +20,7 @@ namespace Engine.BuiltIn.Components.Ground
     /// <param name="scene">Scene</param>
     /// <param name="id">Id</param>
     /// <param name="name">Name</param>
-    public sealed class Terrain(Scene scene, string id, string name) : Ground<TerrainDescription>(scene, id, name), IUseMaterials
+    public sealed class Terrain(Scene scene, string id, string name) : Ground<TerrainDescription>(scene, id, name), IUseMaterials, IGroundSampler
     {
         /// <summary>
         /// Grid
@@ -30,6 +30,10 @@ namespace Engine.BuiltIn.Components.Ground
         /// Height map
         /// </summary>
         private HeightMap heightMap = null;
+        /// <summary>
+        /// Analytical height-map surface sampler
+        /// </summary>
+        private HeightmapSurfaceSampler surfaceSampler = null;
 
         /// <summary>
         /// Height-map texture resolution
@@ -95,6 +99,8 @@ namespace Engine.BuiltIn.Components.Ground
                 heightMap?.Dispose();
                 heightMap = null;
 
+                surfaceSampler = null;
+
                 terrainTexturesLR?.Dispose();
                 terrainTexturesLR = null;
                 terrainTexturesHR?.Dispose();
@@ -125,6 +131,10 @@ namespace Engine.BuiltIn.Components.Ground
             float heightMapCellSize = Description.Heightmap.CellSize;
             float heightMapHeight = Description.Heightmap.MaximumHeight;
             Curve heightMapCurve = Description.Heightmap.HeightCurve;
+
+            //Analytical surface sampler for direct surface queries (e.g. foliage planting), no ray tests needed
+            surfaceSampler = new HeightmapSurfaceSampler(heightMap, heightMapCellSize, heightMapHeight, heightMapCurve);
+
             float uvScale = 1;
             Vector2 uvDisplacement = Vector2.Zero;
 
@@ -179,6 +189,30 @@ namespace Engine.BuiltIn.Components.Ground
             }
 
             mapGrid?.Update(Scene.Camera.Position);
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceHeight(Vector2 xz, out float y)
+        {
+            if (surfaceSampler != null)
+            {
+                return surfaceSampler.TryGetSurfaceHeight(xz, out y);
+            }
+
+            y = 0f;
+
+            return false;
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceNormal(Vector2 xz, out Vector3 normal)
+        {
+            if (surfaceSampler != null)
+            {
+                return surfaceSampler.TryGetSurfaceNormal(xz, out normal);
+            }
+
+            normal = Vector3.UnitY;
+
+            return false;
         }
         /// <inheritdoc/>
         public override bool DrawShadows(DrawContextShadows context)

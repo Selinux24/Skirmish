@@ -21,7 +21,7 @@ namespace Engine.BuiltIn.Components.Ground
     /// <param name="scene">Scene</param>
     /// <param name="id">Id</param>
     /// <param name="name">Name</param>
-    public sealed class Scenery(Scene scene, string id, string name) : Ground<SceneryDescription>(scene, id, name), IUseMaterials
+    public sealed class Scenery(Scene scene, string id, string name) : Ground<SceneryDescription>(scene, id, name), IUseMaterials, IGroundSampler
     {
         #region Helper Classes
 
@@ -273,6 +273,14 @@ namespace Engine.BuiltIn.Components.Ground
         /// </summary>
         private ContentData content;
         /// <summary>
+        /// Height map, when the scenery is driven by an untransformed height map
+        /// </summary>
+        private HeightMap heightMap = null;
+        /// <summary>
+        /// Analytical height-map surface sampler
+        /// </summary>
+        private HeightmapSurfaceSampler surfaceSampler = null;
+        /// <summary>
         /// Scenery patch list
         /// </summary>
         private readonly ConcurrentDictionary<int, SceneryPatch> patchDictionary = new();
@@ -318,6 +326,9 @@ namespace Engine.BuiltIn.Components.Ground
             }
 
             patchDictionary.Clear();
+
+            heightMap?.Dispose();
+            heightMap = null;
         }
 
         /// <inheritdoc/>
@@ -333,6 +344,18 @@ namespace Engine.BuiltIn.Components.Ground
             }
 
             content = contentData[0];
+
+            //Height-map scenery keeps an analytical sampler for direct surface queries (e.g. foliage planting);
+            //the quadtree remains for general picking. Transformed height maps cannot be sampled analytically
+            if (Description.Heightmap != null && Description.Heightmap.Transform.IsIdentity)
+            {
+                heightMap = HeightMap.FromDescription(Description.Heightmap);
+                surfaceSampler = new HeightmapSurfaceSampler(
+                    heightMap,
+                    Description.Heightmap.CellSize,
+                    Description.Heightmap.MaximumHeight,
+                    Description.Heightmap.HeightCurve);
+            }
 
             // Generate quadtree
             GroundPickingQuadtree = Description.ReadQuadTree(content.GetTriangles());
@@ -375,6 +398,31 @@ namespace Engine.BuiltIn.Components.Ground
             var taskDuration = TimeSpan.FromMilliseconds(taskResults.Sum(p => p.Duration.TotalMilliseconds));
             var maxTaskDuration = TimeSpan.FromMilliseconds(taskResults.Max(p => p.Duration.TotalMilliseconds));
             Game.Logger.WriteDebug(nameof(Scenery), $"Created {nodes.Length} nodes in {watch.Elapsed}. Task sum = {taskDuration}. Task max = {maxTaskDuration}");
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetSurfaceHeight(Vector2 xz, out float y)
+        {
+            if (surfaceSampler != null)
+            {
+                return surfaceSampler.TryGetSurfaceHeight(xz, out y);
+            }
+
+            y = 0f;
+
+            return false;
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceNormal(Vector2 xz, out Vector3 normal)
+        {
+            if (surfaceSampler != null)
+            {
+                return surfaceSampler.TryGetSurfaceNormal(xz, out normal);
+            }
+
+            normal = Vector3.UnitY;
+
+            return false;
         }
 
         /// <inheritdoc/>

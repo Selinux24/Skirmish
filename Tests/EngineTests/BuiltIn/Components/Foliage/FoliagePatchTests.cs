@@ -286,6 +286,58 @@ namespace EngineTests.BuiltIn.Components.Foliage
         }
 
         /// <summary>
+        /// Planting with a sampler ground must plant at the sampled surface heights without ray tests
+        /// </summary>
+        [TestMethod()]
+        public async Task Plant_WithSamplerGround_ShouldPlantAtTheSampledHeights()
+        {
+            // Arrange
+            var patch = new FoliagePatch(new QuadTreeNode(null));
+            scene.Components.AddComponent(new FakeSamplerGround(7.5f, 10f), SceneObjectUsages.Ground, 0);
+            using var channel = CreateChannel(0, 0.01f);
+            int callbacks = 0;
+
+            // Act
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+
+            // Assert
+            Assert.IsTrue(patch.Planted, "The sampler planting must complete");
+
+            var planted = patch.GetData().Where(b => b.Position != Vector3.Zero).ToList();
+            Assert.HasCount(40, planted, "The sampler must plant every density point inside the map");
+            foreach (var billboard in planted)
+            {
+                Assert.AreEqual(7.5f, billboard.Position.Y, 1e-4f, "The planted billboards must land on the sampled surface height");
+            }
+
+            Assert.AreEqual(1, callbacks, "The planted callback must run once");
+        }
+
+        /// <summary>
+        /// A sampler ground must take precedence over a pickable ground in the same scene
+        /// </summary>
+        [TestMethod()]
+        public async Task Plant_WithSamplerAndPickableGround_ShouldPreferTheSampler()
+        {
+            // Arrange
+            var patch = new FoliagePatch(new QuadTreeNode(null));
+            scene.Components.AddComponent(new FakeGround([new Vector3(1f, 0f, 0f)]), SceneObjectUsages.Ground, 0);
+            scene.Components.AddComponent(new FakeSamplerGround(7.5f, 10f), SceneObjectUsages.Ground, 0);
+            using var channel = CreateChannel(0, 0.01f);
+
+            // Act
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null));
+
+            // Assert
+            var planted = patch.GetData().Where(b => b.Position != Vector3.Zero).ToList();
+            Assert.HasCount(40, planted, "The sampler must plant every density point");
+            foreach (var billboard in planted)
+            {
+                Assert.AreEqual(7.5f, billboard.Position.Y, 1e-4f, "The sampler heights must win over the pickable ground hits");
+            }
+        }
+
+        /// <summary>
         /// The data sorting must order the billboards by the eye distance
         /// </summary>
         [TestMethod()]
@@ -531,6 +583,46 @@ namespace EngineTests.BuiltIn.Components.Foliage
             public Vector3[] GetPoints(bool refresh = false)
             {
                 return [];
+            }
+        }
+
+        /// <summary>
+        /// Sampler ground scene object answering with a constant surface height inside the extent
+        /// </summary>
+        sealed class FakeSamplerGround(float height, float extent) : ISceneObject, IGroundSampler
+        {
+            /// <inheritdoc/>
+            public string Id { get; } = "patch sampler ground";
+            /// <inheritdoc/>
+            public string Name { get; set; } = "patch sampler ground";
+            /// <inheritdoc/>
+            public bool Active { get; set; } = true;
+            /// <inheritdoc/>
+            public Scene Scene { get; set; }
+            /// <inheritdoc/>
+            public SceneObjectUsages Usage { get; set; } = SceneObjectUsages.Ground;
+            /// <inheritdoc/>
+            public int VisionLayers { get; set; }
+            /// <inheritdoc/>
+            public int ProcessingLayer { get; set; }
+            /// <inheritdoc/>
+            public bool HasOwner => Owner != null;
+            /// <inheritdoc/>
+            public ISceneObject Owner { get; set; }
+
+            /// <inheritdoc/>
+            public bool TryGetSurfaceHeight(Vector2 xz, out float y)
+            {
+                y = height;
+
+                return MathF.Abs(xz.X) <= extent && MathF.Abs(xz.Y) <= extent;
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceNormal(Vector2 xz, out Vector3 normal)
+            {
+                normal = Vector3.UnitY;
+
+                return TryGetSurfaceHeight(xz, out _);
             }
         }
     }
