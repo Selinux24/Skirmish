@@ -105,6 +105,12 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <returns>Returns generated vertex data</returns>
         private Task CalculatePoints(Scene scene, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Action callback)
         {
+            //Skip overlapping requests: the patch stays unplanted and its owner reprocesses it on the next pass
+            if (Planting)
+            {
+                return Task.CompletedTask;
+            }
+
             Planting = true;
 
             tmpData.Clear();
@@ -122,6 +128,9 @@ namespace Engine.BuiltIn.Components.Foliage
 
             var rayList = CalculatePickingRays(scene, map, description, gbbox, nbbox, rnd);
 
+            int degree = Math.Max(1, GameEnvironment.DegreeOfParalelism / 2);
+
+            //Half of the global parallelism softens the ray test bursts of the mesh path
             return scene.PickFirstAsync(rayList, SceneObjectUsages.Ground, ((bool, ScenePickingResult<Triangle>)[] res) =>
             {
                 foreach (var (found, r) in res)
@@ -141,7 +150,8 @@ namespace Engine.BuiltIn.Components.Foliage
                 }
 
                 FinishPlanting(callback);
-            });
+            }, 
+            degree);
         }
         /// <summary>
         /// Plants sampling the ground surface analytically, without ray tests

@@ -474,6 +474,20 @@ namespace Engine
         /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
         public static Task PickFirstAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResult<T>)[]> callback, CancellationToken cancellationToken = default) where T : IRayIntersectable
         {
+            return PickFirstAsync(scene, rayList, usage, callback, 0, cancellationToken);
+        }
+        /// <summary>
+        /// Gets the unordered first picking position of the given ray list
+        /// </summary>
+        /// <typeparam name="T">Primitive type</typeparam>
+        /// <param name="scene">Scene</param>
+        /// <param name="rayList">Picking ray list</param>
+        /// <param name="usage">Component usage</param>
+        /// <param name="callback">Result callback</param>
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
+        /// <param name="maxDegreeOfParallelism">Maximum degree of parallelism for the ray tests, zero keeps the global degree</param>
+        public static Task PickFirstAsync<T>(this Scene scene, PickingRay[] rayList, SceneObjectUsages usage, Action<(bool, ScenePickingResult<T>)[]> callback, int maxDegreeOfParallelism, CancellationToken cancellationToken = default) where T : IRayIntersectable
+        {
             return Task.Run(() =>
             {
                 var query = new (bool, ScenePickingResult<T>)[rayList.Length];
@@ -487,7 +501,8 @@ namespace Engine
 
                         query[i] = (found, result);
                     },
-                    cancellationToken);
+                    cancellationToken,
+                    maxDegreeOfParallelism);
 
                 callback(query);
             },
@@ -561,18 +576,22 @@ namespace Engine
         /// <param name="length">Ray count</param>
         /// <param name="action">Work to perform per ray index</param>
         /// <param name="cancellationToken">Additional cancellation token</param>
+        /// <param name="maxDegreeOfParallelism">Degree of parallelism override, zero keeps the global degree</param>
         /// <remarks>
         /// Disposing the scene cancels the query, so the rays left unprocessed keep their default no hit
         /// result and the caller callback still runs, never leaving the requester hanging. Caller
         /// cancellation, in contrast, surfaces to the requester as a cancelled task
         /// </remarks>
-        private static void Query(Scene scene, int length, Action<int> action, CancellationToken cancellationToken)
+        private static void Query(Scene scene, int length, Action<int> action, CancellationToken cancellationToken, int maxDegreeOfParallelism = 0)
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(scene.CancellationToken, cancellationToken);
 
+            //A positive override softens the caller burst, the rest keeps the global degree
+            int degree = maxDegreeOfParallelism > 0 ? maxDegreeOfParallelism : GameEnvironment.DegreeOfParalelism;
+
             try
             {
-                Parallel.For(0, length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism, CancellationToken = linked.Token }, action);
+                Parallel.For(0, length, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = linked.Token }, action);
             }
             catch (OperationCanceledException)
             {

@@ -338,6 +338,29 @@ namespace EngineTests.BuiltIn.Components.Foliage
         }
 
         /// <summary>
+        /// An overlapping planting request must be skipped while the patch is planting
+        /// </summary>
+        [TestMethod()]
+        public async Task Plant_WhilePlanting_ShouldBeSkipped()
+        {
+            // Arrange
+            var patch = new PlantingFoliagePatch(new QuadTreeNode(null));
+            patch.ForcePlanting(true);
+            scene.Components.AddComponent(new FakeSamplerGround(7.5f, 10f), SceneObjectUsages.Ground, 0);
+            using var channel = CreateChannel(0, 0.01f);
+            int callbacks = 0;
+
+            // Act
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+
+            // Assert
+            Assert.AreEqual(0, callbacks, "A skipped planting must not run the callback");
+            Assert.IsFalse(patch.Planted, "A skipped planting must not mark the patch as planted");
+            Assert.IsFalse(patch.HasData, "A skipped planting must not produce data");
+            Assert.IsTrue(patch.Planting, "A skipped planting must leave the planting flag untouched");
+        }
+
+        /// <summary>
         /// The data sorting must order the billboards by the eye distance
         /// </summary>
         [TestMethod()]
@@ -643,6 +666,20 @@ namespace EngineTests.BuiltIn.Components.Foliage
                 normal = Vector3.UnitY;
 
                 return TryGetSurfaceHeight(x, z, out _);
+            }
+        }
+
+        /// <summary>
+        /// Foliage patch exposing the planting flag to force the overlapping request state
+        /// </summary>
+        sealed class PlantingFoliagePatch(QuadTreeNode node) : FoliagePatch(node)
+        {
+            /// <summary>
+            /// Forces the planting flag
+            /// </summary>
+            public void ForcePlanting(bool value)
+            {
+                Planting = value;
             }
         }
     }
