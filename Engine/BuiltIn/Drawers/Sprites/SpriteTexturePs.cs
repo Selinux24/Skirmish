@@ -55,7 +55,7 @@ namespace Engine.BuiltIn.Drawers.Sprites
         {
             var cb = new[]
             {
-                BuiltInShaders.GetPerFrameConstantBuffer(),
+                BuiltInShaders.GetGlobalConstantBuffer(),
                 cbPerSprite,
             };
 

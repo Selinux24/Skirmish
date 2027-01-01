@@ -28,7 +28,7 @@ namespace EngineTests
         }
 
         [TestMethod]
-        public void FromBuiltIn_UsesTheShininessAsRoughnessAndTheConstantMetallic()
+        public void FromBuiltIn_InvertsTheShininessIntoRoughnessAndStaysDielectric()
         {
             var builtIn = new BuiltInMaterial
             {
@@ -43,8 +43,8 @@ namespace EngineTests
             Assert.AreEqual(builtIn.AmbientColor, material.AmbientColor);
             Assert.AreEqual(builtIn.DiffuseColor, material.DiffuseColor);
             Assert.AreEqual(builtIn.SpecularColor, material.SpecularColor);
-            Assert.AreEqual(0.75f, material.Roughness, Tolerance);
-            Assert.AreEqual(MaterialConstants.Metallic, material.Metallic, Tolerance);
+            Assert.AreEqual(0.25f, material.Roughness, Tolerance);
+            Assert.AreEqual(0f, material.Metallic, Tolerance);
             Assert.IsFalse(material.IsTransparent);
         }
 
@@ -87,12 +87,13 @@ namespace EngineTests
             BufferMaterials buffer = material.Convert();
 
             Assert.AreEqual((uint)SpecularAlgorithms.CookTorrance, buffer.Algorithm);
-            Assert.AreEqual(0u, buffer.Block11);
-            Assert.AreEqual(0u, buffer.Block12);
-            Assert.AreEqual(0u, buffer.Block13);
-            Assert.AreEqual(new Vector4(0.35f, 0.65f, 0f, 0f), buffer.Block2);
-            Assert.AreEqual(Vector4.Zero, buffer.Block3);
-            Assert.AreEqual(Vector4.Zero, buffer.Block4);
+            Assert.AreEqual(0u, buffer.Pad12);
+            Assert.AreEqual(0u, buffer.Pad13);
+            Assert.AreEqual(0u, buffer.Pad14);
+            Assert.AreEqual(0.35f, buffer.Metallic);
+            Assert.AreEqual(0.65f, buffer.Roughness);
+            Assert.AreEqual(0f, buffer.Pad23);
+            Assert.AreEqual(0f, buffer.Pad24);
             Assert.AreEqual(material.DiffuseColor, buffer.Diffuse);
             Assert.AreEqual(new Color4(material.EmissiveColor, 0f), buffer.Emissive);
             Assert.AreEqual(new Color4(material.AmbientColor, 0f), buffer.Ambient);

@@ -180,10 +180,9 @@ namespace Engine.Content.FmtObj.Fmt
             {
                 matContent.SpecularTexture = mat.MapNs;
             }
-            else
-            {
-                matContent.Shininess = mat.Ns;
-            }
+
+            //The specular exponent is the shininess. Ni is the optical density, which has no equivalent here
+            matContent.Shininess = mat.Ns;
 
             matContent.AmbientTexture = mat.MapKa;
 
@@ -206,7 +205,6 @@ namespace Engine.Content.FmtObj.Fmt
             }
 
             matContent.EmissiveColor = mat.Ke;
-            matContent.Shininess = mat.Ni;
 
             matContent.IsTransparent = mat.D < 1f;
 

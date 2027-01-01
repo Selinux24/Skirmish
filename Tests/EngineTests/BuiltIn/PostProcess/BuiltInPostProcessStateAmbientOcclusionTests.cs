@@ -24,10 +24,10 @@ namespace EngineTests.BuiltIn.PostProcess
 
             // Assert
             Assert.IsTrue(state.AmbientOcclusionEnabled);
-            Assert.AreEqual(0.6f, state.AmbientOcclusionIntensity);
+            Assert.AreEqual(0.75f, state.AmbientOcclusionIntensity);
             Assert.AreEqual(1.4f, state.AmbientOcclusionRadius);
             Assert.AreEqual(0.05f, state.AmbientOcclusionBias);
-            Assert.AreEqual(1.25f, state.AmbientOcclusionPower);
+            Assert.AreEqual(1f, state.AmbientOcclusionPower);
             Assert.IsEmpty(state.GetEffects(), "Ambient occlusion is not part of the effect chain");
             Assert.IsTrue(state.Ready, "The AO activation flag alone must make the state ready");
         }
@@ -41,7 +41,7 @@ namespace EngineTests.BuiltIn.PostProcess
             var state = new BuiltInPostProcessState();
 
             // Act
-            state.AddAmbientOcclusion(0.9f, 3.0f, 0.2f, 2.0f);
+            state.AddAmbientOcclusion(intensity: 0.9f, radius: 3.0f, bias: 0.2f, power: 2.0f);
 
             // Assert
             Assert.AreEqual(0.9f, state.AmbientOcclusionIntensity);
@@ -57,7 +57,7 @@ namespace EngineTests.BuiltIn.PostProcess
         {
             // Arrange
             var state = new BuiltInPostProcessState();
-            state.AddAmbientOcclusion(0.9f, 3.0f, 0.2f, 2.0f);
+            state.AddAmbientOcclusion(intensity: 0.9f, radius: 3.0f, bias: 0.2f, power: 2.0f);
 
             // Act
             state.AddAmbientOcclusion();
@@ -76,7 +76,7 @@ namespace EngineTests.BuiltIn.PostProcess
         {
             // Arrange
             var state = new BuiltInPostProcessState();
-            state.AddAmbientOcclusion(0.9f, 3.0f, 0.2f, 2.0f);
+            state.AddAmbientOcclusion(intensity: 0.9f, radius: 3.0f, bias: 0.2f, power: 2.0f);
 
             // Act
             state.RemoveAmbientOcclusion();
@@ -86,7 +86,7 @@ namespace EngineTests.BuiltIn.PostProcess
 
             // Assert
             Assert.IsTrue(state.AmbientOcclusionEnabled);
-            Assert.AreEqual(0.6f, state.AmbientOcclusionIntensity);
+            Assert.AreEqual(0.75f, state.AmbientOcclusionIntensity);
             Assert.AreEqual(1.4f, state.AmbientOcclusionRadius);
         }
         /// <summary>

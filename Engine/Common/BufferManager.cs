@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace Engine.Common
 {
@@ -93,6 +94,10 @@ namespace Engine.Common
         /// Descriptor request list
         /// </summary>
         private ConcurrentBag<IBufferDescriptorRequest> requestedDescriptors = [];
+        /// <summary>
+        /// Serializes descriptor queue mutations so background enqueues can't target a reference replaced by a drain
+        /// </summary>
+        private readonly Lock requestLock = new();
 
         /// <summary>
         /// Gets whether the manager is initialized or not
@@ -155,7 +160,10 @@ namespace Engine.Common
                 allocating = true;
                 Initilialized = false;
 
-                requestedDescriptors.Clear();
+                lock (requestLock)
+                {
+                    requestedDescriptors.Clear();
+                }
 
                 vertexBufferDescriptors.Clear();
                 indexBufferDescriptors.Clear();
@@ -281,8 +289,11 @@ namespace Engine.Common
                 Game.Logger.WriteTrace(this, $"Loading Group {grId} => Processed {request}");
             }
 
-            //Replaces the bag
-            requestedDescriptors = [.. requestedDescriptors.Where(r => r?.Processed != ProcessedStages.Processed)];
+            //Replaces the bag. Locked so concurrent enqueues can't target the replaced reference and get lost
+            lock (requestLock)
+            {
+                requestedDescriptors = [.. requestedDescriptors.Where(r => r?.Processed != ProcessedStages.Processed)];
+            }
         }
 
         /// <summary>
@@ -689,7 +700,10 @@ namespace Engine.Common
 
             Game.Logger.WriteTrace(this, $"Loading Group {id ?? NoIdString} => AddInstancingData {request}.");
 
-            requestedDescriptors.Add(request);
+            lock (requestLock)
+            {
+                requestedDescriptors.Add(request);
+            }
 
             return request.GetDescriptor();
         }
@@ -708,7 +722,10 @@ namespace Engine.Common
 
             Game.Logger.WriteTrace(this, $"Loading Group {id ?? NoIdString} => AddVertexData {request}.");
 
-            requestedDescriptors.Add(request);
+            lock (requestLock)
+            {
+                requestedDescriptors.Add(request);
+            }
 
             return request.GetDescriptor();
         }
@@ -724,7 +741,10 @@ namespace Engine.Common
 
             Game.Logger.WriteTrace(this, $"Loading Group {id ?? NoIdString} => AddIndexData {request}.");
 
-            requestedDescriptors.Add(request);
+            lock (requestLock)
+            {
+                requestedDescriptors.Add(request);
+            }
 
             return request.GetDescriptor();
         }
@@ -742,7 +762,10 @@ namespace Engine.Common
 
             var request = new BufferDescriptorRemoveInstancingRequest(descriptor);
 
-            requestedDescriptors.Add(request);
+            lock (requestLock)
+            {
+                requestedDescriptors.Add(request);
+            }
         }
         /// <summary>
         /// Removes vertex data from buffer manager
@@ -757,7 +780,10 @@ namespace Engine.Common
 
             var request = new BufferDescriptorRemoveVerticesRequest(descriptor);
 
-            requestedDescriptors.Add(request);
+            lock (requestLock)
+            {
+                requestedDescriptors.Add(request);
+            }
         }
         /// <summary>
         /// Removes index data from buffer manager
@@ -772,7 +798,10 @@ namespace Engine.Common
 
             var request = new BufferDescriptorRemoveIndicesRequest(descriptor);
 
-            requestedDescriptors.Add(request);
+            lock (requestLock)
+            {
+                requestedDescriptors.Add(request);
+            }
         }
 
         /// <summary>

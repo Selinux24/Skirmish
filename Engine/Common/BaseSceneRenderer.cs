@@ -370,10 +370,6 @@ namespace Engine.Common
         /// Material palette resource
         /// </summary>
         private EngineShaderResourceView materialPalette;
-        /// <summary>
-        /// Material palette width
-        /// </summary>
-        private uint materialPaletteWidth;
 
         /// <summary>
         /// Update animation palette flag
@@ -383,10 +379,6 @@ namespace Engine.Common
         /// Animation palette resource
         /// </summary>
         private EngineShaderResourceView animationPalette;
-        /// <summary>
-        /// Animation palette width
-        /// </summary>
-        private uint animationPaletteWidth;
 
 #if DEBUG
         /// <summary>
@@ -411,7 +403,10 @@ namespace Engine.Common
         /// <summary>
         /// Cubic shadow map size
         /// </summary>
-        protected const int CubicShadowMapSize = 1024;
+        /// <remarks>
+        /// Point light shadow maps are stored in a single cube array of MaxCubicShadows cubes (6 faces each).
+        /// </remarks>
+        protected const int CubicShadowMapSize = 512;
         /// <summary>
         /// Maximum number of cubic shadow maps
         /// </summary>
@@ -520,22 +515,6 @@ namespace Engine.Common
         /// <inheritdoc/>
         public BuiltInPostProcessState PostProcessingFinalEffects { get; set; } = BuiltInPostProcessState.Empty;
 
-        /// <summary>
-        /// Gets first normal texture size for the specified pixel count
-        /// </summary>
-        /// <param name="pixelCount">Pixel count</param>
-        /// <returns>Returns the texture size</returns>
-        protected static uint GetTextureSize(int pixelCount)
-        {
-            uint texWidth = (uint)MathF.Sqrt(pixelCount) + 1;
-            uint texHeight = 1;
-            while (texHeight < texWidth)
-            {
-                texHeight <<= 1;
-            }
-
-            return texHeight;
-        }
         /// <summary>
         /// Executes the specified action list in parallel
         /// </summary>
@@ -766,8 +745,8 @@ namespace Engine.Common
                 GameTime = Scene.Game.GameTime,
                 Form = Scene.Game.Form,
                 Camera = Scene.Camera,
+                GameEnvironment = Scene.GameEnvironment,
                 Lights = Scene.Lights,
-                LevelOfDetail = Scene.GameEnvironment.GetLODDistances(),
 
                 //Shadow mappers
                 ShadowMapDirectional = ShadowMapperDirectional,
@@ -803,8 +782,8 @@ namespace Engine.Common
                 GameTime = Scene.Game.GameTime,
                 Form = Scene.Game.Form,
                 Camera = Scene.Camera,
+                GameEnvironment = Scene.GameEnvironment,
                 Lights = Scene.Lights,
-                LevelOfDetail = Scene.GameEnvironment.GetLODDistances(),
 
                 //Shadow mappers
                 ShadowMapDirectional = ShadowMapperDirectional,
@@ -1555,6 +1534,9 @@ namespace Engine.Common
             // once with ambientOcclusionPhase=true (only AO) and once with false (the remaining effects).
             if (ambientOcclusionPhase && !state.State.AmbientOcclusionEnabled)
             {
+                //The tuning of the previous run is dropped: enabling the effect again resets its parameters
+                ambientOcclusionDrawer?.ResetTuning();
+
                 return;
             }
 
@@ -1587,12 +1569,6 @@ namespace Engine.Common
                     ambientOcclusionDrawer.UpdateAO(dc, positionTexture, normalTexture, state.State);
                     ambientOcclusionDrawer.DrawAO(dc);
 
-                    //Optionally measure the result and adapt the AO parameters to the scene scale
-                    if (state.State.AmbientOcclusionAutoTune)
-                    {
-                        ambientOcclusionDrawer.TuneAmbientOcclusion(dc, positionTexture, ambientOcclusionTarget.Texture, state.State);
-                    }
-
                     //Temporal accumulation: blend the raw AO with the reprojected history to reduce the swimming noise
                     var writeHistoryTarget = aoHistoryInA ? aoHistoryA : aoHistoryB;
                     var readHistoryTarget = aoHistoryInA ? aoHistoryB : aoHistoryA;
@@ -1601,6 +1577,12 @@ namespace Engine.Common
                     BindPostProcessingTarget(dc, writeHistoryTarget, true, Color4.Transparent);
                     ambientOcclusionDrawer.UpdateTemporalAccumulation(dc, ambientOcclusionTarget.Texture, readHistoryTarget.Texture, positionTexture, aoPreviousViewProjection, aoHistoryValid);
                     ambientOcclusionDrawer.DrawTemporalAccumulation(dc);
+
+                    if (state.State.AmbientOcclusionAutoTune)
+                    {
+                        //Optionally measure the result and adapt the AO parameters to the scene scale.
+                        ambientOcclusionDrawer.TuneAmbientOcclusion(dc, positionTexture, ambientOcclusionTarget.Texture, state.State);
+                    }
 
                     aoHistoryInA = !aoHistoryInA;
                     aoHistoryValid = true;
@@ -1675,10 +1657,9 @@ namespace Engine.Common
 
             var context = GetImmediateDrawContext(DrawerModes.None);
 
-            if (RefreshGlobalState())
-            {
-                BuiltInShaders.UpdateGlobals(context, materialPalette, materialPaletteWidth, animationPalette, animationPaletteWidth);
-            }
+            RefreshGlobalState();
+
+            BuiltInShaders.UpdateGlobals(context, materialPalette, animationPalette);
 
             BuiltInShaders.UpdatePerFrame(context);
         }
@@ -1686,36 +1667,27 @@ namespace Engine.Common
         /// Refresh the global resources state
         /// </summary>
         /// <returns>Returns true if the global state changes</returns>
-        private bool RefreshGlobalState()
+        private void RefreshGlobalState()
         {
-            bool updated = false;
-
             if (updateMaterialsPalette)
             {
-                BuildMaterialPalette(out materialPalette, out materialPaletteWidth);
+                BuildMaterialPalette(out materialPalette);
 
                 updateMaterialsPalette = false;
-
-                updated = true;
             }
 
             if (updateAnimationsPalette)
             {
-                BuildAnimationPalette(out animationPalette, out animationPaletteWidth);
+                BuildAnimationPalette(out animationPalette);
 
                 updateAnimationsPalette = false;
-
-                updated = true;
             }
-
-            return updated;
         }
         /// <summary>
         /// Builds the global material palette
         /// </summary>
         /// <param name="materialPalette">Material palette</param>
-        /// <param name="materialPaletteWidth">Material palette width</param>
-        private void BuildMaterialPalette(out EngineShaderResourceView materialPalette, out uint materialPaletteWidth)
+        private void BuildMaterialPalette(out EngineShaderResourceView materialPalette)
         {
             Game.Logger.WriteInformation(this, $"{nameof(BuildMaterialPalette)} =>Building Material palette.");
 
@@ -1742,17 +1714,13 @@ namespace Engine.Common
                 values.AddRange(matV);
             }
 
-            uint texWidth = GetTextureSize(values.Count);
-
-            materialPalette = Scene.Game.ResourceManager.CreateGlobalResource("MaterialPalette", [.. values], texWidth);
-            materialPaletteWidth = texWidth;
+            materialPalette = Scene.Game.ResourceManager.CreateGlobalStructuredResource("MaterialPalette", [.. values]);
         }
         /// <summary>
         /// Builds the global animation palette
         /// </summary>
         /// <param name="animationPalette">Animation palette</param>
-        /// <param name="animationPaletteWidth">Animation palette width</param>
-        private void BuildAnimationPalette(out EngineShaderResourceView animationPalette, out uint animationPaletteWidth)
+        private void BuildAnimationPalette(out EngineShaderResourceView animationPalette)
         {
             Game.Logger.WriteInformation(this, $"{nameof(BuildAnimationPalette)} =>Building Animation palette.");
 
@@ -1763,7 +1731,6 @@ namespace Engine.Common
             if (skData.Length == 0)
             {
                 animationPalette = null;
-                animationPaletteWidth = uint.MaxValue;
                 return;
             }
 
@@ -1793,10 +1760,7 @@ namespace Engine.Common
                 }
             }
 
-            uint texWidth = GetTextureSize(values.Count);
-
-            animationPalette = Scene.Game.ResourceManager.CreateGlobalResource("AnimationPalette", [.. values], texWidth);
-            animationPaletteWidth = texWidth;
+            animationPalette = Scene.Game.ResourceManager.CreateGlobalStructuredResource("AnimationPalette", [.. values]);
         }
         /// <summary>
         /// Assign light information for shadow mapping

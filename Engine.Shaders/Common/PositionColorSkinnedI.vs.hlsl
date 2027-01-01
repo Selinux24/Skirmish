@@ -23,8 +23,8 @@ cbuffer cbPerMaterial : register(b2)
 	uint3 PAD21;
 };
 
-Texture2D gMaterialPalette : register(t0);
-Texture2D gAnimationPalette : register(t1);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
+StructuredBuffer<float4> gAnimationPalette : register(t1);
 
 /**********************************************************************************************************
 POSITION COLOR
@@ -37,14 +37,13 @@ PSVertexPositionColor main(VSVertexPositionColorSkinnedI input)
 		input.animationOffset,
 		input.animationOffsetB,
 		input.animationInterpolation,
-		gGlobals.AnimationPaletteWidth,
 		input.weights,
 		input.boneIndices,
 		input.positionLocal,
 		positionL);
 	float4 instancePosition = mul(positionL, input.localTransform);
 
-    Material material = GetMaterialData(gMaterialPalette, input.materialIndex + gMaterialIndex, gGlobals.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, input.materialIndex + gMaterialIndex);
 
     PSVertexPositionColor output = (PSVertexPositionColor) 0;
 

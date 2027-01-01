@@ -76,6 +76,14 @@ namespace Engine.Content
         /// Roughness
         /// </summary>
         public float Roughness { get; set; }
+        /// <summary>
+        /// Metallic texture name. It scales the metallic scalar as a mask
+        /// </summary>
+        public string MetallicTexture { get; set; }
+        /// <summary>
+        /// Roughness texture name. It scales the roughness scalar as a mask
+        /// </summary>
+        public string RoughnessTexture { get; set; }
 
         /// <inheritdoc/>
         public IMeshMaterial CreateMeshMaterial(MeshImageDataCollection textures)
@@ -95,6 +103,9 @@ namespace Engine.Content
                 EmissionTexture = textures?.GetImage(EmissiveTexture),
                 AmbientTexture = textures?.GetImage(AmbientTexture),
                 DiffuseTexture = textures?.GetImage(DiffuseTexture),
+                SpecularTexture = textures?.GetImage(SpecularTexture),
+                MetallicTexture = textures?.GetImage(MetallicTexture),
+                RoughnessTexture = textures?.GetImage(RoughnessTexture),
                 NormalMap = textures?.GetImage(NormalMapTexture),
             };
         }
@@ -104,9 +115,11 @@ namespace Engine.Content
             var emissive = string.IsNullOrWhiteSpace(EmissiveTexture) ? "[]" : $"[{EmissiveColor}]";
             var ambient = string.IsNullOrWhiteSpace(AmbientTexture) ? "[]" : $"[{AmbientColor}]";
             var diffuse = string.IsNullOrWhiteSpace(DiffuseTexture) ? "[]" : $"[{DiffuseColor}]";
-            var specular = string.IsNullOrWhiteSpace(NormalMapTexture) ? "[]" : $"[{SpecularColor}]";
+            var specular = string.IsNullOrWhiteSpace(SpecularTexture) ? "[]" : $"[{SpecularColor}]";
+            var metallic = string.IsNullOrWhiteSpace(MetallicTexture) ? $"{Metallic}" : $"[{MetallicTexture}]";
+            var roughness = string.IsNullOrWhiteSpace(RoughnessTexture) ? $"{Roughness}" : $"[{RoughnessTexture}]";
 
-            return $"Cook-Torrance. Emissive: {emissive}; Ambient: {ambient}; Diffuse: {diffuse}; Specular: {specular}; Metallic: {Metallic}; Roughness: {Roughness};";
+            return $"Cook-Torrance. Emissive: {emissive}; Ambient: {ambient}; Diffuse: {diffuse}; Specular: {specular}; Metallic: {metallic}; Roughness: {roughness};";
         }
     }
 }

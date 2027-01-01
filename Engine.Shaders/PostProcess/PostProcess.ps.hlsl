@@ -84,6 +84,11 @@ cbuffer cbPerEffect : register(b2)
     uint3 PAD21;
 };
 
+cbuffer cbGlobal : register(b3)
+{
+    Globals gGlobal;
+};
+
 Texture2D gDiffuseMap : register(t0);
 
 SamplerState SamplerLinear : register(s0)
@@ -265,7 +270,7 @@ inline float4 blur(float4 color, float2 uv, float intensity)
     
     float directions = gBlurDirections;
     float quality = gBlurQuality;
-    float2 radius = gBlurSize / gPerFrame.ScreenResolution;
+    float2 radius = gBlurSize / gGlobal.ScreenResolution;
     float3 gau = CalcGaussianBlur(uv, gDiffuseMap, color.rgb, directions, quality, radius);
 
     float3 output = lerp(color.rgb, gau, intensity);
@@ -281,7 +286,7 @@ inline float4 blurVignette(float4 color, float2 uv, float intensity)
     
     float directions = gBlurVignetteDirections;
     float quality = gBlurVignetteQuality;
-    float2 radius = gBlurVignetteSize / gPerFrame.ScreenResolution;
+    float2 radius = gBlurVignetteSize / gGlobal.ScreenResolution;
     float vOutter = gBlurVignetteOuter;
     float vInner = gBlurVignetteInner;
 
@@ -304,7 +309,7 @@ inline float4 bloom(float4 color, float2 uv, float intensity)
     float force = gBloomForce;
     float directions = gBloomDirections;
     float quality = gBloomQuality;
-    float2 radius = gBloomSize / gPerFrame.ScreenResolution;
+    float2 radius = gBloomSize / gGlobal.ScreenResolution;
 
     float3 blur = CalcGaussianBlur(uv, gDiffuseMap, color.rgb, directions, quality, radius);
 

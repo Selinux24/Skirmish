@@ -90,6 +90,7 @@ namespace Engine.BuiltIn.Drawers.Billboard
                 BuiltInShaders.GetSpotsConstantBuffer(),
                 BuiltInShaders.GetPointsConstantBuffer(),
                 cbPerBillboard,
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

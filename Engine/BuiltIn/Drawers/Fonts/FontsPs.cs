@@ -69,7 +69,7 @@ namespace Engine.BuiltIn.Drawers.Fonts
         {
             var cb = new[]
             {
-                BuiltInShaders.GetPerFrameConstantBuffer(),
+                BuiltInShaders.GetGlobalConstantBuffer(),
                 cbPerFont,
             };
 

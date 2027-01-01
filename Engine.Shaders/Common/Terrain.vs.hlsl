@@ -28,7 +28,7 @@ cbuffer cbTerrain : register(b2)
     float gSlope2;
 };
 
-Texture2D gMaterialPalette : register(t0);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
 
 struct VSVertexTerrain
 {
@@ -58,7 +58,7 @@ PSVertexTerrain main(VSVertexTerrain input)
 {
     PSVertexTerrain output = (PSVertexTerrain) 0;
 
-    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex, gGlobals.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex);
 
     output.positionHomogeneous = mul(float4(input.positionLocal, 1), gPerFrame.ViewProjection);
     output.positionWorld = input.positionLocal;

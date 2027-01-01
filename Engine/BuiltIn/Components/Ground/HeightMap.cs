@@ -3,7 +3,6 @@ using Engine.Content;
 using Engine.Mathematics;
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Ground
@@ -454,6 +453,24 @@ namespace Engine.BuiltIn.Components.Ground
             };
 
             return (vertexIndex, newVertex);
+        }
+        /// <summary>
+        /// Gets the shaped height of the cell at the specified map coordinates, matching the vertex heights the geometry builder produces
+        /// </summary>
+        /// <param name="depth">Depth coordinate</param>
+        /// <param name="width">Width coordinate</param>
+        /// <param name="heightCurve">Height curve</param>
+        /// <returns>Returns the shaped cell height, without the cell height scaling</returns>
+        public float GetCellHeight(long depth, long width, Curve heightCurve)
+        {
+            float h = heightCurve.Evaluate(m_HeightData[depth, width]);
+
+            if (m_FalloffData != null)
+            {
+                h = Math.Clamp(h - m_FalloffData[depth, width], 0, 1);
+            }
+
+            return h;
         }
         /// <summary>
         /// Builds a quad of indexes

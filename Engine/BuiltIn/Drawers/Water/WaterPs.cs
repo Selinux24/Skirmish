@@ -40,6 +40,7 @@ namespace Engine.BuiltIn.Drawers.Water
                 BuiltInShaders.GetPerFrameConstantBuffer(),
                 BuiltInShaders.GetDirectionalsConstantBuffer(),
                 cbPerWater,
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

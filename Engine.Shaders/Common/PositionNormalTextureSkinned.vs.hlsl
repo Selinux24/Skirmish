@@ -33,8 +33,8 @@ cbuffer cbPerMaterial : register(b3)
     uint2 PAD31;
 };
 
-Texture2D gMaterialPalette : register(t0);
-Texture2D gAnimationPalette : register(t1);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
+StructuredBuffer<float4> gAnimationPalette : register(t1);
 
 /**********************************************************************************************************
 POSITION NORMAL TEXTURE
@@ -48,7 +48,6 @@ PSVertexPositionNormalTexture main(VSVertexPositionNormalTextureSkinned input)
 		gAnimationOffset,
 		gAnimationOffset2,
 		gAnimationInterpolation,
-		gGlobals.AnimationPaletteWidth,
 		input.weights,
 		input.boneIndices,
 		input.positionLocal,
@@ -58,7 +57,7 @@ PSVertexPositionNormalTexture main(VSVertexPositionNormalTextureSkinned input)
 
     float4x4 wvp = mul(gLocal, gPerFrame.ViewProjection);
 
-    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex, gGlobals.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex);
 
     PSVertexPositionNormalTexture output = (PSVertexPositionNormalTexture) 0;
 

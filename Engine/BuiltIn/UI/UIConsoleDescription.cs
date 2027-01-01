@@ -15,13 +15,7 @@ namespace Engine.BuiltIn.UI
         /// </summary>
         public static new UIConsoleDescription Default()
         {
-            return new()
-            {
-                Font = UIConfiguration.MonospacedFont,
-                Background = SpriteDescription.Default(),
-                LogLinesBig = 50,
-                LogLinesSmall = 10,
-            };
+            return Create(SpriteDescription.Default(UIConfiguration.TextBackgroundColor));
         }
         /// <summary>
         /// Gets the default console description
@@ -29,13 +23,7 @@ namespace Engine.BuiltIn.UI
         /// <param name="backgroundColor">Background color</param>
         public static UIConsoleDescription Default(Color4 backgroundColor)
         {
-            return new()
-            {
-                Font = UIConfiguration.MonospacedFont,
-                Background = SpriteDescription.Default(backgroundColor),
-                LogLinesBig = 50,
-                LogLinesSmall = 10,
-            };
+            return Create(SpriteDescription.Default(backgroundColor));
         }
         /// <summary>
         /// Gets the default console description
@@ -43,10 +31,23 @@ namespace Engine.BuiltIn.UI
         /// <param name="backgroundImage">Background image</param>
         public static UIConsoleDescription FromFile(string backgroundImage)
         {
+            return Create(SpriteDescription.Default(backgroundImage));
+        }
+        /// <summary>
+        /// Builds a console description with the settings shared by every factory
+        /// </summary>
+        /// <remarks>
+        /// The text area inherits a 64 character limit from its base description, which truncates the log
+        /// to a fraction of a single line, so the console raises it to hold the requested log lines
+        /// </remarks>
+        /// <param name="background">Background</param>
+        private static UIConsoleDescription Create(SpriteDescription background)
+        {
             return new()
             {
                 Font = UIConfiguration.MonospacedFont,
-                Background = SpriteDescription.Default(backgroundImage),
+                Background = background,
+                MaxTextLength = 5000,
                 LogLinesBig = 50,
                 LogLinesSmall = 10,
             };

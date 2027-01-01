@@ -93,16 +93,6 @@ namespace Engine.Shaders.Properties {
         /// <summary>
         ///   Busca un recurso adaptado de tipo System.Byte[].
         /// </summary>
-        public static byte[] IncGBufferLights {
-            get {
-                object obj = ResourceManager.GetObject("IncGBufferLights", resourceCulture);
-                return ((byte[])(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Busca un recurso adaptado de tipo System.Byte[].
-        /// </summary>
         public static byte[] IncHelpers {
             get {
                 object obj = ResourceManager.GetObject("IncHelpers", resourceCulture);

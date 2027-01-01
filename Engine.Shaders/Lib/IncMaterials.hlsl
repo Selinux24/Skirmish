@@ -11,8 +11,9 @@
 #define SPECULAR_ALGORITHM_COOKTORRANCE	2
 #endif
 
+// Must match BufferMaterials.Pack() entry count
 #ifndef MATERIAL_STRIDE
-#define MATERIAL_STRIDE 8
+#define MATERIAL_STRIDE 6
 #endif
 
 struct Material
@@ -28,25 +29,16 @@ struct Material
     uint Algorithm : ALGORITHM;
 };
 
-inline Material GetMaterialData(Texture2D materialsTexture, uint materialIndex, uint paletteWidth)
+inline Material GetMaterialData(StructuredBuffer<float4> materialsBuffer, uint materialIndex)
 {
     uint baseIndex = MATERIAL_STRIDE * materialIndex;
 
-    float4 mat1 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat2 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat3 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat4 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat5 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat6 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat7 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
-    baseIndex++;
-    float4 mat8 = materialsTexture.Load(uint3(baseIndex % paletteWidth, baseIndex / paletteWidth, 0));
+    float4 mat1 = materialsBuffer[baseIndex];
+    float4 mat2 = materialsBuffer[baseIndex + 1];
+    float4 mat3 = materialsBuffer[baseIndex + 2];
+    float4 mat4 = materialsBuffer[baseIndex + 3];
+    float4 mat5 = materialsBuffer[baseIndex + 4];
+    float4 mat6 = materialsBuffer[baseIndex + 5];
 
     Material mat;
 
@@ -55,14 +47,14 @@ inline Material GetMaterialData(Texture2D materialsTexture, uint materialIndex, 
     mat.Metallic = clamp(mat2.r, 0.0, 1.0);
     mat.Roughness = clamp(mat2.g, 0.01, 1.0);
 
-    mat.Diffuse = mat5;
-    
-    mat.Emissive = mat6.rgb;
+    mat.Diffuse = mat3;
 
-    mat.Ambient = mat7.rgb;
+    mat.Emissive = mat4.rgb;
 
-    mat.Specular = mat8.rgb;
-    mat.Shininess = mat8.a;
+    mat.Ambient = mat5.rgb;
+
+    mat.Specular = mat6.rgb;
+    mat.Shininess = mat6.a;
 
     return mat;
 }

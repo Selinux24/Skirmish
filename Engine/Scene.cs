@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine
@@ -46,6 +47,14 @@ namespace Engine
         /// Scene mode
         /// </summary>
         private SceneModes sceneMode = SceneModes.Unknown;
+        /// <summary>
+        /// Scene disposal signalling
+        /// </summary>
+        private readonly CancellationTokenSource cancellation = new();
+        /// <summary>
+        /// Token cached at construction: it stays readable after the source is disposed
+        /// </summary>
+        private readonly CancellationToken cancellationToken;
 
         /// <summary>
         /// Scene bounding box
@@ -81,6 +90,14 @@ namespace Engine
         /// </summary>
         public bool Disposed { get; private set; } = false;
         /// <summary>
+        /// Gets the cancellation token signalled when the scene is disposed
+        /// </summary>
+        /// <remarks>
+        /// Work running against the scene can be tied to its lifetime, so that the queries in flight are
+        /// abandoned instead of running over disposed resources
+        /// </remarks>
+        public CancellationToken CancellationToken => cancellationToken;
+        /// <summary>
         /// Scene component list
         /// </summary>
         public SceneComponentCollection Components { get; private set; } = new();
@@ -112,6 +129,8 @@ namespace Engine
         /// <param name="game">Game class</param>
         public Scene(Game game)
         {
+            cancellationToken = cancellation.Token;
+
             if (game != null)
             {
                 Game = game;
@@ -154,6 +173,10 @@ namespace Engine
 
             Disposed = true;
 
+            //Cancel and dispose the source: tokens already handed out stay readable because they are cached copies
+            cancellation.Cancel();
+            cancellation.Dispose();
+
             Game.Graphics.Resized -= FireGraphicsResized;
 
             Renderer?.Dispose();
@@ -162,8 +185,9 @@ namespace Engine
             Camera?.Dispose();
             Camera = null;
 
+            // Disposed but not dropped.
+            // The collection answers empty queries afterwards, so queries still in flight when the scene goes away find nothing instead of null-referencing the collection
             Components?.Dispose();
-            Components = null;
         }
 
         /// <summary>
@@ -393,7 +417,7 @@ namespace Engine
             //The scene can be disposed while the component assets are loaded asynchronously.
             if (Disposed)
             {
-                //Adding to a disposed scene would null-reference the components collection, so abort the operation and release the orphan component instead
+                //The collection would drop the component silently, so report the cancellation and release the orphan instead
                 if (component is IDisposable disposable)
                 {
                     disposable.Dispose();

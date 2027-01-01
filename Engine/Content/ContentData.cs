@@ -699,6 +699,14 @@ namespace Engine.Content
             material.EmissiveTexture = ImportImage(material.EmissiveTexture);
             material.NormalMapTexture = ImportImage(material.NormalMapTexture);
             material.SpecularTexture = ImportImage(material.SpecularTexture);
+
+            // The metallic and roughness maps belong to the Cook-Torrance content only
+            if (material is MaterialCookTorranceContent cookTorrance)
+            {
+                cookTorrance.MetallicTexture = ImportImage(cookTorrance.MetallicTexture);
+                cookTorrance.RoughnessTexture = ImportImage(cookTorrance.RoughnessTexture);
+                material = cookTorrance;
+            }
         }
         /// <summary>
         /// Gets next image name
@@ -1407,6 +1415,12 @@ namespace Engine.Content
             TryAddImage(mat.EmissiveTexture, ref res);
             TryAddImage(mat.NormalMapTexture, ref res);
             TryAddImage(mat.SpecularTexture, ref res);
+
+            if (mat is MaterialCookTorranceContent cookTorrance)
+            {
+                TryAddImage(cookTorrance.MetallicTexture, ref res);
+                TryAddImage(cookTorrance.RoughnessTexture, ref res);
+            }
         }
         /// <summary>
         /// Try to add an image to the result content

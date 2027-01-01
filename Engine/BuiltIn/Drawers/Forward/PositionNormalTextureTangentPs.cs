@@ -13,6 +13,18 @@ namespace Engine.BuiltIn.Drawers.Forward
         /// </summary>
         private EngineShaderResourceView diffuseMapArray;
         /// <summary>
+        /// Specular map resource view
+        /// </summary>
+        private EngineShaderResourceView specularMapArray;
+        /// <summary>
+        /// Metallic map resource view
+        /// </summary>
+        private EngineShaderResourceView metallicMapArray;
+        /// <summary>
+        /// Roughness map resource view
+        /// </summary>
+        private EngineShaderResourceView roughnessMapArray;
+        /// <summary>
         /// Diffuse sampler
         /// </summary>
         private EngineSamplerState samplerDiffuse;
@@ -46,6 +58,30 @@ namespace Engine.BuiltIn.Drawers.Forward
         public void SetDiffuseMap(EngineShaderResourceView diffuseMapArray)
         {
             this.diffuseMapArray = diffuseMapArray;
+        }
+        /// <summary>
+        /// Sets the specular map array
+        /// </summary>
+        /// <param name="specularMapArray">Specular map array</param>
+        public void SetSpecularMap(EngineShaderResourceView specularMapArray)
+        {
+            this.specularMapArray = specularMapArray;
+        }
+        /// <summary>
+        /// Sets the metallic map array
+        /// </summary>
+        /// <param name="metallicMapArray">Metallic map array</param>
+        public void SetMetallicMap(EngineShaderResourceView metallicMapArray)
+        {
+            this.metallicMapArray = metallicMapArray;
+        }
+        /// <summary>
+        /// Sets the roughness map array
+        /// </summary>
+        /// <param name="roughnessMapArray">Roughness map array</param>
+        public void SetRoughnessMap(EngineShaderResourceView roughnessMapArray)
+        {
+            this.roughnessMapArray = roughnessMapArray;
         }
         /// <summary>
         /// Sets the diffuse sampler state
@@ -82,6 +118,7 @@ namespace Engine.BuiltIn.Drawers.Forward
                 BuiltInShaders.GetDirectionalsConstantBuffer(),
                 BuiltInShaders.GetSpotsConstantBuffer(),
                 BuiltInShaders.GetPointsConstantBuffer(),
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);
@@ -93,6 +130,11 @@ namespace Engine.BuiltIn.Drawers.Forward
                 BuiltInShaders.GetShadowMapPointResourceView(),
                 diffuseMapArray,
                 normalMapArray,
+                // An unbound specular slot samples as zero and would kill the highlight, so it falls back to white
+                specularMapArray ?? BuiltInShaders.GetWhiteTextureResourceView(),
+                // The masks scale the metallic and roughness scalars, so a missing map falls back to white and leaves them untouched
+                metallicMapArray ?? BuiltInShaders.GetWhiteTextureResourceView(),
+                roughnessMapArray ?? BuiltInShaders.GetWhiteTextureResourceView(),
             };
 
             dc.SetPixelShaderResourceViews(0, rv);

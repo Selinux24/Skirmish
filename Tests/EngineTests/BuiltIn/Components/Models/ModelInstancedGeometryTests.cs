@@ -76,6 +76,27 @@ namespace EngineTests.BuiltIn.Components.Models
             };
         }
 
+        //A second material imported over the same mesh: IterateMaterials yields the mesh name
+        //twice per draw pass, which is what drives the redundant transform upload skip
+        static ModelInstancedDescription CreateTwoMaterialsBoxDescription(uint instances = 3)
+        {
+            var box = GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
+            var vertices = VertexData.FromDescriptor(box);
+            var contentData = ContentData.GenerateTriangleList(vertices, box.Indices, MaterialPhongContent.Default);
+
+            contentData.AddMaterialContent("second", MaterialPhongContent.Default);
+            var subMesh = new SubMeshContent(Topology.TriangleList, "second", false, false, Matrix4x4.Identity);
+            subMesh.SetVertices(vertices);
+            subMesh.SetIndices(box.Indices);
+            contentData.ImportMaterial(ContentData.StaticMesh, "second", subMesh);
+
+            return new ModelInstancedDescription
+            {
+                Instances = instances,
+                Content = ContentDescription.FromContentData(contentData),
+            };
+        }
+
         ModelInstanced ReadInstancedModel(uint instances = 3, string name = "instanced model")
         {
             return ReadWithDescription(CreateBoxDescription(instances), name);
@@ -426,6 +447,30 @@ namespace EngineTests.BuiltIn.Components.Models
         }
 
         /// <summary>
+        /// Getting the state of a model whose instances were never created must return empty
+        /// instance states instead of null-referencing
+        /// </summary>
+        [TestMethod()]
+        public void GetState_WithoutInitializedInstances_ShouldReturnEmptyStates()
+        {
+            // Arrange
+            var model = new ModelInstanced(scene, "uninitialized instanced model", "UninitializedInstanced");
+
+            try
+            {
+                // Act
+                var state = (ModelInstancedState)model.GetState();
+
+                // Assert
+                Assert.IsEmpty(state.Instances, "A model without instances must report no instance states");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
         /// The state must round-trip through the instanced model
         /// </summary>
         [TestMethod()]
@@ -610,6 +655,44 @@ namespace EngineTests.BuiltIn.Components.Models
         }
 
         /// <summary>
+        /// Drawing two materials over the same mesh must draw both materials and
+        /// upload the independent transforms only once per draw pass
+        /// </summary>
+        [TestMethod()]
+        public void Draw_WithTwoMaterialsOnTheSameMesh_ShouldDrawOncePerMaterial()
+        {
+            // Arrange
+            var description = CreateTwoMaterialsBoxDescription();
+            description.TransformNames = ["box"];
+            description.TransformDependences = [-1];
+            var model = ReadWithDescription(description);
+            model.SetPositions([Vector3.UnitX * 2, Vector3.UnitY * 2, Vector3.UnitZ * 2]);
+            model.Update(new UpdateContext { GameTime = game.GameTime });
+            RunSync(model.InitializeAssets());
+            game.BufferManager.CreateBuffers($"{model.Name} two materials draw tests");
+            model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _);
+
+            try
+            {
+                // Act
+                var drawn = model.Draw(new DrawContext
+                {
+                    Camera = scene.Camera,
+                    DrawerMode = DrawerModes.Forward | DrawerModes.OpaqueOnly,
+                    PassContext = new PassContext { DeviceContext = game.Graphics.ImmediateContext },
+                });
+
+                // Assert
+                Assert.IsTrue(drawn, "The two materials over the same mesh must draw");
+                Assert.IsFalse(model.IsWriteError, "The duplicate material draw must not mark a write error");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
         /// Drawing shadows with a shadow map must draw the culled instances
         /// </summary>
         [TestMethod()]
@@ -638,6 +721,43 @@ namespace EngineTests.BuiltIn.Components.Models
                 // Assert
                 Assert.IsTrue(drawn, "The instanced model must cast its shadows with a shadow map");
                 Assert.IsFalse(model.IsWriteError, "Casting shadows must not mark a write error");
+            }
+            finally
+            {
+                model.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Casting shadows without a device context must mark the write error
+        /// </summary>
+        [TestMethod()]
+        public void DrawShadows_WithoutDeviceContext_ShouldMarkWriteError()
+        {
+            // Arrange
+            var model = ReadInstancedModel();
+            model.SetPositions([Vector3.UnitX * 2, Vector3.UnitY * 2, Vector3.UnitZ * 2]);
+            model.Update(new UpdateContext { GameTime = game.GameTime });
+            RunSync(model.InitializeAssets());
+            game.BufferManager.CreateBuffers($"{model.Name} shadow no device context tests");
+            model.Cull(0, new IntersectionVolumeSphere(Vector3.Zero, 50), out _);
+            using var shadowMap = new ShadowMapSpot(scene, "model instanced spot", 256, 256, 2);
+            shadowMap.LightSource = new Mock<ISceneLight>().Object;
+
+            try
+            {
+                // Act
+                var drawn = model.DrawShadows(new DrawContextShadows
+                {
+                    Camera = scene.Camera,
+                    ShadowMap = shadowMap,
+                    PassContext = new PassContext(),
+                });
+
+                // Assert
+                Assert.IsFalse(drawn, "Casting shadows without a device context must fail");
+                Assert.IsTrue(model.IsWriteError, "The missing device context must mark the write error");
+                Assert.Contains("write failed", model.WriteError, "The write error must report the failed instancing buffer write");
             }
             finally
             {

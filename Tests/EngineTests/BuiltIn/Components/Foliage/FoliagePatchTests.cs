@@ -286,6 +286,81 @@ namespace EngineTests.BuiltIn.Components.Foliage
         }
 
         /// <summary>
+        /// Planting with a sampler ground must plant at the sampled surface heights without ray tests
+        /// </summary>
+        [TestMethod()]
+        public async Task Plant_WithSamplerGround_ShouldPlantAtTheSampledHeights()
+        {
+            // Arrange
+            var patch = new FoliagePatch(new QuadTreeNode(null));
+            scene.Components.AddComponent(new FakeSamplerGround(7.5f, 10f), SceneObjectUsages.Ground, 0);
+            using var channel = CreateChannel(0, 0.01f);
+            int callbacks = 0;
+
+            // Act
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+
+            // Assert
+            Assert.IsTrue(patch.Planted, "The sampler planting must complete");
+
+            var planted = patch.GetData().Where(b => b.Position != Vector3.Zero).ToList();
+            Assert.HasCount(40, planted, "The sampler must plant every density point inside the map");
+            foreach (var billboard in planted)
+            {
+                Assert.AreEqual(7.5f, billboard.Position.Y, 1e-4f, "The planted billboards must land on the sampled surface height");
+            }
+
+            Assert.AreEqual(1, callbacks, "The planted callback must run once");
+        }
+
+        /// <summary>
+        /// A sampler ground must take precedence over a pickable ground in the same scene
+        /// </summary>
+        [TestMethod()]
+        public async Task Plant_WithSamplerAndPickableGround_ShouldPreferTheSampler()
+        {
+            // Arrange
+            var patch = new FoliagePatch(new QuadTreeNode(null));
+            scene.Components.AddComponent(new FakeGround([new Vector3(1f, 0f, 0f)]), SceneObjectUsages.Ground, 0);
+            scene.Components.AddComponent(new FakeSamplerGround(7.5f, 10f), SceneObjectUsages.Ground, 0);
+            using var channel = CreateChannel(0, 0.01f);
+
+            // Act
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null));
+
+            // Assert
+            var planted = patch.GetData().Where(b => b.Position != Vector3.Zero).ToList();
+            Assert.HasCount(40, planted, "The sampler must plant every density point");
+            foreach (var billboard in planted)
+            {
+                Assert.AreEqual(7.5f, billboard.Position.Y, 1e-4f, "The sampler heights must win over the pickable ground hits");
+            }
+        }
+
+        /// <summary>
+        /// An overlapping planting request must be skipped while the patch is planting
+        /// </summary>
+        [TestMethod()]
+        public async Task Plant_WhilePlanting_ShouldBeSkipped()
+        {
+            // Arrange
+            var patch = new PlantingFoliagePatch(new QuadTreeNode(null));
+            patch.ForcePlanting(true);
+            scene.Components.AddComponent(new FakeSamplerGround(7.5f, 10f), SceneObjectUsages.Ground, 0);
+            using var channel = CreateChannel(0, 0.01f);
+            int callbacks = 0;
+
+            // Act
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+
+            // Assert
+            Assert.AreEqual(0, callbacks, "A skipped planting must not run the callback");
+            Assert.IsFalse(patch.Planted, "A skipped planting must not mark the patch as planted");
+            Assert.IsFalse(patch.HasData, "A skipped planting must not produce data");
+            Assert.IsTrue(patch.Planting, "A skipped planting must leave the planting flag untouched");
+        }
+
+        /// <summary>
         /// The data sorting must order the billboards by the eye distance
         /// </summary>
         [TestMethod()]
@@ -531,6 +606,80 @@ namespace EngineTests.BuiltIn.Components.Foliage
             public Vector3[] GetPoints(bool refresh = false)
             {
                 return [];
+            }
+        }
+
+        /// <summary>
+        /// Sampler ground scene object answering with a constant surface height inside the extent
+        /// </summary>
+        sealed class FakeSamplerGround(float height, float extent) : ISceneObject, IGroundSampler
+        {
+            /// <inheritdoc/>
+            public string Id { get; } = "patch sampler ground";
+            /// <inheritdoc/>
+            public string Name { get; set; } = "patch sampler ground";
+            /// <inheritdoc/>
+            public bool Active { get; set; } = true;
+            /// <inheritdoc/>
+            public Scene Scene { get; set; }
+            /// <inheritdoc/>
+            public SceneObjectUsages Usage { get; set; } = SceneObjectUsages.Ground;
+            /// <inheritdoc/>
+            public int VisionLayers { get; set; }
+            /// <inheritdoc/>
+            public int ProcessingLayer { get; set; }
+            /// <inheritdoc/>
+            public bool HasOwner => Owner != null;
+            /// <inheritdoc/>
+            public ISceneObject Owner { get; set; }
+
+            /// <inheritdoc/>
+            public bool TryGetSurfaceHeight(in Vector3 p, out float y)
+            {
+                return TryGetSurfaceHeight(p.X, p.Z, out y);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceHeight(in Vector2 xz, out float y)
+            {
+                return TryGetSurfaceHeight(xz.X, xz.Y, out y);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceHeight(float x, float z, out float y)
+            {
+                y = height;
+
+                return MathF.Abs(x) <= extent && MathF.Abs(z) <= extent;
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceNormal(in Vector3 p, out Vector3 normal)
+            {
+                return TryGetSurfaceNormal(p.X, p.Z, out normal);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceNormal(in Vector2 xz, out Vector3 normal)
+            {
+                return TryGetSurfaceNormal(xz.X, xz.Y, out normal);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceNormal(float x, float z, out Vector3 normal)
+            {
+                normal = Vector3.UnitY;
+
+                return TryGetSurfaceHeight(x, z, out _);
+            }
+        }
+
+        /// <summary>
+        /// Foliage patch exposing the planting flag to force the overlapping request state
+        /// </summary>
+        sealed class PlantingFoliagePatch(QuadTreeNode node) : FoliagePatch(node)
+        {
+            /// <summary>
+            /// Forces the planting flag
+            /// </summary>
+            public void ForcePlanting(bool value)
+            {
+                Planting = value;
             }
         }
     }

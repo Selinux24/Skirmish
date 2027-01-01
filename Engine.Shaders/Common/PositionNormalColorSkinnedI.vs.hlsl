@@ -23,8 +23,8 @@ cbuffer cbPerMaterial : register(b2)
     uint3 PAD21;
 };
 
-Texture2D gMaterialPalette : register(t0);
-Texture2D gAnimationPalette : register(t1);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
+StructuredBuffer<float4> gAnimationPalette : register(t1);
 
 /**********************************************************************************************************
 POSITION NORMAL COLOR
@@ -38,7 +38,6 @@ PSVertexPositionNormalColor main(VSVertexPositionNormalColorSkinnedI input)
 		input.animationOffset,
 		input.animationOffsetB,
 		input.animationInterpolation,
-		gGlobals.AnimationPaletteWidth,
 		input.weights,
 		input.boneIndices,
 		input.positionLocal,
@@ -48,7 +47,7 @@ PSVertexPositionNormalColor main(VSVertexPositionNormalColorSkinnedI input)
     float4 instancePosition = mul(positionL, input.localTransform);
     float3 instanceNormal = mul(normalL.xyz, (float3x3) input.localTransform);
 
-    Material material = GetMaterialData(gMaterialPalette, input.materialIndex + gMaterialIndex, gGlobals.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, input.materialIndex + gMaterialIndex);
 
     PSVertexPositionNormalColor output = (PSVertexPositionNormalColor) 0;
 

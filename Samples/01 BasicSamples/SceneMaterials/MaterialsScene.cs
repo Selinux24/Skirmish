@@ -20,6 +20,7 @@ namespace BasicSamples.SceneMaterials
     {
         private const float spaceSize = 40;
         private const float radius = 1;
+        private const float pbrRadius = 2.5f;
         private const int stacks = 40;
         private const string resourceFlare = "Common/lensFlare/";
         private const string resourceGlowString = "lfGlow.png";
@@ -31,20 +32,50 @@ namespace BasicSamples.SceneMaterials
         private const string resourceDefaultDiffuse = "SceneMaterials/white.png";
         private const string resourceDefaultNormal1 = "SceneMaterials/nmap1.jpg";
         private const string resourceDefaultNormal2 = "SceneMaterials/nmap2.png";
+        private const string resourceSandDiffuse = "Common/floors/sand/Diffuse.jpg";
+        private const string resourceSandNormal = "Common/floors/sand/Normal.jpg";
+        private const string resourceSandSpecular = "Common/floors/sand/Specular.jpg";
+        // PBR set "rusty metal 04" by Poly Haven (https://polyhaven.com/a/rusty_metal_04), CC0
+        private const string resourcePbrMetalDiffuse = "SceneMaterials/pbr_metal_diffuse.jpg";
+        private const string resourcePbrMetalNormal = "SceneMaterials/pbr_metal_normal.jpg";
+        private const string resourcePbrMetalMetallic = "SceneMaterials/pbr_metal_metallic.jpg";
+        private const string resourcePbrMetalRoughness = "SceneMaterials/pbr_metal_roughness.jpg";
+        // PBR set "metal plate" by Poly Haven (https://polyhaven.com/a/metal_plate), CC0
+        private const string resourcePbrPlateDiffuse = "SceneMaterials/pbr_plate_diffuse.jpg";
+        private const string resourcePbrPlateNormal = "SceneMaterials/pbr_plate_normal.jpg";
+        private const string resourcePbrPlateMetallic = "SceneMaterials/pbr_plate_metallic.jpg";
+        private const string resourcePbrPlateRoughness = "SceneMaterials/pbr_plate_roughness.jpg";
+
+        private const string helpText = @"TAB: Cycle the specular algorithm of the spheres.
+R: Toggle forward/deferred lightning.
+WASD Space/C: Move the camera. Mouse: Rotate the camera.
+F1: Show/hide this help.
+ESC: Exit.";
+
+        private const string creditsText = @"PBR textures: ""rusty metal 04"" and ""metal plate"" by Poly Haven (https://polyhaven.com), CC0.";
 
         private Sprite backpanel = null;
         private UITextArea title = null;
         private UITextArea runtime = null;
+        private UITextArea help = null;
+        private UITextArea credits = null;
 
         private ModelInstanced spheres1 = null;
         private ModelInstanced spheres2 = null;
         private Model lightEmitter1 = null;
         private Model lightEmitter2 = null;
+        private Model lightEmitter3 = null;
         private SceneLightPoint movingLight1 = null;
         private SceneLightPoint movingLight2 = null;
+        private SceneLightPoint movingLight3 = null;
 
         private uint currentAlgorithm = (uint)SpecularAlgorithms.Phong;
         private readonly uint algorithmCount = 3;
+
+        private float sweepMinX = float.MaxValue;
+        private float sweepMaxX = float.MinValue;
+        private float pbrSweepMinX = float.MaxValue;
+        private float pbrSweepMaxX = float.MinValue;
 
         private bool gameReady = false;
 
@@ -65,6 +96,8 @@ namespace BasicSamples.SceneMaterials
             Camera.LookTo(0, 10, 0);
 
             Lights.KeyLight.CastShadow = false;
+            // Cook-Torrance metals have almost no diffuse, so the hemispheric light is their only stand-in for the environment
+            Lights.SetAmbient(new SceneLightHemispheric("White ambient", Color.Black, new Color3(0.45f, 0.45f, 0.45f), true));
 
             GameEnvironment.Background = Color.CornflowerBlue;
         }
@@ -87,6 +120,9 @@ namespace BasicSamples.SceneMaterials
                     () => InitializeColorGroups($"Spheres {(SpecularAlgorithms)currentAlgorithm}"),
                     InitializeBuiltInList,
                     InitializeMetallicList,
+                    InitializePbrSphere,
+                    InitializeShinySphere,
+                    InitializeMaskSphere,
                 ],
                 InitializeComponentsCompleted);
 
@@ -97,6 +133,7 @@ namespace BasicSamples.SceneMaterials
             var spDesc = new SpriteDescription()
             {
                 BaseColor = new(0, 0, 0, 0.75f),
+                StartsVisible = false,
             };
             backpanel = await AddComponentUI<Sprite, SpriteDescription>("Backpanel", "Backpanel", spDesc, LayerUI - 1);
 
@@ -108,7 +145,8 @@ namespace BasicSamples.SceneMaterials
                 Font = defaultFont18,
                 Text = "Scene Test - Materials",
                 TextForeColor = Color.White,
-                TextShadowColor = Color.Orange
+                TextShadowColor = Color.Orange,
+                StartsVisible = false,
             };
 
             title = await AddComponentUI<UITextArea, UITextAreaDescription>("Title", "Title", titleDesc);
@@ -118,11 +156,33 @@ namespace BasicSamples.SceneMaterials
                 Font = defaultFont10,
                 Text = "",
                 TextForeColor = Color.Yellow,
-                TextShadowColor = Color.Orange,
                 MaxTextLength = 1024,
+                StartsVisible = false,
             };
 
             runtime = await AddComponentUI<UITextArea, UITextAreaDescription>("Runtime", "Runtime", runtimeDesc);
+
+            var helpDesc = new UITextAreaDescription
+            {
+                Font = defaultFont10,
+                Text = helpText,
+                TextForeColor = Color.Yellow,
+                MaxTextLength = 512,
+                StartsVisible = false,
+            };
+
+            help = await AddComponentUI<UITextArea, UITextAreaDescription>("Help", "Help", helpDesc);
+
+            var creditsDesc = new UITextAreaDescription
+            {
+                Font = defaultFont10,
+                Text = creditsText,
+                TextForeColor = Color.LightGray,
+                MaxTextLength = 512,
+                StartsVisible = false,
+            };
+
+            credits = await AddComponentUI<UITextArea, UITextAreaDescription>("Credits", "Credits", creditsDesc);
         }
         private async Task InitializeSkyEffects()
         {
@@ -183,6 +243,7 @@ namespace BasicSamples.SceneMaterials
 
             lightEmitter1 = await AddComponent<Model, ModelDescription>("Emitter1", "Emitter1", desc);
             lightEmitter2 = await AddComponent<Model, ModelDescription>("Emitter2", "Emitter2", desc);
+            lightEmitter3 = await AddComponent<Model, ModelDescription>("Emitter3", "Emitter3", desc);
         }
         private async Task InitializeColorGroups(string name)
         {
@@ -254,7 +315,9 @@ namespace BasicSamples.SceneMaterials
             int index = 0;
             foreach (var item in spheres.GetInstances())
             {
-                item.Manipulator.SetPosition(x - (sep * index++), 5, 20);
+                float px = x - (sep * index++);
+                item.Manipulator.SetPosition(px, 5, 20);
+                UpdateSweepRange(px);
             }
         }
         private async Task InitializeMetallicList()
@@ -299,13 +362,107 @@ namespace BasicSamples.SceneMaterials
             int index = 0;
             foreach (var item in spheres.GetInstances())
             {
-                item.Manipulator.SetPosition(x - (sep * index++), y, 20);
+                float px = x - (sep * index++);
+                item.Manipulator.SetPosition(px, y, 20);
+                UpdateSweepRange(px);
                 if (index >= itemsPerRow)
                 {
                     index = 0;
                     y += 2.2f;
                 }
             }
+        }
+        private async Task InitializePbrSphere()
+        {
+            // Complete PBR texture set on a metallic workflow: the metallic and roughness maps mask the palette scalars, which the specular map ignores
+            var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
+
+            var mat = MaterialCookTorranceContent.Default;
+            mat.DiffuseTexture = resourcePbrMetalDiffuse;
+            mat.NormalMapTexture = resourcePbrMetalNormal;
+            mat.MetallicTexture = resourcePbrMetalMetallic;
+            mat.RoughnessTexture = resourcePbrMetalRoughness;
+            // Full scale scalars let the masks drive the whole range instead of a fraction of it
+            mat.Metallic = 1f;
+            mat.Roughness = 1f;
+            // A metal spends its albedo on reflectance, so the map is not tinted. The hemispheric light is the only environment stand-in, so the ambient stays at full strength
+            mat.DiffuseColor = Color.White;
+            mat.AmbientColor = Color.White;
+
+            var desc = new ModelDescription()
+            {
+                CastShadow = ShadowCastingAlgorihtms.All,
+                UseAnisotropicFiltering = true,
+                Content = ContentDescription.FromContentData(sphere, mat),
+            };
+
+            float x = 0f;
+            var pbrSphere = await AddComponent<Model, ModelDescription>("PbrSphere", "PbrSphere", desc);
+            pbrSphere.Manipulator.SetPosition(x, 15f, 20f);
+            UpdatePbrSweepRange(x);
+        }
+        private async Task InitializeShinySphere()
+        {
+            // Shiny metal reference: the same recipe as the rusty set, so the difference on screen comes from the textures themselves
+            var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
+
+            var mat = MaterialCookTorranceContent.Default;
+            mat.DiffuseTexture = resourcePbrPlateDiffuse;
+            mat.NormalMapTexture = resourcePbrPlateNormal;
+            mat.MetallicTexture = resourcePbrPlateMetallic;
+            mat.RoughnessTexture = resourcePbrPlateRoughness;
+            mat.Metallic = 1f;
+            mat.Roughness = 1f;
+            mat.DiffuseColor = Color.White;
+            mat.AmbientColor = Color.White;
+
+            var desc = new ModelDescription()
+            {
+                CastShadow = ShadowCastingAlgorihtms.All,
+                UseAnisotropicFiltering = true,
+                Content = ContentDescription.FromContentData(sphere, mat),
+            };
+
+            float x = 7f;
+            var shinySphere = await AddComponent<Model, ModelDescription>("ShinySphere", "ShinySphere", desc);
+            shinySphere.Manipulator.SetPosition(x, 15f, 20f);
+            UpdatePbrSweepRange(x);
+        }
+        private async Task InitializeMaskSphere()
+        {
+            // Specular mask showcase: Blinn-Phong modulates the highlight with the specular map, which the metallic workflow ignores
+            var sphere = GeometryUtil.CreateSphere(Topology.TriangleList, pbrRadius, stacks, stacks);
+
+            var mat = MaterialBlinnPhongContent.Default;
+            mat.DiffuseTexture = resourceSandDiffuse;
+            mat.NormalMapTexture = resourceSandNormal;
+            mat.SpecularTexture = resourceSandSpecular;
+            // A white specular lets the mask reveal the map itself instead of tinting an already colored highlight
+            mat.SpecularColor = Color.White;
+
+            var desc = new ModelDescription()
+            {
+                CastShadow = ShadowCastingAlgorihtms.All,
+                UseAnisotropicFiltering = true,
+                Content = ContentDescription.FromContentData(sphere, mat),
+            };
+
+            float x = -7f;
+            var maskSphere = await AddComponent<Model, ModelDescription>("MaskSphere", "MaskSphere", desc);
+            maskSphere.Manipulator.SetPosition(x, 15f, 20f);
+            UpdatePbrSweepRange(x);
+        }
+        private void UpdateSweepRange(float x)
+        {
+            // Keeps the horizontal range covered by the built-in and metallic material spheres, so the side to side light can travel from the first to the last one
+            sweepMinX = MathF.Min(sweepMinX, x);
+            sweepMaxX = MathF.Max(sweepMaxX, x);
+        }
+        private void UpdatePbrSweepRange(float x)
+        {
+            // Same idea for the texture showcase row, which sits higher and needs its own light
+            pbrSweepMinX = MathF.Min(pbrSweepMinX, x);
+            pbrSweepMaxX = MathF.Max(pbrSweepMaxX, x);
         }
         private static IMaterialContent[] GenerateMaterials(int n, int colorCount, float specularFactor, MaterialParams matParams, bool nmap)
         {
@@ -411,6 +568,11 @@ namespace BasicSamples.SceneMaterials
                 res.ThrowExceptions();
             }
 
+            backpanel.Visible = true;
+            title.Visible = true;
+            runtime.Visible = true;
+            credits.Visible = true;
+
             UpdateLayout();
             PrepareScene();
 
@@ -438,6 +600,16 @@ namespace BasicSamples.SceneMaterials
                 SceneLightPointDescription.Create(Vector3.Zero, 10f, 5f));
 
             Lights.Add(movingLight2);
+
+            movingLight3 = new SceneLightPoint(
+                "Emitter 3 light",
+                false,
+                Color.White,
+                Color.White,
+                true,
+                SceneLightPointDescription.Create(Vector3.Zero, 10f, 5f));
+
+            Lights.Add(movingLight3);
         }
 
         public override void Update(IGameTime gameTime)
@@ -465,7 +637,14 @@ namespace BasicSamples.SceneMaterials
             UpdateLight(gameTime);
             UpdateInput();
 
-            runtime.Text = Game.RuntimeText;
+            runtime.Text = GetInfoText();
+        }
+        private string GetInfoText()
+        {
+            // The help starts hidden, so the info text carries the only hint about how to bring it back
+            string sceneInfo = $"Algorithm: {(SpecularAlgorithms)currentAlgorithm}. {(help.Visible ? "Press F1 to hide the help." : "Press F1 for help.")}";
+
+            return Game.Form.IsFullscreen ? $"{Game.RuntimeText}. {sceneInfo}" : sceneInfo;
         }
 
         private void UpdateCamera(IGameTime gameTime)
@@ -532,19 +711,36 @@ namespace BasicSamples.SceneMaterials
             lightEmitter1.Manipulator.SetPosition(position1);
             movingLight1.Position = position1;
 
-            float r2 = 25f;
-            float d2 = 0.5f;
             float v2 = 0.6f;
             Vector3 position2 = Vector3.Zero;
-            position2.X = r2 * d2 * MathF.Cos(v2 * totalSeconds);
+            float centerX = (sweepMinX + sweepMaxX) * 0.5f;
+            float radiusX = (sweepMaxX - sweepMinX) * 0.5f;
+            position2.X = centerX + (radiusX * MathF.Cos(v2 * totalSeconds));
             position2.Y = 8f;
             position2.Z = 24;
 
             lightEmitter2.Manipulator.SetPosition(position2);
             movingLight2.Position = position2;
+
+            float v3 = 0.9f;
+            Vector3 position3 = Vector3.Zero;
+            float pbrCenterX = (pbrSweepMinX + pbrSweepMaxX) * 0.5f;
+            float pbrRadiusX = (pbrSweepMaxX - pbrSweepMinX) * 0.5f;
+            position3.X = pbrCenterX + (pbrRadiusX * MathF.Cos(v3 * totalSeconds));
+            position3.Y = 15f;
+            position3.Z = 24;
+
+            lightEmitter3.Manipulator.SetPosition(position3);
+            movingLight3.Position = position3;
         }
         private void UpdateInput()
         {
+            if (Game.Input.KeyJustReleased(Keys.F1))
+            {
+                help.Visible = !help.Visible;
+                UpdateLayout();
+            }
+
             if (!Game.Input.KeyJustReleased(Keys.Tab))
             {
                 return;
@@ -576,9 +772,12 @@ namespace BasicSamples.SceneMaterials
         {
             title.SetPosition(Vector2.Zero);
             runtime.SetPosition(new Vector2(5, title.Top + title.Height + 3));
+            help.SetPosition(new Vector2(5, runtime.Top + runtime.Height + 3));
+            // The credits sit at the foot of the screen, away from the control block they do not belong to
+            credits.SetPosition(new Vector2(5, Game.Form.RenderHeight - credits.Height - 3));
 
             backpanel.Width = Game.Form.RenderWidth;
-            backpanel.Height = runtime.Top + runtime.Height + 3;
+            backpanel.Height = (help.Visible ? help.Top + help.Height : runtime.Top + runtime.Height) + 3;
         }
     }
 }

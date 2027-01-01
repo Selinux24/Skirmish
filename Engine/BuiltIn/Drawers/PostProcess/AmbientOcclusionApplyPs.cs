@@ -101,7 +101,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
         {
             var cb = new[]
             {
-                BuiltInShaders.GetPerFrameConstantBuffer(),
+                BuiltInShaders.GetGlobalConstantBuffer(),
                 cbPerPass,
             };
 

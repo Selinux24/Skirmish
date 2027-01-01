@@ -1,4 +1,5 @@
-﻿using Engine.Mathematics;
+﻿using Engine.BuiltIn.Components.Foliage;
+using Engine.Mathematics;
 
 namespace Engine
 {
@@ -15,6 +16,18 @@ namespace Engine
         /// Gravity
         /// </summary>
         public Vector3 Gravity { get; set; }
+        /// <summary>
+        /// Wind direction
+        /// </summary>
+        public Vector3 WindDirection { get; set; }
+        /// <summary>
+        /// Wind strength
+        /// </summary>
+        public float WindStrength { get; set; }
+        /// <summary>
+        /// Wind shape parameters
+        /// </summary>
+        public WindParameters WindShape { get; set; }
 
         /// <summary>
         /// Maximum distance for high level of detail models

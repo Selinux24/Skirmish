@@ -12,6 +12,11 @@ cbuffer cbCombineLights : register(b1)
     HemisphericLight gHemiLight;
 }
 
+cbuffer cbGlobal : register(b2)
+{
+    Globals gGlobal;
+};
+
 Texture2D gTG1Map : register(t0);
 Texture2D gTG2Map : register(t1);
 Texture2D gTG3Map : register(t2);
@@ -55,13 +60,13 @@ float4 main(PSLightInput input) : SV_TARGET
     UnPack(gBuffer, position, normal, albedo, doLighting, k);
     
     float fog = 0;
-    if (gPerFrame.FogRange > 0)
+    if (gGlobal.FogRange > 0)
     {
         float distToEye = length(gPerFrame.EyePosition - position);
-        fog = CalcFogFactor(distToEye, gPerFrame.FogStart, gPerFrame.FogRange);
+        fog = CalcFogFactor(distToEye, gGlobal.FogStart, gGlobal.FogRange);
         if (fog >= 1)
         {
-            return gPerFrame.FogColor;
+            return gGlobal.FogColor;
         }
     }
     
@@ -74,13 +79,15 @@ float4 main(PSLightInput input) : SV_TARGET
 
     float3 lAmbient = CalcAmbientHemispheric(gHemiLight.AmbientDown, gHemiLight.AmbientRange, normal);
 
-    float3 light = DeferredLightEquation(k, lAmbient, diffuseSpecular);
-    float4 color = float4(light, 1) * albedo;
+    float3 light = DeferredLightEquation(k, lAmbient, diffuseSpecular, albedo.rgb);
+    float4 color = float4(light, 1);
 
     if (fog > 0)
     {
-        color = ApplyFog(color, gPerFrame.FogColor, fog);
+        color = ApplyFog(color, gGlobal.FogColor, fog);
     }
 
-    return saturate(color);
+    //The scene targets are HDR float buffers and the bloom and tone mapping passes run after this one,
+    //so clamping here would erase every highlight above one before they can use it
+    return color;
 };

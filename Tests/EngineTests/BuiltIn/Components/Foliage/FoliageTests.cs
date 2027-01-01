@@ -54,7 +54,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             // Assert
             Assert.IsTrue(foliage.UseCameraAsPointOfView, "The camera is the default point of view");
             Assert.AreEqual(5f, foliage.NodeSortingSeconds, "The default node sorting time is 5 seconds");
-            Assert.AreEqual(0f, foliage.WindStrength, "The default wind strength is zero");
+            Assert.AreEqual(0f, scene.GameEnvironment.WindStrength, "The default wind strength is zero");
             Assert.IsEmpty(foliage.GetVisibleNodes(), "A new foliage component has no visible nodes");
         }
 
@@ -67,23 +67,6 @@ namespace EngineTests.BuiltIn.Components.Foliage
             // Act && Assert
             Assert.ThrowsExactly<ArgumentNullException>(() => new Engine.BuiltIn.Components.Foliage.Foliage(null, "foliage", "foliage"), "The scene must be specified");
             Assert.ThrowsExactly<ArgumentNullException>(() => new Engine.BuiltIn.Components.Foliage.Foliage(scene, null, "foliage"), "An id must be specified");
-        }
-
-        /// <summary>
-        /// Setting the wind must store the direction and strength
-        /// </summary>
-        [TestMethod()]
-        public void SetWind_ShouldStoreValues()
-        {
-            // Arrange
-            var foliage = CreateFoliage();
-
-            // Act
-            foliage.SetWind(new Vector3(1, 0, 0), 2.5f);
-
-            // Assert
-            Assert.AreEqual(new Vector3(1, 0, 0), foliage.WindDirection, "The wind direction must be stored");
-            Assert.AreEqual(2.5f, foliage.WindStrength, "The wind strength must be stored");
         }
 
         /// <summary>

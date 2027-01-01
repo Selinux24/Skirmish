@@ -879,7 +879,8 @@ namespace TerrainSamples.SceneRts
 
             agentManager = new Brain(this);
 
-            gardener.SetWind(windDirection, windStrength);
+            GameEnvironment.WindDirection = windDirection;
+            GameEnvironment.WindStrength = windStrength;
 
             Camera.Goto(heliport.Manipulator.Position + Vector3.One * 25f);
             Camera.LookTo(0, 10, 0);

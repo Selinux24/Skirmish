@@ -1,4 +1,5 @@
-﻿using Engine.Mathematics;
+﻿using Engine.BuiltIn.Components.Foliage;
+using Engine.Mathematics;
 using System;
 
 namespace Engine
@@ -30,6 +31,18 @@ namespace Engine
         /// Gravity
         /// </summary>
         public Vector3 Gravity { get; set; } = new Vector3(0f, -9.8f, 0f);
+        /// <summary>
+        /// Wind direction
+        /// </summary>
+        public Vector3 WindDirection { get; set; } = Vector3.Zero;
+        /// <summary>
+        /// Wind strength
+        /// </summary>
+        public float WindStrength { get; set; }
+        /// <summary>
+        /// Wind shape parameters
+        /// </summary>
+        public WindParameters WindShape { get; set; } = new();
 
         /// <summary>
         /// Maximum distance for high level of detail models
@@ -320,6 +333,9 @@ namespace Engine
             {
                 Background = Background,
                 Gravity = Gravity,
+                WindDirection = WindDirection,
+                WindStrength = WindStrength,
+                WindShape = WindShape,
                 LodDistanceHigh = lodDistanceHigh,
                 LodDistanceMedium = lodDistanceMedium,
                 LodDistanceLow = lodDistanceLow,
@@ -341,6 +357,9 @@ namespace Engine
 
             Background = environmentState.Background;
             Gravity = environmentState.Gravity;
+            WindDirection = environmentState.WindDirection;
+            WindStrength = environmentState.WindStrength;
+            WindShape = environmentState.WindShape;
             lodDistanceHigh = environmentState.LodDistanceHigh;
             lodDistanceMedium = environmentState.LodDistanceMedium;
             lodDistanceLow = environmentState.LodDistanceLow;

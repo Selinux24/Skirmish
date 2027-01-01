@@ -79,6 +79,7 @@ namespace Engine.BuiltIn.Drawers.PostProcess
                 BuiltInShaders.GetPerFrameConstantBuffer(),
                 cbPerPass,
                 cbPerEffect,
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

@@ -3,9 +3,9 @@
 /**********************************************************************************************************
 BUFFERS & VARIABLES
 **********************************************************************************************************/
-cbuffer cbPerFrame : register(b0)
+cbuffer cbGlobal : register(b0)
 {
-    PerFrame gPerFrame;
+    Globals gGlobal;
 };
 
 cbuffer cbPerSprite : register(b1)
@@ -33,7 +33,7 @@ float4 main(PSSpriteColor input) : SV_TARGET
     float4 color = input.color;
     if (gUsePct)
     {
-        float pct = gDirection == 0 ? MapScreenCoordX(input.positionWorld.x, gSize, gPerFrame.ScreenResolution) : MapScreenCoordY(input.positionWorld.y, gSize, gPerFrame.ScreenResolution);
+        float pct = gDirection == 0 ? MapScreenCoordX(input.positionWorld.x, gSize, gGlobal.ScreenResolution) : MapScreenCoordY(input.positionWorld.y, gSize, gGlobal.ScreenResolution);
         float4 tintColor = GetTintColor(pct, gPct, gColor1, gColor2, gColor3, gColor4);
  
         color = saturate(color * tintColor);
@@ -47,7 +47,7 @@ float4 main(PSSpriteColor input) : SV_TARGET
 
     if (gUseRect)
     {
-        return EvaluateRect(input.positionWorld.xy, color, gPerFrame.ScreenResolution, gRectangle);
+        return EvaluateRect(input.positionWorld.xy, color, gGlobal.ScreenResolution, gRectangle);
     }
     
     return color;

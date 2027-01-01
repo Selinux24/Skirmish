@@ -1,6 +1,6 @@
 #include "..\Lib\IncBuiltIn.hlsl"
 
-cbuffer cbPerFrame : register(b0) { PerFrame gPerFrame; }
+cbuffer cbGlobal : register(b0) { Globals gGlobal; }
 
 cbuffer cbPerPass : register(b1)
 {
@@ -46,7 +46,7 @@ float4 main(PSVertexEmpty input) : SV_TARGET
 
     // Bilateral blur: average the AO map weighting each tap by position and normal similarity,
     // so the smoothing stays within a surface and does not bleed across edges.
-    float2 texel = 1.0 / gPerFrame.ScreenResolution;
+    float2 texel = 1.0 / gGlobal.ScreenResolution;
     float sigma = max(gRadius * 0.5, 0.05);
     float ao = 0.0;
     float weightSum = 0.0;

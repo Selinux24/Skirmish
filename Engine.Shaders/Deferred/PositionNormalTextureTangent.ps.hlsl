@@ -3,6 +3,9 @@
 
 Texture2DArray gDiffuseMapArray : register(t0);
 Texture2DArray gNormalMapArray : register(t1);
+Texture2DArray gSpecularMapArray : register(t2);
+Texture2DArray gMetallicMapArray : register(t3);
+Texture2DArray gRoughnessMapArray : register(t4);
 
 SamplerState SamplerDiffuse : register(s0);
 SamplerState SamplerNormal : register(s1);
@@ -27,6 +30,13 @@ GBuffer main(PSVertex input)
     float4 diffuse = gDiffuseMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex));
     float3 normalMapSample = gNormalMapArray.Sample(SamplerNormal, float3(input.tex, input.textureIndex)).rgb;
     float3 bumpedNormalW = NormalSampleToWorldSpace(normalMapSample, input.normalWorld, input.tangentWorld);
-    
-    return Pack(input.positionWorld, bumpedNormalW, diffuse * input.tintColor, true, input.material);
+
+    // The specular map acts as a scalar mask over the material specular color
+    Material material = input.material;
+    material.Specular *= gSpecularMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
+    // The metallic and roughness maps act as scalar masks over the material scalars
+    material.Metallic *= gMetallicMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
+    material.Roughness *= gRoughnessMapArray.Sample(SamplerDiffuse, float3(input.tex, input.textureIndex)).r;
+
+    return Pack(input.positionWorld, bumpedNormalW, diffuse * input.tintColor * input.material.Diffuse, true, material);
 }

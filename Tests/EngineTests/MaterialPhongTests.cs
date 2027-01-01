@@ -82,17 +82,18 @@ namespace EngineTests
             BufferMaterials buffer = material.Convert();
 
             Assert.AreEqual((uint)SpecularAlgorithms.Phong, buffer.Algorithm);
-            Assert.AreEqual(0u, buffer.Block11);
-            Assert.AreEqual(0u, buffer.Block12);
-            Assert.AreEqual(0u, buffer.Block13);
-            Assert.AreEqual(Vector4.Zero, buffer.Block2);
-            Assert.AreEqual(Vector4.Zero, buffer.Block3);
-            Assert.AreEqual(Vector4.Zero, buffer.Block4);
+            Assert.AreEqual(0u, buffer.Pad12);
+            Assert.AreEqual(0u, buffer.Pad13);
+            Assert.AreEqual(0u, buffer.Pad14);
+            Assert.AreEqual(0f, buffer.Metallic);
+            Assert.AreEqual(0f, buffer.Roughness);
+            Assert.AreEqual(0f, buffer.Pad23);
+            Assert.AreEqual(0f, buffer.Pad24);
             Assert.AreEqual(material.DiffuseColor, buffer.Diffuse);
             Assert.AreEqual(new Color4(material.EmissiveColor, 0f), buffer.Emissive);
             Assert.AreEqual(new Color4(material.AmbientColor, 0f), buffer.Ambient);
             Assert.AreEqual(new Color4(material.SpecularColor, material.Shininess), buffer.Specular);
-            Assert.HasCount(8, buffer.Pack());
+            Assert.HasCount(6, buffer.Pack());
         }
 
         [TestMethod]

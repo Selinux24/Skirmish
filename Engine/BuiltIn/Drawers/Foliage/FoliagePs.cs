@@ -85,6 +85,7 @@ namespace Engine.BuiltIn.Drawers.Foliage
                 BuiltInShaders.GetPointsConstantBuffer(),
                 cbPerMaterial,
                 cbPerPatch,
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

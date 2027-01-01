@@ -13,33 +13,60 @@ namespace Engine.BuiltIn.Drawers
         /// <summary>
         /// Global data structure
         /// </summary>
-        [StructLayout(LayoutKind.Explicit, Size = 16)]
+        [StructLayout(LayoutKind.Explicit, Size = 48)]
         struct Global : IBufferData
         {
             /// <summary>
             /// Builds the main vertex shader global buffer
             /// </summary>
-            /// <param name="materialPaletteWidth">Global material palette width</param>
-            /// <param name="animationPaletteWidth">Global animation palette width</param>
-            public static Global Build(uint materialPaletteWidth, uint animationPaletteWidth)
+            /// <param name="context">Draw context</param>
+            public static Global Build(DrawContext context)
             {
                 return new Global
                 {
-                    MaterialPaletteWidth = materialPaletteWidth,
-                    AnimationPaletteWidth = animationPaletteWidth
+                    FogColor = context.Lights?.FogColor ?? Color.Transparent,
+                  
+                    LevelOfDetail = context.GameEnvironment.GetLODDistances(),
+                    ShadowIntensity = context.Lights?.ShadowIntensity ?? 0,
+                    
+                    FogStart = context.Lights?.FogStart ?? 0,
+                    FogRange = context.Lights?.FogRange ?? 0,
+                    ScreenResolution = context.Form.RenderRectangle.BottomRight,
                 };
             }
 
             /// <summary>
-            /// Material palette width
+            /// Fog color
             /// </summary>
             [FieldOffset(0)]
-            public uint MaterialPaletteWidth;
+            public Color4 FogColor;
+
             /// <summary>
-            /// Animation palette width
+            /// Level of detail distances (high, medium, low)
             /// </summary>
-            [FieldOffset(4)]
-            public uint AnimationPaletteWidth;
+            [FieldOffset(16)]
+            public Vector3 LevelOfDetail;
+            /// <summary>
+            /// Shadow intensity
+            /// </summary>
+            [FieldOffset(28)]
+            public float ShadowIntensity;
+
+            /// <summary>
+            /// Fog start distance
+            /// </summary>
+            [FieldOffset(32)]
+            public float FogStart;
+            /// <summary>
+            /// Fog range distance
+            /// </summary>
+            [FieldOffset(36)]
+            public float FogRange;
+            /// <summary>
+            /// Screen resolution
+            /// </summary>
+            [FieldOffset(40)]
+            public Vector2 ScreenResolution;
 
             /// <inheritdoc/>
             public readonly uint GetStride()
@@ -66,14 +93,20 @@ namespace Engine.BuiltIn.Drawers
                     ViewProjection = Matrix4x4.Transpose(context.Camera.ViewProjection),
                     OrthoViewProjection = Matrix4x4.Transpose(context.Form.GetOrthoProjectionMatrix()),
                     EyePosition = context.Camera.Position,
-                    ScreenResolution = context.Form.RenderRectangle.BottomRight,
                     TotalTime = context.GameTime.TotalSeconds,
                     ElapsedTime = context.GameTime.ElapsedSeconds,
-                    LevelOfDetail = context.LevelOfDetail,
-                    ShadowIntensity = context.Lights?.ShadowIntensity ?? 0,
-                    FogColor = context.Lights?.FogColor ?? Color.Transparent,
-                    FogStart = context.Lights?.FogStart ?? 0,
-                    FogRange = context.Lights?.FogRange ?? 0,
+
+                    WindStrength = context.GameEnvironment.WindStrength,
+                    WindDirection = context.GameEnvironment.WindDirection,
+
+                    GustSpeed = context.GameEnvironment.WindShape.GustSpeed,
+                    GustDepth = context.GameEnvironment.WindShape.GustDepth,
+                    GustWaveLength = context.GameEnvironment.WindShape.GustWaveLength,
+                    SwaySpeed = context.GameEnvironment.WindShape.SwaySpeed,
+                    SwayWaveLength = context.GameEnvironment.WindShape.SwayWaveLength,
+                    SwayAmplitude = context.GameEnvironment.WindShape.SwayAmplitude,
+                    Octave2Speed = context.GameEnvironment.WindShape.Octave2Speed,
+                    Octave2Amplitude = context.GameEnvironment.WindShape.Octave2Amplitude,
                 };
             }
 
@@ -94,50 +127,74 @@ namespace Engine.BuiltIn.Drawers
             /// </summary>
             [FieldOffset(128)]
             public Vector3 EyePosition;
+            [FieldOffset(140)]
+            public float Pad1;
 
-            /// <summary>
-            /// Screen resolution
-            /// </summary>
-            [FieldOffset(144)]
-            public Vector2 ScreenResolution;
             /// <summary>
             /// Total time
             /// </summary>
-            [FieldOffset(152)]
+            [FieldOffset(144)]
             public float TotalTime;
             /// <summary>
             /// Elapsed time
             /// </summary>
-            [FieldOffset(156)]
+            [FieldOffset(148)]
             public float ElapsedTime;
+            [FieldOffset(152)]
+            public Vector2 Pad2;
 
             /// <summary>
-            /// Level of detail values
+            /// Wind strength
             /// </summary>
             [FieldOffset(160)]
-            public Vector3 LevelOfDetail;
+            public Vector3 WindDirection;
             /// <summary>
-            /// Shadow intensity
+            /// Wind direction
             /// </summary>
             [FieldOffset(172)]
-            public float ShadowIntensity;
+            public float WindStrength;
 
             /// <summary>
-            /// Fog color
+            /// Gust envelope sweep speed
             /// </summary>
             [FieldOffset(176)]
-            public Color4 FogColor;
+            public float GustSpeed;
+            /// <summary>
+            /// Gust envelope depth
+            /// </summary>
+            [FieldOffset(180)]
+            public float GustDepth;
+            /// <summary>
+            /// Gust envelope spatial wave length
+            /// </summary>
+            [FieldOffset(184)]
+            public float GustWaveLength;
+            /// <summary>
+            /// Main sway frequency
+            /// </summary>
+            [FieldOffset(188)]
+            public float SwaySpeed;
 
             /// <summary>
-            /// Fog start distance
+            /// Main sway spatial wave length
             /// </summary>
             [FieldOffset(192)]
-            public float FogStart;
+            public float SwayWaveLength;
             /// <summary>
-            /// Fog range distance
+            /// Global sway amplitude multiplier
             /// </summary>
             [FieldOffset(196)]
-            public float FogRange;
+            public float SwayAmplitude;
+            /// <summary>
+            /// Second octave sway frequency
+            /// </summary>
+            [FieldOffset(200)]
+            public float Octave2Speed;
+            /// <summary>
+            /// Second octave sway amplitude
+            /// </summary>
+            [FieldOffset(204)]
+            public float Octave2Amplitude;
 
             /// <inheritdoc/>
             public readonly uint GetStride()

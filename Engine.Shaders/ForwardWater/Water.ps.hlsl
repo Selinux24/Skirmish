@@ -30,6 +30,11 @@ cbuffer cbPerWater : register(b2)
 	uint PAD22;
 };
 
+cbuffer cbGlobal : register(b3)
+{
+	Globals gGlobal;
+};
+
 static const float2x2 octaveMatrix = float2x2(1.6, 1.2, -1.6, 1.2);
 static const float waterShinniness = 60.0f;
 static const float specularPassNRM = (waterShinniness + 8.0) / (PI * 8.0);
@@ -111,26 +116,28 @@ float3 HeightMapTracing(float3 eyePos, float3 eyeDir, float time)
 // Water lighting
 void GetLightColor(DirectionalLight light, float3 normal, float3 eyeDir, out float3 diffusePass, out float3 specularPass)
 {
-	float3 lightDir = normalize(-light.DirToLight);
+	// DirToLight already points from the surface toward the light, same as the rest of the light passes
+	float3 lightDir = normalize(light.DirToLight);
 
 	Material mat = (Material)0;
 	mat.Shininess = waterShinniness;
 
-	diffusePass = DiffusePass(normal, -lightDir, light.Diffuse).rgb;
-	specularPass = SpecularPassBlinnPhong(normal, eyeDir, lightDir, 0, mat).rgb;
+	diffusePass = DiffusePass(normal, lightDir, light.Diffuse);
+	specularPass = SpecularPassBlinnPhong(normal, eyeDir, lightDir, light.Specular, mat);
 }
-float3 GetSkyColor(float3 eyeDir)
+float3 GetSkyColor(float3 rayDir)
 {
-	eyeDir.y = max(eyeDir.y, 0.0);
+	rayDir.y = max(rayDir.y, 0.0);
 
-	return float3(pow(1.0 - eyeDir.y, 2.0), 1.0 - eyeDir.y, 0.6 + (1.0 - eyeDir.y) * 0.4);
+	return float3(pow(1.0 - rayDir.y, 2.0), 1.0 - rayDir.y, 0.6 + (1.0 - rayDir.y) * 0.4);
 }
 float3 GetSeaColor(float3 position, float3 normal, float3 eyeDir, float3 diffuse, float3 specular, float epsilon)
 {
 	float ambient = 0.3333;
 
 	float3 refracted = (gBaseColor + pow(diffuse * 0.4 + float3(0.6, 0.6, 0.6), 80.0) * gWaterColor.rgb * 0.12) * clamp(ambient * 1.5f, 0.1, 1);
-	float3 reflected = GetSkyColor(reflect(eyeDir, normal)) * clamp(ambient * 2, 0.1, 1);
+	// eyeDir points toward the eye, so the reflection ray is the one built from -eyeDir
+	float3 reflected = GetSkyColor(reflect(-eyeDir, normal)) * clamp(ambient * 2, 0.1, 1);
 
 	float attenuation = max(1.0 - epsilon, 0.0) * 0.18;
 	float fresnel = clamp(1.0 - dot(normal, eyeDir), 0.0, 1.0);
@@ -174,14 +181,14 @@ float4 main(PSVertex input) : SV_TARGET
 	float3 hmNormal = GetNormal(hmPosition, epsilon, time);
 
 	float fog = 0;
-	if (gPerFrame.FogRange > 0)
+	if (gGlobal.FogRange > 0)
 	{
-		fog = CalcFogFactor(distToEye, gPerFrame.FogStart, gPerFrame.FogRange);
+		fog = CalcFogFactor(distToEye, gGlobal.FogStart, gGlobal.FogRange);
 	}
 
 	if (fog >= 1)
 	{
-		return float4(gPerFrame.FogColor.rgb, 1);
+		return float4(gGlobal.FogColor.rgb, 1);
 	}
 	else
 	{
@@ -204,6 +211,6 @@ float4 main(PSVertex input) : SV_TARGET
 		float3 color = GetSeaColor(hmPosition, hmNormal, eyeDir, saturate(lDiffuse), lSpecular, epsilon);
 		float alpha = GetSeaAlpha(distToEye, gWaterColor.a);
 
-		return float4(lerp(color, gPerFrame.FogColor.rgb, fog), alpha);
+		return float4(lerp(color, gGlobal.FogColor.rgb, fog), alpha);
 	}
 }

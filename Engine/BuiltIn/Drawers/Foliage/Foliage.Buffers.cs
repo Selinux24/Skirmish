@@ -53,7 +53,11 @@ namespace Engine.BuiltIn.Drawers.Foliage
     /// <summary>
     /// Per patch data structure
     /// </summary>
-    [StructLayout(LayoutKind.Explicit, Size = 48)]
+    /// <remarks>
+    /// The size must match the HLSL cbPerPatch of Foliage.gs.hlsl (4 packed rows of 16 bytes):
+    /// a smaller size leaves the upload short and the shader reads zeros
+    /// </remarks>
+    [StructLayout(LayoutKind.Explicit, Size = 64)]
     struct PerPatch : IBufferData
     {
         public static PerPatch Build(BuiltInFoliageState state)
@@ -62,15 +66,14 @@ namespace Engine.BuiltIn.Drawers.Foliage
             {
                 PointOfView = state.PointOfView,
 
-                WindDirection = state.WindDirection,
-                WindStrength = state.WindStrength,
-
                 StartRadius = state.StartRadius,
                 EndRadius = state.EndRadius,
                 Instances = (uint)state.Instances,
 
                 Delta = state.Delta,
+
                 WindEffect = state.WindEffect,
+                WindStrengthScale = state.WindStrengthScale,
             };
         }
 
@@ -81,42 +84,37 @@ namespace Engine.BuiltIn.Drawers.Foliage
         public Vector3 PointOfView;
 
         /// <summary>
-        /// Wind direction
+        /// Drawing start radius
         /// </summary>
         [FieldOffset(16)]
-        public Vector3 WindDirection;
-        /// <summary>
-        /// Wind strength
-        /// </summary>
-        [FieldOffset(28)]
-        public float WindStrength;
-
-        /// <summary>
-        /// Rotation
-        /// </summary>
-        [FieldOffset(32)]
         public float StartRadius;
         /// <summary>
-        /// Texture count
+        /// Drawing end radius
         /// </summary>
-        [FieldOffset(36)]
+        [FieldOffset(20)]
         public float EndRadius;
         /// <summary>
         /// Instance count
         /// </summary>
-        [FieldOffset(40)]
+        [FieldOffset(24)]
         public uint Instances;
 
         /// <summary>
         /// Position delta for additional instances
         /// </summary>
-        [FieldOffset(48)]
+        [FieldOffset(32)]
         public Vector3 Delta;
+
         /// <summary>
         /// Wind effect
         /// </summary>
-        [FieldOffset(60)]
+        [FieldOffset(48)]
         public float WindEffect;
+        /// <summary>
+        /// Per-channel wind strength scale (wind effect and stiffness)
+        /// </summary>
+        [FieldOffset(52)]
+        public float WindStrengthScale;
 
         /// <inheritdoc/>
         public readonly uint GetStride()

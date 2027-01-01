@@ -49,17 +49,13 @@ namespace Engine.BuiltIn.Drawers.Foliage
         /// </summary>
         public Vector3 PointOfView { get; set; }
         /// <summary>
-        /// Wind direction
-        /// </summary>
-        public Vector3 WindDirection { get; set; }
-        /// <summary>
-        /// Wind strength
-        /// </summary>
-        public float WindStrength { get; set; }
-        /// <summary>
         /// Wind effect
         /// </summary>
         public float WindEffect { get; set; }
+        /// <summary>
+        /// Per-channel wind strength scale (wind effect and stiffness)
+        /// </summary>
+        public float WindStrengthScale { get; set; }
         /// <summary>
         /// Foliage instances per position
         /// </summary>

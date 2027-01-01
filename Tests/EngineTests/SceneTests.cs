@@ -233,7 +233,7 @@ namespace EngineTests
         }
 
         /// <summary>
-        /// Disposing must release the camera and components
+        /// Disposing must release the camera and empty the components
         /// </summary>
         [TestMethod()]
         public void Dispose_ShouldReleaseResources()
@@ -243,8 +243,25 @@ namespace EngineTests
 
             // Assert
             Assert.IsNull(scene.Camera, "The camera must be disposed");
-            Assert.IsNull(scene.Components, "The components must be disposed");
+            Assert.IsNotNull(scene.Components, "The components must stay queryable after disposal");
+            Assert.AreEqual(0, scene.Components.Count, "The components must be emptied by the disposal");
             Assert.IsTrue(scene.Disposed, "The scene must be flagged as disposed");
+        }
+
+        /// <summary>
+        /// Disposal must signal the scene cancellation token
+        /// </summary>
+        [TestMethod()]
+        public void CancellationToken_ShouldBeSignalledOnDispose()
+        {
+            // Arrange
+            Assert.IsFalse(scene.CancellationToken.IsCancellationRequested, "A live scene must not signal cancellation");
+
+            // Act
+            scene.Dispose();
+
+            // Assert
+            Assert.IsTrue(scene.CancellationToken.IsCancellationRequested, "Disposal must cancel the scene token");
         }
 
         /// <summary>

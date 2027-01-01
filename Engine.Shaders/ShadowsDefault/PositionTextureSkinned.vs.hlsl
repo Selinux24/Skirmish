@@ -21,7 +21,7 @@ cbuffer cbPerMaterial : register(b2)
     uint3 PAD21;
 };
 
-Texture2D gAnimationPalette : register(t0);
+StructuredBuffer<float4> gAnimationPalette : register(t0);
 
 struct VSVertex
 {
@@ -50,7 +50,6 @@ PSShadowMap main(VSVertex input)
 		gAnimationOffset,
 		gAnimationOffset2,
 		gAnimationInterpolation,
-		gGlobals.AnimationPaletteWidth,
 		input.weights,
 		input.boneIndices,
 		input.positionLocal,

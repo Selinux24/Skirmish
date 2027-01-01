@@ -102,6 +102,10 @@ namespace Engine.BuiltIn.Drawers
         /// Point shadow map resource view
         /// </summary>
         private static EngineShaderResourceView rvShadowMapPoint;
+        /// <summary>
+        /// White texture resource view used as fallback for empty material texture slots
+        /// </summary>
+        private static EngineShaderResourceView rvWhiteTexture;
 
         /// <summary>
         /// Initializes pool
@@ -139,6 +143,9 @@ namespace Engine.BuiltIn.Drawers
             samplerComparisonLessEqualBorder = null;
             samplerComparisonLessEqualClamp?.Dispose();
             samplerComparisonLessEqualClamp = null;
+
+            rvWhiteTexture?.Dispose();
+            rvWhiteTexture = null;
 
             vertexShaders.Clear();
             hullShaders.Clear();
@@ -521,15 +528,13 @@ namespace Engine.BuiltIn.Drawers
         /// </summary>
         /// <param name="context">Draw context</param>
         /// <param name="materialPalette">Material palette resource view</param>
-        /// <param name="materialPaletteWidth">Material palette width</param>
         /// <param name="animationPalette">Animation palette resource view</param>
-        /// <param name="animationPaletteWidth">Animation palette width</param>
-        public static void UpdateGlobals(DrawContext context, EngineShaderResourceView materialPalette, uint materialPaletteWidth, EngineShaderResourceView animationPalette, uint animationPaletteWidth)
+        public static void UpdateGlobals(DrawContext context, EngineShaderResourceView materialPalette, EngineShaderResourceView animationPalette)
         {
             var dc = context.DeviceContext;
 
             var cbGlobal = GetConstantBuffer<Global>();
-            dc.UpdateConstantBuffer(cbGlobal, Global.Build(materialPaletteWidth, animationPaletteWidth));
+            dc.UpdateConstantBuffer(cbGlobal, Global.Build(context));
 
             rvMaterialPalette = materialPalette;
             rvAnimationPalette = animationPalette;
@@ -636,6 +641,15 @@ namespace Engine.BuiltIn.Drawers
         public static EngineShaderResourceView GetShadowMapPointResourceView()
         {
             return rvShadowMapPoint;
+        }
+        /// <summary>
+        /// Gets the white texture resource view used when a material texture slot is empty
+        /// </summary>
+        public static EngineShaderResourceView GetWhiteTextureResourceView()
+        {
+            rvWhiteTexture ??= graphics.CreateWhiteTextureArray("white");
+
+            return rvWhiteTexture;
         }
     }
 }

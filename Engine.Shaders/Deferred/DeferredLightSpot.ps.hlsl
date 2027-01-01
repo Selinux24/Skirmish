@@ -11,6 +11,11 @@ cbuffer cbPerSpotLight : register(b1)
     SpotLight gSpotLight;
 }
 
+cbuffer cbGlobal : register(b2)
+{
+    Globals gGlobal;
+};
+
 Texture2D gTG1Map : register(t0);
 Texture2D gTG2Map : register(t1);
 Texture2D gTG3Map : register(t2);
@@ -49,6 +54,7 @@ float4 main(PSLightInput input) : SV_TARGET
         return 0;
     }
     
+    float4 tg1 = gTG1Map.SampleLevel(SamplerPoint, tex, 0);
     float4 tg3 = gTG3Map.SampleLevel(SamplerPoint, tex, 0);
     float4 tg4 = gTG4Map.SampleLevel(SamplerPoint, tex, 0);
     float4 tg5 = gTG5Map.SampleLevel(SamplerPoint, tex, 0);
@@ -59,7 +65,6 @@ float4 main(PSLightInput input) : SV_TARGET
         
     Material k = (Material) 0;
     k.Algorithm = tg3.w;
-    k.Diffuse = float4(1, 1, 1, 1);
     k.Specular = tg4.rgb;
     k.Shininess = tg4.a;
     k.Emissive = tg5.rgb;
@@ -71,15 +76,16 @@ float4 main(PSLightInput input) : SV_TARGET
 
     linput.spotLight = gSpotLight;
     linput.material = k;
+    linput.albedo = tg1.rgb;
     linput.pPosition = position;
     linput.pNormal = normal;
     linput.ePosition = gPerFrame.EyePosition;
-    linput.lod = gPerFrame.LOD;
+    linput.lod = gGlobal.LOD;
     linput.shadowMap = gShadowMapSpot;
-    linput.minShadowIntensity = gPerFrame.ShadowIntensity;
+    linput.minShadowIntensity = gGlobal.ShadowIntensity;
 
     ComputeLightsOutput loutput = ComputeSpotLight(linput);
-    float3 diffuseSpecular = (k.Diffuse.rgb * loutput.diffuse) + (k.Specular * loutput.specular);
+    float3 diffuseSpecular = (tg1.rgb * loutput.diffuse) + (SpecularTint(k, tg1.rgb) * loutput.specular);
         
     return float4(diffuseSpecular, 1);
 };

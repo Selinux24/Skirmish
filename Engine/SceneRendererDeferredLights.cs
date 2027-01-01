@@ -298,7 +298,8 @@ namespace Engine
             }
 
             LightBuffersWritten = vertexWritten && indexWritten;
-            updateLightBuffers = true;
+            //Light geometry only changes on resize (Update), so keep the flag disarmed after a successful write. Re-arm it if a write failed so it is retried.
+            updateLightBuffers = !LightBuffersWritten;
         }
         /// <summary>
         /// Gets whether the light geometry buffers were completely written into the GPU

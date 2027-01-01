@@ -1,9 +1,9 @@
 #include "..\Lib\IncBuiltIn.hlsl"
 #include "..\Lib\IncLights.hlsl"
 
-cbuffer cbPerFrame : register(b0)
+cbuffer cbGlobal : register(b0)
 {
-    PerFrame gPerFrame;
+    Globals gGlobal;
 };
 
 cbuffer cbPerFont : register(b1)
@@ -71,7 +71,7 @@ float4 main(PSVertexFont input) : SV_TARGET
         return MapFont(litColor, input.color);
     }
 
-    float2 pixel = MapUVToScreenPixel(input.positionWorld.xy, gPerFrame.ScreenResolution);
+    float2 pixel = MapUVToScreenPixel(input.positionWorld.xy, gGlobal.ScreenResolution);
     if (PixelIntoRectangle(pixel, gRectangle))
     {
         return MapFont(litColor, input.color);

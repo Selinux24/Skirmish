@@ -20,7 +20,7 @@ cbuffer cbPerMaterial : register(b1)
     float2 PAD12;
 };
 
-Texture2D gMaterialPalette : register(t0);
+StructuredBuffer<float4> gMaterialPalette : register(t0);
 
 struct VSVertexBillboard
 {
@@ -40,7 +40,7 @@ GSVertexBillboard main(VSVertexBillboard input)
 {
     GSVertexBillboard output;
 
-    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex, gGlobal.MaterialPaletteWidth);
+    Material material = GetMaterialData(gMaterialPalette, gMaterialIndex);
     
     output.centerWorld = input.positionWorld;
     output.sizeWorld = input.sizeWorld;

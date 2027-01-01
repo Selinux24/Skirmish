@@ -5,6 +5,7 @@ using Engine.Mathematics;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Foliage
@@ -105,14 +106,32 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <returns>Returns generated vertex data</returns>
         private Task CalculatePoints(Scene scene, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Action callback)
         {
+            //Skip overlapping requests: the patch stays unplanted and its owner reprocesses it on the next pass
+            if (Planting)
+            {
+                return Task.CompletedTask;
+            }
+
             Planting = true;
 
             tmpData.Clear();
 
             Random rnd = new(description.Seed);
 
+            //Ground components with an analytical surface sampler are queried directly, no ray tests needed
+            var sampler = scene.Components.First<IGroundSampler>(SceneObjectUsages.Ground);
+            if (sampler != null)
+            {
+                PlantWithSampler(sampler, map, description, gbbox, nbbox, rnd, callback);
+
+                return Task.CompletedTask;
+            }
+
             var rayList = CalculatePickingRays(scene, map, description, gbbox, nbbox, rnd);
 
+            int degree = Math.Max(1, GameEnvironment.DegreeOfParalelism / 2);
+
+            //Half of the global parallelism softens the ray test bursts of the mesh path
             return scene.PickFirstAsync(rayList, SceneObjectUsages.Ground, ((bool, ScenePickingResult<Triangle>)[] res) =>
             {
                 foreach (var (found, r) in res)
@@ -131,15 +150,62 @@ namespace Engine.BuiltIn.Components.Foliage
                     }
                 }
 
-                var array = tmpData.ToArray();
-                Array.Copy(array, foliageData, array.Length);
-                foliageCount = array.Length;
+                FinishPlanting(callback);
+            }, 
+            degree,
+            CancellationToken.None);
+        }
+        /// <summary>
+        /// Plants sampling the ground surface analytically, without ray tests
+        /// </summary>
+        /// <param name="sampler">Ground surface sampler</param>
+        /// <param name="map">Foliage map</param>
+        /// <param name="description">Foliage descripton</param>
+        /// <param name="gbbox">Global bounding box</param>
+        /// <param name="nbbox">Node bounding box</param>
+        /// <param name="rnd">Randomizer</param>
+        /// <param name="callback">Planted callback</param>
+        private void PlantWithSampler(IGroundSampler sampler, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Random rnd, Action callback)
+        {
+            int count = (int)MathF.Min(MAX, MAX * description.Density);
 
-                Planting = false;
-                Planted = true;
+            for (int i = 0; i < count; i++)
+            {
+                if (!CalculatePoint(map, description, gbbox, nbbox, rnd, out var pos))
+                {
+                    continue;
+                }
 
-                callback?.Invoke();
-            });
+                if (!sampler.TryGetSurfaceHeight(pos, out float y))
+                {
+                    continue;
+                }
+
+                tmpData.Add(new()
+                {
+                    Position = new Vector3(pos.X, y, pos.Z),
+                    Size = new(
+                        rnd.NextSingle(description.MinSize.X, description.MaxSize.X),
+                        rnd.NextSingle(description.MinSize.Y, description.MaxSize.Y)),
+                });
+            }
+
+            FinishPlanting(callback);
+        }
+        /// <summary>
+        /// Copies the temporal planting data into the patch data and completes the planting
+        /// </summary>
+        /// <param name="callback">Planted callback</param>
+        private void FinishPlanting(Action callback)
+        {
+            var array = tmpData.ToArray();
+            Array.Copy(array, foliageData, array.Length);
+            foliageCount = array.Length;
+
+            Planting = false;
+            Planted = true;
+
+            callback?.Invoke();
         }
         /// <summary>
         /// Calculates a picking ray list to test over terrain

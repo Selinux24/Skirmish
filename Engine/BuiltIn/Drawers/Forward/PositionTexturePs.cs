@@ -70,7 +70,12 @@ namespace Engine.BuiltIn.Drawers.Forward
 
             dc.SetPixelShaderConstantBuffers(0, cb);
 
-            dc.SetPixelShaderResourceView(0, diffuseMapArray);
+            var rv = new[]
+            {
+                diffuseMapArray,
+            };
+
+            dc.SetPixelShaderResourceViews(0, rv);
 
             dc.SetPixelShaderSampler(0, samplerDiffuse);
         }

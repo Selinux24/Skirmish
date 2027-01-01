@@ -217,7 +217,7 @@ namespace EngineTests.Foliage
             Assert.Contains("Planted:", text);
         }
         /// <summary>
-        /// A freshly constructed foliage component keeps its default point-of-view and wind settings
+        /// A freshly constructed foliage component keeps its default point-of-view settings
         /// </summary>
         [TestMethod()]
         public void FoliageDefaults()
@@ -227,7 +227,6 @@ namespace EngineTests.Foliage
 
             Assert.IsTrue(foliage.UseCameraAsPointOfView);
             Assert.AreEqual(5f, foliage.NodeSortingSeconds);
-            Assert.AreEqual(0f, foliage.WindStrength);
         }
     }
 }

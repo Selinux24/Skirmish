@@ -3,6 +3,8 @@ using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace EngineTests
 {
@@ -351,7 +353,7 @@ namespace EngineTests
 
             // Act
             // The picking work runs on a thread pool thread, so the task is waited synchronously
-            scene.PickFirstAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results)
+            scene.PickFirstAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results, TestContext.CancellationToken)
                 .GetAwaiter().GetResult();
 
             // Assert
@@ -373,7 +375,7 @@ namespace EngineTests
             (bool, ScenePickingResultMultiple<Triangle>[])[] callbackResults = null;
 
             // Act
-            scene.PickAllAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results)
+            scene.PickAllAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results, TestContext.CancellationToken)
                 .GetAwaiter().GetResult();
 
             // Assert
@@ -394,13 +396,68 @@ namespace EngineTests
             (bool, ScenePickingResult<Triangle>)[] callbackResults = null;
 
             // Act
-            scene.PickNearestAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results)
+            scene.PickNearestAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results, TestContext.CancellationToken)
                 .GetAwaiter().GetResult();
 
             // Assert
             Assert.IsNotNull(callbackResults, "The callback must be invoked");
             Assert.IsTrue(callbackResults[0].Item1, "The ray hitting the object must be reported as found");
             Assert.AreEqual(5f, callbackResults[0].Item2.PickingResult.Distance, Tolerance, "The nearest position must be reported");
+        }
+
+        /// <summary>
+        /// The asynchronous picking of a disposed scene must report no hit per ray
+        /// </summary>
+        /// <remarks>
+        /// The query can still be running when the scene is disposed, so the callback must complete with
+        /// no hits instead of querying a scene that owns no components. Caller cancellation, in contrast,
+        /// cancels the task
+        /// </remarks>
+        [TestMethod()]
+        public void PickFirstAsync_WhenSceneDisposed_ShouldReportNoHit()
+        {
+            // Arrange
+            AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
+            var rays = new PickingRay[2] { Ray(), MissRay() };
+            (bool, ScenePickingResult<Triangle>)[] callbackResults = null;
+
+            scene.Dispose();
+
+            // Act
+            scene.PickFirstAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results, TestContext.CancellationToken)
+                .GetAwaiter().GetResult();
+
+            // Assert
+            Assert.IsNotNull(callbackResults, "The callback must be invoked");
+            Assert.HasCount(2, callbackResults, "The callback must report one entry per ray");
+            Assert.IsFalse(callbackResults[0].Item1, "A disposed scene must not report hits");
+            Assert.IsFalse(callbackResults[1].Item1, "A disposed scene must not report hits");
+        }
+
+        /// <summary>
+        /// A cancelled picking query must cancel instead of reporting results
+        /// </summary>
+        /// <remarks>
+        /// Cancelling is the caller decision, so it surfaces as a cancelled task: reporting no hits would
+        /// be indistinguishable from a ray missing every object. The cancellation is delivered to the task
+        /// asynchronously, so the task must be awaited to observe it
+        /// </remarks>
+        [TestMethod()]
+        public async Task PickNearestAsync_WithCancelledToken_ShouldCancel()
+        {
+            // Arrange
+            AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
+            var rays = new PickingRay[1] { Ray() };
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+            (bool, ScenePickingResult<Triangle>)[] callbackResults = null;
+
+            // Act
+            var query = scene.PickNearestAsync<Triangle>(rays, SceneObjectUsages.Object, results => callbackResults = results, cancellation.Token);
+
+            // Assert
+            await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => query);
+            Assert.IsNull(callbackResults, "A cancelled query must not invoke the callback");
         }
 
         /// <summary>
@@ -505,6 +562,28 @@ namespace EngineTests
             Assert.IsNull(result.SceneObject, "The result must not carry a scene object");
 
             emptyScene.Dispose();
+        }
+
+        /// <summary>
+        /// Picking a disposed scene must fail instead of throwing
+        /// </summary>
+        /// <remarks>
+        /// A query can still be in flight when the scene it targets is disposed, so the disposal must
+        /// leave the scene queryable rather than tearing its state down
+        /// </remarks>
+        [TestMethod()]
+        public void PickNearest_WhenSceneDisposed_ShouldFail()
+        {
+            // Arrange
+            AddFakePickable(new FakePickable("hit", new BoundingSphere(new Vector3(0f, 0f, 10f), 5f), [Hit(5f)]));
+            scene.Dispose();
+
+            // Act
+            bool picked = scene.PickNearest<Triangle>(Ray(), SceneObjectUsages.Object, out var result);
+
+            // Assert
+            Assert.IsFalse(picked, "A disposed scene must not pick anything");
+            Assert.IsNull(result.SceneObject, "The result must not carry a scene object");
         }
 
         /// <summary>
@@ -803,5 +882,7 @@ namespace EngineTests
                 return false;
             }
         }
+
+        public TestContext TestContext { get; set; }
     }
 }

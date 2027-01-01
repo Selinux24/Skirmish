@@ -26,7 +26,7 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <summary>
         /// Maximum number of active buffer for foliage drawing
         /// </summary>
-        public const int MaxFoliageBuffers = 32;
+        public const int MaxFoliageBuffers = 48;
         /// <summary>
         /// Maximum number of cached patches for foliage data
         /// </summary>
@@ -111,14 +111,6 @@ namespace Engine.BuiltIn.Components.Foliage
         /// Uses the camera as point of view
         /// </summary>
         public bool UseCameraAsPointOfView { get; set; } = true;
-        /// <summary>
-        /// Wind direction
-        /// </summary>
-        public Vector3 WindDirection { get; set; }
-        /// <summary>
-        /// Wind strength
-        /// </summary>
-        public float WindStrength { get; set; }
 
         /// <summary>
         /// Destructor
@@ -256,6 +248,7 @@ namespace Engine.BuiltIn.Components.Foliage
                 NormalMaps = foliageNormalMaps,
                 TintColor = channel.TintColor,
                 WindEffect = channel.WindEffect,
+                WindStiffness = channel.WindStiffness,
                 Count = (BuiltInFoliageInstances)channel.Instances,
             };
         }
@@ -629,15 +622,13 @@ namespace Engine.BuiltIn.Components.Foliage
                     NormalMaps = channelData.NormalMaps,
                     Delta = channelData.Delta,
                     WindEffect = channelData.WindEffect,
+                    WindStrengthScale = channelData.WindEffect * (1f - channelData.WindStiffness),
                     Instances = channelData.Count,
 
                     MaterialIndex = foliageMaterial.ResourceIndex,
                     RandomTexture = textureRandom,
 
                     PointOfView = PointOfView,
-
-                    WindDirection = WindDirection,
-                    WindStrength = WindStrength * channelData.WindEffect,
                 };
 
                 foliageDrawer.UpdateFoliage(dc, state);
@@ -666,17 +657,6 @@ namespace Engine.BuiltIn.Components.Foliage
             }
 
             return cull;
-        }
-
-        /// <summary>
-        /// Sets wind parameters
-        /// </summary>
-        /// <param name="direction">Direction</param>
-        /// <param name="strength">Strength</param>
-        public void SetWind(Vector3 direction, float strength)
-        {
-            WindDirection = direction;
-            WindStrength = strength;
         }
 
         /// <inheritdoc/>

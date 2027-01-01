@@ -118,6 +118,13 @@ namespace Engine.BuiltIn.Drawers.PostProcess
             tuner.Tune(dc, positionTexture, aoTexture, state);
         }
         /// <summary>
+        /// Restarts the automatic tuning from scratch
+        /// </summary>
+        public void ResetTuning()
+        {
+            tuner?.Reset();
+        }
+        /// <summary>
         /// Updates the ambient occlusion apply pass
         /// </summary>
         /// <param name="dc">Device context</param>

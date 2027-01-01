@@ -10,47 +10,51 @@ namespace Engine.Common
     public struct BufferMaterials : IBufferData
     {
         /// <summary>
-        /// Algorithm
+        /// Material block 1 - Algorithm
         /// </summary>
         public uint Algorithm;
         /// <summary>
-        /// Padding
+        /// Material block 1 - Padding
         /// </summary>
-        public uint Block11;
+        public uint Pad12;
         /// <summary>
-        /// Padding
+        /// Material block 1 - Padding
         /// </summary>
-        public uint Block12;
+        public uint Pad13;
         /// <summary>
-        /// Padding
+        /// Material block 1 - Padding
         /// </summary>
-        public uint Block13;
+        public uint Pad14;
         /// <summary>
-        /// Material block 2
+        /// Material block 2 - Metallic
         /// </summary>
-        public Vector4 Block2;
+        public float Metallic;
         /// <summary>
-        /// Material block 3
+        /// Material block 2 - Roughness
         /// </summary>
-        public Vector4 Block3;
+        public float Roughness;
         /// <summary>
-        /// Material block 4
+        /// Material block 2 - Padding
         /// </summary>
-        public Vector4 Block4;
+        public float Pad23;
         /// <summary>
-        /// Material block 5 - Diffuse color
+        /// Material block 2 - Padding
+        /// </summary>
+        public float Pad24;
+        /// <summary>
+        /// Material block 3 - Diffuse color
         /// </summary>
         public Color4 Diffuse;
         /// <summary>
-        /// Material block 6 - Emissive color
+        /// Material block 4 - Emissive color
         /// </summary>
         public Color4 Emissive;
         /// <summary>
-        /// Material block 7 - Ambient color
+        /// Material block 5 - Ambient color
         /// </summary>
         public Color4 Ambient;
         /// <summary>
-        /// Material block 8 - Specular color
+        /// Material block 6 - Specular color
         /// </summary>
         public Color4 Specular;
 
@@ -58,14 +62,13 @@ namespace Engine.Common
         /// Packs current instance into a Vector4 array
         /// </summary>
         /// <returns>Returns the packed material</returns>
+        /// <remarks>The entry count must stay synchronized with MATERIAL_STRIDE in IncMaterials.hlsl</remarks>
         public readonly Vector4[] Pack()
         {
             return
             [
-                new Vector4(Algorithm, Block11, Block12, Block13),
-                Block2,
-                Block3,
-                Block4,
+                new Vector4(Algorithm, Pad12, Pad13, Pad14),
+                new Vector4(Metallic, Roughness, Pad23, Pad24),
                 Diffuse,
                 Emissive,
                 Ambient,

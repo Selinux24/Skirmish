@@ -6,7 +6,7 @@ cbuffer cbGlobals : register(b0)
 	Globals gGlobals;
 };
 
-Texture2D gAnimationPalette : register(t0);
+StructuredBuffer<float4> gAnimationPalette : register(t0);
 
 struct VSVertex
 {
@@ -38,7 +38,6 @@ PSShadowMap main(VSVertex input)
 		input.animationOffset,
 		input.animationOffsetB,
 		input.animationInterpolation,
-		gGlobals.AnimationPaletteWidth,
 		input.weights,
 		input.boneIndices,
 		input.positionLocal,

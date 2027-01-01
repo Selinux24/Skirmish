@@ -130,6 +130,7 @@ namespace Engine.BuiltIn.Drawers.Forward
                 BuiltInShaders.GetSpotsConstantBuffer(),
                 BuiltInShaders.GetPointsConstantBuffer(),
                 cbPerTerrain,
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

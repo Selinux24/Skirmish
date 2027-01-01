@@ -3,9 +3,9 @@ using Engine.BuiltIn.Format;
 using Engine.Common;
 using Engine.Mathematics;
 using System;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Models
@@ -26,10 +26,6 @@ namespace Engine.BuiltIn.Components.Models
         /// </summary>
         private ModelInstance[] instancesAll = null;
         /// <summary>
-        /// Visible instance list
-        /// </summary>
-        private ModelInstance[] instancesVisible = null;
-        /// <summary>
         /// Independent transforms flag
         /// </summary>
         private bool hasIndependentTransforms = false;
@@ -37,6 +33,14 @@ namespace Engine.BuiltIn.Components.Models
         /// Culling instance dictionary by cull index
         /// </summary>
         private readonly ConcurrentDictionary<int, ModelInstance[]> cullInstances = new();
+        /// <summary>
+        /// Cached parallel options for the instance update loop
+        /// </summary>
+        private static readonly ParallelOptions UpdateParallelOptions = new() { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism };
+        /// <summary>
+        /// Last mesh name whose independent transforms were uploaded, to skip redundant per-material re-uploads within a draw pass
+        /// </summary>
+        private string independentTransformsMesh = null;
 
         /// <summary>
         /// Instancing buffer
@@ -61,7 +65,20 @@ namespace Engine.BuiltIn.Components.Models
         {
             get
             {
-                return Visible ? Array.FindAll(instancesAll, i => i.Visible).Length : 0;
+                if (!Visible || instancesAll == null)
+                {
+                    return 0;
+                }
+
+                int count = 0;
+                foreach (var instance in instancesAll)
+                {
+                    if (instance != null && instance.Visible)
+                    {
+                        count++;
+                    }
+                }
+                return count;
             }
         }
         /// <summary>
@@ -79,31 +96,36 @@ namespace Engine.BuiltIn.Components.Models
         }
 
         /// <summary>
-        /// Prepare the instancing buffer data
+        /// Prepare the instancing buffer data into the provided array
         /// </summary>
         /// <param name="instances">Instace list</param>
         /// <param name="pointOfView">Point of view</param>
-        /// <returns>Returns the instancing data for the instancing buffer</returns>
-        private static VertexInstancingData[] PrepareInstancingBuffer(ModelInstance[] instances, Vector3 pointOfView)
+        /// <param name="data">Destination array, at least as long as the number of instances</param>
+        /// <returns>Returns the number of instances written</returns>
+        private static int PrepareInstancingBuffer(ModelInstance[] instances, Vector3 pointOfView, VertexInstancingData[] data)
         {
-            if (instances == null) return [];
-
-            var iList = Array.FindAll(instances, i => i != null);
-            if (iList.Length == 0) return [];
+            if (instances == null) return 0;
 
             SortInstances(instances, pointOfView);
 
-            return [.. iList
-                .Select(i => new VertexInstancingData
+            int index = 0;
+            foreach (var instance in instances)
+            {
+                if (instance == null) continue;
+
+                data[index++] = new VertexInstancingData
                 {
-                    Local = i.Manipulator.GlobalTransform,
-                    TintColor = i.TintColor,
-                    TextureIndex = i.TextureIndex,
-                    MaterialIndex = i.MaterialIndex,
-                    AnimationOffset = i.AnimationController.AnimationOffset,
-                    AnimationOffsetB = i.AnimationController.TransitionOffset,
-                    AnimationInterpolation = i.AnimationController.TransitionInterpolationAmount,
-                })];
+                    Local = instance.Manipulator.GlobalTransform,
+                    TintColor = instance.TintColor,
+                    TextureIndex = instance.TextureIndex,
+                    MaterialIndex = instance.MaterialIndex,
+                    AnimationOffset = instance.AnimationController.AnimationOffset,
+                    AnimationOffsetB = instance.AnimationController.TransitionOffset,
+                    AnimationInterpolation = instance.AnimationController.TransitionInterpolationAmount,
+                };
+            }
+
+            return index;
         }
         /// <summary>
         /// Updates the instances order
@@ -189,20 +211,20 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public override void Update(UpdateContext context)
         {
-            if (instancesAll.Length == 0)
+            if (instancesAll == null || instancesAll.Length == 0)
             {
                 return;
             }
 
-            // Store visible instances
-            instancesVisible = Array.FindAll(instancesAll, i => i.Visible && i.LevelOfDetail != LevelOfDetail.None);
-
-            // Update each active instance
-            var activeInstances = Array.FindAll(instancesAll, i => i.Active) ?? [];
-            activeInstances
-                .AsParallel()
-                .WithDegreeOfParallelism(GameEnvironment.DegreeOfParalelism)
-                .ForAll(i => i.Update(context));
+            // Update each active instance in parallel without intermediate arrays
+            Parallel.For(0, instancesAll.Length, UpdateParallelOptions, i =>
+            {
+                var instance = instancesAll[i];
+                if (instance != null && instance.Active)
+                {
+                    instance.Update(context);
+                }
+            });
         }
         /// <summary>
         /// Updates independent transforms
@@ -211,10 +233,17 @@ namespace Engine.BuiltIn.Components.Models
         /// <param name="meshName">Mesh name</param>
         /// <param name="instanceList">Instance list</param>
         /// <param name="instancingData">Instancing data</param>
+        /// <param name="instancingCount">Number of live instancing entries</param>
         /// <returns>False when the instancing buffer could not be updated</returns>
-        private bool UpdateIndependentTransforms(IEngineDeviceContext dc, string meshName, ModelInstance[] instanceList, VertexInstancingData[] instancingData)
+        private bool UpdateIndependentTransforms(IEngineDeviceContext dc, string meshName, ModelInstance[] instanceList, VertexInstancingData[] instancingData, int instancingCount)
         {
             if (!hasIndependentTransforms)
+            {
+                return true;
+            }
+
+            //The same mesh can be drawn for several materials: its transforms were already uploaded, skip the redundant write
+            if (meshName == independentTransformsMesh)
             {
                 return true;
             }
@@ -239,7 +268,7 @@ namespace Engine.BuiltIn.Components.Models
                 instanceIndex++;
             }
 
-            bool written = Game.WriteInstancingData(dc, InstancingBuffer, instancingData);
+            bool written = Game.WriteInstancingData(dc, InstancingBuffer, instancingData.AsSpan(0, instancingCount));
 
             if (!written)
             {
@@ -248,6 +277,7 @@ namespace Engine.BuiltIn.Components.Models
             else
             {
                 ClearWriteError();
+                independentTransformsMesh = meshName;
             }
 
             return written;
@@ -280,16 +310,25 @@ namespace Engine.BuiltIn.Components.Models
             {
                 return false;
             }
-            var cullInstanceData = PrepareInstancingBuffer(cullInstanceList, context.ShadowMap.LightSource.Position);
-            Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(DrawShadows)} {context.ShadowMap} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset}");
-            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
-            {
-                //Instancing buffer could not be updated: drawing now would place instances with stale transforms
-                MarkWriteError("Instancing buffer write failed during shadow drawing: instances would be drawn with stale transforms");
 
-                return false;
+            var cullInstanceData = ArrayPool<VertexInstancingData>.Shared.Rent(cullInstanceList.Length);
+            int instancingCount = PrepareInstancingBuffer(cullInstanceList, context.ShadowMap.LightSource.Position, cullInstanceData);
+            Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(DrawShadows)} {context.ShadowMap} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset}");
+            try
+            {
+                if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData.AsSpan(0, instancingCount)))
+                {
+                    //Instancing buffer could not be updated: drawing now would place instances with stale transforms
+                    MarkWriteError("Instancing buffer write failed during shadow drawing: instances would be drawn with stale transforms");
+
+                    return false;
+                }
+                return DrawShadowsInstances(context, cullInstanceList, cullInstanceData, instancingCount);
             }
-            return DrawShadowsInstances(context, cullInstanceList, cullInstanceData);
+            finally
+            {
+                ArrayPool<VertexInstancingData>.Shared.Return(cullInstanceData);
+            }
         }
         /// <summary>
         /// Shadow drawing
@@ -297,10 +336,11 @@ namespace Engine.BuiltIn.Components.Models
         /// <param name="context">Context</param>
         /// <param name="cullInstanceList">Cull instance list</param>
         /// <param name="cullInstancingData">Cull instances data</param>
-        private bool DrawShadowsInstances(DrawContextShadows context, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData)
+        private bool DrawShadowsInstances(DrawContextShadows context, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData, int instancingCount)
         {
             uint count = 0;
             uint instanceCount = 0;
+            independentTransformsMesh = null;
 
             uint maxCount = GetMaxCount();
 
@@ -314,24 +354,30 @@ namespace Engine.BuiltIn.Components.Models
 
                 LevelOfDetail lod = (LevelOfDetail)l;
 
-                //Get instances in this LOD
-                var lodInstances = Array.FindAll(cullInstanceList, i => i != null && i.LevelOfDetail == lod);
-                if (lodInstances.Length <= 0) continue;
+                //Find the instances of this LOD without allocating
+                int lodCount = 0;
+                int firstIndex = -1;
+                for (int i = 0; i < cullInstanceList.Length; i++)
+                {
+                    var instance = cullInstanceList[i];
+                    if (instance == null || instance.LevelOfDetail != lod) continue;
+
+                    if (firstIndex < 0) firstIndex = i;
+                    lodCount++;
+                }
+                if (lodCount == 0) continue;
 
                 var drawingData = GetDrawingData(lod);
                 if (drawingData == null) continue;
 
-                int idx = Array.IndexOf(cullInstanceList, lodInstances[0]);
-                if (idx < 0) continue;
-
-                uint startInstanceLocation = (uint)idx + InstancingBuffer.BufferOffset;
-                uint instancesToDraw = Math.Min(maxCount, (uint)lodInstances.Length);
+                uint startInstanceLocation = (uint)firstIndex + InstancingBuffer.BufferOffset;
+                uint instancesToDraw = Math.Min(maxCount, (uint)lodCount);
                 if (instancesToDraw <= 0) continue;
 
                 maxCount -= instancesToDraw;
                 instanceCount += instancesToDraw;
 
-                uint dCount = DrawShadowMesh(context, drawingData, cullInstanceList, cullInstancingData, instancesToDraw, startInstanceLocation);
+                uint dCount = DrawShadowMesh(context, drawingData, cullInstanceList, cullInstancingData, instancesToDraw, startInstanceLocation, instancingCount);
                 dCount *= instancesToDraw;
 
                 count += dCount;
@@ -349,7 +395,7 @@ namespace Engine.BuiltIn.Components.Models
         /// <param name="instancesToDraw">Instance buffer length</param>
         /// <param name="startInstanceLocation">Instance buffer index</param>
         /// <returns>Returns the number of drawn triangles</returns>
-        private uint DrawShadowMesh(DrawContextShadows context, DrawingData drawingData, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData, uint instancesToDraw, uint startInstanceLocation)
+        private uint DrawShadowMesh(DrawContextShadows context, DrawingData drawingData, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData, uint instancesToDraw, uint startInstanceLocation, int instancingCount)
         {
             uint count = 0;
 
@@ -370,7 +416,7 @@ namespace Engine.BuiltIn.Components.Models
                     continue;
                 }
 
-                if (!UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData))
+                if (!UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData, instancingCount))
                 {
                     //Instancing buffer could not be updated: skip this material instead of drawing stale transforms
                     continue;
@@ -416,16 +462,25 @@ namespace Engine.BuiltIn.Components.Models
             {
                 return false;
             }
-            var cullInstanceData = PrepareInstancingBuffer(cullInstanceList, context.Camera.Position);
-            Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(Draw)} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset} {context.DrawerMode}");
-            if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData))
-            {
-                //Instancing buffer could not be updated: drawing now would place instances with stale transforms
-                MarkWriteError("Instancing buffer write failed during drawing: instances would be drawn with stale transforms");
 
-                return false;
+            var cullInstanceData = ArrayPool<VertexInstancingData>.Shared.Rent(cullInstanceList.Length);
+            int instancingCount = PrepareInstancingBuffer(cullInstanceList, context.Camera.Position, cullInstanceData);
+            Game.Logger.WriteTrace(this, $"{nameof(ModelInstanced)}.{Name} - {nameof(Draw)} WriteInstancingData: BufferDescriptionIndex {InstancingBuffer.BufferDescriptionIndex} BufferOffset {InstancingBuffer.BufferOffset} {context.DrawerMode}");
+            try
+            {
+                if (!Game.WriteInstancingData(context.DeviceContext, InstancingBuffer, cullInstanceData.AsSpan(0, instancingCount)))
+                {
+                    //Instancing buffer could not be updated: drawing now would place instances with stale transforms
+                    MarkWriteError("Instancing buffer write failed during drawing: instances would be drawn with stale transforms");
+
+                    return false;
+                }
+                return DrawInstances(context, cullInstanceList, cullInstanceData, instancingCount);
             }
-            return DrawInstances(context, cullInstanceList, cullInstanceData);
+            finally
+            {
+                ArrayPool<VertexInstancingData>.Shared.Return(cullInstanceData);
+            }
         }
         /// <summary>
         /// Draw
@@ -433,10 +488,11 @@ namespace Engine.BuiltIn.Components.Models
         /// <param name="context">Context</param>
         /// <param name="cullInstanceList">Cull instance list</param>
         /// <param name="cullInstancingData">Cull instances data</param>
-        private bool DrawInstances(DrawContext context, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData)
+        private bool DrawInstances(DrawContext context, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData, int instancingCount)
         {
             uint count = 0;
             uint instanceCount = 0;
+            independentTransformsMesh = null;
 
             uint maxCount = GetMaxCount();
 
@@ -447,18 +503,24 @@ namespace Engine.BuiltIn.Components.Models
 
                 LevelOfDetail lod = (LevelOfDetail)l;
 
-                //Get instances in this LOD
-                var lodInstances = Array.FindAll(cullInstanceList, i => i?.LevelOfDetail == lod);
-                if (lodInstances.Length == 0) continue;
+                //Find the instances of this LOD without allocating
+                int lodCount = 0;
+                int firstIndex = -1;
+                for (int i = 0; i < cullInstanceList.Length; i++)
+                {
+                    var instance = cullInstanceList[i];
+                    if (instance == null || instance.LevelOfDetail != lod) continue;
+
+                    if (firstIndex < 0) firstIndex = i;
+                    lodCount++;
+                }
+                if (lodCount == 0) continue;
 
                 var drawingData = GetDrawingData(lod);
                 if (drawingData == null) continue;
 
-                int idx = Array.IndexOf(cullInstanceList, lodInstances[0]);
-                if (idx < 0) continue;
-
-                uint startInstanceLocation = (uint)idx + InstancingBuffer.BufferOffset;
-                uint instancesToDraw = Math.Min(maxCount, (uint)lodInstances.Length);
+                uint startInstanceLocation = (uint)firstIndex + InstancingBuffer.BufferOffset;
+                uint instancesToDraw = Math.Min(maxCount, (uint)lodCount);
                 if (instancesToDraw <= 0)
                 {
                     continue;
@@ -467,7 +529,7 @@ namespace Engine.BuiltIn.Components.Models
                 maxCount -= instancesToDraw;
                 instanceCount += instancesToDraw;
 
-                uint dCount = DrawMesh(context, drawingData, cullInstanceList, cullInstancingData, instancesToDraw, startInstanceLocation);
+                uint dCount = DrawMesh(context, drawingData, cullInstanceList, cullInstancingData, instancesToDraw, startInstanceLocation, instancingCount);
                 dCount *= instancesToDraw;
 
                 count += dCount;
@@ -485,7 +547,7 @@ namespace Engine.BuiltIn.Components.Models
         /// <param name="instancesToDraw">Instance buffer length</param>
         /// <param name="startInstanceLocation">Instance buffer index</param>
         /// <returns>Returns the number of drawn triangles</returns>
-        private uint DrawMesh(DrawContext context, DrawingData drawingData, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData, uint instancesToDraw, uint startInstanceLocation)
+        private uint DrawMesh(DrawContext context, DrawingData drawingData, ModelInstance[] cullInstanceList, VertexInstancingData[] cullInstancingData, uint instancesToDraw, uint startInstanceLocation, int instancingCount)
         {
             uint count = 0;
 
@@ -513,7 +575,7 @@ namespace Engine.BuiltIn.Components.Models
                     continue;
                 }
 
-                if (!UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData))
+                if (!UpdateIndependentTransforms(dc, meshName, cullInstanceList, cullInstancingData, instancingCount))
                 {
                     //Instancing buffer could not be updated: skip this material instead of drawing stale transforms
                     continue;
@@ -609,7 +671,28 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public T[] GetComponents<T>()
         {
-            return [.. Array.FindAll(instancesAll, i => i.Visible).OfType<T>()];
+            ArgumentNullException.ThrowIfNull(instancesAll);
+
+            int count = 0;
+            foreach (var instance in instancesAll)
+            {
+                if (instance != null && instance.Visible && instance is T)
+                {
+                    count++;
+                }
+            }
+            if (count == 0) return [];
+
+            var components = new T[count];
+            int index = 0;
+            foreach (var instance in instancesAll)
+            {
+                if (instance != null && instance.Visible && instance is T component)
+                {
+                    components[index++] = component;
+                }
+            }
+            return components;
         }
 
         /// <summary>
@@ -667,16 +750,17 @@ namespace Engine.BuiltIn.Components.Models
             distance = float.MaxValue;
 
             //Drop any stale culled instances so a later draw cannot reuse instances that are no longer visible
-            if (instancesVisible == null || instancesVisible.Length == 0)
+            if (instancesAll == null || instancesAll.Length == 0)
             {
                 cullInstances.TryRemove(cullIndex, out _);
                 return true;
             }
 
-            List<(ModelInstance Instance, float Distance)> cullItems = [];
-            foreach (var instance in instancesVisible)
+            //Local per call: culling actions run in parallel (EndScene executes the queued actions concurrently)
+            List<(ModelInstance Instance, float Distance)> cullItems = new(instancesAll.Length);
+            foreach (var instance in instancesAll)
             {
-                if (!instance.Visible) continue;
+                if (instance == null || !instance.Visible || instance.LevelOfDetail == LevelOfDetail.None) continue;
 
                 if (!instance.Cull(cullIndex, volume, out float instanceDistance))
                 {
@@ -705,6 +789,13 @@ namespace Engine.BuiltIn.Components.Models
         /// <inheritdoc/>
         public IGameState GetState()
         {
+            var instances = instancesAll ?? [];
+            var instanceStates = new IGameState[instances.Length];
+            for (int i = 0; i < instanceStates.Length; i++)
+            {
+                instanceStates[i] = instances[i]?.GetState();
+            }
+
             return new ModelInstancedState
             {
                 Name = Name,
@@ -715,7 +806,7 @@ namespace Engine.BuiltIn.Components.Models
                 OwnerId = Owner?.Name,
 
                 MaximumCount = MaximumCount,
-                Instances = [.. instancesAll.Select(i => i.GetState())],
+                Instances = instanceStates,
             };
         }
         /// <inheritdoc/>

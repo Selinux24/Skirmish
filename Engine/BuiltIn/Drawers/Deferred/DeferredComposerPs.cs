@@ -69,6 +69,7 @@ namespace Engine.BuiltIn.Drawers.Deferred
             {
                 BuiltInShaders.GetPerFrameConstantBuffer(),
                 BuiltInShaders.GetHemisphericConstantBuffer(),
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

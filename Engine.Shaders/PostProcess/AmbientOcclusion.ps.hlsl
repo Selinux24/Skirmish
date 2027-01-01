@@ -114,9 +114,13 @@ float4 main(PSVertexEmpty input) : SV_TARGET
         float depthDifference = sampleDistance - sceneDepth;
 
         // Count occlusion only within the bias and range window to avoid self-occlusion and halos
-        if (depthDifference > gBias && depthDifference < gRadius * AO_MAX_RANGE_SCALE)
+        float range = gRadius * AO_MAX_RANGE_SCALE;
+        if (depthDifference > gBias && depthDifference < range)
         {
-            occlusion += 1.0;
+            // Linear falloff across the window: an occluder just past the bias darkens the sample fully,
+            // while one near the end of the range fades out. Counting every hit as 1.0 saturated large
+            // regions to fully black, which read as exaggerated dark blobs.
+            occlusion += 1.0 - (depthDifference - gBias) / max(range - gBias, 1e-4);
         }
     }
 

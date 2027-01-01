@@ -67,6 +67,10 @@ namespace Engine.BuiltIn.Components.Foliage
         /// </summary>
         public float WindEffect;
         /// <summary>
+        /// Wind stiffness: scales down the wind influence, 1 ignores the wind completely
+        /// </summary>
+        public float WindStiffness;
+        /// <summary>
         /// Geometry output count
         /// </summary>
         public BuiltInFoliageInstances Count;
