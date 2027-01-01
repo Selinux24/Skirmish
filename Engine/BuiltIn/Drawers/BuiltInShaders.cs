@@ -534,7 +534,7 @@ namespace Engine.BuiltIn.Drawers
             var dc = context.DeviceContext;
 
             var cbGlobal = GetConstantBuffer<Global>();
-            dc.UpdateConstantBuffer(cbGlobal, Global.Build());
+            dc.UpdateConstantBuffer(cbGlobal, Global.Build(context));
 
             rvMaterialPalette = materialPalette;
             rvAnimationPalette = animationPalette;

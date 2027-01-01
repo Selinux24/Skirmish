@@ -3,34 +3,31 @@
 
 struct Globals
 {
-    float4 PAD0;
+    float4 FogColor;
+
+    float3 LOD;
+    float ShadowIntensity;
+
+    float FogStart;
+    float FogRange;
+    float2 ScreenResolution;
 };
 
 struct PerFrame
 {
     float4x4 ViewProjection;
-    
+
     float4x4 OrthoViewProjection;
-    
+
     float3 EyePosition;
-    float PAD0;
-    
-    float2 ScreenResolution;
-    float TotalTime;
-    float ElapsedTime;
-
-    float3 LOD;
-    float ShadowIntensity;
-    
-    float4 FogColor;
-
-    float FogStart;
-    float FogRange;
-
-    float WindStrength;
     float PAD1;
 
+    float TotalTime;
+    float ElapsedTime;
+    float2 PAD2;
+
     float3 WindDirection;
+    float WindStrength;
 
     float GustSpeed;
     float GustDepth;

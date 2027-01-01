@@ -1657,10 +1657,9 @@ namespace Engine.Common
 
             var context = GetImmediateDrawContext(DrawerModes.None);
 
-            if (RefreshGlobalState())
-            {
-                BuiltInShaders.UpdateGlobals(context, materialPalette, animationPalette);
-            }
+            RefreshGlobalState();
+
+            BuiltInShaders.UpdateGlobals(context, materialPalette, animationPalette);
 
             BuiltInShaders.UpdatePerFrame(context);
         }

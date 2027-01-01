@@ -29,6 +29,7 @@ namespace Engine.BuiltIn.Drawers.Forward
                 BuiltInShaders.GetDirectionalsConstantBuffer(),
                 BuiltInShaders.GetSpotsConstantBuffer(),
                 BuiltInShaders.GetPointsConstantBuffer(),
+                BuiltInShaders.GetGlobalConstantBuffer(),
             };
 
             dc.SetPixelShaderConstantBuffers(0, cb);

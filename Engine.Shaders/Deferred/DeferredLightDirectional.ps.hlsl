@@ -11,6 +11,11 @@ cbuffer cbPerDirLight : register(b1)
     DirectionalLight gDirLight;
 }
 
+cbuffer cbGlobal : register(b2)
+{
+    Globals gGlobal;
+};
+
 Texture2D gTG1Map : register(t0);
 Texture2D gTG2Map : register(t1);
 Texture2D gTG3Map : register(t2);
@@ -66,14 +71,14 @@ float4 main(PSLightInput input) : SV_TARGET
     ComputeDirectionalLightsInput linput;
 
     linput.dirLight = gDirLight;
-    linput.lod = gPerFrame.LOD;
+    linput.lod = gGlobal.LOD;
     linput.material = k;
     linput.albedo = tg1.rgb;
     linput.pPosition = position;
     linput.pNormal = normal;
     linput.ePosition = gPerFrame.EyePosition;
     linput.shadowMap = gShadowMapDir;
-    linput.minShadowIntensity = gPerFrame.ShadowIntensity;
+    linput.minShadowIntensity = gGlobal.ShadowIntensity;
 
     ComputeLightsOutput loutput = ComputeDirectionalLight(linput);
     float3 diffuseSpecular = (tg1.rgb * loutput.diffuse) + (SpecularTint(k, tg1.rgb) * loutput.specular);

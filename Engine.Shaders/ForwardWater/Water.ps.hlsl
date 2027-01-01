@@ -30,6 +30,11 @@ cbuffer cbPerWater : register(b2)
 	uint PAD22;
 };
 
+cbuffer cbGlobal : register(b3)
+{
+	Globals gGlobal;
+};
+
 static const float2x2 octaveMatrix = float2x2(1.6, 1.2, -1.6, 1.2);
 static const float waterShinniness = 60.0f;
 static const float specularPassNRM = (waterShinniness + 8.0) / (PI * 8.0);
@@ -176,14 +181,14 @@ float4 main(PSVertex input) : SV_TARGET
 	float3 hmNormal = GetNormal(hmPosition, epsilon, time);
 
 	float fog = 0;
-	if (gPerFrame.FogRange > 0)
+	if (gGlobal.FogRange > 0)
 	{
-		fog = CalcFogFactor(distToEye, gPerFrame.FogStart, gPerFrame.FogRange);
+		fog = CalcFogFactor(distToEye, gGlobal.FogStart, gGlobal.FogRange);
 	}
 
 	if (fog >= 1)
 	{
-		return float4(gPerFrame.FogColor.rgb, 1);
+		return float4(gGlobal.FogColor.rgb, 1);
 	}
 	else
 	{
@@ -206,6 +211,6 @@ float4 main(PSVertex input) : SV_TARGET
 		float3 color = GetSeaColor(hmPosition, hmNormal, eyeDir, saturate(lDiffuse), lSpecular, epsilon);
 		float alpha = GetSeaAlpha(distToEye, gWaterColor.a);
 
-		return float4(lerp(color, gPerFrame.FogColor.rgb, fog), alpha);
+		return float4(lerp(color, gGlobal.FogColor.rgb, fog), alpha);
 	}
 }

@@ -58,6 +58,11 @@ cbuffer cbPerPatch : register(b6)
     float PAD16;
 };
 
+cbuffer cbGlobal : register(b7)
+{
+    Globals gGlobal;
+};
+
 Texture2DArray<float> gShadowMapDir : register(t0);
 Texture2DArray<float> gShadowMapSpot : register(t1);
 TextureCubeArray<float> gShadowMapPoint : register(t2);
@@ -108,7 +113,7 @@ float4 main(PSFoliage input) : SV_Target
     lInput.objectDiffuseColor = diffuseColor * gTintColor;
 
     lInput.eyePosition = gPerFrame.EyePosition;
-    lInput.levelOfDetailRanges = gPerFrame.LOD;
+    lInput.levelOfDetailRanges = gGlobal.LOD;
 
     lInput.hemiLight = gHemiLight;
     
@@ -124,11 +129,11 @@ float4 main(PSFoliage input) : SV_Target
     lInput.shadowMapDir = gShadowMapDir;
     lInput.shadowMapPoint = gShadowMapPoint;
     lInput.shadowMapSpot = gShadowMapSpot;
-    lInput.minShadowIntensity = gPerFrame.ShadowIntensity;
+    lInput.minShadowIntensity = gGlobal.ShadowIntensity;
 
-    lInput.fogStart = gPerFrame.FogStart;
-    lInput.fogRange = gPerFrame.FogRange;
-    lInput.fogColor = gPerFrame.FogColor;
+    lInput.fogStart = gGlobal.FogStart;
+    lInput.fogRange = gGlobal.FogRange;
+    lInput.fogColor = gGlobal.FogColor;
 
     float4 color = ComputeLights(lInput);
     return color;

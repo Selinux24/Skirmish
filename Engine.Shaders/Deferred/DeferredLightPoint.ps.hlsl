@@ -11,6 +11,11 @@ cbuffer cbPerPointLight : register(b1)
     PointLight gPointLight;
 }
 
+cbuffer cbGlobal : register(b2)
+{
+    Globals gGlobal;
+};
+
 Texture2D gTG1Map : register(t0);
 Texture2D gTG2Map : register(t1);
 Texture2D gTG3Map : register(t2);
@@ -71,9 +76,9 @@ float4 main(PSLightInput input) : SV_TARGET
     linput.pPosition = position;
     linput.pNormal = normal;
     linput.ePosition = gPerFrame.EyePosition;
-    linput.lod = gPerFrame.LOD;
+    linput.lod = gGlobal.LOD;
     linput.shadowMapPoint = gShadowMapPoint;
-    linput.minShadowIntensity = gPerFrame.ShadowIntensity;
+    linput.minShadowIntensity = gGlobal.ShadowIntensity;
 
     ComputeLightsOutput loutput = ComputePointLight(linput);
     float3 diffuseSpecular = (tg1.rgb * loutput.diffuse) + (SpecularTint(k, tg1.rgb) * loutput.specular);

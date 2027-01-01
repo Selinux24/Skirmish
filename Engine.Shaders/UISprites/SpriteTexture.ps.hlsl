@@ -3,9 +3,9 @@
 /**********************************************************************************************************
 BUFFERS & VARIABLES
 **********************************************************************************************************/
-cbuffer cbPerFrame : register(b0)
+cbuffer cbGlobal : register(b0)
 {
-    PerFrame gPerFrame;
+    Globals gGlobal;
 };
 
 cbuffer cbPerSprite : register(b1)
@@ -56,7 +56,7 @@ float4 main(PSSpriteTexture input) : SV_TARGET
 
     if (gUseRect)
     {
-        return EvaluateRect(input.positionWorld.xy, color, gPerFrame.ScreenResolution, gRectangle);
+        return EvaluateRect(input.positionWorld.xy, color, gGlobal.ScreenResolution, gRectangle);
     }
     
     return color;
