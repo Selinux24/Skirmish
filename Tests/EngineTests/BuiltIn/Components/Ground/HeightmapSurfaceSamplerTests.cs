@@ -200,5 +200,103 @@ namespace EngineTests.BuiltIn.Components.Ground
             Assert.AreEqual(0f, normal.Z, Tolerance, "The X-only slope must not tilt on Z");
             Assert.AreEqual(1f, normal.Length(), Tolerance, "The normal must be normalized");
         }
+
+        /// <summary>
+        /// The position and component overloads must agree with the ground coordinates overload
+        /// </summary>
+        [TestMethod()]
+        public void TryGetSurfaceHeight_WithOverloads_ShouldAgreeOnTheSamePoint()
+        {
+            // Arrange
+            //Rows drive the X axis (depth), so the height grows one third per cell along X
+            var heights = new float[4, 4];
+            for (int y = 0; y < 4; y++)
+            {
+                for (int x = 0; x < 4; x++)
+                {
+                    heights[y, x] = y / 3f;
+                }
+            }
+            using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = heights });
+            var sampler = new HeightmapSurfaceSampler(map, 2f, 2f, IdentityCurve());
+
+            // Act
+            var sampledXz = sampler.TryGetSurfaceHeight(new Vector2(-2f, 0f), out float xzHeight);
+            var sampledPosition = sampler.TryGetSurfaceHeight(new Vector3(-2f, 0f, 0f), out float positionHeight);
+            var sampledComponents = sampler.TryGetSurfaceHeight(-2f, 0f, out float componentHeight);
+
+            // Assert
+            Assert.IsTrue(sampledXz && sampledPosition && sampledComponents, "All the overloads must sample the inner point");
+            Assert.AreEqual(xzHeight, positionHeight, Tolerance, "The position overload must match the ground coordinates overload");
+            Assert.AreEqual(xzHeight, componentHeight, Tolerance, "The component overload must match the ground coordinates overload");
+            Assert.AreEqual(1f / 3f, xzHeight, Tolerance, "The quarter point must return the half interpolated height");
+        }
+
+        /// <summary>
+        /// The position overload must ignore the Y component of the position
+        /// </summary>
+        [TestMethod()]
+        public void TryGetSurfaceHeight_WithPosition_ShouldIgnoreTheYComponent()
+        {
+            // Arrange
+            using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = new float[4, 4] });
+            var sampler = new HeightmapSurfaceSampler(map, 2f, 5f, ConstantCurve(1f));
+
+            // Act
+            var sampled = sampler.TryGetSurfaceHeight(new Vector3(0f, 99f, 0f), out float y);
+
+            // Assert
+            Assert.IsTrue(sampled, "The position overload must sample the flat map center");
+            Assert.AreEqual(5f, y, Tolerance, "The Y component must not affect the sampled height");
+        }
+
+        /// <summary>
+        /// The position and component normal overloads must agree with the ground coordinates overload
+        /// </summary>
+        [TestMethod()]
+        public void TryGetSurfaceNormal_WithOverloads_ShouldAgreeOnTheSamePoint()
+        {
+            // Arrange
+            //Rows drive the X axis (depth), so the height grows one third per cell along X
+            var heights = new float[4, 4];
+            for (int y = 0; y < 4; y++)
+            {
+                for (int x = 0; x < 4; x++)
+                {
+                    heights[y, x] = y / 3f;
+                }
+            }
+            using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = heights });
+            var sampler = new HeightmapSurfaceSampler(map, 2f, 2f, IdentityCurve());
+
+            // Act
+            var sampledXz = sampler.TryGetSurfaceNormal(new Vector2(-1f, 0f), out Vector3 xzNormal);
+            var sampledPosition = sampler.TryGetSurfaceNormal(new Vector3(-1f, 50f, 0f), out Vector3 positionNormal);
+            var sampledComponents = sampler.TryGetSurfaceNormal(-1f, 0f, out Vector3 componentNormal);
+
+            // Assert
+            Assert.IsTrue(sampledXz && sampledPosition && sampledComponents, "All the overloads must sample the inner point");
+            Assert.AreEqual(xzNormal.X, positionNormal.X, Tolerance, "The position overload must match the ground coordinates overload");
+            Assert.AreEqual(xzNormal.Y, positionNormal.Y, Tolerance, "The position overload must match the ground coordinates overload");
+            Assert.AreEqual(xzNormal.Z, positionNormal.Z, Tolerance, "The position overload must match the ground coordinates overload");
+            Assert.AreEqual(xzNormal.X, componentNormal.X, Tolerance, "The component overload must match the ground coordinates overload");
+            Assert.AreEqual(xzNormal.Y, componentNormal.Y, Tolerance, "The component overload must match the ground coordinates overload");
+            Assert.AreEqual(xzNormal.Z, componentNormal.Z, Tolerance, "The component overload must match the ground coordinates overload");
+        }
+
+        /// <summary>
+        /// The position overload must reject points outside the map
+        /// </summary>
+        [TestMethod()]
+        public void TryGetSurfaceHeight_WithPositionOutsideTheMap_ShouldReject()
+        {
+            // Arrange
+            using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = new float[4, 4] });
+            var sampler = new HeightmapSurfaceSampler(map, 2f, 5f, ConstantCurve(1f));
+
+            // Act && Assert
+            Assert.IsFalse(sampler.TryGetSurfaceHeight(new Vector3(100f, 50f, 100f), out _), "A far away position must be rejected");
+            Assert.IsFalse(sampler.TryGetSurfaceNormal(new Vector3(100f, 50f, 100f), out _), "A far away position must be rejected for the normal");
+        }
     }
 }

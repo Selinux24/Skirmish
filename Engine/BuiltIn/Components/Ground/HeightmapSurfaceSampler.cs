@@ -21,7 +21,17 @@ namespace Engine.BuiltIn.Components.Ground
         private readonly Curve heightCurve = heightCurve;
 
         /// <inheritdoc/>
-        public bool TryGetSurfaceHeight(Vector2 xz, out float y)
+        public bool TryGetSurfaceHeight(in Vector3 p, out float y)
+        {
+            return TryGetSurfaceHeight(p.X, p.Z, out y);
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceHeight(in Vector2 xz, out float y)
+        {
+            return TryGetSurfaceHeight(xz.X, xz.Y, out y);
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceHeight(float x, float z, out float y)
         {
             y = 0f;
 
@@ -31,8 +41,8 @@ namespace Engine.BuiltIn.Components.Ground
             }
 
             //Map coordinates follow the geometry builder: depth drives the X axis and width drives the Z axis
-            float fd = (xz.X + cellSize * (heightMap.Depth - 1) * 0.5f) / cellSize;
-            float fw = (xz.Y + cellSize * (heightMap.Width - 1) * 0.5f) / cellSize;
+            float fd = (x + cellSize * (heightMap.Depth - 1) * 0.5f) / cellSize;
+            float fw = (z + cellSize * (heightMap.Width - 1) * 0.5f) / cellSize;
 
             if (fd < 0f || fw < 0f || fd > heightMap.Depth - 1f || fw > heightMap.Width - 1f)
             {
@@ -57,18 +67,29 @@ namespace Engine.BuiltIn.Components.Ground
 
             return true;
         }
+
         /// <inheritdoc/>
-        public bool TryGetSurfaceNormal(Vector2 xz, out Vector3 normal)
+        public bool TryGetSurfaceNormal(in Vector3 p, out Vector3 normal)
+        {
+            return TryGetSurfaceNormal(p.X, p.Z, out normal);
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceNormal(in Vector2 xz, out Vector3 normal)
+        {
+            return TryGetSurfaceNormal(xz.X, xz.Y, out normal);
+        }
+        /// <inheritdoc/>
+        public bool TryGetSurfaceNormal(float x, float z, out Vector3 normal)
         {
             normal = Vector3.UnitY;
 
             //Central differences over a half-cell window
             float e = cellSize * 0.5f;
 
-            if (!TryGetSurfaceHeight(xz - new Vector2(e, 0f), out float hx0)
-                || !TryGetSurfaceHeight(xz + new Vector2(e, 0f), out float hx1)
-                || !TryGetSurfaceHeight(xz - new Vector2(0f, e), out float hz0)
-                || !TryGetSurfaceHeight(xz + new Vector2(0f, e), out float hz1))
+            if (!TryGetSurfaceHeight(x - e, z, out float hx0) ||
+                !TryGetSurfaceHeight(x + e, z, out float hx1) ||
+                !TryGetSurfaceHeight(x, z - e, out float hz0) ||
+                !TryGetSurfaceHeight(x, z + e, out float hz1))
             {
                 return false;
             }

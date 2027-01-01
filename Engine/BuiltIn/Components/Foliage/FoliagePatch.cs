@@ -164,7 +164,7 @@ namespace Engine.BuiltIn.Components.Foliage
                     continue;
                 }
 
-                if (!sampler.TryGetSurfaceHeight(new Vector2(pos.X, pos.Z), out float y))
+                if (!sampler.TryGetSurfaceHeight(pos, out float y))
                 {
                     continue;
                 }

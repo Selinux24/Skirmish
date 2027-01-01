@@ -611,18 +611,38 @@ namespace EngineTests.BuiltIn.Components.Foliage
             public ISceneObject Owner { get; set; }
 
             /// <inheritdoc/>
-            public bool TryGetSurfaceHeight(Vector2 xz, out float y)
+            public bool TryGetSurfaceHeight(in Vector3 p, out float y)
+            {
+                return TryGetSurfaceHeight(p.X, p.Z, out y);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceHeight(in Vector2 xz, out float y)
+            {
+                return TryGetSurfaceHeight(xz.X, xz.Y, out y);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceHeight(float x, float z, out float y)
             {
                 y = height;
 
-                return MathF.Abs(xz.X) <= extent && MathF.Abs(xz.Y) <= extent;
+                return MathF.Abs(x) <= extent && MathF.Abs(z) <= extent;
             }
             /// <inheritdoc/>
-            public bool TryGetSurfaceNormal(Vector2 xz, out Vector3 normal)
+            public bool TryGetSurfaceNormal(in Vector3 p, out Vector3 normal)
+            {
+                return TryGetSurfaceNormal(p.X, p.Z, out normal);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceNormal(in Vector2 xz, out Vector3 normal)
+            {
+                return TryGetSurfaceNormal(xz.X, xz.Y, out normal);
+            }
+            /// <inheritdoc/>
+            public bool TryGetSurfaceNormal(float x, float z, out Vector3 normal)
             {
                 normal = Vector3.UnitY;
 
-                return TryGetSurfaceHeight(xz, out _);
+                return TryGetSurfaceHeight(x, z, out _);
             }
         }
     }
