@@ -119,6 +119,7 @@ namespace TerrainSamples.SceneModularDungeon
             postProcessingState.AddBloomLow();
             postProcessingState.AddBlurVignette();
             postProcessingState.AddToneMapping(BuiltInToneMappingTones.SimpleReinhard);
+            postProcessingState.AddAmbientOcclusion();
         }
 
         private string GetCurrentLeveName()

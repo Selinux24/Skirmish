@@ -229,6 +229,8 @@ namespace BasicSamples.SceneTest
                 res.ThrowExceptions();
             }
 
+            Renderer.PostProcessingObjectsEffects.AddAmbientOcclusion();
+
             RefreshUI();
 
             LoadControls();

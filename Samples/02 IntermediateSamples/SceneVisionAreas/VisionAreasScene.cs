@@ -362,6 +362,8 @@ namespace IntermediateSamples.SceneVisionAreas
                 res.ThrowExceptions();
             }
 
+            Renderer.PostProcessingObjectsEffects.AddAmbientOcclusion();
+
             gameReady = true;
 
             // Reveal the scene once every component has finished loading

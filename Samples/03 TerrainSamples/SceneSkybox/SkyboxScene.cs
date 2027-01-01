@@ -826,14 +826,15 @@ namespace TerrainSamples.SceneSkybox
             movingFire.Visible = true;
             pManager.Visible = true;
 
+            postProcessingState.AddAmbientOcclusion();
             postProcessingState.AddToneMapping(BuiltInToneMappingTones.SimpleReinhard);
             Renderer.ClearPostProcessingEffects();
             Renderer.PostProcessingObjectsEffects = postProcessingState;
 
 #if DEBUG
-            helpBaseText = "Escape: Exit | R: Render mode | O: Ambient occlusion (Deferred) | Home: Reset camera | AWSD: Move camera | Right Mouse: Drag view | Left Mouse: Pick";
+            helpBaseText = "Escape: Exit | R: Render mode | O: Ambient occlusion | Home: Reset camera | AWSD: Move camera | Right Mouse: Drag view | Left Mouse: Pick";
 #else
-            helpBaseText = "Escape: Exit | R: Render mode | O: Ambient occlusion (Deferred) | Home: Reset camera | AWSD: Move camera | Move Mouse: View | Left Mouse: Pick";
+            helpBaseText = "Escape: Exit | R: Render mode | O: Ambient occlusion | Home: Reset camera | AWSD: Move camera | Move Mouse: View | Left Mouse: Pick";
 #endif
             UpdateHelp();
         }

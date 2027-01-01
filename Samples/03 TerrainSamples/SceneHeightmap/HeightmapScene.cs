@@ -644,6 +644,8 @@ namespace TerrainSamples.SceneHeightmap
                 return;
             }
 
+            Renderer.PostProcessingObjectsEffects.AddAmbientOcclusion();
+
             skydom.RayleighScattering *= 0.8f;
             skydom.MieScattering *= 0.1f;
 

@@ -369,13 +369,23 @@ namespace Engine
 
             if (AmbientOcclusionEnabled)
             {
-                //Geometry Prepass
-                QueueAction(() => DoGeometryPrepass(objectComponents, CullObjects, ObjectsGeometryPass, geometryStream));
+                //The geometry target must exist before the actions are queued: the ambient occlusion action runs
+                //in parallel with the next one and reads the prepass sources
+                geometryTarget ??= new RenderTarget(Scene.Game, "AOGeometryBuffer", Format.R32G32B32A32_Float, false, GeometryBufferCount);
 
                 QueueAction(() =>
                 {
+                    //Geometry Prepass: it draws the same components as the opaque and transparent passes below, and
+                    //components keep per draw state (culled instances and instancing buffer) that parallel actions
+                    //cannot share, as a component can be both opaque and transparent (BlendModes.OpaqueTransparent).
+                    //All the scene geometry passes are queued in a single action, culling only once for all of them
+                    if (!DoGeometryPrepass(objectComponents, CullObjects, ObjectsGeometryPass, geometryStream))
+                    {
+                        return;
+                    }
+
                     //Render the opaque objects
-                    var rt = new RenderTargetParameters
+                    var rtOpaque = new RenderTargetParameters
                     {
                         Target = Targets.Objects,
                         ClearRT = true,
@@ -383,27 +393,25 @@ namespace Engine
                         ClearDepth = true,
                         ClearStencil = true,
                     };
-                    DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream, BlendPhase.Opaques);
+                    DoRender(rtOpaque, objectComponents, CullObjects, ObjectsPass, objectsStream, BlendPhase.Opaques, cull: false);
+
+                    //Render the transparent objects over the opaque scene, keeping the opaque depth buffer
+                    var rtTransparent = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects
+                    };
+                    DoRender(rtTransparent, objectComponents, CullObjects, ObjectsTransparentPass, transparentStream, BlendPhase.Transparents, cull: false);
                 });
 
                 QueueAction(() =>
                 {
-                    //Apply the ambient occlusion over the opaque scene
+                    //Apply the ambient occlusion over the opaque scene: it only binds the prepass sources and draws a
+                    //full screen quad, so it is safe to run in parallel with the next action
                     var rtpp = new RenderTargetParameters
                     {
                         Target = Targets.Objects
                     };
                     DoPostProcessing(rtpp, RenderPass.Objects, ObjectsAmbientOcclusionPass, ambientOcclusionPhase: true);
-                });
-
-                QueueAction(() =>
-                {
-                    //Render the transparent objects over the AO-darkened scene, keeping the opaque depth buffer
-                    var rt = new RenderTargetParameters
-                    {
-                        Target = Targets.Objects
-                    };
-                    DoRender(rt, objectComponents, CullObjects, ObjectsTransparentPass, transparentStream, BlendPhase.Transparents);
                 });
             }
             else
@@ -478,11 +486,13 @@ namespace Engine
         /// <param name="cullIndex">Cull index</param>
         /// <param name="passIndex">Pass index</param>
         /// <param name="stream">Draw stream state of this stream</param>
-        private void DoGeometryPrepass(IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
+        /// <param name="cull">False to reuse the cull results of a previous pass over the same components</param>
+        /// <returns>True if there are visible components to draw</returns>
+        private bool DoGeometryPrepass(IDrawable[] components, int cullIndex, int passIndex, DrawStream stream, bool cull = true)
         {
             if (components.Length == 0)
             {
-                return;
+                return false;
             }
 
 #if DEBUG
@@ -490,7 +500,7 @@ namespace Engine
 #endif
             //Get draw context
             var context = GetDeferredDrawContext(passIndex, "Geometry", DrawerModes.Deferred);
-            bool draw = CullingTest(Scene, context.Camera.Frustum, components, cullIndex);
+            bool draw = !cull || CullingTest(Scene, context.Camera.Frustum, components, cullIndex);
 #if DEBUG
             swCull.Stop();
             frameStats.ForwardCull = swCull.ElapsedTicks;
@@ -498,7 +508,7 @@ namespace Engine
 
             if (!draw)
             {
-                return;
+                return false;
             }
 
             //Store a command list
@@ -509,10 +519,8 @@ namespace Engine
 #endif
             if (!Scene.Game.SetVertexBuffers(dc))
             {
-                return;
+                return false;
             }
-
-            geometryTarget ??= new RenderTarget(Scene.Game, "AOGeometryBuffer", Format.R32G32B32A32_Float, false, GeometryBufferCount);
 
             //Binds the geometry buffer and the shared depth stencil, as the deferred renderer does
             var graphics = Scene.Game.Graphics;
@@ -530,6 +538,8 @@ namespace Engine
 #endif
 
             QueueCommand(dc.FinishCommandList($"{nameof(DoGeometryPrepass)} {Targets.Objects}"), passIndex);
+
+            return true;
         }
         /// <summary>
         /// Do rendering
@@ -540,7 +550,8 @@ namespace Engine
         /// <param name="passIndex">Pass index</param>
         /// <param name="stream">Draw stream state of this stream</param>
         /// <param name="blendPhase">Blend phase to draw: opaques, transparents or both</param>
-        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream, BlendPhase blendPhase = BlendPhase.Both)
+        /// <param name="cull">False to reuse the cull results of a previous pass over the same components</param>
+        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream, BlendPhase blendPhase = BlendPhase.Both, bool cull = true)
         {
             if (components.Length == 0)
             {
@@ -552,7 +563,7 @@ namespace Engine
 #endif
             //Get draw context
             var context = GetDeferredDrawContext(passIndex, "Forward", DrawerModes.Forward);
-            bool draw = CullingTest(Scene, context.Camera.Frustum, components, cullIndex);
+            bool draw = !cull || CullingTest(Scene, context.Camera.Frustum, components, cullIndex);
 #if DEBUG
             swCull.Stop();
             frameStats.ForwardCull = swCull.ElapsedTicks;

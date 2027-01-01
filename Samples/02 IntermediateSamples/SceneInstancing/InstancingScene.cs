@@ -498,6 +498,7 @@ namespace IntermediateSamples.SceneInstancing
             postProcessState.AddBlurStrong();
             postProcessState.AddBloom();
             postProcessState.AddToneMapping(BuiltInToneMappingTones.LumaBasedReinhard);
+            postProcessState.AddAmbientOcclusion();
 
             Renderer.PostProcessingObjectsEffects = postProcessState;
         }
