@@ -9,6 +9,8 @@ using System.Collections.Generic;
 
 namespace Engine
 {
+    using Format = Vortice.DXGI.Format;
+
     /// <summary>
     /// Forward renderer class
     /// </summary>
@@ -18,42 +20,59 @@ namespace Engine
     public class SceneRendererForward : BaseSceneRenderer
     {
         /// <summary>
+        /// Objects geometry prepass index (ambient occlusion sources)
+        /// </summary>
+        private const int ObjectsGeometryPass = NextPass;
+        /// <summary>
         /// Objects pass index
         /// </summary>
-        private const int ObjectsPass = NextPass;
+        private const int ObjectsPass = NextPass + 1;
+        /// <summary>
+        /// Ambient occlusion pass index (runs after the opaque objects, before the transparent ones)
+        /// </summary>
+        private const int ObjectsAmbientOcclusionPass = NextPass + 2;
+        /// <summary>
+        /// Objects transparent pass index
+        /// </summary>
+        private const int ObjectsTransparentPass = NextPass + 3;
         /// <summary>
         /// Objects post-processing pass index
         /// </summary>
-        private const int ObjectsPostProcessingPass = NextPass + 1;
+        private const int ObjectsPostProcessingPass = NextPass + 4;
         /// <summary>
         /// UI pass index
         /// </summary>
-        private const int UIPass = NextPass + 2;
+        private const int UIPass = NextPass + 5;
         /// <summary>
         /// UI post processing pass index
         /// </summary>
-        private const int UIPostProcessingPass = NextPass + 3;
+        private const int UIPostProcessingPass = NextPass + 6;
         /// <summary>
-        /// Draw stream state of the objects stream
+        /// Buffer count of the g-buffer written by the deferred drawers (color, normal, position, mat1, emissive, mat3)
         /// </summary>
-        private readonly DrawStream objectsStream;
-        /// <summary>
-        /// Draw stream state of the UI stream
-        /// </summary>
-        private readonly DrawStream uiStream;
+        private const int GeometryBufferCount = 6;
+
+        #region Helpers
 
         /// <summary>
-        /// Constructor
+        /// Blend phase of a forward draw
         /// </summary>
-        /// <param name="scene">Scene</param>
-        public SceneRendererForward(Scene scene) : base(scene)
+        private enum BlendPhase
         {
-            objectsStream = new(this);
-            uiStream = new(this);
+            /// <summary>
+            /// Draws the opaque components and then the transparent ones
+            /// </summary>
+            Both,
+            /// <summary>
+            /// Draws only the opaque components
+            /// </summary>
+            Opaques,
+            /// <summary>
+            /// Draws only the transparent components
+            /// </summary>
+            Transparents,
         }
-
 #if DEBUG
-
         /// <summary>
         /// Frame stats
         /// </summary>
@@ -160,7 +179,64 @@ namespace Engine
                     prcOther * 100f));
             }
         }
+#endif
+        #endregion
 
+        /// <summary>
+        /// Draw stream state of the objects stream
+        /// </summary>
+        private readonly DrawStream objectsStream;
+        /// <summary>
+        /// Draw stream state of the geometry prepass stream
+        /// </summary>
+        private readonly DrawStream geometryStream;
+        /// <summary>
+        /// Draw stream state of the transparent objects stream
+        /// </summary>
+        private readonly DrawStream transparentStream;
+        /// <summary>
+        /// Draw stream state of the UI stream
+        /// </summary>
+        private readonly DrawStream uiStream;
+        /// <summary>
+        /// Geometry buffer that feeds the ambient occlusion sources (position, normal and emissive)
+        /// </summary>
+        private RenderTarget geometryTarget = null;
+
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        /// <param name="scene">Scene</param>
+        public SceneRendererForward(Scene scene) : base(scene)
+        {
+            objectsStream = new(this);
+            geometryStream = new(this);
+            transparentStream = new(this);
+            uiStream = new(this);
+        }
+        /// <summary>
+        /// Dispose resources
+        /// </summary>
+        /// <param name="disposing">Free managed resources</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                geometryTarget?.Dispose();
+                geometryTarget = null;
+            }
+
+            base.Dispose(disposing);
+        }
+        /// <inheritdoc/>
+        public override void Resize()
+        {
+            geometryTarget?.Resize();
+
+            base.Resize();
+        }
+
+#if DEBUG
         /// <summary>
         /// Frame statistics
         /// </summary>
@@ -191,13 +267,45 @@ namespace Engine
             return graphics != null;
         }
 
+        /// <summary>
+        /// Gets whether the ambient occlusion effect can run in this renderer: the forward path does not build
+        /// a g-buffer, so the effect requires a geometry prepass, which is not supported on multi-sampled devices
+        /// </summary>
+        private bool AmbientOcclusionEnabled
+        {
+            get
+            {
+                var graphics = Scene.Game.Graphics;
+
+                return graphics != null && !graphics.MultiSampled && PostProcessingObjectsEffects?.AmbientOcclusionEnabled == true;
+            }
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// The ambient occlusion sources are the position, normal and emissive buffers written by the geometry prepass
+        /// </remarks>
+        protected override bool TryGetAmbientOcclusionSources(out EngineShaderResourceView positionTexture, out EngineShaderResourceView normalTexture, out EngineShaderResourceView emissiveTexture)
+        {
+            var textures = geometryTarget?.Textures;
+
+            positionTexture = textures != null && textures.Length > 2 ? textures[2] : null;
+            normalTexture = textures != null && textures.Length > 1 ? textures[1] : null;
+            emissiveTexture = textures != null && textures.Length > 4 ? textures[4] : null;
+
+            return positionTexture != null && normalTexture != null;
+        }
+
         /// <inheritdoc/>
         public override void PrepareScene()
         {
             base.PrepareScene();
 
             //Create commandList
+            AddPassContext(ObjectsGeometryPass, "Objects Geometry");
             AddPassContext(ObjectsPass, "Objects");
+            AddPassContext(ObjectsAmbientOcclusionPass, "Objects Ambient Occlusion");
+            AddPassContext(ObjectsTransparentPass, "Objects Transparent");
             AddPassContext(ObjectsPostProcessingPass, "Objects Post processing");
 
             AddPassContext(UIPass, "UI");
@@ -259,19 +367,61 @@ namespace Engine
                 return false;
             }
 
-            QueueAction(() =>
+            if (AmbientOcclusionEnabled)
             {
-                //Render objects
-                var rt = new RenderTargetParameters
+                //Geometry Prepass
+                QueueAction(() => DoGeometryPrepass(objectComponents, CullObjects, ObjectsGeometryPass, geometryStream));
+
+                QueueAction(() =>
                 {
-                    Target = Targets.Objects,
-                    ClearRT = true,
-                    ClearRTColor = Scene.GameEnvironment.Background,
-                    ClearDepth = true,
-                    ClearStencil = true,
-                };
-                DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream);
-            });
+                    //Render the opaque objects
+                    var rt = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects,
+                        ClearRT = true,
+                        ClearRTColor = Scene.GameEnvironment.Background,
+                        ClearDepth = true,
+                        ClearStencil = true,
+                    };
+                    DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream, BlendPhase.Opaques);
+                });
+
+                QueueAction(() =>
+                {
+                    //Apply the ambient occlusion over the opaque scene
+                    var rtpp = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects
+                    };
+                    DoPostProcessing(rtpp, RenderPass.Objects, ObjectsAmbientOcclusionPass, ambientOcclusionPhase: true);
+                });
+
+                QueueAction(() =>
+                {
+                    //Render the transparent objects over the AO-darkened scene, keeping the opaque depth buffer
+                    var rt = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects
+                    };
+                    DoRender(rt, objectComponents, CullObjects, ObjectsTransparentPass, transparentStream, BlendPhase.Transparents);
+                });
+            }
+            else
+            {
+                QueueAction(() =>
+                {
+                    //Render objects
+                    var rt = new RenderTargetParameters
+                    {
+                        Target = Targets.Objects,
+                        ClearRT = true,
+                        ClearRTColor = Scene.GameEnvironment.Background,
+                        ClearDepth = true,
+                        ClearStencil = true,
+                    };
+                    DoRender(rt, objectComponents, CullObjects, ObjectsPass, objectsStream);
+                });
+            }
 
             QueueAction(() =>
             {
@@ -321,6 +471,67 @@ namespace Engine
             return true;
         }
         /// <summary>
+        /// Renders the opaque components into the ambient occlusion geometry buffer, using the deferred drawers
+        /// that write the position, normal and emissive sources required by the effect
+        /// </summary>
+        /// <param name="components">Components</param>
+        /// <param name="cullIndex">Cull index</param>
+        /// <param name="passIndex">Pass index</param>
+        /// <param name="stream">Draw stream state of this stream</param>
+        private void DoGeometryPrepass(IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
+        {
+            if (components.Length == 0)
+            {
+                return;
+            }
+
+#if DEBUG
+            var swCull = Stopwatch.StartNew();
+#endif
+            //Get draw context
+            var context = GetDeferredDrawContext(passIndex, "Geometry", DrawerModes.Deferred);
+            bool draw = CullingTest(Scene, context.Camera.Frustum, components, cullIndex);
+#if DEBUG
+            swCull.Stop();
+            frameStats.ForwardCull = swCull.ElapsedTicks;
+#endif
+
+            if (!draw)
+            {
+                return;
+            }
+
+            //Store a command list
+            var dc = context.DeviceContext;
+
+#if DEBUG
+            var swDraw = Stopwatch.StartNew();
+#endif
+            if (!Scene.Game.SetVertexBuffers(dc))
+            {
+                return;
+            }
+
+            geometryTarget ??= new RenderTarget(Scene.Game, "AOGeometryBuffer", Format.R32G32B32A32_Float, false, GeometryBufferCount);
+
+            //Binds the geometry buffer and the shared depth stencil, as the deferred renderer does
+            var graphics = Scene.Game.Graphics;
+            dc.SetViewport(graphics.Viewport);
+            dc.SetRenderTargets(
+                geometryTarget.Targets, true, Color4.Transparent,
+                graphics.DefaultDepthStencil, true, true,
+                true);
+
+            //Draw the opaque components into the ambient occlusion sources
+            DrawResultComponents(context, cullIndex, components, stream, BlendPhase.Opaques);
+#if DEBUG
+            swDraw.Stop();
+            frameStats.ForwardDraw = swDraw.ElapsedTicks;
+#endif
+
+            QueueCommand(dc.FinishCommandList($"{nameof(DoGeometryPrepass)} {Targets.Objects}"), passIndex);
+        }
+        /// <summary>
         /// Do rendering
         /// </summary>
         /// <param name="renderTarget">Render target</param>
@@ -328,7 +539,8 @@ namespace Engine
         /// <param name="cullIndex">Cull index</param>
         /// <param name="passIndex">Pass index</param>
         /// <param name="stream">Draw stream state of this stream</param>
-        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream)
+        /// <param name="blendPhase">Blend phase to draw: opaques, transparents or both</param>
+        private void DoRender(RenderTargetParameters renderTarget, IDrawable[] components, int cullIndex, int passIndex, DrawStream stream, BlendPhase blendPhase = BlendPhase.Both)
         {
             if (components.Length == 0)
             {
@@ -366,7 +578,7 @@ namespace Engine
             SetTarget(dc, renderTarget);
 
             //Draw solid
-            DrawResultComponents(context, cullIndex, components, stream);
+            DrawResultComponents(context, cullIndex, components, stream, blendPhase);
 #if DEBUG
             swDraw.Stop();
             frameStats.ForwardDraw = swDraw.ElapsedTicks;
@@ -381,7 +593,8 @@ namespace Engine
         /// <param name="cullIndex">Cull results index</param>
         /// <param name="components">Components</param>
         /// <param name="stream">Draw stream state of this stream</param>
-        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream)
+        /// <param name="blendPhase">Blend phase to draw: opaques, transparents or both</param>
+        private void DrawResultComponents(DrawContext context, int cullIndex, IDrawable[] components, DrawStream stream, BlendPhase blendPhase = BlendPhase.Both)
         {
             //Save current drawer mode
             var mode = context.DrawerMode;
@@ -392,11 +605,17 @@ namespace Engine
 #if DEBUG
                 var swFill = Stopwatch.StartNew();
 #endif
-                stream.FillOpaques(cullIndex, layerComponents);
-                DrawComponents(context, mode | DrawerModes.OpaqueOnly, stream.Opaques);
+                if (blendPhase != BlendPhase.Transparents)
+                {
+                    stream.FillOpaques(cullIndex, layerComponents);
+                    DrawComponents(context, mode | DrawerModes.OpaqueOnly, stream.Opaques);
+                }
 
-                stream.FillTransparents(cullIndex, layerComponents);
-                DrawComponents(context, mode | DrawerModes.TransparentOnly, stream.Transparents);
+                if (blendPhase != BlendPhase.Opaques)
+                {
+                    stream.FillTransparents(cullIndex, layerComponents);
+                    DrawComponents(context, mode | DrawerModes.TransparentOnly, stream.Transparents);
+                }
 #if DEBUG
                 WriteTrace($"Mode[{mode}] *Fill+Sort[{stream.Opaques.Count}/{stream.Transparents.Count}]", swFill.Elapsed.TotalMilliseconds);
 #endif

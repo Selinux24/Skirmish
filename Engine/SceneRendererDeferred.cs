@@ -41,8 +41,8 @@ namespace Engine
         /// </summary>
         private const int UIPostProcessingPass = NextPass + 5;
 
+        #region Helpers
 #if DEBUG
-
         /// <summary>
         /// Deferred renderer frame stats
         /// </summary>
@@ -319,7 +319,10 @@ namespace Engine
             });
             }
         }
+#endif
+        #endregion
 
+#if DEBUG
         /// <summary>
         /// Frame statistics
         /// </summary>
