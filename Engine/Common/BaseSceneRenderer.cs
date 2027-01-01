@@ -745,8 +745,8 @@ namespace Engine.Common
                 GameTime = Scene.Game.GameTime,
                 Form = Scene.Game.Form,
                 Camera = Scene.Camera,
+                GameEnvironment = Scene.GameEnvironment,
                 Lights = Scene.Lights,
-                LevelOfDetail = Scene.GameEnvironment.GetLODDistances(),
 
                 //Shadow mappers
                 ShadowMapDirectional = ShadowMapperDirectional,
@@ -782,8 +782,8 @@ namespace Engine.Common
                 GameTime = Scene.Game.GameTime,
                 Form = Scene.Game.Form,
                 Camera = Scene.Camera,
+                GameEnvironment = Scene.GameEnvironment,
                 Lights = Scene.Lights,
-                LevelOfDetail = Scene.GameEnvironment.GetLODDistances(),
 
                 //Shadow mappers
                 ShadowMapDirectional = ShadowMapperDirectional,

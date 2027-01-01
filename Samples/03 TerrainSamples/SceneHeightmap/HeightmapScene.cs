@@ -1644,8 +1644,8 @@ namespace TerrainSamples.SceneHeightmap
                 if (windNextStrength < windStrength) windStrength = windNextStrength;
             }
 
-            fGrass?.SetWind(windDirection, windStrength);
-            fFlowers?.SetWind(windDirection, windStrength);
+            GameEnvironment.WindDirection = windDirection;
+            GameEnvironment.WindStrength = windStrength;
         }
         private void UpdateDust(IGameTime gameTime)
         {

@@ -41,7 +41,7 @@ namespace Engine.BuiltIn.Drawers
         /// <summary>
         /// Per-frame data structure
         /// </summary>
-        [StructLayout(LayoutKind.Explicit, Size = 208)]
+        [StructLayout(LayoutKind.Explicit, Size = 256)]
         struct PerFrame : IBufferData
         {
             /// <summary>
@@ -58,11 +58,23 @@ namespace Engine.BuiltIn.Drawers
                     ScreenResolution = context.Form.RenderRectangle.BottomRight,
                     TotalTime = context.GameTime.TotalSeconds,
                     ElapsedTime = context.GameTime.ElapsedSeconds,
-                    LevelOfDetail = context.LevelOfDetail,
+                    LevelOfDetail = context.GameEnvironment.GetLODDistances(),
                     ShadowIntensity = context.Lights?.ShadowIntensity ?? 0,
                     FogColor = context.Lights?.FogColor ?? Color.Transparent,
                     FogStart = context.Lights?.FogStart ?? 0,
                     FogRange = context.Lights?.FogRange ?? 0,
+
+                    WindStrength = context.GameEnvironment.WindStrength,
+                    WindDirection = context.GameEnvironment.WindDirection,
+
+                    GustSpeed = context.GameEnvironment.WindShape.GustSpeed,
+                    GustDepth = context.GameEnvironment.WindShape.GustDepth,
+                    GustWaveLength = context.GameEnvironment.WindShape.GustWaveLength,
+                    SwaySpeed = context.GameEnvironment.WindShape.SwaySpeed,
+                    SwayWaveLength = context.GameEnvironment.WindShape.SwayWaveLength,
+                    SwayAmplitude = context.GameEnvironment.WindShape.SwayAmplitude,
+                    Octave2Speed = context.GameEnvironment.WindShape.Octave2Speed,
+                    Octave2Amplitude = context.GameEnvironment.WindShape.Octave2Amplitude,
                 };
             }
 
@@ -127,6 +139,65 @@ namespace Engine.BuiltIn.Drawers
             /// </summary>
             [FieldOffset(196)]
             public float FogRange;
+
+            /// <summary>
+            /// Wind strength
+            /// </summary>
+            [FieldOffset(200)]
+            public float WindStrength;
+            /// <summary>
+            /// Padding to align the wind direction to a 16-byte row
+            /// </summary>
+            [FieldOffset(204)]
+            public float PAD1;
+
+            /// <summary>
+            /// Wind direction
+            /// </summary>
+            [FieldOffset(208)]
+            public Vector3 WindDirection;
+
+            /// <summary>
+            /// Gust envelope sweep speed
+            /// </summary>
+            [FieldOffset(220)]
+            public float GustSpeed;
+            /// <summary>
+            /// Gust envelope depth
+            /// </summary>
+            [FieldOffset(224)]
+            public float GustDepth;
+            /// <summary>
+            /// Gust envelope spatial wave length
+            /// </summary>
+            [FieldOffset(228)]
+            public float GustWaveLength;
+            /// <summary>
+            /// Main sway frequency
+            /// </summary>
+            [FieldOffset(232)]
+            public float SwaySpeed;
+
+            /// <summary>
+            /// Main sway spatial wave length
+            /// </summary>
+            [FieldOffset(236)]
+            public float SwayWaveLength;
+            /// <summary>
+            /// Global sway amplitude multiplier
+            /// </summary>
+            [FieldOffset(240)]
+            public float SwayAmplitude;
+            /// <summary>
+            /// Second octave sway frequency
+            /// </summary>
+            [FieldOffset(244)]
+            public float Octave2Speed;
+            /// <summary>
+            /// Second octave sway amplitude
+            /// </summary>
+            [FieldOffset(248)]
+            public float Octave2Amplitude;
 
             /// <inheritdoc/>
             public readonly uint GetStride()

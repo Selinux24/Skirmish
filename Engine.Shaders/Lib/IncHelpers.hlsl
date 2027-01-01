@@ -150,11 +150,54 @@ void BuildQuad(float3 centerWorld, float halfWidth, float halfHeight, float3 up,
 	vertices[3] = float4(centerWorld - halfWidth * right + halfHeight * up, 1.0f) + float4(displacement, 0.0f);
 }
 
-float3 CalcWindTranslation(float totalTime, float random, float3 pos, float3 windDirection, float windStrength)
+// Wind sway for foliage cards: gusts travel across the field along the wind direction, two sway
+// octaves decorrelated per instance, and the amplitude scales with the wind strength.
+// The shape comes from WindParameters (Foliage component), uploaded in cbPerPatch
+struct WindSwayParams
 {
-	float3 vWind = sin(totalTime + (pos.x + pos.y + pos.z) * 0.1f) + (windDirection * windStrength);
+	float gustSpeed;
+	float gustDepth;
+	float gustWaveLength;
+	float swaySpeed;
+	float swayWaveLength;
+	float swayAmplitude;
+	float octave2Speed;
+	float octave2Amplitude;
+};
 
-	return pos + (vWind * min(1, random));
+float3 CalcWindTranslation(float totalTime, float random, float3 pos, float3 windDirection, float windStrength, float bladeHeight, WindSwayParams wind)
+{
+	// WindDirection points to where the wind comes from; the blades are pushed downwind, i.e. the
+	// opposite direction, so they are pushed away instead of being drawn toward the source.
+	float2 windDir = -windDirection.xz;
+	float windLength = length(windDir);
+	windDir = (windLength > 1e-4f) ? windDir / windLength : float2(1.0f, 0.0f);
+
+	float along = dot(pos.xz, windDir);
+	float phase = random * 6.2831853f;
+	// Gust envelope as an asymmetric pulse: quick attack, then a long lingering release. Plants hit
+	// by the wave stay leaned and keep oscillating until the band has fully passed, instead of
+	// snapping back the moment the sine falls; gustDepth controls the contrast (1 = stand still
+	// outside the pulse). The persistence lives in the envelope shape, so it stays stateless.
+	float gustPhase = totalTime * wind.gustSpeed - along * wind.gustWaveLength;
+	float u = frac(gustPhase * 0.15915494f);
+	float attack = smoothstep(0.0f, 0.10f, u);
+	float envelope = attack * (1.0f - smoothstep(0.10f, 1.0f, u));
+	float gust = lerp(1.0f, envelope, wind.gustDepth);
+	// Two traveling octaves so neighbouring plants never sway in sync
+	float sway = sin(totalTime * wind.swaySpeed - along * wind.swayWaveLength + phase)
+		+ wind.octave2Amplitude * sin(totalTime * wind.octave2Speed - along * wind.swayWaveLength * 2.0f + phase * 1.618f);
+	sway *= gust * windStrength * wind.swayAmplitude * (0.5f + 0.5f * random);
+
+	// Vertical droop: treat the blade as a rod of length bladeHeight pivoting at its base. The
+	// horizontal sway maps to a bend angle; the tip swings on a circle of radius h, so it drops as
+	// it leans and lays fully toward the ground once the bend saturates. Horizontal uses h*sin so the
+	// card rotates instead of stretching when the sway overshoots h.
+	float h = max(bladeHeight, 1e-4f);
+	float sinBend = clamp(sway / h, -1.0f, 1.0f);
+	float droop = h * (1.0f - sqrt(1.0f - sinBend * sinBend));
+
+	return pos + float3(windDir.x, 0.0f, windDir.y) * (h * sinBend) - float3(0.0f, droop, 0.0f);
 }
 
 float Hash(float2 p)

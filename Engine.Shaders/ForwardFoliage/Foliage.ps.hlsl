@@ -43,17 +43,19 @@ cbuffer cbPerPatch : register(b6)
 {
     float3 gPointOfView;
     float PAD12;
-        
-    float3 gWindDirection;
-    float gWindStrength;
 
     float gStartRadius;
     float gEndRadius;
     uint gInstances;
     float PAD13;
-    
+
     float3 gDelta;
+    float PAD14;
+
     float gWindEffect;
+    float gWindStrengthScale;
+    float PAD15;
+    float PAD16;
 };
 
 Texture2DArray<float> gShadowMapDir : register(t0);
@@ -128,5 +130,6 @@ float4 main(PSFoliage input) : SV_Target
     lInput.fogRange = gPerFrame.FogRange;
     lInput.fogColor = gPerFrame.FogColor;
 
-    return ComputeLights(lInput);
+    float4 color = ComputeLights(lInput);
+    return color;
 }

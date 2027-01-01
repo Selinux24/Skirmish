@@ -23,10 +23,24 @@ struct PerFrame
     float ShadowIntensity;
     
     float4 FogColor;
-    
+
     float FogStart;
     float FogRange;
-    float2 PAD1;
+
+    float WindStrength;
+    float PAD1;
+
+    float3 WindDirection;
+
+    float GustSpeed;
+    float GustDepth;
+    float GustWaveLength;
+    float SwaySpeed;
+
+    float SwayWaveLength;
+    float SwayAmplitude;
+    float Octave2Speed;
+    float Octave2Amplitude;
 };
 
 #endif

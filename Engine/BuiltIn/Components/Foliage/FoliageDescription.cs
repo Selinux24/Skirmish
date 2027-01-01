@@ -51,6 +51,10 @@ namespace Engine.BuiltIn.Components.Foliage
             /// </summary>
             public float WindEffect { get; set; } = 1f;
             /// <summary>
+            /// Wind stiffness in the [0, 1] range: 0 is fully flexible, 1 is rigid and ignores the wind
+            /// </summary>
+            public float WindStiffness { get; set; } = 0f;
+            /// <summary>
             /// Channel enabled
             /// </summary>
             public bool Enabled { get; set; } = true;

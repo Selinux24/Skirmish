@@ -1,6 +1,4 @@
-﻿using Engine.Mathematics;
-
-namespace Engine.Common
+﻿namespace Engine.Common
 {
     /// <summary>
     /// Drawing context
@@ -28,13 +26,13 @@ namespace Engine.Common
         /// </summary>
         public Camera Camera { get; set; }
         /// <summary>
+        /// Game environment
+        /// </summary>
+        public GameEnvironment GameEnvironment { get; set; }
+        /// <summary>
         /// Lights
         /// </summary>
         public SceneLights Lights { get; set; }
-        /// <summary>
-        /// Level of detail
-        /// </summary>
-        public Vector3 LevelOfDetail { get; set; }
         /// <summary>
         /// Directional shadow map
         /// </summary>
@@ -110,8 +108,8 @@ namespace Engine.Common
                 Form = Form,
                 GameTime = GameTime,
                 Camera = Camera,
+                GameEnvironment = GameEnvironment,
                 Lights = Lights,
-                LevelOfDetail = LevelOfDetail,
                 ShadowMapDirectional = ShadowMapDirectional,
                 ShadowMapPoint = ShadowMapPoint,
                 ShadowMapSpot = ShadowMapSpot,

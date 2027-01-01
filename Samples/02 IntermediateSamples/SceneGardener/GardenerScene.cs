@@ -22,10 +22,10 @@ namespace IntermediateSamples.SceneGardener
         private const float l = 10f * s;
         private const float h = 0f;
 
-        private const string resourceString = "SceneGardener/Resources/";
+        private const string resourceString = "Common/Foliage/";
         private const string resourceDirtDiffuseString = "dirt002.dds";
         private const string resourceDirtNormalString = "normal001.dds";
-        private const string resourceFoliageString = "SceneGardener/Resources/Foliage/";
+        private const string resourceFoliageString = "Common/Foliage/";
         private const string resourceFoliageDiffuse1File = "grass_v.dds";
         private const string resourceFoliageDiffuse2File = "grass_d.dds";
         private const string resourceFoliageNormal2File = "grass_n.dds";

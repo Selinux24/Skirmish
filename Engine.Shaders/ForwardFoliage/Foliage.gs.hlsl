@@ -10,17 +10,19 @@ cbuffer cbPerPatch : register(b1)
 {
     float3 gPointOfView;
     float PAD12;
-        
-    float3 gWindDirection;
-    float gWindStrength;
 
     float gStartRadius;
     float gEndRadius;
     uint gInstances;
     float PAD13;
-    
+
     float3 gDelta;
+    float PAD14;
+
     float gWindEffect;
+    float gWindStrengthScale;
+    float PAD15;
+    float PAD16;
 };
 
 Texture1D gTextureRandom : register(t0);
@@ -76,17 +78,19 @@ inline void createPatches(uint primID, float3 position, float2 size)
         float4 tmp[4] = { float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0) };
         BuildQuad(position, halfWidth, halfHeight, up, right, p[g], tmp);
 
-        if (gWindStrength > 0)
+        float windStrength = gPerFrame.WindStrength * gWindStrengthScale;
+        if (windStrength > 0)
         {
             float time = gPerFrame.TotalTime * gWindEffect;
-            tmp[1].xyz = CalcWindTranslation(time, sRandom, tmp[1].xyz, gWindDirection, gWindStrength);
-            tmp[3].xyz = CalcWindTranslation(time, sRandom, tmp[3].xyz, gWindDirection, gWindStrength);
+            WindSwayParams wind = { gPerFrame.GustSpeed, gPerFrame.GustDepth, gPerFrame.GustWaveLength, gPerFrame.SwaySpeed, gPerFrame.SwayWaveLength, gPerFrame.SwayAmplitude, gPerFrame.Octave2Speed, gPerFrame.Octave2Amplitude };
+            tmp[1].xyz = CalcWindTranslation(time, sRandom, tmp[1].xyz, gPerFrame.WindDirection, windStrength, size.y, wind);
+            tmp[3].xyz = CalcWindTranslation(time, sRandom, tmp[3].xyz, gPerFrame.WindDirection, windStrength, size.y, wind);
         }
 
-        v[index++] = tmp[0];
-        v[index++] = tmp[1];
-        v[index++] = tmp[2];
-        v[index++] = tmp[3];
+        v[index] = tmp[0]; index++;
+        v[index] = tmp[1]; index++;
+        v[index] = tmp[2]; index++;
+        v[index] = tmp[3]; index++;
     }
 }
 

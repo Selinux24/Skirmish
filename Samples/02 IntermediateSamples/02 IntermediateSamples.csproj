@@ -91,52 +91,52 @@
     <Content Include="SceneDeferredLights\Resources\Vegetation\grass.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\dirt002.dds">
+    <Content Include="Common\Foliage\dirt002.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_p0.png">
+    <Content Include="Common\Foliage\grass_p0.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_p1.png">
+    <Content Include="Common\Foliage\grass_p1.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_p2.png">
+    <Content Include="Common\Foliage\grass_p2.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_d0.dds">
+    <Content Include="Common\Foliage\grass_d0.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_d1.dds">
+    <Content Include="Common\Foliage\grass_d1.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_d2.dds">
+    <Content Include="Common\Foliage\grass_d2.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_n0.dds">
+    <Content Include="Common\Foliage\grass_n0.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_n1.dds">
+    <Content Include="Common\Foliage\grass_n1.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_n2.dds">
+    <Content Include="Common\Foliage\grass_n2.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_v0.dds">
+    <Content Include="Common\Foliage\grass_v0.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_v1.dds">
+    <Content Include="Common\Foliage\grass_v1.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\grass_v2.dds">
+    <Content Include="Common\Foliage\grass_v2.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\mapTest.png">
+    <Content Include="Common\Foliage\mapTest.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\Foliage\map.png">
+    <Content Include="Common\Foliage\map.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="SceneGardener\Resources\normal001.dds">
+    <Content Include="Common\Foliage\normal001.dds">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Common\Gravel\gravel_01_diffuse.jpg">

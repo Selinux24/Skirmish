@@ -122,10 +122,10 @@ namespace IntermediateSamples.SceneStart
             var panGardener = await AddButtonPanel<SceneGardener.GardenerScene>(buttonDesc, "Gardener");
             var panPostProcessing = await AddButtonPanel<ScenePostProcessing.PostProcessingScene>(buttonDesc, "Post Processing");
             var panVisionAreas = await AddButtonPanel<SceneVisionAreas.VisionAreasScene>(buttonDesc, "Vision Areas");
+            var panWindEffect = await AddButtonPanel<SceneWindEffect.WindEffectScene>(buttonDesc, "Wind Effect");
             var panExit = await AddButtonExit(exitDesc, "Exit");
 
-            //15 cells in a 5x3 grid: 12 buttons plus blue decorative squares,
-            //with the yellow Exit button at the bottom right
+            //15 cells in a 5x3 grid: 13 buttons plus blue decorative squares, with the yellow Exit button at the bottom right
             mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty1", EmtpyNameString, emptyDesc));
             mainPanel.AddChild(panSimpleAnimation);
             mainPanel.AddChild(panTransforms);
@@ -136,7 +136,7 @@ namespace IntermediateSamples.SceneStart
             mainPanel.AddChild(panDeferredLights);
             mainPanel.AddChild(panSmoothTransitions);
             mainPanel.AddChild(panAnimationParts);
-            mainPanel.AddChild(await CreateComponent<Sprite, SpriteDescription>("Empty2", EmtpyNameString, emptyDesc));
+            mainPanel.AddChild(panWindEffect);
 
             mainPanel.AddChild(panInstancing);
             mainPanel.AddChild(panDrawOrder);
