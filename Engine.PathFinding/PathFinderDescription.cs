@@ -1,11 +1,11 @@
-﻿using System;
+﻿using Engine.Mathematics;
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding
 {
-    using Engine.Mathematics;
-
     /// <summary>
     /// Path finder grid description
     /// </summary>
@@ -130,11 +130,21 @@ namespace Engine.PathFinding
         /// <summary>
         /// Builds a graph from this settings
         /// </summary>
-        /// <param name="progressCallback">Optional progress callback</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the generated graph</returns>
-        public Task<IGraph> BuildAsync(Action<float> progressCallback = null)
+        public Task<IGraph> BuildAsync(CancellationToken cancellationToken)
         {
-            return input.CreateGraphAsync(settings, agents, progressCallback);
+            return input.CreateGraphAsync(settings, agents, null, cancellationToken);
+        }
+        /// <summary>
+        /// Builds a graph from this settings
+        /// </summary>
+        /// <param name="progressCallback">Optional progress callback</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Returns the generated graph</returns>
+        public Task<IGraph> BuildAsync(Action<float> progressCallback, CancellationToken cancellationToken)
+        {
+            return input.CreateGraphAsync(settings, agents, progressCallback, cancellationToken);
         }
         /// <summary>
         /// Builds a graph from this settings
@@ -148,9 +158,9 @@ namespace Engine.PathFinding
         /// <summary>
         /// Refresh the graph input geometry
         /// </summary>
-        public Task RefreshAsync()
+        public Task RefreshAsync(CancellationToken cancellationToken)
         {
-            return input.RefreshAsync(settings);
+            return input.RefreshAsync(settings, cancellationToken);
         }
         /// <summary>
         /// Refresh the graph input geometry
@@ -163,10 +173,11 @@ namespace Engine.PathFinding
         /// <summary>
         /// Gets the path finder hash
         /// </summary>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the path finder hash</returns>
-        public Task<string> GetHashAsync()
+        public Task<string> GetHashAsync(CancellationToken cancellationToken)
         {
-            return input.GetHashAsync(settings);
+            return input.GetHashAsync(settings, cancellationToken);
         }
         /// <summary>
         /// Gets the path finder hash
@@ -180,11 +191,22 @@ namespace Engine.PathFinding
         /// Loads the graph from a file
         /// </summary>
         /// <param name="fileName">File name</param>
-        /// <param name="hash">Source hash</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the loaded graph</returns>
-        public Task<IGraph> LoadAsync(string fileName, string hash = null)
+        public Task<IGraph> LoadAsync(string fileName, CancellationToken cancellationToken)
         {
-            return input.LoadAsync(fileName, hash);
+            return input.LoadAsync(fileName, null, cancellationToken);
+        }
+        /// <summary>
+        /// Loads the graph from a file
+        /// </summary>
+        /// <param name="fileName">File name</param>
+        /// <param name="hash">Source hash</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Returns the loaded graph</returns>
+        public Task<IGraph> LoadAsync(string fileName, string hash, CancellationToken cancellationToken)
+        {
+            return input.LoadAsync(fileName, hash, cancellationToken);
         }
         /// <summary>
         /// Loads the graph from a file
@@ -201,9 +223,10 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="fileName">File name</param>
         /// <param name="graph">Graph instance</param>
-        public async Task SaveAsync(string fileName, IGraph graph)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public async Task SaveAsync(string fileName, IGraph graph, CancellationToken cancellationToken)
         {
-            await input.SaveAsync(fileName, graph);
+            await input.SaveAsync(fileName, graph, cancellationToken);
         }
         /// <summary>
         /// Saves the graph to a file

@@ -4,6 +4,7 @@ using Engine.Common;
 using Engine.Content;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 namespace EngineTests.Content
@@ -65,10 +66,18 @@ namespace EngineTests.Content
             return info!.Value;
         }
 
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
+
         [TestMethod()]
         public async Task CreateMesh_WithoutVertices_ShouldReturnNull()
         {
-            var info = await MeshInfo.CreateMesh("mesh", Geometry(), false, null, null, null);
+            var info = await MeshInfo.CreateMesh("mesh", Geometry(), false, null, null, null, TestContext.CancellationToken);
 
             Assert.IsNull(info, "A submesh without vertices must not build a mesh");
         }
@@ -78,7 +87,7 @@ namespace EngineTests.Content
         {
             var info = await MeshInfo.CreateMesh("mesh", Geometry("mat", false,
                 Vertex(Vector3.UnitX * 50f), Vertex(Vector3.UnitY * 50f), Vertex(Vector3.UnitZ * 50f)), false, null, null,
-                new BoundingBox(Vector3.One * -1f, Vector3.One));
+                new BoundingBox(Vector3.One * -1f, Vector3.One), TestContext.CancellationToken);
 
             Assert.IsNull(info, "A constraint removing every vertex must not build a mesh");
         }
@@ -88,7 +97,7 @@ namespace EngineTests.Content
         {
             var info = await MeshInfo.CreateMesh("mesh", Geometry(null, false,
                 Vertex(), Vertex(), Vertex(Vector3.UnitX * 0.5f)), false, null, null,
-                new BoundingBox(Vector3.One * -1f, Vector3.One));
+                new BoundingBox(Vector3.One * -1f, Vector3.One), TestContext.CancellationToken);
 
             Assert.IsNotNull(info, "The mesh information must be reported");
             Assert.IsNull(info!.Value.Mesh, "A first vertex without position must not build a mesh");
@@ -98,7 +107,7 @@ namespace EngineTests.Content
         public async Task CreateMesh_WithPositionsOnly_ShouldBuildAPositionMesh()
         {
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry(null, false,
-                Vertex(Vector3.Zero), Vertex(Vector3.UnitX), Vertex(Vector3.UnitY)), false, null, null, null));
+                Vertex(Vector3.Zero), Vertex(Vector3.UnitX), Vertex(Vector3.UnitY)), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPosition>>(info.Mesh, "The position only format must be used");
             Assert.AreEqual("mesh", ((Mesh<VertexPosition>)info.Mesh).Name, "The mesh name must be kept");
@@ -111,7 +120,7 @@ namespace EngineTests.Content
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", true,
                 Vertex(Vector3.Zero, texture: Vector2.Zero),
                 Vertex(Vector3.UnitX, texture: new Vector2(1f, 0f)),
-                Vertex(Vector3.UnitY, texture: new Vector2(0f, 1f))), false, null, null, null));
+                Vertex(Vector3.UnitY, texture: new Vector2(0f, 1f))), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPositionTexture>>(info.Mesh, "The textured format must be preferred");
             Assert.AreEqual("mat", info.MaterialName, "The submesh material must be kept");
@@ -123,7 +132,7 @@ namespace EngineTests.Content
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry(null, false,
                 Vertex(Vector3.Zero, color: Color4.White),
                 Vertex(Vector3.UnitX, color: Color4.White),
-                Vertex(Vector3.UnitY, color: Color4.White)), false, null, null, null));
+                Vertex(Vector3.UnitY, color: Color4.White)), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPositionColor>>(info.Mesh, "The colored format must be used");
         }
@@ -134,7 +143,7 @@ namespace EngineTests.Content
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry(null, false,
                 Vertex(Vector3.Zero, normal: Vector3.UnitZ),
                 Vertex(Vector3.UnitX, normal: Vector3.UnitZ),
-                Vertex(Vector3.UnitY, normal: Vector3.UnitZ)), false, null, null, null));
+                Vertex(Vector3.UnitY, normal: Vector3.UnitZ)), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPositionNormalColor>>(info.Mesh, "The normal format must be used");
         }
@@ -145,7 +154,7 @@ namespace EngineTests.Content
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", true,
                 Vertex(Vector3.Zero, Vector3.UnitZ, texture: Vector2.Zero),
                 Vertex(Vector3.UnitX, Vector3.UnitZ, texture: new Vector2(1f, 0f)),
-                Vertex(Vector3.UnitY, Vector3.UnitZ, texture: new Vector2(0f, 1f))), false, null, null, null));
+                Vertex(Vector3.UnitY, Vector3.UnitZ, texture: new Vector2(0f, 1f))), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPositionNormalTexture>>(info.Mesh, "The textured normal format must be used without tangents");
         }
@@ -156,7 +165,7 @@ namespace EngineTests.Content
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", true,
                 Vertex(Vector3.Zero, Vector3.UnitZ, Vector3.UnitX, Vector2.Zero),
                 Vertex(Vector3.UnitX, Vector3.UnitZ, Vector3.UnitX, new Vector2(1f, 0f)),
-                Vertex(Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, new Vector2(0f, 1f))), false, null, null, null));
+                Vertex(Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, new Vector2(0f, 1f))), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPositionNormalTextureTangent>>(info.Mesh, "The tangent format must be used");
         }
@@ -165,7 +174,7 @@ namespace EngineTests.Content
         public async Task CreateMesh_WithoutPositions_ShouldReportNoMesh()
         {
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", true,
-                Vertex(texture: Vector2.Zero), Vertex(texture: Vector2.One), Vertex(texture: Vector2.Zero)), false, null, null, null));
+                Vertex(texture: Vector2.Zero), Vertex(texture: Vector2.One), Vertex(texture: Vector2.Zero)), false, null, null, null, TestContext.CancellationToken));
 
             Assert.IsNull(info.Mesh, "A mesh without positions cannot be built");
             Assert.AreEqual("mat", info.MaterialName, "The material name must still be reported");
@@ -179,7 +188,7 @@ namespace EngineTests.Content
             var info = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", true,
                 Vertex(Vector3.Zero, texture: Vector2.Zero),
                 Vertex(Vector3.UnitX, texture: new Vector2(1f, 0f)),
-                Vertex(Vector3.UnitY, texture: new Vector2(0f, 1f))), true, material, null, null));
+                Vertex(Vector3.UnitY, texture: new Vector2(0f, 1f))), true, material, null, null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexPositionNormalTextureTangent>>(info.Mesh, "The normal mapping must force the normal formats with tangents");
         }
@@ -192,7 +201,7 @@ namespace EngineTests.Content
             geometry.SetVertices([Vertex(Vector3.Zero), Vertex(Vector3.UnitX), Vertex(Vector3.UnitY)]);
 
             var info = Reported(await MeshInfo.CreateMesh("mesh", geometry, false, null,
-                Skinning(Matrix4x4.Identity), null));
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPosition>>(info.Mesh, "The skinned position format must be used");
             Assert.AreEqual(Matrix4x4.Translation(Vector3.UnitX), info.Mesh.Transform, "The submesh transform must be kept");
@@ -203,7 +212,7 @@ namespace EngineTests.Content
         {
             var mesh = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", false,
                 Vertex(Vector3.Zero), Vertex(Vector3.UnitX), Vertex(Vector3.UnitY)), false, null,
-                Skinning(Matrix4x4.Identity), null)).Mesh;
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken)).Mesh;
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPosition>>(mesh, "The skinned format must be used");
             Assert.HasCount(3, mesh.GetPoints(), "Every skinned vertex must be converted");
@@ -216,7 +225,7 @@ namespace EngineTests.Content
                 Vertex(Vector3.Zero, color: Color4.White),
                 Vertex(Vector3.UnitX, color: Color4.White),
                 Vertex(Vector3.UnitY, color: Color4.White)), false, null,
-                Skinning(Matrix4x4.Identity), null));
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPositionColor>>(info.Mesh, "The skinned colored format must be used");
         }
@@ -228,7 +237,7 @@ namespace EngineTests.Content
                 Vertex(Vector3.Zero, texture: Vector2.Zero),
                 Vertex(Vector3.UnitX, texture: new Vector2(1f, 0f)),
                 Vertex(Vector3.UnitY, texture: new Vector2(0f, 1f))), false, null,
-                Skinning(Matrix4x4.Identity), null));
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPositionTexture>>(info.Mesh, "The skinned textured format must be used");
         }
@@ -240,7 +249,7 @@ namespace EngineTests.Content
                 Vertex(Vector3.Zero, Vector3.UnitZ, texture: Vector2.Zero),
                 Vertex(Vector3.UnitX, Vector3.UnitZ, texture: new Vector2(1f, 0f)),
                 Vertex(Vector3.UnitY, Vector3.UnitZ, texture: new Vector2(0f, 1f))), false, null,
-                Skinning(Matrix4x4.Identity), null)).Mesh;
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken)).Mesh;
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPositionNormalTexture>>(withoutTangent, "The skinned textured normal format must be used without tangents");
 
@@ -248,7 +257,7 @@ namespace EngineTests.Content
                 Vertex(Vector3.Zero, Vector3.UnitZ, Vector3.UnitX, Vector2.Zero),
                 Vertex(Vector3.UnitX, Vector3.UnitZ, Vector3.UnitX, new Vector2(1f, 0f)),
                 Vertex(Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, new Vector2(0f, 1f))), false, null,
-                Skinning(Matrix4x4.Identity), null)).Mesh;
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken)).Mesh;
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPositionNormalTextureTangent>>(withTangent, "The skinned tangent format must be used");
         }
@@ -260,7 +269,7 @@ namespace EngineTests.Content
                 Vertex(Vector3.Zero, Vector3.UnitZ),
                 Vertex(Vector3.UnitX, Vector3.UnitZ),
                 Vertex(Vector3.UnitY, Vector3.UnitZ)), false, null,
-                Skinning(Matrix4x4.Identity), null));
+                Skinning(Matrix4x4.Identity), null, TestContext.CancellationToken));
 
             Assert.IsInstanceOfType<Mesh<VertexSkinnedPositionNormalColor>>(info.Mesh, "The skinned normal colored format must be used");
         }
@@ -271,7 +280,7 @@ namespace EngineTests.Content
             var mesh = Reported(await MeshInfo.CreateMesh("mesh", Geometry("mat", false,
                 Vertex(Vector3.Zero), Vertex(Vector3.UnitX), Vertex(Vector3.UnitY),
                 Vertex(Vector3.UnitX * 50f), Vertex(Vector3.UnitY * 50f), Vertex(Vector3.UnitZ * 50f)), false, null, null,
-                new BoundingBox(Vector3.One * -1f, Vector3.One))).Mesh;
+                new BoundingBox(Vector3.One * -1f, Vector3.One), TestContext.CancellationToken)).Mesh;
 
             Assert.HasCount(3, mesh.GetPoints(), "The disjoint triangle must be removed");
             Assert.IsFalse(((Mesh<VertexPosition>)mesh).Indexed, "A non indexed submesh must stay non indexed");

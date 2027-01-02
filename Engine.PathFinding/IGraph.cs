@@ -1,5 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding
@@ -74,8 +75,9 @@ namespace Engine.PathFinding
         /// <param name="agent">Agent type</param>
         /// <param name="from">Start point</param>
         /// <param name="to">End point</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Return path if exists</returns>
-        Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to);
+        Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to, CancellationToken cancellationToken);
         /// <summary>
         /// Gets whether the specified position is walkable for the specified agent type
         /// </summary>

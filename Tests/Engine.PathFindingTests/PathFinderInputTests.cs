@@ -1,6 +1,7 @@
 ﻿using Engine.Mathematics;
 using Engine.PathFinding;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 namespace Engine.PathFindingTests
@@ -11,6 +12,13 @@ namespace Engine.PathFindingTests
     [TestClass()]
     public class PathFinderInputTests
     {
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
         static Triangle[] CreateTriangles()
         {
             return [
@@ -51,7 +59,7 @@ namespace Engine.PathFindingTests
         {
             var input = CreateInput();
 
-            Triangle[] tris = await input.GetTrianglesAsync(null);
+            Triangle[] tris = await input.GetTrianglesAsync(null, TestContext.CancellationToken);
 
             Assert.HasCount(2, tris);
             Assert.AreEqual(new Vector3(0f, 0f, 0f), input.BoundingBox.Minimum);
@@ -63,7 +71,7 @@ namespace Engine.PathFindingTests
             var input = CreateInput();
             var bounds = new BoundingBox(new Vector3(40f, -1f, 40f), new Vector3(60f, 2f, 60f));
 
-            Triangle[] tris = await input.GetTrianglesAsync(bounds);
+            Triangle[] tris = await input.GetTrianglesAsync(bounds, TestContext.CancellationToken);
 
             Assert.HasCount(1, tris);
         }
@@ -74,7 +82,7 @@ namespace Engine.PathFindingTests
             var input = new TestPathFinderInput();
 
             Assert.IsEmpty(input.GetTriangles(null));
-            Assert.IsEmpty(input.GetTrianglesAsync(null).Result);
+            Assert.IsEmpty(input.GetTrianglesAsync(null, TestContext.CancellationToken).Result);
         }
 
         [TestMethod()]

@@ -40,7 +40,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var input = new InputGeometry(() => { return zeroPlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            graph = pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
+            graph = pfDesc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         static Mock<IGameTime> MockTime()

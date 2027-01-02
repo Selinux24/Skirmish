@@ -3,6 +3,7 @@ using Engine.Common;
 using Engine.Content;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -18,6 +19,14 @@ namespace EngineTests.Content
         static GeometryDescriptor CreateBox()
         {
             return GeometryUtil.CreateBox(Topology.TriangleList, new BoundingBox(Vector3.One * -0.5f, Vector3.One * 0.5f));
+        }
+
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
         }
 
         /// <summary>
@@ -128,7 +137,7 @@ namespace EngineTests.Content
             var description = ContentDescription.FromContentData(data);
 
             // Act
-            var result = await description.ReadContentData();
+            var result = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             Assert.HasCount(1, result);
@@ -145,7 +154,7 @@ namespace EngineTests.Content
             var description = ContentDescription.FromFile(Path.GetTempPath(), "model.unknownext");
 
             // Act && Assert
-            Assert.ThrowsAsync<EngineException>(() => description.ReadContentData());
+            Assert.ThrowsAsync<EngineException>(() => description.ReadContentData(TestContext.CancellationToken));
         }
 
         /// <summary>
@@ -158,7 +167,7 @@ namespace EngineTests.Content
             var description = ContentDescription.FromFile(@"C:\content", null);
 
             // Act && Assert
-            Assert.ThrowsAsync<EngineException>(() => description.ReadContentData());
+            Assert.ThrowsAsync<EngineException>(() => description.ReadContentData(TestContext.CancellationToken));
         }
     }
 }

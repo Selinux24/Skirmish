@@ -123,8 +123,8 @@ namespace Engine.Content.FmtColladaTests
             model[0].Manipulator.SetPosition(10, 10, 10);
             var sph = model[0].GetBoundingSphere(true);
 
-            var content = await tDesc.Content.ReadContentData();
-            var res = await content[0].CreateGeometry(true, true, null);
+            var content = await tDesc.Content.ReadContentData(TestContext.CancellationToken);
+            var res = await content[0].CreateGeometry(true, true, null, TestContext.CancellationToken);
             var points1 = res[treeMeshName][treeBarkName].GetPoints();
             var points2 = res[treeMeshName][treeTreeName].GetPoints();
             List<Vector3> points = [.. points1, .. points2];

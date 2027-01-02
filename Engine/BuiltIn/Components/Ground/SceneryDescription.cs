@@ -1,4 +1,5 @@
 ﻿using Engine.Content;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Ground
@@ -68,15 +69,15 @@ namespace Engine.BuiltIn.Components.Ground
         }
 
         /// <inheritdoc/>
-        public override async Task<ContentData[]> ReadContentData()
+        public override async Task<ContentData[]> ReadContentData(CancellationToken cancellationToken)
         {
             if (Heightmap != null)
             {
-                return [await Heightmap.ReadContentData()];
+                return [await Heightmap.ReadContentData(cancellationToken)];
             }
             else
             {
-                return await base.ReadContentData();
+                return await base.ReadContentData(cancellationToken);
             }
         }
     }

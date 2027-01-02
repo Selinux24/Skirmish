@@ -1,6 +1,5 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
-using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Engine.PathFinding.RecastNavigation.Detour.Crowds;
@@ -38,7 +37,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var input = new InputGeometry(() => { return zeroPlaneTris; });
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            graph = pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
+            graph = pfDesc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
 
             mesh = graph.CreateAgentQuery(agentDefault).GetAttachedNavMesh();
             filter = new BasicQueryFilter();

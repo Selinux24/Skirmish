@@ -3,6 +3,7 @@ using Engine.BuiltIn.Components.Ground;
 using Engine.Content;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 namespace EngineTests.BuiltIn.Components.Ground
@@ -15,6 +16,14 @@ namespace EngineTests.BuiltIn.Components.Ground
     public class HeightmapDescriptionTests
     {
         const float Tolerance = 1e-3f;
+
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
 
         /// <summary>
         /// Creates a small deterministic noise map
@@ -110,7 +119,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             var description = CreateDescription();
 
             // Act
-            var content = await description.ReadContentData();
+            var content = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             Assert.IsNotNull(content, "The content must be created");
@@ -137,7 +146,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             description.Textures = new HeightmapTexturesDescription { TexturesLR = ["Font.png"] };
 
             // Act
-            var content = await description.ReadContentData();
+            var content = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             Assert.IsTrue(content.ContainsTextureContent("diffuse"), "The diffuse texture content must be registered");
@@ -156,7 +165,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             description.Textures = new HeightmapTexturesDescription { NormalMaps = ["Font.png"] };
 
             // Act
-            var content = await description.ReadContentData();
+            var content = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             Assert.IsTrue(content.ContainsTextureContent("normal"), "The normal texture content must be registered");
@@ -171,12 +180,12 @@ namespace EngineTests.BuiltIn.Components.Ground
         public async Task ReadContentData_WithTransform_ShouldTransformVertices()
         {
             // Arrange
-            var untransformed = await CreateDescription().ReadContentData();
+            var untransformed = await CreateDescription().ReadContentData(TestContext.CancellationToken);
             var transformed = CreateDescription();
             transformed.Transform = Matrix4x4.Translation(new Vector3(0f, 5f, 0f));
 
             // Act
-            var content = await transformed.ReadContentData();
+            var content = await transformed.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             var mesh = content.GetGeometryContent("geometry")["material"];
@@ -200,7 +209,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             description.MaximumHeight = 20f;
 
             // Act
-            var content = await description.ReadContentData();
+            var content = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             var mesh = content.GetGeometryContent("geometry")["material"];

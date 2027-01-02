@@ -439,8 +439,9 @@ namespace EngineTests
         /// </summary>
         /// <remarks>
         /// Cancelling is the caller decision, so it surfaces as a cancelled task: reporting no hits would
-        /// be indistinguishable from a ray missing every object. The cancellation is delivered to the task
-        /// asynchronously, so the task must be awaited to observe it
+        /// be indistinguishable from a ray missing every object. The token cancelled before the query
+        /// starts is what cancels it, and the cancellation lives in the task state, so the task must be
+        /// awaited to observe it
         /// </remarks>
         [TestMethod()]
         public async Task PickNearestAsync_WithCancelledToken_ShouldCancel()

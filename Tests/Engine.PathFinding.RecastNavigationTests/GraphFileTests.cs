@@ -1,6 +1,5 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
-using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -20,9 +19,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static InputGeometry _input;
         private static Graph _graph;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             // Create a 10x10 plane on XZ at Y=0
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
@@ -30,7 +33,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             _input = new InputGeometry(() => _planeTriangles);
 
             var description = new PathFinderDescription(_settings, _input, [GraphAgentType.Default]);
-            _graph = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            _graph = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         [TestCleanup]
@@ -145,7 +148,7 @@ namespace Engine.PathFinding.RecastNavigationTests
         [TestMethod]
         public async System.Threading.Tasks.Task FromGraphAsync_CapturesSettingsAgentsAndHash()
         {
-            var file = await GraphFile.FromGraphAsync(_graph);
+            var file = await GraphFile.FromGraphAsync(_graph, TestContext.CancellationToken);
 
             Assert.AreSame(_settings, file.Settings);
             Assert.HasCount(1, file.GraphList);
@@ -178,7 +181,7 @@ namespace Engine.PathFinding.RecastNavigationTests
 
             try
             {
-                await GraphFile.SaveAsync(fileName, _graph);
+                await GraphFile.SaveAsync(fileName, _graph, TestContext.CancellationToken);
                 Assert.IsGreaterThan(0, new FileInfo(fileName).Length, "Saved file must not be empty");
 
                 var loaded = await GraphFile.LoadAsync(fileName);

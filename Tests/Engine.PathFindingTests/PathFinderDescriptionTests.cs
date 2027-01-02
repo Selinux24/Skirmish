@@ -11,6 +11,14 @@ namespace Engine.PathFindingTests
     [TestClass()]
     public class PathFinderDescriptionTests
     {
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
+
         static (PathFinderDescription description, TestPathFinderInput input, FakeGraph graph) Create(out TestPathFinderInput input, out FakeGraph graph)
         {
             graph = new FakeGraph();
@@ -157,7 +165,7 @@ namespace Engine.PathFindingTests
         {
             var (description, input, graph) = Create(out _, out _);
 
-            IGraph built = await description.BuildAsync();
+            IGraph built = await description.BuildAsync(TestContext.CancellationToken);
 
             Assert.AreSame(graph, built);
             Assert.AreEqual(1, input.CreateGraphAsyncCalls);
@@ -179,7 +187,7 @@ namespace Engine.PathFindingTests
         {
             var (description, input, _) = Create(out _, out _);
 
-            await description.RefreshAsync();
+            await description.RefreshAsync(TestContext.CancellationToken);
 
             Assert.AreEqual(1, input.RefreshAsyncCalls);
         }
@@ -198,7 +206,7 @@ namespace Engine.PathFindingTests
         {
             var (description, input, _) = Create(out _, out _);
 
-            Assert.AreEqual("hash", await description.GetHashAsync());
+            Assert.AreEqual("hash", await description.GetHashAsync(TestContext.CancellationToken));
             Assert.AreEqual(1, input.GetHashAsyncCalls);
         }
 
@@ -217,7 +225,7 @@ namespace Engine.PathFindingTests
         {
             var (description, input, graph) = Create(out _, out _);
 
-            Assert.AreSame(graph, await description.LoadAsync("file.txt", "hash"));
+            Assert.AreSame(graph, await description.LoadAsync("file.txt", "hash", TestContext.CancellationToken));
             Assert.AreEqual(1, input.LoadAsyncCalls);
         }
 
@@ -237,7 +245,7 @@ namespace Engine.PathFindingTests
         {
             var (description, input, graph) = Create(out _, out _);
 
-            await description.SaveAsync("file.txt", graph);
+            await description.SaveAsync("file.txt", graph, TestContext.CancellationToken);
 
             Assert.AreEqual(1, input.SaveAsyncCalls);
             Assert.AreEqual("file.txt", input.SavedFile);

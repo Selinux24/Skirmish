@@ -195,6 +195,30 @@ namespace EngineTests.Audio
         }
 
         [TestMethod]
+        public void ClearEffects_WhenDisposeThrows_ShouldNotPropagateToTheCaller()
+        {
+            using var sound = new TemporarySoundFile();
+            using var attempted = new ManualResetEventSlim();
+            var effectMock = CreateEffectMock();
+            effectMock.Setup(effect => effect.Dispose()).Callback(() =>
+            {
+                attempted.Set();
+                throw new InvalidOperationException("Disposed audio device");
+            });
+            _audioMock.Setup(audio => audio.CreateEffect(It.IsAny<string>(), It.IsAny<GameAudioEffectParameters>()))
+                .Returns(effectMock.Object);
+            _manager.LoadSound("sound", sound.DirectoryPath, TemporarySoundFile.FileName);
+            _manager.AddEffectParams("effect", new GameAudioEffectParameters { SoundName = "sound" });
+            _manager.CreateEffectInstance("effect");
+
+            //The background disposal failure is logged, never rethrown to the frame that cleared the effects
+            _manager.ClearEffects();
+
+            Assert.IsTrue(attempted.Wait(TimeSpan.FromSeconds(5), TestContext.CancellationToken), "The scheduled effect disposal did not start.");
+            effectMock.Verify(effect => effect.Dispose(), Times.Once);
+        }
+
+        [TestMethod]
         public void Dispose_StopsAndDisposesEffectsAndAudio()
         {
             using var sound = new TemporarySoundFile();

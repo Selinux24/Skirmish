@@ -2,6 +2,7 @@
 using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding
@@ -45,7 +46,8 @@ namespace Engine.PathFinding
         /// Gets the triangle list
         /// </summary>
         /// <param name="bounds">Bounding box to filter the triangle list</param>
-        public async Task<Triangle[]> GetTrianglesAsync(BoundingBox? bounds)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public async Task<Triangle[]> GetTrianglesAsync(BoundingBox? bounds, CancellationToken cancellationToken)
         {
             if (getTrianglesFnc == null)
             {
@@ -69,7 +71,8 @@ namespace Engine.PathFinding
                 }
 
                 bbox = GeometryUtil.CreateBoundingBox(tris);
-            });
+            },
+            cancellationToken);
 
             BoundingBox = bbox;
 
@@ -225,9 +228,18 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="settings">Creation settings</param>
         /// <param name="agentTypes">Agent type list</param>
-        /// <param name="progressCallback">Optional progress callback</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the new created graph</returns>
-        public abstract Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null);
+        public abstract Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, CancellationToken cancellationToken);
+        /// <summary>
+        /// Creates a new graph from current input
+        /// </summary>
+        /// <param name="settings">Creation settings</param>
+        /// <param name="agentTypes">Agent type list</param>
+        /// <param name="progressCallback">Optional progress callback</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Returns the new created graph</returns>
+        public abstract Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback, CancellationToken cancellationToken);
         /// <summary>
         /// Creates a new graph from current input
         /// </summary>
@@ -240,7 +252,8 @@ namespace Engine.PathFinding
         /// Refresh
         /// </summary>
         /// <param name="settings">Creation settings</param>
-        public abstract Task RefreshAsync(PathFinderSettings settings);
+        /// <param name="cancellationToken">Cancellation token</param>
+        public abstract Task RefreshAsync(PathFinderSettings settings, CancellationToken cancellationToken);
         /// <summary>
         /// Refresh
         /// </summary>
@@ -251,8 +264,9 @@ namespace Engine.PathFinding
         /// Gets the input hash
         /// </summary>
         /// <param name="settings">Path finder settings</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the input hash</returns>
-        public abstract Task<string> GetHashAsync(PathFinderSettings settings);
+        public abstract Task<string> GetHashAsync(PathFinderSettings settings, CancellationToken cancellationToken);
         /// <summary>
         /// Gets the input hash
         /// </summary>
@@ -263,10 +277,19 @@ namespace Engine.PathFinding
         /// Loads the graph from a file
         /// </summary>
         /// <param name="fileName">File name</param>
-        /// <param name="hash">Source hash</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the loaded graph</returns>
         /// <remarks>If hash specified, the input proceed to compare file hash and specified hash. If they are different, the returns null.</remarks>
-        public abstract Task<IGraph> LoadAsync(string fileName, string hash = null);
+        public abstract Task<IGraph> LoadAsync(string fileName, CancellationToken cancellationToken);
+        /// <summary>
+        /// Loads the graph from a file
+        /// </summary>
+        /// <param name="fileName">File name</param>
+        /// <param name="hash">Source hash</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Returns the loaded graph</returns>
+        /// <remarks>If hash specified, the input proceed to compare file hash and specified hash. If they are different, the returns null.</remarks>
+        public abstract Task<IGraph> LoadAsync(string fileName, string hash, CancellationToken cancellationToken);
         /// <summary>
         /// Loads the graph from a file
         /// </summary>
@@ -280,7 +303,8 @@ namespace Engine.PathFinding
         /// </summary>
         /// <param name="fileName">File name</param>
         /// <param name="graph">Graph instance</param>
-        public abstract Task SaveAsync(string fileName, IGraph graph);
+        /// <param name="cancellationToken">Cancellation token</param>
+        public abstract Task SaveAsync(string fileName, IGraph graph, CancellationToken cancellationToken);
         /// <summary>
         /// Saves the graph to a file
         /// </summary>

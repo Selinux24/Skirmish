@@ -519,7 +519,7 @@ namespace Engine.Common
         /// Executes the specified action list in parallel
         /// </summary>
         /// <param name="actionList">Action list</param>
-        protected static bool ExecuteParallel(params Action[] actionList)
+        protected bool ExecuteParallel(params Action[] actionList)
         {
             return ExecuteParallel(actionList.AsEnumerable());
         }
@@ -527,19 +527,30 @@ namespace Engine.Common
         /// Executes the specified action list in parallel
         /// </summary>
         /// <param name="actionList">Action list</param>
-        protected static bool ExecuteParallel(IEnumerable<Action> actionList)
+        protected bool ExecuteParallel(IEnumerable<Action> actionList)
         {
             ParallelOptions options = new()
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
+                CancellationToken = Scene.CancellationToken,
             };
 
-            var res = Parallel.ForEach(actionList, options, action =>
+            try
             {
-                action.Invoke();
-            });
+                var res = Parallel.ForEach(actionList, options, action =>
+                {
+                    action.Invoke();
+                });
 
-            return res.IsCompleted;
+                return res.IsCompleted;
+            }
+            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OperationCanceledException))
+            {
+                //Scene disposal abandons the pending actions instead of running them over disposed resources and no command list is executed for the partial frame
+                Game.Logger.WriteWarning(this, $"{nameof(ExecuteParallel)}: frame actions cancelled by scene disposal");
+
+                return false;
+            }
         }
 
         /// <summary>

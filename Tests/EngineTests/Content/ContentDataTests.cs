@@ -6,6 +6,7 @@ using Engine.Content.Persistence;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -25,6 +26,14 @@ namespace EngineTests.Content
             sub.SetVertices(data);
             sub.SetIndices(desc.Indices);
             return sub;
+        }
+
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
         }
 
         /// <summary>
@@ -262,7 +271,7 @@ namespace EngineTests.Content
             });
 
             // Act
-            var result = await data.CreateGeometry(false, false, null);
+            var result = await data.CreateGeometry(false, false, null, TestContext.CancellationToken);
 
             // Assert
             Assert.HasCount(1, result, "The mesh group must be reported");

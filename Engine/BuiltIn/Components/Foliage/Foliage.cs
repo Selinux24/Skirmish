@@ -316,6 +316,7 @@ namespace Engine.BuiltIn.Components.Foliage
             //Writes data into graphics device
             WritePatches(ic, eyePosition, transparent);
 
+            //Scene disposal cancels the node update instead of running it over disposed resources
             Task.Run(async () =>
             {
                 try
@@ -326,11 +327,17 @@ namespace Engine.BuiltIn.Components.Foliage
                     //Update visible patches data
                     await UpdatePatches();
                 }
+                catch (Exception ex)
+                {
+                    //The task is not awaited, so failures must be reported here
+                    Game.Logger.WriteError(this, ex);
+                }
                 finally
                 {
                     updatingNodes = false;
                 }
-            }).ConfigureAwait(false);
+            },
+            Scene.CancellationToken);
         }
 
         /// <summary>
@@ -515,13 +522,23 @@ namespace Engine.BuiltIn.Components.Foliage
                 .Where(p => !p.ReadyForDrawing && !p.Planting && !p.Planted)
                 .ToArray();
 
-            await Parallel.ForEachAsync(toPlant, async (p, cancellationToken) =>
+            var options = new ParallelOptions
             {
-                await p.Plant(Scene, foliageMap, foliageMapChannels[p.Channel], gbbox, nbbox, () =>
-                {
-                    //Enqueue
-                    callback?.Invoke(p);
-                });
+                MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism,
+                //Scene disposal abandons the planting burst instead of running it over disposed resources
+                CancellationToken = Scene.CancellationToken,
+            };
+
+            await Parallel.ForEachAsync(toPlant, options, async (p, cancellationToken) =>
+            {
+                if (cancellationToken.IsCancellationRequested) return;
+
+                await p.Plant(
+                    Scene,
+                    foliageMap, foliageMapChannels[p.Channel],
+                    gbbox, nbbox,
+                    () => { callback?.Invoke(p); },
+                    cancellationToken);
             });
         }
 

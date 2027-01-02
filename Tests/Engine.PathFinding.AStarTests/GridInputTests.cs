@@ -28,6 +28,14 @@ namespace Engine.PathFinding.AStarTests
             return grid;
         }
 
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
+
         [TestMethod]
         public void CreateGraph_BuildsInitializedGrid()
         {
@@ -42,7 +50,7 @@ namespace Engine.PathFinding.AStarTests
         public async Task CreateGraphAsync_BuildsInitializedGrid()
         {
             var input = NewInput();
-            var graph = await input.CreateGraphAsync(Settings(), [new GridAgentType()]);
+            var graph = await input.CreateGraphAsync(Settings(), [new GridAgentType()], TestContext.CancellationToken);
 
             Assert.IsInstanceOfType<Grid>(graph);
             Assert.IsTrue(((Grid)graph).Initialized);
@@ -63,7 +71,7 @@ namespace Engine.PathFinding.AStarTests
             var input = NewInput();
             var settings = Settings();
 
-            Assert.AreEqual(await input.GetHashAsync(settings), await input.GetHashAsync(settings));
+            Assert.AreEqual(await input.GetHashAsync(settings, TestContext.CancellationToken), await input.GetHashAsync(settings, TestContext.CancellationToken));
         }
 
         [TestMethod]
@@ -137,7 +145,7 @@ namespace Engine.PathFinding.AStarTests
         {
             var input = NewInput();
 
-            var task = input.RefreshAsync(Settings());
+            var task = input.RefreshAsync(Settings(), TestContext.CancellationToken);
 
             Assert.IsTrue(task.IsCompleted, "RefreshAsync completes synchronously");
             await task;

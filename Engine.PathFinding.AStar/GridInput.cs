@@ -1,5 +1,6 @@
 ﻿using Engine.Mathematics;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding.AStar
@@ -14,13 +15,18 @@ namespace Engine.PathFinding.AStar
     public class GridInput(Func<Triangle[]> fnc) : PathFinderInput(fnc)
     {
         /// <inheritdoc/>
-        public override async Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
+        public override async Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, CancellationToken cancellationToken)
+        {
+            return await CreateGraphAsync(settings, agentTypes, null, cancellationToken);
+        }
+        /// <inheritdoc/>
+        public override async Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback, CancellationToken cancellationToken)
         {
             settings.ApplyParameters();
 
-            var triangles = await GetTrianglesAsync(settings.Bounds);
+            var triangles = await GetTrianglesAsync(settings.Bounds, cancellationToken);
 
-            return await Task.Run(() => Grid.CreateGrid(settings, this, triangles, progressCallback));
+            return await Task.Run(() => Grid.CreateGrid(settings, this, triangles, progressCallback), cancellationToken);
         }
         /// <inheritdoc/>
         public override IGraph CreateGraph(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
@@ -33,9 +39,10 @@ namespace Engine.PathFinding.AStar
         }
 
         /// <inheritdoc/>
-        public override async Task RefreshAsync(PathFinderSettings settings)
+        public override Task RefreshAsync(PathFinderSettings settings, CancellationToken cancellationToken)
         {
-            await Task.CompletedTask;
+            //There is no work to abandon, so the cancellation is reported as the task state instead of thrown
+            return cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken) : Task.CompletedTask;
         }
         /// <inheritdoc/>
         public override void Refresh(PathFinderSettings settings)
@@ -44,11 +51,11 @@ namespace Engine.PathFinding.AStar
         }
 
         /// <inheritdoc/>
-        public override async Task<string> GetHashAsync(PathFinderSettings settings)
+        public override async Task<string> GetHashAsync(PathFinderSettings settings, CancellationToken cancellationToken)
         {
             settings.ApplyParameters();
 
-            var tris = await GetTrianglesAsync(settings.Bounds);
+            var tris = await GetTrianglesAsync(settings.Bounds, cancellationToken);
             return GridFile.GetHash(settings, tris);
         }
         /// <inheritdoc/>
@@ -60,10 +67,15 @@ namespace Engine.PathFinding.AStar
             return GridFile.GetHash(settings, tris);
         }
         /// <inheritdoc/>
-        public override async Task<IGraph> LoadAsync(string fileName, string hash = null)
+        public override async Task<IGraph> LoadAsync(string fileName, CancellationToken cancellationToken)
+        {
+            return await LoadAsync(fileName, null, cancellationToken);
+        }
+        /// <inheritdoc/>
+        public override async Task<IGraph> LoadAsync(string fileName, string hash, CancellationToken cancellationToken)
         {
             // Load file
-            var file = await GridFile.LoadAsync(fileName);
+            var file = await GridFile.LoadAsync(fileName, cancellationToken);
 
             // Test hash
             if (!string.IsNullOrEmpty(hash) && file.Hash != hash)
@@ -71,7 +83,7 @@ namespace Engine.PathFinding.AStar
                 return null;
             }
 
-            return await GridFile.FromGraphFileAsync(file, this);
+            return await GridFile.FromGraphFileAsync(file, this, cancellationToken);
         }
         /// <inheritdoc/>
         public override IGraph Load(string fileName, string hash = null)
@@ -88,14 +100,14 @@ namespace Engine.PathFinding.AStar
             return GridFile.FromGraphFile(file, this);
         }
         /// <inheritdoc/>
-        public override async Task SaveAsync(string fileName, IGraph graph)
+        public override async Task SaveAsync(string fileName, IGraph graph, CancellationToken cancellationToken)
         {
             if (graph is not Grid grid)
             {
                 throw new ArgumentException($"Bad grid graph type: {graph}", nameof(graph));
             }
 
-            await GridFile.SaveAsync(fileName, grid);
+            await GridFile.SaveAsync(fileName, grid, cancellationToken);
         }
         /// <inheritdoc/>
         public override void Save(string fileName, IGraph graph)

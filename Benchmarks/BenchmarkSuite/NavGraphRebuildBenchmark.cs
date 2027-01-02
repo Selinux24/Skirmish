@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace BenchmarkSuite
 {
@@ -31,7 +32,7 @@ namespace BenchmarkSuite
         public void Setup()
         {
             GameResourceManager.RegisterLoader<LoaderObj>();
-            var contentData = ContentDataFile.ReadContentData("", ResolveModelPath()).GetAwaiter().GetResult();
+            var contentData = ContentDataFile.ReadContentData("", ResolveModelPath(), CancellationToken.None).GetAwaiter().GetResult();
 
             var triangles = new List<Triangle>();
             foreach (var cd in contentData)

@@ -20,9 +20,13 @@ namespace EngineTests.BuiltIn.Components.Ground
 
         string contentDirectory;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize()]
         public void Initialize()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             WindowsExtensions.Startup();
 
             contentDirectory = Path.Combine(Path.GetTempPath(), "HeightMapTests_" + Guid.NewGuid().ToString("N"));
@@ -148,7 +152,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = new float[4, 4] });
 
             // Act
-            var (vertices, indices) = await map.BuildGeometry(2f, 5f, ConstantCurve(1f), 1f, Vector2.Zero);
+            var (vertices, indices) = await map.BuildGeometry(2f, 5f, ConstantCurve(1f), 1f, Vector2.Zero, TestContext.CancellationToken);
 
             // Assert
             Assert.HasCount(16, vertices, "A 4x4 map must generate 16 vertices");
@@ -212,7 +216,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = new float[4, 4], Colormap = colors });
 
             // Act
-            var (vertices, _) = await map.BuildGeometry(1f, 1f, ConstantCurve(0f), 1f, Vector2.Zero);
+            var (vertices, _) = await map.BuildGeometry(1f, 1f, ConstantCurve(0f), 1f, Vector2.Zero, TestContext.CancellationToken);
 
             // Assert
             var color = vertices[5].Color.Value;
@@ -232,7 +236,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             using var map = HeightMap.FromDescription(new HeightmapDescription { Heightmap = new float[4, 4] });
 
             // Act
-            var (vertices, _) = await map.BuildGeometry(2f, 1f, ConstantCurve(0f), 2f, new Vector2(1f, 1f));
+            var (vertices, _) = await map.BuildGeometry(2f, 1f, ConstantCurve(0f), 2f, new Vector2(1f, 1f), TestContext.CancellationToken);
 
             // Assert
             Assert.AreEqual(0.5f, vertices[0].Texture.Value.X, Tolerance, "The displacement must be scaled by the texture scale");
@@ -262,7 +266,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             using var map = HeightMap.FromDescription(description);
 
             // Act
-            var (vertices, _) = await map.BuildGeometry(1f, 4f, ConstantCurve(1f), 1f, Vector2.Zero);
+            var (vertices, _) = await map.BuildGeometry(1f, 4f, ConstantCurve(1f), 1f, Vector2.Zero, TestContext.CancellationToken);
 
             // Assert
             Assert.AreEqual(0f, vertices[0].Position.Value.Y, Tolerance, "The corner falloff must cancel the height");

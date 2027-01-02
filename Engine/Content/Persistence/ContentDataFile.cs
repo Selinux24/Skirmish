@@ -1,5 +1,6 @@
 ﻿using Engine.Mathematics;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.Content.Persistence
@@ -14,8 +15,11 @@ namespace Engine.Content.Persistence
         /// </summary>
         /// <param name="contentFolder">Content folder</param>
         /// <param name="filename">File name</param>
-        public static async Task<ContentData[]> ReadContentData(string contentFolder, string filename)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public static async Task<ContentData[]> ReadContentData(string contentFolder, string filename, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return await Task.FromResult<ContentData[]>([]);
+
             string resourceFile = Path.GetFileName(filename);
             string resourceFolder = Path.Combine(contentFolder ?? string.Empty, Path.GetDirectoryName(filename));
             string resourceExt = Path.GetExtension(filename);
@@ -34,15 +38,18 @@ namespace Engine.Content.Persistence
                 contentData = SerializationHelper.DeserializeFromFile<ContentDataFile>(Path.Combine(resourceFolder, resourceFile));
             }
 
-            return await ReadContentData(resourceFolder, contentData);
+            return await ReadContentData(resourceFolder, contentData, cancellationToken);
         }
         /// <summary>
         /// Reads the content data from a content data file descriptor
         /// </summary>
         /// <param name="contentFolder">Content folder</param>
         /// <param name="contentData">Content data file descriptor</param>
-        public static async Task<ContentData[]> ReadContentData(string contentFolder, ContentDataFile contentData)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public static async Task<ContentData[]> ReadContentData(string contentFolder, ContentDataFile contentData, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return await Task.FromResult<ContentData[]>([]);
+
             var loader = GameResourceManager.GetLoaderForFile(contentData.ModelFileName);
             return loader == null
                 ? throw new EngineException($"No loader found for file '{contentData.ModelFileName}'")

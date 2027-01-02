@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding.RecastNavigation
@@ -49,11 +50,12 @@ namespace Engine.PathFinding.RecastNavigation
         /// Creates a graph file from a graph
         /// </summary>
         /// <param name="graph">Graph</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the graph file</returns>
-        public static async Task<GraphFile> FromGraphAsync(Graph graph)
+        public static async Task<GraphFile> FromGraphAsync(Graph graph, CancellationToken cancellationToken)
         {
             //Calculate hash
-            var tris = await graph.Input.GetTrianglesAsync(graph.Settings.Bounds);
+            var tris = await graph.Input.GetTrianglesAsync(graph.Settings.Bounds, cancellationToken);
             string hash = GetHash(graph.Settings, tris);
 
             var meshFiles = graph.GetAgents().Select(a => (a.Agent, NavMeshFile.FromNavmesh(a.NavMesh))).ToList();
@@ -183,15 +185,16 @@ namespace Engine.PathFinding.RecastNavigation
         /// </summary>
         /// <param name="fileName">File name</param>
         /// <param name="graph">Graph</param>
-        public static async Task SaveAsync(string fileName, Graph graph)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public static async Task SaveAsync(string fileName, Graph graph, CancellationToken cancellationToken)
         {
             try
             {
-                var graphFile = await FromGraphAsync(graph);
+                var graphFile = await FromGraphAsync(graph, cancellationToken);
 
                 var buffer = graphFile.Compress();
 
-                await File.WriteAllBytesAsync(fileName, buffer);
+                await File.WriteAllBytesAsync(fileName, buffer, cancellationToken);
             }
             catch (Exception ex)
             {

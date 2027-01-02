@@ -2,6 +2,7 @@
 using Engine.PathFinding.RecastNavigation.Detour;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding.RecastNavigation
@@ -21,9 +22,14 @@ namespace Engine.PathFinding.RecastNavigation
         public ChunkyTriMesh ChunkyMesh { get; private set; }
 
         /// <inheritdoc/>
-        public override async Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
+        public override Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, CancellationToken cancellationToken)
         {
-            return Create(settings, agentTypes, await GetTrianglesAsync(settings.Bounds), progressCallback);
+            return CreateGraphAsync(settings, agentTypes, null, cancellationToken);
+        }
+        /// <inheritdoc/>
+        public override async Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback, CancellationToken cancellationToken)
+        {
+            return Create(settings, agentTypes, await GetTrianglesAsync(settings.Bounds, cancellationToken), progressCallback);
         }
         /// <inheritdoc/>
         public override IGraph CreateGraph(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
@@ -86,9 +92,9 @@ namespace Engine.PathFinding.RecastNavigation
             return graph;
         }
         /// <inheritdoc/>
-        public override async Task RefreshAsync(PathFinderSettings settings)
+        public override async Task RefreshAsync(PathFinderSettings settings, CancellationToken cancellationToken)
         {
-            ChunkyMesh = new(await GetTrianglesAsync(settings.Bounds));
+            ChunkyMesh = new(await GetTrianglesAsync(settings.Bounds, cancellationToken));
         }
         /// <inheritdoc/>
         public override void Refresh(PathFinderSettings settings)
@@ -97,10 +103,10 @@ namespace Engine.PathFinding.RecastNavigation
         }
 
         /// <inheritdoc/>
-        public override async Task<string> GetHashAsync(PathFinderSettings settings)
+        public override async Task<string> GetHashAsync(PathFinderSettings settings, CancellationToken cancellationToken)
         {
             settings.ApplyParameters();
-            return GraphFile.GetHash(settings, await GetTrianglesAsync(settings.Bounds));
+            return GraphFile.GetHash(settings, await GetTrianglesAsync(settings.Bounds, cancellationToken));
         }
         /// <inheritdoc/>
         public override string GetHash(PathFinderSettings settings)
@@ -109,7 +115,12 @@ namespace Engine.PathFinding.RecastNavigation
             return GraphFile.GetHash(settings, GetTriangles(settings.Bounds));
         }
         /// <inheritdoc/>
-        public override async Task<IGraph> LoadAsync(string fileName, string hash = null)
+        public override Task<IGraph> LoadAsync(string fileName, CancellationToken cancellationToken)
+        {
+            return LoadAsync(fileName, null, cancellationToken);
+        }
+        /// <inheritdoc/>
+        public override async Task<IGraph> LoadAsync(string fileName, string hash, CancellationToken cancellationToken)
         {
             // Load file
             var file = await GraphFile.LoadAsync(fileName);
@@ -124,7 +135,7 @@ namespace Engine.PathFinding.RecastNavigation
             var graph = await GraphFile.FromGraphFileAsync(file, this);
 
             // Initialize the input data
-            ChunkyMesh = new(await GetTrianglesAsync(graph.Settings.Bounds));
+            ChunkyMesh = new(await GetTrianglesAsync(graph.Settings.Bounds, cancellationToken));
 
             return graph;
         }
@@ -149,14 +160,14 @@ namespace Engine.PathFinding.RecastNavigation
             return graph;
         }
         /// <inheritdoc/>
-        public override async Task SaveAsync(string fileName, IGraph graph)
+        public override async Task SaveAsync(string fileName, IGraph graph, CancellationToken cancellationToken)
         {
             if (graph is not Graph nmGraph)
             {
                 throw new ArgumentException($"Bad navigation mesh graph type: {graph}", nameof(graph));
             }
 
-            await GraphFile.SaveAsync(fileName, nmGraph);
+            await GraphFile.SaveAsync(fileName, nmGraph, cancellationToken);
         }
         /// <inheritdoc/>
         public override void Save(string fileName, IGraph graph)

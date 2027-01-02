@@ -5,6 +5,7 @@ using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.Content
@@ -909,7 +910,8 @@ namespace Engine.Content
         /// <param name="loadAnimation">Load animations</param>
         /// <param name="loadNormalMaps">Load normal maps</param>
         /// <param name="constraint">Use constraint</param>
-        public async Task<Dictionary<string, MeshByMaterialCollection>> CreateGeometry(bool loadAnimation, bool loadNormalMaps, BoundingBox? constraint)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public async Task<Dictionary<string, MeshByMaterialCollection>> CreateGeometry(bool loadAnimation, bool loadNormalMaps, BoundingBox? constraint, CancellationToken cancellationToken)
         {
             if (geometryContent.Count == 0)
             {
@@ -922,7 +924,7 @@ namespace Engine.Content
 
             foreach (var meshName in meshNames)
             {
-                var mesh = await CreateGeometryMesh(meshName, loadAnimation, loadNormalMaps, constraint);
+                var mesh = await CreateGeometryMesh(meshName, loadAnimation, loadNormalMaps, constraint, cancellationToken);
 
                 meshes.Add(meshName, mesh);
             }
@@ -936,7 +938,8 @@ namespace Engine.Content
         /// <param name="loadAnimation">Load animations</param>
         /// <param name="loadNormalMaps">Load normal maps</param>
         /// <param name="constraint">Use constraint</param>
-        private async Task<MeshByMaterialCollection> CreateGeometryMesh(string meshName, bool loadAnimation, bool loadNormalMaps, BoundingBox? constraint)
+        /// <param name="cancellationToken">Cancellation token</param>
+        private async Task<MeshByMaterialCollection> CreateGeometryMesh(string meshName, bool loadAnimation, bool loadNormalMaps, BoundingBox? constraint, CancellationToken cancellationToken)
         {
             //Extract meshes
             var submeshes = geometryContent[meshName]
@@ -957,7 +960,7 @@ namespace Engine.Content
                 var geometry = subMesh.Value;
                 var meshMaterial = materials.FirstOrDefault(m => m.Name == subMesh.Key).Content;
 
-                var meshInfo = await MeshInfo.CreateMesh(meshName, geometry, loadNormalMaps, meshMaterial, skinningInfo, constraint);
+                var meshInfo = await MeshInfo.CreateMesh(meshName, geometry, loadNormalMaps, meshMaterial, skinningInfo, constraint, cancellationToken);
                 if (meshInfo == null)
                 {
                     continue;

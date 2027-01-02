@@ -2,6 +2,7 @@
 using Engine.Mathematics;
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Format
@@ -78,25 +79,28 @@ namespace Engine.BuiltIn.Format
         /// Converts a vertex data list to a vertex array
         /// </summary>
         /// <param name="vertices">Vertices list</param>
-        public static async Task<VertexPositionNormalColor[]> Convert(VertexData[] vertices)
+        public static Task<VertexPositionNormalColor[]> Convert(VertexData[] vertices, CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(vertices);
-
-            var res = new VertexPositionNormalColor[vertices.Length];
-
-            Parallel.For(0, vertices.Length, (index) =>
+            return Task.Run(() =>
             {
-                var v = vertices[index];
+                ArgumentNullException.ThrowIfNull(vertices);
 
-                res[index] = new VertexPositionNormalColor
+                var res = new VertexPositionNormalColor[vertices.Length];
+
+                Parallel.For(0, vertices.Length, new ParallelOptions { CancellationToken = cancellationToken }, (index) =>
                 {
-                    Position = v.Position ?? Vector3.Zero,
-                    Normal = v.Normal ?? Vector3.Zero,
-                    Color = v.Color ?? Color4.White,
-                };
-            });
+                    var v = vertices[index];
 
-            return await Task.FromResult(res);
+                    res[index] = new VertexPositionNormalColor
+                    {
+                        Position = v.Position ?? Vector3.Zero,
+                        Normal = v.Normal ?? Vector3.Zero,
+                        Color = v.Color ?? Color4.White,
+                    };
+                });
+
+                return res;
+            }, cancellationToken);
         }
 
         /// <summary>

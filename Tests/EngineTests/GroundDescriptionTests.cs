@@ -2,6 +2,7 @@
 using Engine.Content;
 using Engine.Mathematics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 namespace EngineTests
@@ -20,6 +21,14 @@ namespace EngineTests
         static ContentData CreateContentData(string name)
         {
             return new ContentData { Name = name };
+        }
+
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
         }
 
         [TestMethod]
@@ -74,7 +83,7 @@ namespace EngineTests
                 Content = ContentDescription.FromContentData(data),
             };
 
-            ContentData[] result = await description.ReadContentData();
+            ContentData[] result = await description.ReadContentData(TestContext.CancellationToken);
 
             Assert.HasCount(1, result);
             Assert.AreSame(data, result[0]);
@@ -92,7 +101,7 @@ namespace EngineTests
                 ],
             };
 
-            ContentData[] result = await description.ReadContentData();
+            ContentData[] result = await description.ReadContentData(TestContext.CancellationToken);
 
             Assert.HasCount(2, result);
             Assert.AreEqual("first", result[0].Name);
@@ -104,7 +113,7 @@ namespace EngineTests
         {
             var description = new TestGroundDescription();
 
-            await Assert.ThrowsExactlyAsync<EngineException>(() => description.ReadContentData());
+            await Assert.ThrowsExactlyAsync<EngineException>(() => description.ReadContentData(TestContext.CancellationToken));
         }
 
         [TestMethod]
@@ -115,7 +124,7 @@ namespace EngineTests
                 ContentList = [],
             };
 
-            await Assert.ThrowsExactlyAsync<EngineException>(() => description.ReadContentData());
+            await Assert.ThrowsExactlyAsync<EngineException>(() => description.ReadContentData(TestContext.CancellationToken));
         }
 
         [TestMethod]
@@ -127,7 +136,7 @@ namespace EngineTests
                 Content = ContentDescription.FromContentData(data),
             };
 
-            ContentLibrary library = await description.ReadContentLibrary();
+            ContentLibrary library = await description.ReadContentLibrary(TestContext.CancellationToken);
 
             Assert.IsNotNull(library);
             Assert.AreSame(data, library.GetContentDataByName("library"));

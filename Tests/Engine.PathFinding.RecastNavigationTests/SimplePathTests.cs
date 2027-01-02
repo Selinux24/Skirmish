@@ -1,5 +1,4 @@
 ﻿using Engine.Common;
-using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -13,6 +12,14 @@ namespace Engine.PathFinding.RecastNavigationTests
     [TestClass]
     public sealed class SimplePathTests
     {
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
+
         /// <summary>
         /// A default path starts empty.
         /// </summary>
@@ -435,7 +442,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             var input = new InputGeometry(() => triangles);
             var description = new PathFinderDescription(settings, input, [GraphAgentType.Default]);
 
-            var built = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            var built = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
             Assert.IsNotNull(built);
             using var graph = built;
             var query = graph.CreateAgentQuery(GraphAgentType.Default);

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Format
@@ -74,22 +75,25 @@ namespace Engine.BuiltIn.Format
         /// Converts a vertex data list to a vertex array
         /// </summary>
         /// <param name="vertices">Vertices list</param>
-        public static async Task<VertexPositionColor[]> Convert(VertexData[] vertices)
+        public static Task<VertexPositionColor[]> Convert(VertexData[] vertices, CancellationToken cancellationToken = default)
         {
-            var res = new VertexPositionColor[vertices.Length];
-
-            Parallel.For(0, vertices.Length, (index) =>
+            return Task.Run(() =>
             {
-                var v = vertices[index];
+                var res = new VertexPositionColor[vertices.Length];
 
-                res[index] = new VertexPositionColor
+                Parallel.For(0, vertices.Length, new ParallelOptions { CancellationToken = cancellationToken }, (index) =>
                 {
-                    Position = v.Position ?? Vector3.Zero,
-                    Color = v.Color ?? Color4.White,
-                };
-            });
+                    var v = vertices[index];
 
-            return await Task.FromResult(res);
+                    res[index] = new VertexPositionColor
+                    {
+                        Position = v.Position ?? Vector3.Zero,
+                        Color = v.Color ?? Color4.White,
+                    };
+                });
+
+                return res;
+            }, cancellationToken);
         }
 
         /// <summary>

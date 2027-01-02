@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding.AStar
@@ -48,10 +49,11 @@ namespace Engine.PathFinding.AStar
         /// Creates a graph file from a graph
         /// </summary>
         /// <param name="grid">Graph</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns the graph file</returns>
-        public static async Task<GridFile> FromGridAsync(Grid grid)
+        public static async Task<GridFile> FromGridAsync(Grid grid, CancellationToken cancellationToken)
         {
-            var tris = await grid.Input.GetTrianglesAsync(grid.Settings.Bounds);
+            var tris = await grid.Input.GetTrianglesAsync(grid.Settings.Bounds, cancellationToken);
 
             //Calculate hash
             string hash = GetHash(grid.Settings, tris);
@@ -92,7 +94,7 @@ namespace Engine.PathFinding.AStar
         /// <param name="file">Graph file</param>
         /// <param name="input">Input geometry</param>
         /// <returns>Returns the graph</returns>
-        public static async Task<Grid> FromGraphFileAsync(GridFile file, GridInput input)
+        public static async Task<Grid> FromGraphFileAsync(GridFile file, GridInput input, CancellationToken cancellationToken)
         {
             Grid grid = null;
 
@@ -103,7 +105,8 @@ namespace Engine.PathFinding.AStar
                 var grid = new Grid(file.Settings, input);
                 grid.SetNodes(nodes);
                 grid.Initialized = true;
-            });
+            },
+            cancellationToken);
 
             return grid;
         }
@@ -128,11 +131,11 @@ namespace Engine.PathFinding.AStar
         /// </summary>
         /// <param name="fileName">File name</param>
         /// <returns>Returns the graph file</returns>
-        public static async Task<GridFile> LoadAsync(string fileName)
+        public static async Task<GridFile> LoadAsync(string fileName, CancellationToken cancellationToken)
         {
             try
             {
-                var buffer = await File.ReadAllBytesAsync(fileName);
+                var buffer = await File.ReadAllBytesAsync(fileName, cancellationToken);
 
                 return buffer.Decompress<GridFile>();
             }
@@ -168,15 +171,16 @@ namespace Engine.PathFinding.AStar
         /// </summary>
         /// <param name="fileName">File name</param>
         /// <param name="graph">Graph</param>
-        public static async Task SaveAsync(string fileName, Grid graph)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public static async Task SaveAsync(string fileName, Grid graph, CancellationToken cancellationToken)
         {
             try
             {
-                var graphFile = await FromGridAsync(graph);
+                var graphFile = await FromGridAsync(graph, cancellationToken);
 
                 var buffer = graphFile.Compress();
 
-                await File.WriteAllBytesAsync(fileName, buffer);
+                await File.WriteAllBytesAsync(fileName, buffer, cancellationToken);
             }
             catch (Exception ex)
             {

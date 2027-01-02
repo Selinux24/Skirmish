@@ -2,6 +2,7 @@
 using Engine.BuiltIn.Components.Ground;
 using Engine.Content;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 namespace EngineTests.BuiltIn.Components.Ground
@@ -14,6 +15,14 @@ namespace EngineTests.BuiltIn.Components.Ground
     public class TerrainDescriptionTests
     {
         const float Tolerance = 1e-3f;
+
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
 
         /// <summary>
         /// Creates a small deterministic noise map
@@ -146,7 +155,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             });
 
             // Act
-            var content = await description.ReadContentData();
+            var content = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             Assert.HasCount(1, content, "The heightmap must produce a single content data");
@@ -167,7 +176,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             };
 
             // Act
-            var content = await description.ReadContentData();
+            var content = await description.ReadContentData(TestContext.CancellationToken);
 
             // Assert
             Assert.HasCount(1, content, "The base content must be read");
@@ -185,7 +194,7 @@ namespace EngineTests.BuiltIn.Components.Ground
 
             // Act && Assert
             await Assert.ThrowsExactlyAsync<EngineException>(
-                description.ReadContentData,
+                () => description.ReadContentData(TestContext.CancellationToken),
                 "Reading content without geometry must throw");
         }
     }

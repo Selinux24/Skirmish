@@ -8,6 +8,7 @@ using Moq;
 using System;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace EngineTests.BuiltIn.Components.Ground
 {
@@ -18,20 +19,26 @@ namespace EngineTests.BuiltIn.Components.Ground
     /// The grid only queues buffer requests into the buffer manager, so a real game instance is used to
     /// allocate them and the drawing paths are exercised with a mocked drawer to avoid needing a device.
     /// Node mapping runs in a queued task, so the tests that need mapped nodes drive the private mapping
-    /// method synchronously and only the queued update path is awaited with a bounded spin wait: the engine
-    /// installs a windows synchronization context that would deadlock awaited continuations in the host.
+    /// method synchronously and only the queued update path is awaited with a bounded spin wait: the game
+    /// form installs a windows synchronization context on the test thread, whose continuations are only
+    /// delivered by a message loop that the test host never runs.
     /// </remarks>
     [TestClass()]
     [OSCondition(OperatingSystems.Windows)]
     public class TerrainGridTests
     {
         const int MappingTimeoutMs = 3000;
+        const int CreateTimeoutMs = 30_000;
 
         static Game game;
+
+        public TestContext TestContext { get; set; }
 
         [TestInitialize()]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             WindowsExtensions.Startup();
 
             //The game owns the D3D device, so it is built once per class and reused
@@ -67,11 +74,25 @@ namespace EngineTests.BuiltIn.Components.Ground
         /// <summary>
         /// Creates a grid for the specified map
         /// </summary>
-        static TerrainGrid CreateGrid(int cells = 33, float cellSize = 1, int trianglesPerNode = 2)
+        /// <remarks>
+        /// The creation runs on a thread pool item, where no synchronization context is captured, and the
+        /// test thread only blocks on it with a bounded wait: awaiting it on the test thread would post the
+        /// grid continuations to the windows context installed by the game form, and nothing pumps it here
+        /// </remarks>
+        TerrainGrid CreateGrid(int cells = 33, float cellSize = 1, int trianglesPerNode = 2)
         {
-            return TerrainGrid.Create(game, "terrain-grid", BuildMap(cells, cellSize), trianglesPerNode)
-                .GetAwaiter()
-                .GetResult();
+            var createTask = Task.Run(() => TerrainGrid.Create(
+                game,
+                "terrain-grid",
+                BuildMap(cells, cellSize), trianglesPerNode,
+                TestContext.CancellationToken));
+
+            if (!createTask.Wait(CreateTimeoutMs, TestContext.CancellationToken))
+            {
+                Assert.Fail($"TerrainGrid.Create did not complete within {CreateTimeoutMs}ms");
+            }
+
+            return createTask.GetAwaiter().GetResult();
         }
 
         /// <summary>
@@ -179,7 +200,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             //has already been mapped by the background task
             Assert.IsTrue(WaitForMapping(() =>
             {
-                grid.Update(MapCenter());
+                grid.Update(MapCenter(), TestContext.CancellationToken);
                 return grid.NodesHigh[8].Node != null
                     && grid.NodesMedium[0].Node != null
                     && grid.NodesLow[0].Node != null
@@ -216,7 +237,7 @@ namespace EngineTests.BuiltIn.Components.Ground
             var mappedBuffer = grid.NodesHigh[8].VBDesc;
 
             // Act
-            grid.Update(mappedNode.BoundingBox.Center);
+            grid.Update(mappedNode.BoundingBox.Center, TestContext.CancellationToken);
 
             // Assert
             Assert.AreSame(mappedNode, grid.NodesHigh[8].Node, "Staying in the same node must not remap the grid");

@@ -27,10 +27,13 @@ namespace EngineTests.BuiltIn.Components.Foliage
     {
         static Game game;
         Scene scene;
+        public TestContext TestContext { get; set; }
 
         [TestInitialize()]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             WindowsExtensions.Startup();
 
             //The game owns the buffer manager used by the foliage buffer, so it is built once per class and reused
@@ -199,7 +202,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             int callbacks = 0;
 
             // Act
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++, TestContext.CancellationToken));
 
             // Assert
             Assert.AreEqual(1, patch.Channel, "The channel must take the description index");
@@ -234,7 +237,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             int callbacks = 0;
 
             // Act
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++, TestContext.CancellationToken));
 
             // Assert
             Assert.IsTrue(patch.Planted, "The planting must complete without ground");
@@ -256,7 +259,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             scene.Components.AddComponent(new FakeGround([new Vector3(1f, 0f, 0f)]), SceneObjectUsages.Ground, 0);
 
             // Act
-            await RunPlanting(patch.Plant(scene, map, channel, GlobalBox, NodeBox, null));
+            await RunPlanting(patch.Plant(scene, map, channel, GlobalBox, NodeBox, null, TestContext.CancellationToken));
 
             // Assert
             Assert.IsTrue(patch.Planted, "A full map must plant every point");
@@ -277,7 +280,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             int callbacks = 0;
 
             // Act
-            await RunPlanting(patch.Plant(scene, map, channel, GlobalBox, NodeBox, () => callbacks++));
+            await RunPlanting(patch.Plant(scene, map, channel, GlobalBox, NodeBox, () => callbacks++, TestContext.CancellationToken));
 
             // Assert
             Assert.IsTrue(patch.Planted, "An empty map must still complete the planting");
@@ -298,7 +301,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             int callbacks = 0;
 
             // Act
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++, TestContext.CancellationToken));
 
             // Assert
             Assert.IsTrue(patch.Planted, "The sampler planting must complete");
@@ -326,7 +329,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             using var channel = CreateChannel(0, 0.01f);
 
             // Act
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null, TestContext.CancellationToken));
 
             // Assert
             var planted = patch.GetData().Where(b => b.Position != Vector3.Zero).ToList();
@@ -351,7 +354,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             int callbacks = 0;
 
             // Act
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, () => callbacks++, TestContext.CancellationToken));
 
             // Assert
             Assert.AreEqual(0, callbacks, "A skipped planting must not run the callback");
@@ -377,7 +380,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             ]), SceneObjectUsages.Ground, 0);
             using var channel = CreateChannel(0, 0.01f);
 
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null, TestContext.CancellationToken));
 
             var eye = Vector3.Zero;
 
@@ -413,7 +416,7 @@ namespace EngineTests.BuiltIn.Components.Foliage
             scene.Components.AddComponent(new FakeGround([new Vector3(1f, 0f, 0f)]), SceneObjectUsages.Ground, 0);
             using var channel = CreateChannel(0, 0.01f);
             using var buffer = new FoliageBuffer(game, "FoliagePatchTests write buffer");
-            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null));
+            await RunPlanting(patch.Plant(scene, null, channel, GlobalBox, NodeBox, null, TestContext.CancellationToken));
 
             try
             {

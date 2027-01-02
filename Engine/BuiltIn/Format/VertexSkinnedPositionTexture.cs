@@ -2,6 +2,7 @@
 using Engine.Mathematics;
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Format
@@ -33,44 +34,47 @@ namespace Engine.BuiltIn.Format
         /// Converts a vertex data list to a vertex array
         /// </summary>
         /// <param name="vertices">Vertices list</param>
-        public static async Task<VertexSkinnedPositionTexture[]> Convert(VertexData[] vertices, Weight[] weights, string[] skinBoneNames)
+        public static Task<VertexSkinnedPositionTexture[]> Convert(VertexData[] vertices, Weight[] weights, string[] skinBoneNames, CancellationToken cancellationToken = default)
         {
-            var res = new VertexSkinnedPositionTexture[vertices.Length];
-
-            Parallel.For(0, vertices.Length, (index) =>
+            return Task.Run(() =>
             {
-                var v = vertices[index];
+                var res = new VertexSkinnedPositionTexture[vertices.Length];
 
-                var p = v.Position ?? Vector3.Zero;
-                var t = v.Texture ?? Vector2.Zero;
-
-                var vw = Array.FindAll(weights, w => w.VertexIndex == v.VertexIndex);
-                int vwCount = vw?.Length ?? 0;
-
-                var wg0 = vwCount > 0 ? vw[0].WeightValue : 0f;
-                var wg1 = vwCount > 1 ? vw[1].WeightValue : 0f;
-                var wg2 = vwCount > 2 ? vw[2].WeightValue : 0f;
-
-                var bn0 = vwCount > 0 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[0].Joint)) : 0;
-                var bn1 = vwCount > 1 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[1].Joint)) : 0;
-                var bn2 = vwCount > 2 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[2].Joint)) : 0;
-                var bn3 = vwCount > 3 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[3].Joint)) : 0;
-
-                res[index] = new VertexSkinnedPositionTexture
+                Parallel.For(0, vertices.Length, new ParallelOptions { CancellationToken = cancellationToken }, (index) =>
                 {
-                    Position = p,
-                    Texture = t,
-                    Weight1 = wg0,
-                    Weight2 = wg1,
-                    Weight3 = wg2,
-                    BoneIndex1 = (byte)bn0,
-                    BoneIndex2 = (byte)bn1,
-                    BoneIndex3 = (byte)bn2,
-                    BoneIndex4 = (byte)bn3,
-                };
-            });
+                    var v = vertices[index];
 
-            return await Task.FromResult(res);
+                    var p = v.Position ?? Vector3.Zero;
+                    var t = v.Texture ?? Vector2.Zero;
+
+                    var vw = Array.FindAll(weights, w => w.VertexIndex == v.VertexIndex);
+                    int vwCount = vw?.Length ?? 0;
+
+                    var wg0 = vwCount > 0 ? vw[0].WeightValue : 0f;
+                    var wg1 = vwCount > 1 ? vw[1].WeightValue : 0f;
+                    var wg2 = vwCount > 2 ? vw[2].WeightValue : 0f;
+
+                    var bn0 = vwCount > 0 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[0].Joint)) : 0;
+                    var bn1 = vwCount > 1 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[1].Joint)) : 0;
+                    var bn2 = vwCount > 2 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[2].Joint)) : 0;
+                    var bn3 = vwCount > 3 ? Math.Max(0, Array.IndexOf(skinBoneNames, vw[3].Joint)) : 0;
+
+                    res[index] = new VertexSkinnedPositionTexture
+                    {
+                        Position = p,
+                        Texture = t,
+                        Weight1 = wg0,
+                        Weight2 = wg1,
+                        Weight3 = wg2,
+                        BoneIndex1 = (byte)bn0,
+                        BoneIndex2 = (byte)bn1,
+                        BoneIndex3 = (byte)bn2,
+                        BoneIndex4 = (byte)bn3,
+                    };
+                });
+
+                return res;
+            }, cancellationToken);
         }
 
         /// <summary>

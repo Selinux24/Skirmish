@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace TerrainSamples.SceneModularDungeon
@@ -458,7 +459,7 @@ namespace TerrainSamples.SceneModularDungeon
             {
                 string onePageResourcesFolder = Path.Combine(resourcesLocalFolder, "onepagedungeons");
 
-                desc = await LoadOnePageDungeon(Path.Combine(onePageResourcesFolder, dungeonDefFile), dungeonCnfFile);
+                desc = await LoadOnePageDungeon(Path.Combine(onePageResourcesFolder, dungeonDefFile), dungeonCnfFile, CancellationToken);
             }
             else
             {
@@ -473,11 +474,11 @@ namespace TerrainSamples.SceneModularDungeon
             scenery = await AddComponentGround<ModularScenery, ModularSceneryDescription>("Scenery", "Scenery", desc);
             scenery.TriggerEnd += TriggerEnds;
         }
-        private static async Task<ModularSceneryDescription> LoadOnePageDungeon(string dungeonFileName, string dungeonConfigFile)
+        private async Task<ModularSceneryDescription> LoadOnePageDungeon(string dungeonFileName, string dungeonConfigFile, CancellationToken cancellationToken)
         {
             var config = DungeonAssetConfiguration.Load(Path.Combine(resourcesLocalFolder, dungeonConfigFile));
 
-            ContentData[] contentData = [.. await ReadAssetFiles(config.AssetFiles), .. await ReadAssets(config.Assets)];
+            ContentData[] contentData = [.. await ReadAssetFiles(config.AssetFiles, cancellationToken), .. await ReadAssets(config.Assets)];
 
             ContentDescription[] content = [.. contentData.Select(c => new ContentDescription { ContentData = c })];
 
@@ -495,25 +496,25 @@ namespace TerrainSamples.SceneModularDungeon
                 Levels = levelsMap,
             };
         }
-        private static async Task<ContentData[]> ReadAssetFiles(string[] assets)
+        private static async Task<ContentData[]> ReadAssetFiles(string[] assets, CancellationToken cancellationToken)
         {
             if (assets == null || assets.Length == 0)
             {
                 return [];
             }
 
-            var contentData = await Task.WhenAll(assets.Select(a => ContentDataFile.ReadContentData(resourcesLocalFolder, a)));
+            var contentData = await Task.WhenAll(assets.Select(a => ContentDataFile.ReadContentData(resourcesLocalFolder, a, cancellationToken)));
 
             return [.. contentData.SelectMany(c => c)];
         }
-        private static async Task<ContentData[]> ReadAssets(ContentDataFile[] assets)
+        private async Task<ContentData[]> ReadAssets(ContentDataFile[] assets)
         {
             if (assets == null || assets.Length == 0)
             {
                 return [];
             }
 
-            var contentData = await Task.WhenAll(assets.Select(a => ContentDataFile.ReadContentData(resourcesLocalFolder, a)));
+            var contentData = await Task.WhenAll(assets.Select(a => ContentDataFile.ReadContentData(resourcesLocalFolder, a, CancellationToken)));
 
             return [.. contentData.SelectMany(c => c)];
         }

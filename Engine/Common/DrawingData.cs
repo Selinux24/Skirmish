@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.Common
@@ -24,28 +25,29 @@ namespace Engine.Common
         /// <param name="game">Game</param>
         /// <param name="modelContent">Model content</param>
         /// <param name="description">Data description</param>
+        /// <param name="cancellationToken">Cancellation token, used to abandon the load of an owner that was disposed</param>
         /// <returns>Returns the generated drawing data objects</returns>
-        public static async Task<DrawingData> Read(Game game, ContentData modelContent, DrawingDataDescription description)
+        public static async Task<DrawingData> Read(Game game, ContentData modelContent, DrawingDataDescription description, CancellationToken cancellationToken)
         {
             var res = new DrawingData(game, description);
 
             //Animation
             if (description.LoadAnimation)
             {
-                res.ReadSkinningData(modelContent);
+                res.ReadSkinningData(modelContent, cancellationToken);
             }
 
             //Images
-            res.ReadTextures(modelContent);
+            res.ReadTextures(modelContent, cancellationToken);
 
             //Materials
-            res.ReadMaterials(modelContent);
+            res.ReadMaterials(modelContent, cancellationToken);
 
             //Skins & Meshes
-            await res.ReadGeometry(modelContent);
+            await res.ReadGeometry(modelContent, cancellationToken);
 
             //Lights
-            res.ReadLights(modelContent);
+            res.ReadLights(modelContent, cancellationToken);
 
             return res;
         }
@@ -149,12 +151,14 @@ namespace Engine.Common
         /// Initialize skinning data
         /// </summary>
         /// <param name="modelContent">Model content</param>
-        private void ReadSkinningData(ContentData modelContent)
+        private void ReadSkinningData(ContentData modelContent, CancellationToken cancellationToken)
         {
             if (SkinningData != null)
             {
                 return;
             }
+
+            if (cancellationToken.IsCancellationRequested) return;
 
             SkinningData = modelContent.CreateSkinningData();
         }
@@ -162,8 +166,10 @@ namespace Engine.Common
         /// Initialize textures
         /// </summary>
         /// <param name="modelContent">Model content</param>
-        private void ReadTextures(ContentData modelContent)
+        private void ReadTextures(ContentData modelContent, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return;
+
             var modelTextures = modelContent.GetTextureContent();
             if (!modelTextures.Any())
             {
@@ -172,6 +178,8 @@ namespace Engine.Common
 
             foreach (var texture in modelTextures)
             {
+                if (cancellationToken.IsCancellationRequested) return;
+
                 textures.SetValue(texture.Name, MeshImageData.FromContent(texture.Content));
             }
         }
@@ -179,8 +187,10 @@ namespace Engine.Common
         /// Initialize materials
         /// </summary>
         /// <param name="modelContent">Model content</param>
-        private void ReadMaterials(ContentData modelContent)
+        private void ReadMaterials(ContentData modelContent, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return;
+
             var modelMaterials = modelContent.GetMaterialContent();
             if (modelMaterials.Length == 0)
             {
@@ -189,6 +199,8 @@ namespace Engine.Common
 
             foreach (var material in modelMaterials)
             {
+                if (cancellationToken.IsCancellationRequested) return;
+
                 materials.SetValue(material.Name, MeshMaterialData.FromContent(material.Content));
             }
         }
@@ -196,14 +208,20 @@ namespace Engine.Common
         /// Initilize geometry
         /// </summary>
         /// <param name="modelContent">Model content</param>
-        private async Task ReadGeometry(ContentData modelContent)
+        private async Task ReadGeometry(ContentData modelContent, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return;
+
             //Get drawing geometry
-            var geometry = await modelContent.CreateGeometry(Description.LoadAnimation, Description.LoadNormalMaps, Description.Constraint);
+            var geometry = await modelContent.CreateGeometry(Description.LoadAnimation, Description.LoadNormalMaps, Description.Constraint, cancellationToken);
             foreach (var mesh in geometry)
             {
+                if (cancellationToken.IsCancellationRequested) return;
+
                 meshes.AddOrUpdate(mesh.Key, mesh.Value, (k, v) => v);
             }
+
+            if (cancellationToken.IsCancellationRequested) return;
 
             //Get hull geometry
             var hulls = modelContent.GetHullMeshes();
@@ -213,8 +231,10 @@ namespace Engine.Common
         /// Initialize lights
         /// </summary>
         /// <param name="modelContent">Model content</param>
-        private void ReadLights(ContentData modelContent)
+        private void ReadLights(ContentData modelContent, CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return;
+
             lights.AddRange(modelContent.CreateLights());
         }
 
@@ -223,7 +243,8 @@ namespace Engine.Common
         /// </summary>
         /// <param name="name">Owner name</param>
         /// <param name="instancingBuffer">Instancing buffer descriptor</param>
-        public async Task Initialize(string name, BufferDescriptor instancingBuffer = null)
+        /// <param name="cancellationToken">Cancellation token, used to abandon the initialization of an owner that was disposed</param>
+        public async Task Initialize(string name, BufferDescriptor instancingBuffer = null, CancellationToken cancellationToken = default)
         {
             if (meshes.IsEmpty)
             {
@@ -252,7 +273,7 @@ namespace Engine.Common
             var bufferManager = Game.BufferManager;
             var taskList = meshes.Values
                 .Where(mList => mList?.Any() == true)
-                .Select(mList => Task.Run(() => mList.Initialize(name, bufferManager, Description.DynamicBuffers, instancingBuffer)));
+                .Select(mList => Task.Run(() => mList.Initialize(name, bufferManager, Description.DynamicBuffers, instancingBuffer), cancellationToken));
 
             try
             {

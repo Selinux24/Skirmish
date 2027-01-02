@@ -19,9 +19,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static InputGeometry _input;
         private static Graph _graph;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             // Create a 10x10 plane on XZ at Y=0
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
@@ -71,7 +75,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             var input = new InputGeometry(() => _planeTriangles);
             var description = new PathFinderDescription(_settings, input, [GraphAgentType.Default]);
 
-            using var graph = await description.BuildAsync() as Graph;
+            using var graph = await description.BuildAsync(TestContext.CancellationToken) as Graph;
 
             Assert.IsNotNull(graph);
             Assert.IsTrue(graph.Initialized);
@@ -139,7 +143,7 @@ namespace Engine.PathFinding.RecastNavigationTests
         {
             var input = new InputGeometry(() => _planeTriangles);
 
-            await input.RefreshAsync(_settings);
+            await input.RefreshAsync(_settings, TestContext.CancellationToken);
 
             Assert.IsNotNull(input.ChunkyMesh);
         }
@@ -167,8 +171,8 @@ namespace Engine.PathFinding.RecastNavigationTests
         {
             var input = new InputGeometry(() => _planeTriangles);
 
-            string hash = await input.GetHashAsync(_settings);
-            string same = await input.GetHashAsync(_settings);
+            string hash = await input.GetHashAsync(_settings, TestContext.CancellationToken);
+            string same = await input.GetHashAsync(_settings, TestContext.CancellationToken);
 
             Assert.AreEqual(hash, same);
         }
@@ -230,9 +234,9 @@ namespace Engine.PathFinding.RecastNavigationTests
 
             try
             {
-                await _input.SaveAsync(fileName, _graph);
+                await _input.SaveAsync(fileName, _graph, TestContext.CancellationToken);
 
-                using var loaded = await _input.LoadAsync(fileName) as Graph;
+                using var loaded = await _input.LoadAsync(fileName, TestContext.CancellationToken) as Graph;
 
                 Assert.IsNotNull(loaded);
                 Assert.IsTrue(loaded.Initialized);
@@ -272,7 +276,7 @@ namespace Engine.PathFinding.RecastNavigationTests
 
             try
             {
-                await Assert.ThrowsExactlyAsync<ArgumentException>(() => _input.SaveAsync(fileName, null));
+                await Assert.ThrowsExactlyAsync<ArgumentException>(() => _input.SaveAsync(fileName, null, TestContext.CancellationToken));
             }
             finally
             {

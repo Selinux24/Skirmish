@@ -213,7 +213,7 @@ namespace Engine.Modular
 
             CurrentLevel = level;
 
-            var contentLibrary = await Description.ReadContentLibrary();
+            var contentLibrary = await Description.ReadContentLibrary(Scene.CancellationToken);
 
             await InitializeParticles(progress);
             await InitializeAssets(level, contentLibrary, progress);

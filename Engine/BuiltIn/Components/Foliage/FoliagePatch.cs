@@ -103,8 +103,9 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <param name="gbbox">Global bounding box</param>
         /// <param name="nbbox">Node bounding box</param>
         /// <param name="callback">Planted callback</param>
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
         /// <returns>Returns generated vertex data</returns>
-        private Task CalculatePoints(Scene scene, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Action callback)
+        private Task CalculatePoints(Scene scene, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Action callback, CancellationToken cancellationToken)
         {
             //Skip overlapping requests: the patch stays unplanted and its owner reprocesses it on the next pass
             if (Planting)
@@ -153,7 +154,7 @@ namespace Engine.BuiltIn.Components.Foliage
                 FinishPlanting(callback);
             }, 
             degree,
-            CancellationToken.None);
+            cancellationToken);
         }
         /// <summary>
         /// Plants sampling the ground surface analytically, without ray tests
@@ -282,11 +283,12 @@ namespace Engine.BuiltIn.Components.Foliage
         /// <param name="gbbox">Global bounding box</param>
         /// <param name="nbbox">Node bounding box</param>
         /// <param name="callback">Planted callback</param>
-        public Task Plant(Scene scene, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Action callback)
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
+        public Task Plant(Scene scene, FoliageMap map, FoliageMapChannel description, BoundingBox gbbox, BoundingBox nbbox, Action callback, CancellationToken cancellationToken)
         {
             Channel = description.Index;
 
-            return CalculatePoints(scene, map, description, gbbox, nbbox, callback);
+            return CalculatePoints(scene, map, description, gbbox, nbbox, callback, cancellationToken);
         }
         /// <summary>
         /// Sorts the internal data by distance to eye position. Far first if transparency specified, near first otherwise

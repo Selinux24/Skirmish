@@ -3,6 +3,7 @@ using Engine.Collections.Generic;
 using Engine.Content;
 using Engine.Mathematics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine
@@ -42,16 +43,18 @@ namespace Engine
         /// <summary>
         /// Reads the content data from description
         /// </summary>
-        public virtual async Task<ContentData[]> ReadContentData()
+        public virtual async Task<ContentData[]> ReadContentData(CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return await Task.FromResult<ContentData[]>([]);
+
             // Read model content
             if (Content != null)
             {
-                return await Content.ReadContentData();
+                return await Content.ReadContentData(cancellationToken);
             }
             else if (ContentList != null && ContentList.Length > 0)
             {
-                var tasks = ContentList.Select(c => c.ReadContentData());
+                var tasks = ContentList.Select(c => c.ReadContentData(cancellationToken));
 
                 var res = await Task.WhenAll(tasks);
 
@@ -65,9 +68,9 @@ namespace Engine
         /// <summary>
         /// Reads the content library from description
         /// </summary>
-        public virtual async Task<ContentLibrary> ReadContentLibrary()
+        public virtual async Task<ContentLibrary> ReadContentLibrary(CancellationToken cancellationToken)
         {
-            return new(await ReadContentData());
+            return new(await ReadContentData(cancellationToken));
         }
         /// <summary>
         /// Reads a quadtree from description

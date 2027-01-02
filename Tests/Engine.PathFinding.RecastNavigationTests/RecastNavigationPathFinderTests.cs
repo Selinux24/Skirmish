@@ -18,15 +18,19 @@ namespace Engine.PathFinding.RecastNavigationTests
         static Graph graph;
         static readonly AgentType agent = new() { Name = "Tank", Height = 3f, Radius = 1.2f };
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void SetupTest()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        
             var plane = GeometryUtil.CreateXZPlane(20, 20, 0);
             var tris = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
 
             var backend = new RecastNavigationPathFinder();
             var desc = new PathFinderDescription(backend.CreateSettings(), backend.CreateGeometryInput(() => tris), [agent]);
-            graph = desc.BuildAsync().GetAwaiter().GetResult() as Graph;
+            graph = desc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         static void Update(IGroup group, int times)

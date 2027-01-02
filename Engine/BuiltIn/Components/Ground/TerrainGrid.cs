@@ -5,6 +5,7 @@ using Engine.Mathematics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Ground
@@ -82,7 +83,8 @@ namespace Engine.BuiltIn.Components.Ground
         /// <param name="mapName">Map name</param>
         /// <param name="vertices">Vertices to map</param>
         /// <param name="trianglesPerNode">Triangles per terrain node</param>
-        public static async Task<TerrainGrid> Create(Game game, string mapName, IEnumerable<VertexData> vertices, int trianglesPerNode)
+        /// <param name="cancellationToken">Cancellation token</param>
+        public static async Task<TerrainGrid> Create(Game game, string mapName, IEnumerable<VertexData> vertices, int trianglesPerNode, CancellationToken cancellationToken)
         {
             var res = new TerrainGrid
             {
@@ -148,7 +150,7 @@ namespace Engine.BuiltIn.Components.Ground
             var nodes = res.drawingQuadTree.GetLeafNodes();
             foreach (var node in nodes)
             {
-                var data = await VertexTerrain.Convert(node.GetItems());
+                var data = await VertexTerrain.Convert(node.GetItems(), cancellationToken);
 
                 res.dictVB.Add(node.Id, game.BufferManager.AddVertexData(mapName, false, data));
             }
@@ -210,9 +212,10 @@ namespace Engine.BuiltIn.Components.Ground
         /// Updates map from quad-tree and position
         /// </summary>
         /// <param name="eyePosition">Eye position</param>
-        public void Update(Vector3 eyePosition)
+        /// <param name="cancellationToken">Cancellation token, used to abort the background node update</param>
+        public void Update(Vector3 eyePosition, CancellationToken cancellationToken)
         {
-            if (updatingNodes)
+            if (updatingNodes || cancellationToken.IsCancellationRequested)
             {
                 return;
             }
@@ -221,10 +224,16 @@ namespace Engine.BuiltIn.Components.Ground
 
             Task.Run(() =>
             {
-                UpdateNodes(eyePosition);
-
-                updatingNodes = false;
-            });
+                try
+                {
+                    UpdateNodes(eyePosition);
+                }
+                finally
+                {
+                    updatingNodes = false;
+                }
+            },
+            cancellationToken);
         }
         /// <summary>
         /// Update terrain nodes

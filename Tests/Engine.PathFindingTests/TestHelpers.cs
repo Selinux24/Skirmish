@@ -4,6 +4,7 @@ using Engine.PathFinding;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFindingTests
@@ -50,6 +51,8 @@ namespace Engine.PathFindingTests
         public string SavedFile { get; private set; }
         /// <summary> Last loaded file name </summary>
         public string LoadedFile { get; private set; }
+        /// <summary> Last cancellation token received by any async method </summary>
+        public CancellationToken LastCancellationToken { get; private set; }
 
         /// <inheritdoc/>
         public override IGraph CreateGraph(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
@@ -61,10 +64,21 @@ namespace Engine.PathFindingTests
             return Graph;
         }
         /// <inheritdoc/>
-        public override Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback = null)
+        public override Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, CancellationToken cancellationToken)
         {
             CreateGraphAsyncCalls++;
             LastSettings = settings;
+            LastCancellationToken = cancellationToken;
+            ProgressCallback = null;
+
+            return Task.FromResult(Graph);
+        }
+        /// <inheritdoc/>
+        public override Task<IGraph> CreateGraphAsync(PathFinderSettings settings, AgentType[] agentTypes, Action<float> progressCallback, CancellationToken cancellationToken)
+        {
+            CreateGraphAsyncCalls++;
+            LastSettings = settings;
+            LastCancellationToken = cancellationToken;
             ProgressCallback = progressCallback;
 
             return Task.FromResult(Graph);
@@ -76,10 +90,11 @@ namespace Engine.PathFindingTests
             LastSettings = settings;
         }
         /// <inheritdoc/>
-        public override Task RefreshAsync(PathFinderSettings settings)
+        public override Task RefreshAsync(PathFinderSettings settings, CancellationToken cancellationToken)
         {
             RefreshAsyncCalls++;
             LastSettings = settings;
+            LastCancellationToken = cancellationToken;
 
             return Task.CompletedTask;
         }
@@ -92,10 +107,11 @@ namespace Engine.PathFindingTests
             return Hash;
         }
         /// <inheritdoc/>
-        public override Task<string> GetHashAsync(PathFinderSettings settings)
+        public override Task<string> GetHashAsync(PathFinderSettings settings, CancellationToken cancellationToken)
         {
             GetHashAsyncCalls++;
             LastSettings = settings;
+            LastCancellationToken = cancellationToken;
 
             return Task.FromResult(Hash);
         }
@@ -108,10 +124,20 @@ namespace Engine.PathFindingTests
             return Graph;
         }
         /// <inheritdoc/>
-        public override Task<IGraph> LoadAsync(string fileName, string hash = null)
+        public override Task<IGraph> LoadAsync(string fileName, CancellationToken cancellationToken)
         {
             LoadAsyncCalls++;
             LoadedFile = fileName;
+            LastCancellationToken = cancellationToken;
+
+            return Task.FromResult(Graph);
+        }
+        /// <inheritdoc/>
+        public override Task<IGraph> LoadAsync(string fileName, string hash, CancellationToken cancellationToken)
+        {
+            LoadAsyncCalls++;
+            LoadedFile = fileName;
+            LastCancellationToken = cancellationToken;
 
             return Task.FromResult(Graph);
         }
@@ -122,10 +148,11 @@ namespace Engine.PathFindingTests
             SavedFile = fileName;
         }
         /// <inheritdoc/>
-        public override Task SaveAsync(string fileName, IGraph graph)
+        public override Task SaveAsync(string fileName, IGraph graph, CancellationToken cancellationToken)
         {
             SaveAsyncCalls++;
             SavedFile = fileName;
+            LastCancellationToken = cancellationToken;
 
             return Task.CompletedTask;
         }
@@ -190,6 +217,8 @@ namespace Engine.PathFindingTests
         public int UpdateAtCalls { get; private set; }
         /// <summary> Counts of CreateAt calls </summary>
         public int CreateAtCalls { get; private set; }
+        /// <summary> Last cancellation token received by FindPathAsync </summary>
+        public CancellationToken LastCancellationToken { get; private set; }
         /// <summary> Counts of RemoveAt calls </summary>
         public int RemoveAtCalls { get; private set; }
         /// <summary> Counts of obstacle calls </summary>
@@ -235,8 +264,10 @@ namespace Engine.PathFindingTests
             return PathResolver(agent, from, to);
         }
         /// <inheritdoc/>
-        public Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to)
+        public Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to, CancellationToken cancellationToken = default)
         {
+            LastCancellationToken = cancellationToken;
+
             return Task.FromResult(PathResolver(agent, from, to));
         }
         /// <inheritdoc/>

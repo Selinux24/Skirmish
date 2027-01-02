@@ -165,7 +165,8 @@ namespace Engine.BuiltIn.Components.Ground
                 heightMapHeight,
                 heightMapCurve,
                 uvScale,
-                uvDisplacement);
+                uvDisplacement,
+                Scene.CancellationToken);
 
             // Compute triangles for ray - mesh picking
             var tris = GeometryUtil.ComputeTriangleList(
@@ -177,7 +178,12 @@ namespace Engine.BuiltIn.Components.Ground
 
             //Initialize map
             int trianglesPerNode = heightMap.CalcTrianglesPerNode(TerrainGrid.LODLevels);
-            mapGrid = await TerrainGrid.Create(Game, $"Terrain.{Name}", Vertices, trianglesPerNode);
+            mapGrid = await TerrainGrid.Create(
+                Game,
+                $"Terrain.{Name}",
+                Vertices,
+                trianglesPerNode,
+                Scene.CancellationToken);
         }
 
         /// <inheritdoc/>
@@ -188,7 +194,7 @@ namespace Engine.BuiltIn.Components.Ground
                 return;
             }
 
-            mapGrid?.Update(Scene.Camera.Position);
+            mapGrid?.Update(Scene.Camera.Position, Scene.CancellationToken);
         }
         /// <inheritdoc/>
         public bool TryGetSurfaceHeight(in Vector3 p, out float y)

@@ -150,7 +150,7 @@ namespace Engine.BuiltIn.Components.Models
         {
             foreach (var drawable in GetDrawingDataCollection())
             {
-                await drawable.Initialize(Name);
+                await drawable.Initialize(Name, null, Scene.CancellationToken);
             }
         }
 

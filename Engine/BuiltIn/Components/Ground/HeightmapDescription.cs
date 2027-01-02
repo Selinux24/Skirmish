@@ -1,6 +1,7 @@
 ﻿using Engine.Common;
 using Engine.Content;
 using Engine.Mathematics;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Ground
@@ -98,7 +99,7 @@ namespace Engine.BuiltIn.Components.Ground
         /// Generates a new content data from an height map description
         /// </summary>
         /// <returns>Returns a new model content</returns>
-        public async Task<ContentData> ReadContentData()
+        public async Task<ContentData> ReadContentData(CancellationToken cancellationToken)
         {
             var hm = HeightMap.FromDescription(this);
             var (Vertices, Indices) = await hm.BuildGeometry(
@@ -106,12 +107,15 @@ namespace Engine.BuiltIn.Components.Ground
                 MaximumHeight,
                 HeightCurve,
                 Textures.Scale,
-                Textures.Displacement);
+                Textures.Displacement,
+                cancellationToken);
 
             var modelContent = new ContentData();
 
             await Task.Run(() =>
             {
+                if (cancellationToken.IsCancellationRequested) return;
+
                 var vertices = Vertices;
                 var indices = Indices;
 
@@ -153,7 +157,8 @@ namespace Engine.BuiltIn.Components.Ground
 
                 modelContent.AddMaterialContent(materialName, material);
                 modelContent.ImportMaterial(geoName, materialName, geo);
-            });
+            },
+            cancellationToken);
 
             return modelContent;
         }

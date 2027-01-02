@@ -48,6 +48,14 @@ namespace Engine.PathFinding.AStarTests
             new Vector3(100, 0, 100), new Vector3(110, 0, 100),
             new Vector3(105, 0, 105), 5f);
 
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
+
         [TestMethod]
         public void FindPath_ConnectedNodes_ReturnsTwoPoints()
         {
@@ -181,7 +189,7 @@ namespace Engine.PathFinding.AStarTests
             a.TryConnect(b);
 
             var grid = BuildGrid(a, b);
-            var path = await grid.FindPathAsync(Agent(), a.Center, b.Center);
+            var path = await grid.FindPathAsync(Agent(), a.Center, b.Center, TestContext.CancellationToken);
 
             Assert.HasCount(2, path);
         }

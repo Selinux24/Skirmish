@@ -6,6 +6,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine
@@ -123,6 +124,19 @@ namespace Engine
         /// Write errors already raised in the current frame (deduplicates repeated errors)
         /// </summary>
         private readonly HashSet<string> raisedWriteErrors = [];
+        /// <summary>
+        /// Game lifetime cancellation source
+        /// </summary>
+        private readonly CancellationTokenSource cancellationTokenSource = new();
+
+        /// <summary>
+        /// Game cancellation token
+        /// </summary>
+        /// <remarks>
+        /// Background work started by the game (resource integration) is tied to this token so that
+        /// it is abandoned on game disposal instead of running over disposed engine resources
+        /// </remarks>
+        public CancellationToken CancellationToken => cancellationTokenSource.Token;
 
         /// <summary>
         /// Name
@@ -510,6 +524,9 @@ namespace Engine
                     scenes.Clear();
                 }
 
+                //Abandon pending background work before releasing engine resources
+                cancellationTokenSource.Cancel();
+
                 BuiltIn.Drawers.BuiltInShaders.DisposeResources();
                 FontMapCache<BuiltIn.Format.VertexFont>.Clear();
 
@@ -527,6 +544,8 @@ namespace Engine
 
                 Graphics?.Dispose();
                 Graphics = null;
+
+                cancellationTokenSource.Dispose();
             }
         }
 
@@ -742,7 +761,20 @@ namespace Engine
 
             integratingResources = true;
 
-            var groups = Task.Run(IntegrateResourcesAsync).ConfigureAwait(false).GetAwaiter().GetResult();
+            List<ILoadResourceGroup> groups;
+
+            try
+            {
+                groups = Task.Run(() => IntegrateResourcesAsync(CancellationToken), CancellationToken).ConfigureAwait(false).GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                //Game disposal abandons the pending integration instead of running it over disposed resources
+                Logger.WriteWarning(this, $"{nameof(IntegrateResources)} => resource integration cancelled by game disposal");
+
+                return;
+            }
+
             foreach (var gr in groups)
             {
                 if (gr.Owner != null && gr.Owner.Disposed)
@@ -756,7 +788,7 @@ namespace Engine
                 gr.End();
             }
         }
-        private async Task<List<ILoadResourceGroup>> IntegrateResourcesAsync()
+        private async Task<List<ILoadResourceGroup>> IntegrateResourcesAsync(CancellationToken cancellationToken)
         {
             //Local accumulator: a fresh list per run so concurrent integration cycles
             //never mutate a list another thread is enumerating
@@ -764,7 +796,7 @@ namespace Engine
 
             try
             {
-                while (resourceRequests.TryDequeue(out var loadResourceGroup))
+                while (!cancellationToken.IsCancellationRequested && resourceRequests.TryDequeue(out var loadResourceGroup))
                 {
                     string logText = $"{nameof(Game)}.{nameof(IntegrateResources)}.{loadResourceGroup.Id ?? NoIdString}";
 
@@ -861,9 +893,9 @@ namespace Engine
             var level = Log.EvaluateTime(frameSW.ElapsedMilliseconds);
             Logger.Write(level, this, $"##### Frame {FrameCounters.FrameCount} End - {frameSW.ElapsedMilliseconds} milliseconds ####");
 
-            if (!integratingResources && (!resourceRequests.IsEmpty || ResourceManager.HasRequests))
+            if (!integratingResources && !CancellationToken.IsCancellationRequested && (!resourceRequests.IsEmpty || ResourceManager.HasRequests))
             {
-                Task.Run(IntegrateResources).ConfigureAwait(false);
+                Task.Run(IntegrateResources, CancellationToken).ConfigureAwait(false);
             }
 
             if (ResourceManager.HasRequests)

@@ -1,4 +1,4 @@
-using Engine.Common;
+﻿using Engine.Common;
 using Engine.Mathematics;
 using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
@@ -65,22 +65,22 @@ namespace Engine.PathFinding.RecastNavigationTests
         /// <summary>
         /// Creates a fully initialized Graph with one agent and built NavMesh
         /// </summary>
-        private static Graph CreateGraph()
+        private Graph CreateGraph()
         {
             var pfDesc = new PathFinderDescription(_settings, _input, [_agentDefault]);
-            return pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
+            return pfDesc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         /// <summary>
         /// Creates a graph with UseTileCache enabled for obstacle tests
         /// </summary>
-        private static Graph CreateGraphWithTileCache()
+        private Graph CreateGraphWithTileCache()
         {
             var settings = BuildSettings.CreateDefault();
             settings.UseTileCache = true;
             var input = new InputGeometry(() => _planeTriangles);
             var pfDesc = new PathFinderDescription(settings, input, [_agentDefault]);
-            return pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
+            return pfDesc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         #endregion
@@ -817,7 +817,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             Vector3 to = new(5, 0, 5);
 
             // Act
-            var path = await graph.FindPathAsync(_agentDefault, from, to);
+            var path = await graph.FindPathAsync(_agentDefault, from, to, TestContext.CancellationToken);
 
             // Assert
             Assert.IsNotNull(path, "FindPathAsync should not return null");
@@ -836,7 +836,7 @@ namespace Engine.PathFinding.RecastNavigationTests
 
             // Act - run both sync and async
             var syncPath = graph.FindPath(_agentDefault, in from, in to);
-            var asyncPath = await graph.FindPathAsync(_agentDefault, from, to);
+            var asyncPath = await graph.FindPathAsync(_agentDefault, from, to, TestContext.CancellationToken);
 
             // Assert - both should return the same result
             Assert.IsNotNull(asyncPath, "FindPathAsync should not return null");
@@ -1633,7 +1633,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             {
                 var input = new InputGeometry(() => _planeTriangles);
                 var pfDesc = new PathFinderDescription(settings, input, [_agentDefault]);
-                g = pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
+                g = pfDesc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
             }
             catch (Exception e)
             {

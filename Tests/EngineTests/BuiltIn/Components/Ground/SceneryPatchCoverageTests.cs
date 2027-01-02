@@ -6,6 +6,7 @@ using Engine.Common;
 using Engine.Mathematics;
 using Engine.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Threading.Tasks;
 
 namespace EngineTests.BuiltIn.Components.Ground
@@ -28,9 +29,13 @@ namespace EngineTests.BuiltIn.Components.Ground
         const float MaximumHeight = 20f;
         const int QuadtreeDepth = 3;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize()]
         public void Initialize()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             WindowsExtensions.Startup();
         }
 
@@ -58,12 +63,12 @@ namespace EngineTests.BuiltIn.Components.Ground
             };
         }
 
-        static async Task<(VertexData[] Vertices, uint[] Indices, PickingQuadTreeNode<Triangle>[] Leaves)> BuildTerrain()
+        async Task<(VertexData[] Vertices, uint[] Indices, PickingQuadTreeNode<Triangle>[] Leaves)> BuildTerrain()
         {
             var description = CreateDescription();
 
             using var map = HeightMap.FromDescription(description);
-            var (vertices, indices) = await map.BuildGeometry(CellSize, MaximumHeight, description.HeightCurve, 0.02f, Vector2.Zero);
+            var (vertices, indices) = await map.BuildGeometry(CellSize, MaximumHeight, description.HeightCurve, 0.02f, Vector2.Zero, TestContext.CancellationToken);
 
             var triangles = new Triangle[indices.Length / 3];
             for (int t = 0; t < triangles.Length; t++)

@@ -3,6 +3,7 @@ using Engine.Content;
 using Engine.Mathematics;
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Ground
@@ -371,14 +372,17 @@ namespace Engine.BuiltIn.Components.Ground
         /// <param name="heightCurve">Height curve</param>
         /// <param name="textureScale">Texture scale</param>
         /// <param name="textureDisplacement">Texture displacement</param>
+        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Returns a vertex list, and a index list</returns>
-        public async Task<(VertexData[] Vertices, uint[] Indices)> BuildGeometry(float cellSize, float cellHeight, Curve heightCurve, float textureScale, Vector2 textureDisplacement)
+        public async Task<(VertexData[] Vertices, uint[] Indices)> BuildGeometry(float cellSize, float cellHeight, Curve heightCurve, float textureScale, Vector2 textureDisplacement, CancellationToken cancellationToken)
         {
+            var parallelOptions = new ParallelOptions { CancellationToken = cancellationToken };
+
             var vertTask = Task.Run(() =>
             {
                 VertexData[] vertArray = new VertexData[Width * Depth];
 
-                Parallel.For(0, Depth, (depth) =>
+                Parallel.For(0, Depth, parallelOptions, (depth) =>
                 {
                     for (long width = 0; width < Width; width++)
                     {
@@ -391,13 +395,13 @@ namespace Engine.BuiltIn.Components.Ground
                 ComputeHeightMapNormals(vertArray, Width, Depth);
 
                 return vertArray;
-            });
+            }, cancellationToken);
 
             var indexTask = Task.Run(() =>
             {
                 uint[] indexArray = new uint[(Width - 1) * (Depth - 1) * 6];
 
-                Parallel.For(0, Depth - 1, (depth) =>
+                Parallel.For(0, Depth - 1, parallelOptions, (depth) =>
                 {
                     for (long width = 0; width < Width - 1; width++)
                     {
@@ -408,7 +412,7 @@ namespace Engine.BuiltIn.Components.Ground
                 });
 
                 return indexArray;
-            });
+            }, cancellationToken);
 
             return (await vertTask, await indexTask);
         }

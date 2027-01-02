@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding.RecastNavigation
@@ -324,9 +325,9 @@ namespace Engine.PathFinding.RecastNavigation
             return [.. result];
         }
         /// <inheritdoc/>
-        public async Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to)
+        public async Task<Vector3[]> FindPathAsync(AgentType agent, Vector3 from, Vector3 to, CancellationToken cancellationToken)
         {
-            return await Task.Run(() => FindPath(agent, in from, in to));
+            return await Task.Run(() => FindPath(agent, in from, in to), cancellationToken);
         }
         /// <inheritdoc/>
         public bool IsWalkable(AgentType agent, in Vector3 position, float distanceThreshold)

@@ -1,7 +1,7 @@
 ﻿using Engine.Common;
 using Engine.Content.Persistence;
-using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.Content
@@ -117,14 +117,16 @@ namespace Engine.Content
         /// Reads the content data file
         /// </summary>
         /// <returns></returns>
-        public async Task<ContentData[]> ReadContentData()
+        public async Task<ContentData[]> ReadContentData(CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested) return await Task.FromResult<ContentData[]>([]);
+
             if (!string.IsNullOrWhiteSpace(ContentFilename))
             {
                 string directory = Path.Combine(ContentFolder ?? string.Empty, Path.GetDirectoryName(ContentFilename));
                 string fileName = Path.GetFileName(ContentFilename);
 
-                return await ContentDataFile.ReadContentData(directory, fileName);
+                return await ContentDataFile.ReadContentData(directory, fileName, cancellationToken);
             }
             else if (ContentData != null)
             {

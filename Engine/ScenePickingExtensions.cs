@@ -156,7 +156,7 @@ namespace Engine
                 return true;
             }
 
-            return PickAll(coarseInt, in ray, out results);
+            return PickAll(coarseInt, in ray, out results, scene.CancellationToken);
         }
         /// <summary>
         /// Gets all picking positions of the given ray
@@ -165,8 +165,9 @@ namespace Engine
         /// <param name="coarse">Coarse picked scene objects</param>
         /// <param name="ray">Ray</param>
         /// <param name="results">Picking results</param>
+        /// <param name="cancellationToken">Cancellation token, linked to the scene one</param>
         /// <returns>Returns true if intersection position found</returns>
-        private static bool PickAll<T>(CoarsePickingResult[] coarse, in PickingRay ray, out ScenePickingResultMultiple<T>[] results) where T : IRayIntersectable
+        private static bool PickAll<T>(CoarsePickingResult[] coarse, in PickingRay ray, out ScenePickingResultMultiple<T>[] results, CancellationToken cancellationToken) where T : IRayIntersectable
         {
             var r = ray;
 
@@ -174,7 +175,7 @@ namespace Engine
             ScenePickingResultMultiple<T>[] picked = new ScenePickingResultMultiple<T>[coarse.Length];
             int count = 0;
 
-            Parallel.For(0, coarse.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism }, i =>
+            Parallel.For(0, coarse.Length, new ParallelOptions { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism, CancellationToken = cancellationToken }, i =>
             {
                 var obj = coarse[i].SceneObject;
 
@@ -578,9 +579,11 @@ namespace Engine
         /// <param name="cancellationToken">Additional cancellation token</param>
         /// <param name="maxDegreeOfParallelism">Degree of parallelism override, zero keeps the global degree</param>
         /// <remarks>
-        /// Disposing the scene cancels the query, so the rays left unprocessed keep their default no hit
-        /// result and the caller callback still runs, never leaving the requester hanging. Caller
-        /// cancellation, in contrast, surfaces to the requester as a cancelled task
+        /// Neither the scene disposal nor the caller cancellation throws: the token is never handed to the
+        /// parallel loop, each item checks it and breaks out instead, so the rays left unprocessed keep
+        /// their default no hit result and the caller callback still runs, never leaving the requester
+        /// hanging. What cancels the task is a token already cancelled before the query starts, since the
+        /// task is built carrying it
         /// </remarks>
         private static void Query(Scene scene, int length, Action<int> action, CancellationToken cancellationToken, int maxDegreeOfParallelism = 0)
         {
@@ -589,15 +592,18 @@ namespace Engine
             //A positive override softens the caller burst, the rest keeps the global degree
             int degree = maxDegreeOfParallelism > 0 ? maxDegreeOfParallelism : GameEnvironment.DegreeOfParalelism;
 
-            try
+            //Handing the token to the loop would make it throw, the items watch it and stop instead
+            Parallel.For(0, length, new ParallelOptions { MaxDegreeOfParallelism = degree }, (i, state) =>
             {
-                Parallel.For(0, length, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = linked.Token }, action);
-            }
-            catch (OperationCanceledException)
-            {
-                //Scene disposal cancels softly, the rays left unprocessed report no hit. Caller cancellation surfaces instead
-                cancellationToken.ThrowIfCancellationRequested();
-            }
+                if (linked.IsCancellationRequested)
+                {
+                    state.Break();
+
+                    return;
+                }
+
+                action(i);
+            });
         }
 
         /// <summary>

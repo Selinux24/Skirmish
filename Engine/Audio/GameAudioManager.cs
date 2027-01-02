@@ -49,6 +49,10 @@ namespace Engine.Audio
         /// Effect instances list
         /// </summary>
         private readonly List<EffectInstance> effectInstances = [];
+        /// <summary>
+        /// Pending background effect dispose tasks
+        /// </summary>
+        private readonly List<Task> pendingEffectDisposals = [];
 
         /// <summary>
         /// Gets or sets the master volume
@@ -139,14 +143,8 @@ namespace Engine.Audio
             if (toDispose.Count != 0)
             {
                 effectInstances.RemoveAll(i => i.Effect.DueToDispose);
-                Task.Run(() =>
-                {
-                    toDispose.ForEach(i =>
-                    {
-                        i.Effect.Stop(true);
-                        i.Effect.Dispose();
-                    });
-                });
+
+                DisposeEffectsInBackground(toDispose, true);
             }
 
             var toUpdate = effectInstances.FindAll(i => !i.Effect.DueToDispose && i.Effect.State == GameAudioState.Playing && i.Effect.UseAudio3D);
@@ -306,11 +304,36 @@ namespace Engine.Audio
             if (toDispose.Count != 0)
             {
                 effectInstances.Clear();
-                Task.Run(() =>
-                {
-                    toDispose.ForEach(i => i.Effect.Dispose());
-                }).ConfigureAwait(false);
+
+                DisposeEffectsInBackground(toDispose, false);
             }
+        }
+        /// <summary>
+        /// Disposes effects in a background task, observing failures so they are not swallowed
+        /// </summary>
+        /// <param name="toDispose">Effects to dispose</param>
+        /// <param name="stopFirst">Stops each effect before disposing it</param>
+        private void DisposeEffectsInBackground(List<EffectInstance> toDispose, bool stopFirst)
+        {
+            var task = Task.Run(() =>
+            {
+                foreach (var instance in toDispose)
+                {
+                    if (stopFirst)
+                    {
+                        instance.Effect.Stop(true);
+                    }
+
+                    instance.Effect.Dispose();
+                }
+            });
+
+            task.ContinueWith(
+                t => Game.Logger.WriteError(nameof(GameAudioManager), "Error disposing audio effects", t.Exception),
+                TaskContinuationOptions.OnlyOnFaulted);
+
+            pendingEffectDisposals.Add(task);
+            pendingEffectDisposals.RemoveAll(t => t.IsCompleted);
         }
 
         /// <summary>

@@ -1,8 +1,10 @@
 ﻿using Engine.Common;
 using Engine.Mathematics;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Format
@@ -35,27 +37,33 @@ namespace Engine.BuiltIn.Format
         /// Converts a vertex data list to a vertex array
         /// </summary>
         /// <param name="vertices">Vertices list</param>
-        public static async Task<IEnumerable<VertexTerrain>> Convert(IEnumerable<VertexData> vertices)
+        public static Task<VertexTerrain[]> Convert(VertexData[] vertices, CancellationToken cancellationToken = default)
         {
-            var vArray = vertices.ToArray();
-
-            var res = new VertexTerrain[vArray.Length];
-
-            Parallel.For(0, vArray.Length, (index) =>
+            return Task.Run(() =>
             {
-                var v = vArray[index];
+                ArgumentNullException.ThrowIfNull(vertices);
 
-                res[index] = new VertexTerrain
-                {
-                    Position = v.Position ?? Vector3.Zero,
-                    Normal = v.Normal ?? Vector3.Zero,
-                    Texture = v.Texture ?? Vector2.Zero,
-                    Tangent = v.Tangent ?? Vector3.UnitX,
-                    Color = v.Color ?? Color4.White,
-                };
-            });
+                var res = new VertexTerrain[vertices.Length];
 
-            return await Task.FromResult(res);
+                Parallel.For(
+                    0, vertices.Length,
+                    new ParallelOptions { CancellationToken = cancellationToken },
+                    (index) =>
+                    {
+                        var v = vertices[index];
+
+                        res[index] = new VertexTerrain
+                        {
+                            Position = v.Position ?? Vector3.Zero,
+                            Normal = v.Normal ?? Vector3.Zero,
+                            Texture = v.Texture ?? Vector2.Zero,
+                            Tangent = v.Tangent ?? Vector3.UnitX,
+                            Color = v.Color ?? Color4.White,
+                        };
+                    });
+
+                return res;
+            }, cancellationToken);
         }
 
         /// <summary>

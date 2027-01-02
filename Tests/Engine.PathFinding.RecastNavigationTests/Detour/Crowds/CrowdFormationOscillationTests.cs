@@ -19,7 +19,15 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
     {
         const float frame = 1f / 60f;
 
-        static Graph BuildGraphWithTreeRow()
+        public TestContext TestContext { get; set; }
+
+        [TestInitialize]
+        public void SetupTest()
+        {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+        }
+
+        public Graph BuildGraphWithTreeRow()
         {
             var grid = GeometryUtil.CreateXZGrid(40, 40, 80, 80);
             var tris = GeometryUtil.ComputeTriangleList(grid.Vertices, grid.Indices);
@@ -53,7 +61,7 @@ namespace Engine.PathFinding.RecastNavigationTests.Detour.Crowds
             var input = new InputGeometry(() => [.. kept]);
 
             var pfDesc = new PathFinderDescription(settings, input, [agentDefault]);
-            return pfDesc.BuildAsync().GetAwaiter().GetResult() as Graph;
+            return pfDesc.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         [TestMethod()]

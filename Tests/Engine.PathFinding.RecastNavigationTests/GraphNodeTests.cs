@@ -4,6 +4,7 @@ using Engine.PathFinding;
 using Engine.PathFinding.RecastNavigation;
 using Engine.PathFinding.RecastNavigation.Detour;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 
 namespace Engine.PathFinding.RecastNavigationTests
 {
@@ -17,9 +18,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static NavMesh _navMesh;
         private static Graph _graph;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             // Create a 10x10 plane on XZ at Y=0
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
@@ -27,7 +32,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => _planeTriangles);
             var description = new PathFinderDescription(settings, input, [GraphAgentType.Default]);
-            _graph = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            _graph = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
             _navMesh = _graph.GetAgents()[0].NavMesh;
         }
 
@@ -137,9 +142,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static Graph _graph;
         private static NavMesh _navMesh;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
 
@@ -148,7 +157,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             settings.UseTileCache = true;
             var input = new InputGeometry(() => _planeTriangles);
             var description = new PathFinderDescription(settings, input, [agent]);
-            _graph = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            _graph = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
             _navMesh = _graph.GetAgents()[0].NavMesh;
         }
 

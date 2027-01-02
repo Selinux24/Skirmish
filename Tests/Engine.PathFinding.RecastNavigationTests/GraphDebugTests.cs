@@ -18,9 +18,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static Graph _graph;
         private static GraphAgentType _agent;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             // Create a 10x10 plane on XZ at Y=0
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
@@ -29,7 +33,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             var settings = BuildSettings.CreateDefault();
             var input = new InputGeometry(() => _planeTriangles);
             var description = new PathFinderDescription(settings, input, [_agent]);
-            _graph = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            _graph = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         [TestCleanup]
@@ -145,9 +149,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static Graph _graph;
         private static GraphAgentType _agent;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
 
@@ -157,7 +165,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             settings.EnableDebugInfo = true;
             var input = new InputGeometry(() => _planeTriangles);
             var description = new PathFinderDescription(settings, input, [_agent]);
-            _graph = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            _graph = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         [TestCleanup]
@@ -278,9 +286,13 @@ namespace Engine.PathFinding.RecastNavigationTests
         private static Graph _graph;
         private static GraphAgentType _agent;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void Setup()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             var plane = GeometryUtil.CreateXZPlane(10, 10, 0);
             _planeTriangles = GeometryUtil.ComputeTriangleList(plane.Vertices, plane.Indices);
 
@@ -290,7 +302,7 @@ namespace Engine.PathFinding.RecastNavigationTests
             settings.UseTileCache = true;
             var input = new InputGeometry(() => _planeTriangles);
             var description = new PathFinderDescription(settings, input, [_agent]);
-            _graph = description.BuildAsync().GetAwaiter().GetResult() as Graph;
+            _graph = description.BuildAsync(TestContext.CancellationToken).GetAwaiter().GetResult() as Graph;
         }
 
         [TestCleanup]

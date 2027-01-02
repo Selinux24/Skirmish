@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.PathFinding
@@ -186,9 +187,9 @@ namespace Engine.PathFinding
                 return;
             }
 
-            string hash = await PathFinderDescription.GetHashAsync();
+            string hash = await PathFinderDescription.GetHashAsync(CancellationToken);
 
-            var graph = await PathFinderDescription.LoadAsync(fileName, hash);
+            var graph = await PathFinderDescription.LoadAsync(fileName, hash, CancellationToken);
             if (graph == null)
             {
                 callback?.Invoke(false);
@@ -216,7 +217,7 @@ namespace Engine.PathFinding
         {
             Game.Logger.WriteDebug(this, $"Saving graph file. {fileName}");
 
-            await PathFinderDescription.SaveAsync(fileName, NavigationGraph);
+            await PathFinderDescription.SaveAsync(fileName, NavigationGraph, CancellationToken);
         }
 
         /// <summary>
@@ -227,8 +228,16 @@ namespace Engine.PathFinding
         {
             Task.Run(() =>
             {
-                FireUpdateNavigationGraph(callback, progressCallback);
-            }).ConfigureAwait(false);
+                try
+                {
+                    FireUpdateNavigationGraph(callback, progressCallback);
+                }
+                catch (Exception ex)
+                {
+                    //The task is not awaited, so failures must be reported here
+                    Game.Logger.WriteError(this, ex);
+                }
+            }, CancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Fires a navigation graph update
@@ -242,10 +251,16 @@ namespace Engine.PathFinding
 
             Task.Run(() =>
             {
-                UpdateNavigationGraph(callback, progressCallback);
-
-                navigationGraphUpdating = false;
-            });
+                try
+                {
+                    UpdateNavigationGraph(callback, progressCallback);
+                }
+                finally
+                {
+                    //The updating flag must be released even on cancellation or failure
+                    navigationGraphUpdating = false;
+                }
+            }, CancellationToken);
         }
         /// <summary>
         /// Updates the navigation graph
@@ -261,7 +276,7 @@ namespace Engine.PathFinding
                 return;
             }
 
-            var graph = await PathFinderDescription.BuildAsync(progressCallback);
+            var graph = await PathFinderDescription.BuildAsync(progressCallback, CancellationToken);
 
             SetNavigationGraph(graph, callback);
         }
@@ -349,7 +364,7 @@ namespace Engine.PathFinding
 
             var (From, To) = LocatePathEndpoints(in from, in to, useGround);
 
-            var path = await NavigationGraph.FindPathAsync(agent, From, To);
+            var path = await NavigationGraph.FindPathAsync(agent, From, To, CancellationToken);
 
             Game.Logger.WriteTrace(this, $"FindPathAsync path result: {path.Length} nodes.");
 
@@ -576,7 +591,7 @@ namespace Engine.PathFinding
             }
 
             // Refresh source geometry
-            await PathFinderDescription.RefreshAsync();
+            await PathFinderDescription.RefreshAsync(CancellationToken);
 
             // Update navigation graph
             NavigationGraph?.UpdateAt(in position, callback);
@@ -599,7 +614,7 @@ namespace Engine.PathFinding
             }
 
             // Refresh source geometry
-            await PathFinderDescription.RefreshAsync();
+            await PathFinderDescription.RefreshAsync(CancellationToken);
 
             // Update navigation graph
             NavigationGraph?.UpdateAt(positions, callback);

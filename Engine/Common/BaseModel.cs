@@ -96,7 +96,7 @@ namespace Engine.Common
         /// <param name="description">Description</param>
         private async Task InitializeGeometryInternal(T description)
         {
-            var geo = await description.Content.ReadContentData();
+            var geo = await description.Content.ReadContentData(Scene.CancellationToken);
             if (geo.Length == 0)
             {
                 throw new EngineException("Bad content description file. The resource file does not generate any geometry.");
@@ -117,7 +117,7 @@ namespace Engine.Common
 
                 if (description.Optimize) iGeo.Optimize();
 
-                var drawable = await DrawingData.Read(Game, iGeo, desc);
+                var drawable = await DrawingData.Read(Game, iGeo, desc, Scene.CancellationToken);
 
                 meshesByLOD.Add(LevelOfDetail.High, drawable);
             }
@@ -132,7 +132,7 @@ namespace Engine.Common
                         defaultLevelOfDetail = lod;
                     }
 
-                    var drawable = await DrawingData.Read(Game, content[lod], desc);
+                    var drawable = await DrawingData.Read(Game, content[lod], desc, Scene.CancellationToken);
 
                     meshesByLOD.Add(lod, drawable);
                 }

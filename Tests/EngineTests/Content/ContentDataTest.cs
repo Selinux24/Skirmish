@@ -51,7 +51,7 @@ namespace EngineTests.Content
             ContentData content = new();
             content.AddGeometryContent("default", geometryContent);
 
-            var res = content.CreateGeometry(true, true, null).GetAwaiter().GetResult();
+            var res = content.CreateGeometry(true, true, null, TestContext.CancellationToken).GetAwaiter().GetResult();
             var points = res["default"].First().Value.GetPoints();
             var bounds = BoundingBox.FromPoints([.. points]);
 
@@ -83,7 +83,7 @@ namespace EngineTests.Content
             content.AddMaterialContent(materialContent);
             content.AddGeometryContent("default", geometryContent);
 
-            var res = content.CreateGeometry(true, true, null).GetAwaiter().GetResult();
+            var res = content.CreateGeometry(true, true, null, TestContext.CancellationToken).GetAwaiter().GetResult();
             var points1 = res["default"]["defaultMat1"].GetPoints();
             var points2 = res["default"]["defaultMat2"].GetPoints();
             var bounds1 = BoundingBox.FromPoints([.. points1]);
@@ -92,7 +92,7 @@ namespace EngineTests.Content
             Assert.AreEqual(cubeBig, bounds1);
             Assert.AreEqual(cubeSmall, bounds2);
 
-            var dd = DrawingData.Read(null, content, new()).GetAwaiter().GetResult();
+            var dd = DrawingData.Read(null, content, new(), TestContext.CancellationToken).GetAwaiter().GetResult();
             Assert.IsNotNull(dd);
 
             var points = dd.GetPoints();

@@ -34,7 +34,8 @@ namespace Engine.BuiltIn.Components.Models
         /// </summary>
         private readonly ConcurrentDictionary<int, ModelInstance[]> cullInstances = new();
         /// <summary>
-        /// Cached parallel options for the instance update loop
+        /// Cached parallel options for the instance update loop.
+        /// Only the degree of parallelism is cached: cancellation tokens are scene scoped, so they must not be shared here
         /// </summary>
         private static readonly ParallelOptions UpdateParallelOptions = new() { MaxDegreeOfParallelism = GameEnvironment.DegreeOfParalelism };
         /// <summary>
@@ -204,14 +205,14 @@ namespace Engine.BuiltIn.Components.Models
 
             foreach (var drawable in GetDrawingDataCollection())
             {
-                await drawable.Initialize(Name, InstancingBuffer);
+                await drawable.Initialize(Name, InstancingBuffer, Scene.CancellationToken);
             }
         }
 
         /// <inheritdoc/>
         public override void Update(UpdateContext context)
         {
-            if (instancesAll == null || instancesAll.Length == 0)
+            if (instancesAll == null || instancesAll.Length == 0 || Scene.CancellationToken.IsCancellationRequested)
             {
                 return;
             }

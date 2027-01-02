@@ -40,7 +40,7 @@ namespace Engine.ModularSceneryTests
             Assert.IsNotNull(levelMap);
 
             var level = levelMap.Levels[0];
-            var contentLibrary = await desc.ReadContentLibrary();
+            var contentLibrary = await desc.ReadContentLibrary(TestContext.CancellationToken);
 
             var particles = desc.GetLevelParticleSystems();
             Assert.IsNotNull(particles);

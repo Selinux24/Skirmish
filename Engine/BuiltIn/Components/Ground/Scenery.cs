@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Engine.BuiltIn.Components.Ground
@@ -44,8 +45,9 @@ namespace Engine.BuiltIn.Components.Ground
             /// <param name="name">Owner name</param>
             /// <param name="content">Content</param>
             /// <param name="node">Quadtree node</param>
+            /// <param name="cancellationToken">Cancellation token</param>
             /// <returns>Returns the new generated patch</returns>
-            public static async Task<SceneryPatchTask> CreatePatch(Game game, string name, ContentData content, PickingQuadTreeNode<Triangle> node)
+            public static async Task<SceneryPatchTask> CreatePatch(Game game, string name, ContentData content, PickingQuadTreeNode<Triangle> node, CancellationToken cancellationToken)
             {
                 Stopwatch watch = new();
                 watch.Start();
@@ -61,9 +63,9 @@ namespace Engine.BuiltIn.Components.Ground
                     Constraint = node.BoundingBox,
                 };
 
-                var dData = await DrawingData.Read(game, content, desc);
+                var dData = await DrawingData.Read(game, content, desc, cancellationToken);
 
-                await dData.Initialize(name);
+                await dData.Initialize(name, null, cancellationToken);
 
                 watch.Stop();
 
@@ -337,7 +339,7 @@ namespace Engine.BuiltIn.Components.Ground
             await base.ReadAssets(description);
 
             // Generate model content
-            var contentData = await Description.ReadContentData();
+            var contentData = await Description.ReadContentData(Scene.CancellationToken);
             if (contentData.Length == 0)
             {
                 throw new ArgumentException("Must specify at least one content in the list.", nameof(description));
@@ -380,7 +382,7 @@ namespace Engine.BuiltIn.Components.Ground
                 return;
             }
 
-            var tasks = nodes.Select(async node => await SceneryPatch.CreatePatch(Game, Name, content, node));
+            var tasks = nodes.Select(async node => await SceneryPatch.CreatePatch(Game, Name, content, node, Scene.CancellationToken));
             var taskResults = await Task.WhenAll(tasks);
             if (taskResults.Length == 0)
             {
@@ -507,7 +509,7 @@ namespace Engine.BuiltIn.Components.Ground
                 patchDictionary.TryAdd(node.Id, null);
 
                 // Add creation task
-                taskList.Add(() => SceneryPatch.CreatePatch(Game, Name, content, node));
+                taskList.Add(() => SceneryPatch.CreatePatch(Game, Name, content, node, Scene.CancellationToken));
             }
 
             // Launch creation tasks

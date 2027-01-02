@@ -21,9 +21,13 @@ namespace EngineTests.Content
     {
         private string tempFolder;
 
+        public TestContext TestContext { get; set; }
+
         [TestInitialize]
         public void SetupTest()
         {
+            Console.WriteLine($"TestContext.TestName='{TestContext.TestName}'");
+
             tempFolder = Path.Combine(Path.GetTempPath(), "PersistenceFileTests", Guid.NewGuid().ToString("N"));
 
             Directory.CreateDirectory(tempFolder);
@@ -307,7 +311,7 @@ namespace EngineTests.Content
 
             Assert.IsTrue(GameResourceManager.RegisterLoaderForFile(".pft-model", loader.GetLoaderDelegate()), "The loader must be registered");
 
-            ContentData[] result = await ContentDataFile.ReadContentData("folder", Path.Combine("models", "unit.pft-model"));
+            ContentData[] result = await ContentDataFile.ReadContentData("folder", Path.Combine("models", "unit.pft-model"), TestContext.CancellationToken);
 
             Assert.HasCount(1, result, "The loader data must be reported");
             Assert.AreSame(data, result[0], "The loader data must be the reported data");
@@ -326,7 +330,7 @@ namespace EngineTests.Content
 
             Assert.IsTrue(GameResourceManager.RegisterLoaderForFile(".pft-descriptor", loader.GetLoaderDelegate()), "The loader must be registered");
 
-            ContentData[] result = await ContentDataFile.ReadContentData(null, content);
+            ContentData[] result = await ContentDataFile.ReadContentData(null, content, TestContext.CancellationToken);
 
             Assert.IsEmpty(result, "The loader data must be reported");
             Assert.AreEqual(string.Empty, loader.LoadedFolder, "A missing folder must be reported as an empty string");
@@ -337,7 +341,7 @@ namespace EngineTests.Content
         public async Task ReadContentData_WithoutALoader_ShouldThrow()
         {
             var exception = await Assert.ThrowsAsync<EngineException>(async () =>
-                await ContentDataFile.ReadContentData("folder", new ContentDataFile() { ModelFileName = "unit.pft-unregistered" }));
+                await ContentDataFile.ReadContentData("folder", new ContentDataFile() { ModelFileName = "unit.pft-unregistered" }, TestContext.CancellationToken));
 
             Assert.AreEqual("No loader found for file 'unit.pft-unregistered'", exception.Message, "The missing loader must be reported");
         }
@@ -358,7 +362,7 @@ namespace EngineTests.Content
 
             Assert.IsTrue(GameResourceManager.RegisterLoaderForFile(".pft-json", loader.GetLoaderDelegate()), "The loader must be registered");
 
-            ContentData[] result = await ContentDataFile.ReadContentData(tempFolder, fileName);
+            ContentData[] result = await ContentDataFile.ReadContentData(tempFolder, fileName, TestContext.CancellationToken);
 
             Assert.IsEmpty(result, "The loader data must be reported");
             Assert.AreEqual("unit.pft-json", loader.LoadedDescriptor.ModelFileName, "The descriptor file name must be read from disk");
